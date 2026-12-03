@@ -64,7 +64,7 @@ const HUD = {
     this.setupCls = cls;
     this.setupSel = { q: c.skill, e: c.skill2, dodge: c.loadout && c.loadout.dodge, support: c.loadout && c.loadout.support };
     const rows = [['q', 'Q'], ['e', 'E']];
-    if (arch) rows.push(['dodge', 'Space'], ['support', '우클릭']);
+    if (arch) rows.push(['dodge', IS_TOUCH ? '회피' : 'Space'], ['support', IS_TOUCH ? '보조' : '우클릭']);
     const optsOf = k => arch ? arch.map(a => ({ id: a[k], a }))
                              : c.skillPool.map(id => ({ id, a: null }));
     const info = (k, id) => k === 'dodge' ? DODGES[id] : k === 'support' ? SUPPORTS[id] : SKILLS[id];

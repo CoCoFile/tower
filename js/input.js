@@ -38,13 +38,51 @@ const Input = {
     canvas.addEventListener('mousedown', e => {
       toCanvas(e);
       if (e.button === 0) { this.leftDown = true; this.onLeftClick(); }
-      if (e.button === 2) {
-        this.rightDown = true;
-        if (G.state === 'play' && G.mode === 'manual' && hasStealth(G.player)) enterStealth(G.player);
-        if (G.state === 'play' && G.mode === 'manual' && hasShield(G.player)) toggleShield(G.player);
-        if (G.state === 'play' && G.mode === 'manual' && hasTrap(G.player)) placeTrap(G.player, this.wx, this.wy);
-        if (G.state === 'play' && G.mode === 'manual' && supportOf(G.player) && supportOf(G.player).type !== 'hold') useSupport(G.player);
-      }
+      if (e.button === 2) this.pressRight();
+    });
+
+    // ---- 터치 (휴대폰): 화면을 누르고 있으면 이동 / 적을 누르면 공격 ----
+    const tPoint = (ev) => { const t = ev.changedTouches[0]; return { clientX: t.clientX, clientY: t.clientY }; };
+    canvas.addEventListener('touchstart', e => {
+      e.preventDefault();
+      if (e.touches.length > 1) return;
+      toCanvas(tPoint(e)); this.leftDown = true; this.onLeftClick();
+    }, { passive: false });
+    canvas.addEventListener('touchmove', e => {
+      e.preventDefault();
+      toCanvas(tPoint(e));
+      if (this.leftDown && G.state === 'play' && G.mode === 'manual' && !G.player.target) this.setMove();
+    }, { passive: false });
+    const tEnd = e => { e.preventDefault(); if (!e.touches.length) this.leftDown = false; };
+    canvas.addEventListener('touchend', tEnd, { passive: false });
+    canvas.addEventListener('touchcancel', tEnd, { passive: false });
+
+    // 회피 칸 터치: 이동 중인 방향(없으면 공격 대상·바라보는 쪽)으로 회피
+    const dodgeBtn = $('slot-dodge');
+    const doDodgeTouch = e => {
+      e.preventDefault();
+      if (G.state !== 'play' || G.mode !== 'manual') return;
+      const p = G.player, md = this.moveDir();
+      let dx, dy;
+      if (md) { dx = md.x; dy = md.y; }
+      else if (this.leftDown) { dx = this.wx - p.x; dy = this.wy - p.y; }
+      else if (p.moveTarget) { dx = p.moveTarget.x - p.x; dy = p.moveTarget.y - p.y; }
+      else if (p.target && !p.target.dead) { dx = p.x - p.target.x; dy = p.y - p.target.y; }   // 대상이 있으면 뒤로 빠짐
+      else { dx = p.face < 0 ? -1 : 1; dy = p.face < 0 ? 1 : -1; }
+      if (Math.hypot(dx, dy) < 0.01) { dx = 1; dy = 0; }
+      doDodge(p, dx, dy);
+    };
+    dodgeBtn.addEventListener('touchstart', doDodgeTouch, { passive: false });
+    dodgeBtn.addEventListener('click', e => { if (!IS_TOUCH) doDodgeTouch(e); });
+    // 막기 칸: 누르고 있는 동안 막기 (우클릭과 같음)
+    const blockBtn = $('slot-block');
+    blockBtn.addEventListener('touchstart', e => { e.preventDefault(); this.pressRight(); }, { passive: false });
+    const blockUp = e => { e.preventDefault(); this.rightDown = false; };
+    blockBtn.addEventListener('touchend', blockUp, { passive: false });
+    blockBtn.addEventListener('touchcancel', blockUp, { passive: false });
+    // 스킬·T 칸은 터치 즉시 반응 (click 지연 없이)
+    [['slot-skill', () => manualSkill(G.player, 0)], ['slot-skill2', () => manualSkill(G.player, 1)], ['slot-active', () => useActive(G.player)]].forEach(([id, fn]) => {
+      $(id).addEventListener('touchstart', e => { e.preventDefault(); if (G.mode === 'manual' && G.state === 'play') fn(); }, { passive: false });
     });
     window.addEventListener('mouseup', e => {
       if (e.button === 0) this.leftDown = false;
@@ -74,6 +112,17 @@ const Input = {
         useActive(p);
       }
     });
+  },
+
+  // 우클릭 / 막기 칸 누름
+  pressRight() {
+    this.rightDown = true;
+    if (G.state !== 'play' || G.mode !== 'manual') return;
+    const p = G.player;
+    if (hasStealth(p)) enterStealth(p);
+    if (hasShield(p)) toggleShield(p);
+    if (hasTrap(p)) placeTrap(p, this.wx, this.wy);
+    if (supportOf(p) && supportOf(p).type !== 'hold') useSupport(p);
   },
 
   onLeftClick() {

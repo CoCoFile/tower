@@ -1,6 +1,13 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; background: #0c0c0c; color: #eee; font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; overflow: hidden; }
-#wrap { position: relative; width: min(100vw, calc(100vh * 1000 / 640)); aspect-ratio: 1000 / 640; margin: 0 auto; top: 50%; transform: translateY(-50%); user-select: none; }
+#wrap { position: absolute; left: 50%; top: 50%; width: 1000px; height: 640px; transform: translate(-50%, -50%); transform-origin: 50% 50%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body.touch, body.touch * { touch-action: none; -webkit-tap-highlight-color: transparent; }
+#rotate { position: fixed; inset: 0; z-index: 99; background: #0c0c0c; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 18px; color: #ccc; text-align: center; }
+#rotate b { font-size: 46px; }
+body.portrait #rotate { display: flex; }
+/* 터치 기기: 키 안내 대신 터치 안내 */
+body.touch .slot .key { font-size: 9px; }
+body.touch #help { display: none; }
 #game { width: 100%; height: 100%; display: block; cursor: crosshair; }
 .hidden { display: none !important; }
 button { font: inherit; cursor: pointer; border: 1px solid #555; background: #2a2a2a; color: #ddd; border-radius: 6px; padding: 5px 10px; }
@@ -91,3 +98,9 @@ button:hover { background: #3a3a3a; }
 #loot-card .loot-card { width: 300px; cursor: default; text-align: center; }
 #loot-card .loot-card:hover { transform: none; }
 .loot-icon { width: 128px; height: 128px; display: block; margin: 0 auto 8px; filter: drop-shadow(0 0 8px rgba(255,225,77,.5)); }
+/* 터치 기기: 엄지로 누르기 쉽게 칸을 키움 */
+body.touch #hud-bottom { bottom: 14px; gap: 14px; }
+body.touch .slot { width: 96px; height: 84px; padding-top: 30px; font-size: 15px; }
+body.touch .slot .cdt { line-height: 84px; font-size: 20px; }
+body.touch .slot.item { padding-top: 22px; } body.touch .slot.item img { width: 50px; height: 50px; }
+body.touch #mode-btns button, body.touch #hud-right > button { padding: 8px 12px; }
