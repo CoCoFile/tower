@@ -1,0 +1,14 @@
+{
+  "name": "고블린 탑",
+  "short_name": "고블린 탑",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0c0c0c",
+  "theme_color": "#0c0c0c",
+  "icons": [
+    { "src": "assets/icon_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -183,6 +183,23 @@ const Game = {
 // 화면 맞추기: 큰 화면은 예전처럼 캔버스만 키우고, 1000×640보다 작은 화면(휴대폰)은
 // 캔버스 + HUD 전체를 한 덩어리로 축소 → UI 배치가 PC와 똑같이 유지됨
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches);
+// 전체화면 (안드로이드 크롬 등). 아이폰 사파리는 지원 안 함 → 홈 화면에 추가하면 주소창 없이 열림
+const FS_OK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const isStandalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+function enterFullscreen() {
+  if (!FS_OK || isFullscreen() || isStandalone()) return;
+  const el = document.documentElement;
+  const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen();
+  Promise.resolve(req).then(() => {
+    if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+  }).catch(() => {});
+}
+function toggleFullscreen() {
+  if (isFullscreen()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else enterFullscreen();
+}
+
 const FIT = { k: 1, rot: false };
 function fitScreen() {
   const vw = window.innerWidth, vh = window.innerHeight, wrap = $('wrap');
@@ -208,6 +225,16 @@ window.addEventListener('load', () => {
   }
   fitScreen();
   window.addEventListener('resize', fitScreen);
+  document.addEventListener('fullscreenchange', () => { setTimeout(fitScreen, 100); $('fs-btn').textContent = isFullscreen() ? '창 모드' : '전체화면'; });
+  document.addEventListener('webkitfullscreenchange', () => setTimeout(fitScreen, 100));
+  if (IS_TOUCH && FS_OK && !isStandalone()) {
+    $('fs-btn').classList.remove('hidden');
+    $('fs-btn').onclick = toggleFullscreen;
+    // 화면 처음 터치할 때 자동으로 전체화면 (브라우저가 터치 같은 사용자 동작 때만 허용)
+    const first = () => { enterFullscreen(); window.removeEventListener('touchend', first, true); };
+    window.addEventListener('touchend', first, true);
+  }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.addEventListener('orientationchange', () => setTimeout(fitScreen, 200));
   const canvas = $('game');
   Render.init(canvas);
