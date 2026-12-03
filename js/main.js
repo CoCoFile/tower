@@ -218,6 +218,9 @@ function fitScreen() {
   if (typeof fitOverlays === 'function') fitOverlays();
 }
 
+// 주소창에 ?v=버전 이 보이지 않게 바로 지움 (캐시를 건너뛰는 용도로만 쓰고 숨김)
+if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
+
 // 새 버전 확인: 서버의 version.txt 가 이 페이지 버전과 다르면 새 주소로 다시 열어 캐시를 건너뜀
 function checkUpdate() {
   if (!location.protocol.startsWith('http') || !window.BUILD_VER) return;
