@@ -215,6 +215,7 @@ function fitScreen() {
     wrap.style.width = '1000px'; wrap.style.height = '640px';
     wrap.style.transform = `translate(-50%, -50%)${rot ? ' rotate(90deg)' : ''} scale(${k})`;
   }
+  if (typeof fitOverlays === 'function') fitOverlays();
 }
 
 // 새 버전 확인: 서버의 version.txt 가 이 페이지 버전과 다르면 새 주소로 다시 열어 캐시를 건너뜀
@@ -230,6 +231,27 @@ function checkUpdate() {
   }).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!G.player || G.state === 'title')) checkUpdate(); });
+
+// 폰: 선택창(레벨업·기술 선택·드랍 카드 등)은 맵 크기에 맞출 필요 없이 화면 전체를 쓰고 글자를 크게
+// overlay 를 화면 전체로 넓히고, 내용이 화면에 꽉 차도록 zoom (최대 PC와 같은 실제 크기 ×1.1)
+function fitOverlay(el) {
+  if (!IS_TOUCH || FIT.k >= 1) { el.style.zoom = ''; el.style.left = el.style.top = el.style.width = el.style.height = ''; return; }
+  if (el.classList.contains('hidden')) return;
+  const rot = FIT.rot, vw = rot ? window.innerHeight : window.innerWidth, vh = rot ? window.innerWidth : window.innerHeight;
+  const Lw = vw / FIT.k, Lh = vh / FIT.k;              // 화면 전체 = 논리 좌표 크기
+  // 자연 크기 재기 (zoom 1, 화면 전체 넓이)
+  el.style.zoom = 1; el.style.left = (1000 - Lw) / 2 + 'px'; el.style.top = (640 - Lh) / 2 + 'px';
+  el.style.width = Lw + 'px'; el.style.height = Lh + 'px';
+  let w = 0, h = 0, n = 0;
+  for (const c of el.children) { if (c.offsetParent === null && getComputedStyle(c).display === 'none') continue; w = Math.max(w, c.offsetWidth); h += c.offsetHeight; n++; }
+  h += Math.max(0, n - 1) * 14;
+  if (!w || !h) return;
+  const z = Math.max(1, Math.min(Lw * 0.96 / w, Lh * 0.95 / h, 1.1 / FIT.k));
+  el.style.zoom = z;
+  el.style.left = (1000 - Lw) / 2 / z + 'px'; el.style.top = (640 - Lh) / 2 / z + 'px';
+  el.style.width = Lw / z + 'px'; el.style.height = Lh / z + 'px';
+}
+function fitOverlays() { document.querySelectorAll('.overlay').forEach(fitOverlay); }
 
 window.addEventListener('load', () => {
   checkUpdate();

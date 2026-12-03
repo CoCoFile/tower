@@ -139,7 +139,10 @@ const HUD = {
     addAccessory(p, a.id);
   },
 
-  show(id, on) { $(id).classList.toggle('hidden', !on); },
+  show(id, on) {
+    const el = $(id); el.classList.toggle('hidden', !on);
+    if (on && el.classList.contains('overlay')) { fitOverlay(el); requestAnimationFrame(() => fitOverlay(el)); }
+  },
 
   banner(text, sub) {
     const b = $('banner');
