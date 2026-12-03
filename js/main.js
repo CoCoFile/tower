@@ -217,7 +217,22 @@ function fitScreen() {
   }
 }
 
+// 새 버전 확인: 서버의 version.txt 가 이 페이지 버전과 다르면 새 주소로 다시 열어 캐시를 건너뜀
+function checkUpdate() {
+  if (!location.protocol.startsWith('http') || !window.BUILD_VER) return;
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
+    v = (v || '').trim();
+    if (!v || v === window.BUILD_VER) return;
+    const key = 'tower.reloadedFor';
+    if (sessionStorage.getItem(key) === v) return;   // 무한 새로고침 방지
+    sessionStorage.setItem(key, v);
+    location.replace(location.pathname + '?v=' + v);
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (!G.player || G.state === 'title')) checkUpdate(); });
+
 window.addEventListener('load', () => {
+  checkUpdate();
   document.body.classList.toggle('touch', IS_TOUCH);
   if (IS_TOUCH) {   // 터치 기기: 칸 위 키 이름을 터치 안내로
     const lab = { 'slot-skill': '탭', 'slot-skill2': '탭', 'slot-dodge': '탭', 'slot-block': '꾹 누르기', 'slot-active': '탭' };
