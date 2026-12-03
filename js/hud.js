@@ -112,6 +112,7 @@ const HUD = {
   },
   // ---------- 보스 장신구 획득 카드 ----------
   openLoot(a) {
+    SFX.play('loot');
     const p = G.player, R = RARITY[a.rarity] || RARITY.epic, E = comboDef(groupOf(a)), n = comboCount(p, groupOf(a));
     G.lootPrev = G.state; G.state = 'loot'; G.lootT = 2.5;
     $('loot-title').textContent = a.rarity === 'sig' ? '★ 대박! 보스 장신구 획득!' : '보스 장신구 획득!';
@@ -131,6 +132,7 @@ const HUD = {
   },
 
   choosePick(a) {
+    SFX.play('pick');
     const p = G.player;
     if (G.state !== 'pick') return;
     this.show('pick', false);

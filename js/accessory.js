@@ -518,6 +518,7 @@ function igniteTarget(p, t, depth, power, chained) {
 
 // 점화 폭발 연출: 스택이 많을수록 크고 세게
 function blastFx(x, y, R, st, depth) {
+  SFX.play('boom', Math.min(1, 0.6 + (st || 0) * 0.05));
   const pw = Math.min(1, st / 10);                                         // 0~1
   addEffect({ type: 'fireblast', x, y, max: 0.55 + 0.25 * pw, r: R, power: pw, seed: Math.random() * 6 });
   G.decals.push({ x, y, r: R * 0.75, t: 2.5, max: 2.5 });               // 그을린 자국

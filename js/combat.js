@@ -49,7 +49,7 @@ function applyHit(src, tgt, mult, opt) {
   const meleeSrc = src && src.team === 'enemy' && src.data.attackType === 'melee' && dist(src, tgt) < 2.5;
   if (pb && tgt.blocking && (tgt.blockT || 0) <= pb.window) {
     if (sup && sup.counter && meleeSrc) applyHit(tgt, src, sup.perfectCounter);   // 반격 막기: 완벽 반격
-    addText(tgt, '완벽 막기!', '#9fe0ff', true, -40);
+    addText(tgt, '완벽 막기!', '#9fe0ff', true, -40); SFX.play('parry');
     addEffect({ type: 'ring', x: tgt.x, y: tgt.y, max: 0.35, color: '#9fe0ff', r: 1.1 });
     G.shake = Math.max(G.shake || 0, 0.12);
     if (src && src.team === 'enemy' && src.data.attackType === 'melee' && dist(src, tgt) < 2.5) {
@@ -59,7 +59,7 @@ function applyHit(src, tgt, mult, opt) {
   }
   if (tgt.blocking) {
     dmg = Math.max(1, Math.round(dmg * (1 - CFG.BLOCK.reduce)));
-    blocked = true;
+    blocked = true; SFX.play('block');
     if (sup && sup.counter && meleeSrc) G.delayed.push({ t: 0.05, fn: () => { if (!src.dead) applyHit(tgt, src, sup.counter); } });
   }
   // 매직 실드: MP가 먼저 피해를 받음
@@ -76,6 +76,9 @@ function applyHit(src, tgt, mult, opt) {
   }
   tgt.hp -= dmg;
   tgt.hitFlash = 0.12;
+  if (tgt.team === 'player') { if (!blocked) SFX.play('hurt'); }
+  else if (opt.fx && opt.fire) SFX.play('fire');
+  else SFX.play(crit ? 'crit' : 'hit', opt.fx ? 0.6 : 1);
   const col = tgt.team === 'player' ? '#ff6b6b' : (crit ? '#ffd23f' : '#ffffff');
   addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : col, crit);
   if (opt.stun) {
@@ -110,6 +113,7 @@ function onDeath(u) {
   if (u.team === 'player' && tryPhoenix(u)) return;
   u.dead = true;
   if (u.team === 'enemy') {
+    SFX.play(u.data.boss ? 'bossDie' : 'kill');
     const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
     else addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
@@ -117,6 +121,7 @@ function onDeath(u) {
     accOnKill(G.player, u);
     if (u.data.drop) dropBossItem(u);
   } else {
+    SFX.play('dead'); BGM.stop();
     Game.onPlayerDead();
   }
 }

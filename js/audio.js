@@ -1,0 +1,254 @@
+// ============================================================
+// audio.js — 효과음·배경음 (Web Audio로 즉석 합성, 음원 파일 없음)
+//  SFX.play('hit' | 'crit' | 'hurt' | 'block' | 'parry' | 'swing' | 'skill' | 'roll' | 'kill' | 'bossDie'
+//           | 'boom' | 'quake' | 'rock' | 'arrow' | 'magic' | 'levelup' | 'pick' | 'loot' | 'stairs' | 'dead' | 'victory' | 'click')
+//  BGM.play('title' | 'grass' | 'cave' | 'boss') / BGM.stop()
+//  켜기/끄기: localStorage tower.bgm / tower.sfx ('0' = 끔)
+// ============================================================
+
+const AUDIO = {
+  ctx: null, master: null, sfxBus: null, bgmBus: null, noiseBuf: null,
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      const c = this.ctx = new AC();
+      this.master = c.createGain(); this.master.gain.value = 0.9;
+      // 살짝 눌러 주는 컴프레서 → 소리가 겹쳐도 찢어지지 않음
+      const comp = c.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.15;
+      this.master.connect(comp); comp.connect(c.destination);
+      this.sfxBus = c.createGain(); this.sfxBus.gain.value = SFX.on ? 1 : 0; this.sfxBus.connect(this.master);
+      this.bgmBus = c.createGain(); this.bgmBus.gain.value = BGM.on ? BGM.vol : 0; this.bgmBus.connect(this.master);
+      const n = c.sampleRate, buf = this.noiseBuf = c.createBuffer(1, n, n), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return this.ctx;
+  },
+  // 첫 사용자 동작에서 오디오 켜기 (브라우저 자동재생 정책)
+  unlockOnce() {
+    const go = () => { this.init(); if (BGM.want && !BGM.cur && BGM.on) BGM.play(BGM.want, true); };
+    ['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, go, { capture: true }));
+  },
+};
+
+// ---------------- 소리 재료 ----------------
+function _tone(bus, t, { type = 'sine', f = 440, f2, dur = 0.1, vol = 0.1, att = 0.003, curve = 'exp', detune = 0 }) {
+  const c = AUDIO.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = detune;
+  if (f2) { if (curve === 'lin') o.frequency.linearRampToValueAtTime(f2, t + dur); else o.frequency.exponentialRampToValueAtTime(Math.max(1, f2), t + dur); }
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.02);
+}
+function _noise(bus, t, { dur = 0.1, vol = 0.1, type = 'bandpass', f = 1500, f2, q = 1, att = 0.002 }) {
+  const c = AUDIO.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = AUDIO.noiseBuf; s.loop = true;
+  fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+}
+
+// ---------------- 효과음 ----------------
+const SFX = {
+  on: localStorage.getItem('tower.sfx') !== '0',
+  last: {},
+  // 같은 소리가 한꺼번에 여러 번 나면(광역기·연쇄) 시끄러우니 최소 간격
+  GAP: { hit: 0.045, crit: 0.06, hurt: 0.08, block: 0.06, kill: 0.05, arrow: 0.05, magic: 0.06, rock: 0.07, boom: 0.06, swing: 0.05, fire: 0.08 },
+  setOn(v) { this.on = v; localStorage.setItem('tower.sfx', v ? '1' : '0'); if (AUDIO.sfxBus) AUDIO.sfxBus.gain.value = v ? 1 : 0; },
+  play(name, k = 1) {
+    if (!this.on) return;
+    const c = AUDIO.init(); if (!c) return;
+    const now = c.currentTime, gap = this.GAP[name] || 0.03;
+    if (this.last[name] && now - this.last[name] < gap) return;
+    this.last[name] = now;
+    const fn = this.defs[name]; if (!fn) return;
+    try { fn(AUDIO.sfxBus, now + 0.005, k); } catch (e) { /* 소리는 실패해도 게임은 계속 */ }
+  },
+  defs: {
+    // 베기 휘두름: 짧은 바람 소리
+    swing: (b, t) => { _noise(b, t, { dur: 0.12, vol: 0.10, f: 2600, f2: 900, q: 1.2 }); },
+    // 적중: 퍽 (저음 쿵 + 짧은 타격 노이즈)
+    hit: (b, t, k) => {
+      _tone(b, t, { type: 'sine', f: 170, f2: 60, dur: 0.12, vol: 0.32 * k });
+      _noise(b, t, { dur: 0.07, vol: 0.22 * k, f: 1800, q: 0.9 });
+      _noise(b, t, { dur: 0.03, vol: 0.12 * k, type: 'highpass', f: 4000 });
+    },
+    // 치명타: 더 세게 + 쨍한 금속음
+    crit: (b, t) => {
+      _tone(b, t, { type: 'sine', f: 200, f2: 50, dur: 0.18, vol: 0.42 });
+      _noise(b, t, { dur: 0.1, vol: 0.3, f: 2200, q: 0.8 });
+      _tone(b, t, { type: 'square', f: 1560, f2: 1200, dur: 0.12, vol: 0.05 });
+      _tone(b, t + 0.01, { type: 'triangle', f: 2480, dur: 0.16, vol: 0.06 });
+    },
+    // 플레이어 피격: 둔탁 + 낮은 신음 같은 톤
+    hurt: (b, t) => {
+      _tone(b, t, { type: 'sine', f: 130, f2: 45, dur: 0.16, vol: 0.38 });
+      _noise(b, t, { dur: 0.1, vol: 0.18, type: 'lowpass', f: 900 });
+      _tone(b, t, { type: 'sawtooth', f: 220, f2: 140, dur: 0.12, vol: 0.05 });
+    },
+    // 막기: 방패에 탁 (금속 둔탁)
+    block: (b, t) => {
+      _tone(b, t, { type: 'triangle', f: 520, f2: 380, dur: 0.12, vol: 0.14 });
+      _tone(b, t, { type: 'square', f: 860, dur: 0.05, vol: 0.04 });
+      _noise(b, t, { dur: 0.05, vol: 0.15, f: 3000, q: 2 });
+    },
+    // 완벽 막기: 챙! 하고 맑게 울림
+    parry: (b, t) => {
+      _noise(b, t, { dur: 0.05, vol: 0.2, type: 'highpass', f: 3000 });
+      [1320, 1980, 2640].forEach((f, i) => _tone(b, t, { type: 'triangle', f, dur: 0.45 - i * 0.1, vol: 0.09 - i * 0.02 }));
+      _tone(b, t, { type: 'sine', f: 200, f2: 80, dur: 0.15, vol: 0.25 });
+    },
+    // 스킬 시전: 기합 섞인 휘익
+    skill: (b, t) => {
+      _noise(b, t, { dur: 0.22, vol: 0.14, f: 700, f2: 3200, q: 1.5 });
+      _tone(b, t, { type: 'sawtooth', f: 180, f2: 420, dur: 0.18, vol: 0.05 });
+    },
+    // 구르기: 흙바닥 쓸리는 소리
+    roll: (b, t) => { _noise(b, t, { dur: 0.22, vol: 0.13, type: 'lowpass', f: 1400, f2: 500, att: 0.03 }); _tone(b, t + 0.15, { type: 'sine', f: 110, f2: 70, dur: 0.08, vol: 0.12 }); },
+    // 적 쓰러짐
+    kill: (b, t) => { _tone(b, t, { type: 'square', f: 300, f2: 90, dur: 0.18, vol: 0.06 }); _noise(b, t, { dur: 0.16, vol: 0.1, type: 'lowpass', f: 1200, f2: 300 }); },
+    bossDie: (b, t) => {
+      _tone(b, t, { type: 'sawtooth', f: 160, f2: 30, dur: 1.2, vol: 0.18 });
+      _noise(b, t, { dur: 1.0, vol: 0.28, type: 'lowpass', f: 1800, f2: 120 });
+      [0, 0.12, 0.26].forEach(d => _tone(b, t + d, { type: 'sine', f: 120, f2: 40, dur: 0.3, vol: 0.35 }));
+    },
+    // 폭발(점화·화산): 쾅 + 지글
+    boom: (b, t, k) => {
+      _tone(b, t, { type: 'sine', f: 120, f2: 35, dur: 0.45, vol: 0.5 * k });
+      _noise(b, t, { dur: 0.5, vol: 0.32 * k, type: 'lowpass', f: 2600, f2: 200, att: 0.004 });
+      _noise(b, t + 0.05, { dur: 0.35, vol: 0.08 * k, type: 'highpass', f: 5000 });
+    },
+    fire: (b, t) => { _noise(b, t, { dur: 0.18, vol: 0.07, f: 2400, f2: 1200, q: 0.7 }); },
+    // 지진(홉고블린 기 모아 내려찍기): 깊은 굉음
+    quake: (b, t) => {
+      _tone(b, t, { type: 'sine', f: 70, f2: 28, dur: 1.1, vol: 0.6 });
+      _tone(b, t, { type: 'sawtooth', f: 55, f2: 30, dur: 0.9, vol: 0.12 });
+      _noise(b, t, { dur: 1.2, vol: 0.35, type: 'lowpass', f: 700, f2: 90, att: 0.01 });
+    },
+    charge: (b, t) => { _tone(b, t, { type: 'sawtooth', f: 90, f2: 260, dur: 1.2, vol: 0.06, curve: 'lin', att: 0.2 }); _noise(b, t, { dur: 1.2, vol: 0.05, f: 300, f2: 1600, q: 3, att: 0.3 }); },
+    // 낙석 착지
+    rock: (b, t) => { _tone(b, t, { type: 'sine', f: 100, f2: 40, dur: 0.18, vol: 0.28 }); _noise(b, t, { dur: 0.12, vol: 0.18, type: 'lowpass', f: 1600 }); },
+    // 적 화살 발사
+    arrow: (b, t) => { _noise(b, t, { dur: 0.14, vol: 0.08, f: 3500, f2: 1500, q: 3 }); _tone(b, t, { type: 'triangle', f: 330, f2: 180, dur: 0.06, vol: 0.05 }); },
+    // 샤먼 마법탄
+    magic: (b, t) => { _tone(b, t, { type: 'sine', f: 500, f2: 900, dur: 0.18, vol: 0.06 }); _tone(b, t, { type: 'triangle', f: 760, f2: 1300, dur: 0.15, vol: 0.04, detune: 12 }); },
+    warcry: (b, t) => { _tone(b, t, { type: 'sawtooth', f: 150, f2: 110, dur: 0.9, vol: 0.12, att: 0.08 }); _tone(b, t, { type: 'square', f: 75, f2: 60, dur: 0.9, vol: 0.07, att: 0.08 }); _noise(b, t, { dur: 0.9, vol: 0.08, f: 600, q: 2, att: 0.08 }); },
+    levelup: (b, t) => { [523, 659, 784, 1047].forEach((f, i) => _tone(b, t + i * 0.07, { type: 'square', f, dur: 0.22, vol: 0.06 })); _tone(b, t + 0.28, { type: 'triangle', f: 1568, dur: 0.4, vol: 0.06 }); },
+    pick: (b, t) => { _tone(b, t, { type: 'triangle', f: 880, dur: 0.08, vol: 0.08 }); _tone(b, t + 0.06, { type: 'triangle', f: 1320, dur: 0.14, vol: 0.08 }); },
+    loot: (b, t) => { [784, 988, 1175, 1568, 1976].forEach((f, i) => _tone(b, t + i * 0.06, { type: 'triangle', f, dur: 0.35, vol: 0.07 })); _noise(b, t, { dur: 0.5, vol: 0.04, type: 'highpass', f: 6000 }); },
+    stairs: (b, t) => { [392, 523, 659].forEach((f, i) => _tone(b, t + i * 0.09, { type: 'triangle', f, dur: 0.2, vol: 0.07 })); },
+    clear: (b, t) => { [523, 659, 784].forEach((f, i) => _tone(b, t + i * 0.1, { type: 'square', f, dur: 0.25, vol: 0.05 })); _tone(b, t + 0.3, { type: 'square', f: 1047, dur: 0.5, vol: 0.05 }); },
+    dead: (b, t) => { [392, 349, 311, 262].forEach((f, i) => _tone(b, t + i * 0.22, { type: 'triangle', f, dur: 0.4, vol: 0.09 })); },
+    victory: (b, t) => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => _tone(b, t + i * 0.12, { type: 'square', f, dur: i === 5 ? 0.8 : 0.18, vol: 0.06 })); },
+    click: (b, t) => { _tone(b, t, { type: 'triangle', f: 660, dur: 0.05, vol: 0.05 }); },
+  },
+};
+
+// ---------------- 배경음 (짧은 루프를 박자에 맞춰 예약 재생) ----------------
+// 곡: 음표 문자열 8분음표 단위 ('.' = 쉼, '-' = 앞 음 늘이기). 화음은 마디마다 하나
+const NOTE = (() => { const m = {}, names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  for (let o = 1; o <= 7; o++) names.forEach((n, i) => { m[n + o] = 440 * Math.pow(2, ((o + 1) * 12 + i - 69) / 12); });
+  m.Bb3 = m['A#3']; m.Bb4 = m['A#4']; m.Bb2 = m['A#2']; m.Eb4 = m['D#4']; m.Eb5 = m['D#5']; return m; })();
+const SONGS = {
+  // 초원: 밝은 C장조, 경쾌
+  grass: { bpm: 112, lead: 'square', leadVol: 0.045, bassType: 'triangle', drums: 'light', pad: 0.018,
+    chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3', 'C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],
+    mel: 'E5 . G5 E5 C5 . D5 E5 | A4 . C5 E5 D5 . C5 A4 | F4 . A4 C5 F5 . E5 C5 | D5 . G4 B4 D5 - . . | G5 . E5 G5 C6 . B5 G5 | A5 . E5 C5 E5 . A5 . | F5 . C5 A4 C5 . F5 E5 | D5 . B4 G4 B4 D5 G5 .' },
+  // 동굴: 어두운 A단조, 느리고 울림
+  cave: { bpm: 76, lead: 'triangle', leadVol: 0.06, bassType: 'sine', drums: 'drip', pad: 0.022, echo: 0.32,
+    chords: ['A2 C3 E3', 'F2 A2 C3', 'D2 F2 A2', 'E2 G#2 B2', 'A2 C3 E3', 'F2 A2 C3', 'D2 F2 A2', 'E2 G#2 B2'],
+    mel: 'A4 - - . C5 - B4 . | A4 - - . E4 - - . | D4 - F4 . A4 - G4 . | E4 - - - G#4 - - . | E5 - - . D5 - C5 . | C5 - - . A4 - - . | F4 - A4 . D5 - C5 . | B4 - - - G#4 - E4 .' },
+  // 보스: 빠른 D단조, 드럼
+  boss: { bpm: 148, lead: 'square', leadVol: 0.04, bassType: 'sawtooth', drums: 'full', pad: 0.012, bassPulse: true,
+    chords: ['D2 F2 A2', 'Bb2 D3 F3', 'C3 E3 G3', 'A2 C#3 E3', 'D2 F2 A2', 'Bb2 D3 F3', 'C3 E3 G3', 'A2 C#3 E3'],
+    mel: 'D5 . D5 F5 A5 . G5 F5 | F5 . D5 Bb4 D5 . F5 . | E5 . C5 E5 G5 . F5 E5 | E5 . C#5 A4 C#5 E5 A5 . | A5 . F5 A5 D6 . C6 A5 | Bb5 . F5 D5 F5 . Bb5 . | G5 . E5 C5 E5 G5 C6 . | A5 - C#6 . E6 - - .' },
+  // 타이틀: 초원 곡을 느리고 조용하게
+  title: { bpm: 90, lead: 'triangle', leadVol: 0.05, bassType: 'triangle', drums: 'none', pad: 0.02, echo: 0.25,
+    chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3', 'C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],
+    mel: 'E5 - - . G5 - E5 . | C5 - - . E5 - - . | F5 - E5 . C5 - A4 . | B4 - - - G4 - - . | E5 - G5 . C6 - B5 . | A5 - - . E5 - - . | F5 - A5 . G5 - F5 . | D5 - - - B4 - - .' },
+};
+
+const BGM = {
+  on: localStorage.getItem('tower.bgm') !== '0',
+  vol: 0.55, cur: null, want: null, timer: null, step: 0, nextT: 0, echoNode: null,
+  setOn(v) {
+    this.on = v; localStorage.setItem('tower.bgm', v ? '1' : '0');
+    if (AUDIO.bgmBus) AUDIO.bgmBus.gain.setTargetAtTime(v ? this.vol : 0, AUDIO.ctx.currentTime, 0.1);
+    if (!v) { const w = this.want; this.stopNow(); this.want = w; }
+    else if (this.want && !this.cur) { AUDIO.init(); this.play(this.want, true); }
+  },
+  play(name, force) {
+    this.want = name;
+    if (!force && this.cur === name) return;
+    const c = AUDIO.ctx;
+    if (!c || !this.on) return;                          // 첫 터치 전·꺼져 있으면 예약만 (unlockOnce/setOn이 시작)
+    this.stopNow();
+    if (!SONGS[name]) name = 'cave';
+    const S = SONGS[name];
+    this.cur = name; this.song = S; this.step = 0; this.nextT = c.currentTime + 0.12;
+    this.parse(S);
+    // 곡마다 따로 버스를 만들어 곡을 바꿀 때 부드럽게 줄임
+    this.bus = c.createGain(); this.bus.gain.value = 0.0001; this.bus.connect(AUDIO.bgmBus);
+    this.bus.gain.exponentialRampToValueAtTime(1, c.currentTime + 0.8);
+    if (S.echo) {   // 동굴 울림
+      const d = c.createDelay(1), fb = c.createGain(), wet = c.createGain();
+      d.delayTime.value = 60 / S.bpm * 0.75; fb.gain.value = S.echo; wet.gain.value = 0.5;
+      this.bus.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(AUDIO.bgmBus);
+      this.echoNode = wet;
+    }
+    this.timer = setInterval(() => this.tick(), 60);
+    this.tick();
+  },
+  stopNow() {
+    if (this.timer) clearInterval(this.timer); this.timer = null;
+    const c = AUDIO.ctx;
+    if (c && this.bus) { const b = this.bus, e = this.echoNode; b.gain.setTargetAtTime(0.0001, c.currentTime, 0.25); setTimeout(() => { b.disconnect(); if (e) e.disconnect(); }, 1500); }
+    this.bus = null; this.echoNode = null; this.cur = null;
+  },
+  stop() { this.want = null; this.stopNow(); },
+  parse(S) {
+    const bars = S.mel.split('|').map(b => b.trim().split(/\s+/));
+    S._mel = []; for (const b of bars) for (const n of b) S._mel.push(n);   // 마디당 8칸
+    S._chords = S.chords.map(ch => ch.split(' ').map(n => NOTE[n]));
+  },
+  tick() {
+    const c = AUDIO.ctx, S = this.song; if (!c || !S || !this.bus) return;
+    const e8 = 60 / S.bpm / 2;   // 8분음표 길이
+    while (this.nextT < c.currentTime + 0.25) {
+      this.note(S, this.step, this.nextT, e8);
+      this.step = (this.step + 1) % S._mel.length;
+      this.nextT += e8;
+    }
+  },
+  note(S, i, t, e8) {
+    const b = this.bus, bar = Math.floor(i / 8), pos = i % 8, ch = S._chords[bar % S._chords.length];
+    // 멜로디 (뒤따르는 '-' 만큼 늘임)
+    const n = S._mel[i];
+    if (n && n !== '.' && n !== '-' && NOTE[n]) {
+      let len = 1; while (S._mel[(i + len) % S._mel.length] === '-' && len < 8) len++;
+      _tone(b, t, { type: S.lead, f: NOTE[n], dur: e8 * len * 0.92, vol: S.leadVol, att: 0.01 });
+      if (S.lead === 'square') _tone(b, t, { type: 'square', f: NOTE[n], dur: e8 * len * 0.9, vol: S.leadVol * 0.4, detune: 9 });
+    }
+    // 베이스
+    if (S.bassPulse) _tone(b, t, { type: S.bassType, f: ch[0], dur: e8 * 0.8, vol: 0.05, att: 0.005 });
+    else if (pos === 0 || pos === 4) _tone(b, t, { type: S.bassType, f: ch[0] * (pos === 4 && S.drums !== 'drip' ? 2 : 1), dur: e8 * 3.6, vol: 0.09, att: 0.01 });
+    // 화음 (마디 시작에 깔리는 패드 + 초원은 아르페지오)
+    if (pos === 0) ch.forEach(f => _tone(b, t, { type: 'sine', f: f * 2, dur: e8 * 7.8, vol: S.pad, att: 0.25 }));
+    if (S.drums === 'light' && pos % 2 === 1) _tone(b, t, { type: 'triangle', f: ch[(pos >> 1) % 3] * 4, dur: e8 * 0.8, vol: 0.022 });
+    // 타악기
+    if (S.drums === 'light') {
+      if (pos === 0 || pos === 4) _tone(b, t, { type: 'sine', f: 120, f2: 50, dur: 0.12, vol: 0.09 });
+      _noise(b, t, { dur: 0.03, vol: pos % 2 ? 0.012 : 0.02, type: 'highpass', f: 7000 });
+    } else if (S.drums === 'full') {
+      if (pos === 0 || pos === 3 || pos === 4) _tone(b, t, { type: 'sine', f: 140, f2: 45, dur: 0.14, vol: 0.16 });
+      if (pos === 2 || pos === 6) _noise(b, t, { dur: 0.12, vol: 0.09, f: 1800, q: 0.7 });
+      _noise(b, t, { dur: 0.025, vol: 0.02, type: 'highpass', f: 8000 });
+    } else if (S.drums === 'drip') {   // 동굴 물방울
+      if (Math.random() < 0.09) _tone(b, t + Math.random() * e8, { type: 'sine', f: 1400 + Math.random() * 900, f2: 700, dur: 0.12, vol: 0.03 });
+    }
+  },
+};
+
+AUDIO.unlockOnce();

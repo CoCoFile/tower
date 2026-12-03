@@ -233,7 +233,7 @@ function updateEnemy(e, dt) {
     if (e.data.attacks) {                               // 보스 공격 패턴: 가까우면 반반 확률로 휘두르기, 아니면 내려찍기
       const q = e.data.attacks.quake;
       if (q && e.quakeT === undefined) e.quakeT = q.first;
-      if (q && e.quakeT <= 0) { e.curAtk = 'quake'; e.quakeT = q.cd; setMotion(e, 'charge', q.windup); addText(e, '!!', '#ff3a3a', true, -70); }
+      if (q && e.quakeT <= 0) { e.curAtk = 'quake'; e.quakeT = q.cd; setMotion(e, 'charge', q.windup); SFX.play('charge'); addText(e, '!!', '#ff3a3a', true, -70); }
       else e.curAtk = d < 1.6 && Math.random() < 0.5 ? 'sweep' : 'slam';
       e.windupMax = e.data.attacks[e.curAtk].windup;
     }
@@ -287,6 +287,7 @@ function releaseEnemyAttack(e) {
   } else {
     const d = norm(A.x - e.x, A.y - e.y);
     const sp = e.data.projSpeed;
+    SFX.play(at === 'arrow' ? 'arrow' : 'magic');
     fireProjectile(e, {
       vx: d.x * sp, vy: d.y * sp, speed: sp, mult: 1, kind: at,
       color: at === 'arrow' ? '#d9c38a' : '#7dff6a', size: at === 'arrow' ? 6 : 8, life: 2.5,
@@ -303,7 +304,7 @@ function bossMelee(e, A) {
     addEffect({ type: 'crack', x: c.x, y: c.y, max: 1.4, color: 'rgba(20,12,6,0.95)', lines: makeCrack(12, at.r * 1.3) });
     for (const k of [0, 0.1, 0.2]) G.delayed.push({ t: k, fn: () => addEffect({ type: 'ring', x: c.x, y: c.y, max: 0.5, color: '#ffb070', r: at.r * (1 + k * 3) }) });
     spawnParticles(c.x, c.y, { n: 40, color: ['#6a5436', '#8a7050', '#3a2a18', '#a89070'], speed: 4.5, up: 6, size: 5, life: 0.9 });
-    G.shake = 0.6; hitStop(0.08);
+    G.shake = 0.6; hitStop(0.08); SFX.play('quake');
     addText(e, '지진!', '#ffb070', true, -70);
     if (!hidden && dist(p, c) <= at.r + 0.2) applyHit(e, p, at.mult);
     for (let i = 0; i < at.rocks; i++) {                // 맵 곳곳 무작위 낙석 (떨어질 자리에 그림자 원 먼저)
@@ -311,7 +312,7 @@ function bossMelee(e, A) {
       G.delayed.push({ t: delay, fn: () => {
         addEffect({ type: 'rockfall', x, y, max: at.rockWarn, r: at.rockR, seed: Math.random() * 6 });
         G.delayed.push({ t: at.rockWarn, fn: () => {
-          G.shake = Math.max(G.shake || 0, 0.12);
+          G.shake = Math.max(G.shake || 0, 0.12); SFX.play('rock');
           addEffect({ type: 'crack', x, y, max: 0.6, color: 'rgba(30,20,10,0.8)', lines: makeCrack(5, at.rockR) });
           spawnParticles(x, y, { n: 14, color: ['#7a7268', '#5a534b', '#a89c8c'], speed: 2.5, up: 3.5, size: 4 });
           if (!e.dead && dist(G.player, { x, y }) <= at.rockR + 0.2) applyHit(e, G.player, at.rockMult);
@@ -323,7 +324,7 @@ function bossMelee(e, A) {
     addEffect({ type: 'crack', x: c.x, y: c.y, max: 0.8, color: 'rgba(30,20,10,0.9)', lines: makeCrack(8, at.r) });
     addEffect({ type: 'ring', x: c.x, y: c.y, max: 0.35, color: '#ffb070', r: at.r });
     spawnParticles(c.x, c.y, { n: 22, color: ['#6a5436', '#8a7050', '#3a2a18'], speed: 3, up: 4, size: 4 });
-    G.shake = Math.max(G.shake || 0, 0.25);
+    G.shake = Math.max(G.shake || 0, 0.25); SFX.play('rock');
     if (!hidden && dist(p, c) <= at.r + 0.2) applyHit(e, p, at.mult);
   } else {
     const ang = Math.atan2(d.y, d.x);
@@ -347,7 +348,7 @@ function bossLogic(e, dt) {
     if (e.roarT === undefined) e.roarT = w.first;
     e.roarT -= dt;
     if (e.roarT <= 0) {
-      e.roarT = w.cd; e.roarAnimT = w.anim;
+      e.roarT = w.cd; e.roarAnimT = w.anim; SFX.play('warcry');
       addText(e, '전투 함성!', '#ff5a3a', true, -60);
       G.delayed.push({ t: 0.5, fn: () => {
         if (e.dead) return;

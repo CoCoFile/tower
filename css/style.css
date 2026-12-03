@@ -104,3 +104,8 @@ body.touch #mode-btns button, body.touch #hud-right > button { padding: 8px 12px
 /* 전체화면 켜기/끄기: 어느 화면에서나 오른쪽 아래 구석 */
 #fs-btn { position: absolute; right: 12px; bottom: 12px; z-index: 50; padding: 10px 16px; font-size: 15px; background: rgba(30,30,30,.8); border-color: #666; }
 #fs-btn.on { background: rgba(60,30,30,.85); border-color: #a66; color: #fcc; }
+/* 소리 켜기/끄기: 어느 화면에서나 왼쪽 아래 구석 */
+#snd-btns { position: absolute; left: 10px; bottom: 10px; z-index: 50; display: flex; gap: 6px; }
+#snd-btns button { padding: 4px 9px; font-size: 12px; background: rgba(30,30,30,.75); border-color: #555; }
+#snd-btns button.off { color: #777; text-decoration: line-through; }
+body.touch #snd-btns button { padding: 9px 13px; font-size: 14px; }

@@ -52,23 +52,25 @@ const Game = {
     }
     Render.floorCache = null;
     G.state = 'play';
+    BGM.play(f.boss ? 'boss' : FLOOR_THEME(n));
     HUD.banner(`${n}F`, f.boss ? `보스 — ${f.spawns.filter(s => ENEMIES[s[0]].boss).map(s => ENEMIES[s[0]].name + (s[1] > 1 ? ' ×' + s[1] : '')).join(' + ')}` : G.map.name);
   },
 
   onFloorCleared() {
     G.stairs = G.map && G.map.stairs ? { x: G.map.stairs.x, y: G.map.stairs.y } : { x: 1.5, y: 1.5 };
+    SFX.play('clear');
     HUD.banner('CLEAR!', G.floor >= FLOORS.length ? '탈출구가 열렸다' : '계단이 나타났다');
   },
 
   nextFloor() {
     if (G.floor >= FLOORS.length) {
-      G.state = 'victory';
+      G.state = 'victory'; SFX.play('victory'); BGM.stop();
       $('victory-title').textContent = `탑 ${FLOORS.length}층 돌파!`;
       $('victory-info').textContent = `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${FLOORS.length}층 돌파`;
       HUD.show('victory', true);
       return;
     }
-    G.state = 'transition';
+    G.state = 'transition'; SFX.play('stairs');
     const p = G.player;
     p.hp = Math.min(p.maxHp, p.hp + p.maxHp * CFG.FLOOR_HEAL);
     if (p.maxMp) p.mp = Math.min(p.maxMp, p.mp + p.maxMp * CFG.FLOOR_HEAL);
@@ -97,6 +99,7 @@ const Game = {
     HUD.show('dead', false); HUD.show('victory', false); HUD.show('hud', false); HUD.show('pick', false); HUD.show('quit', false); HUD.show('loot', false);
     HUD.show('title', true);
     G.state = 'title';
+    BGM.play('title');
   },
 
   setMode(m) {
@@ -256,8 +259,18 @@ function fitOverlay(el) {
 }
 function fitOverlays() { document.querySelectorAll('.overlay').forEach(fitOverlay); }
 
+function refreshSoundBtns() {
+  $('bgm-btn').classList.toggle('off', !BGM.on); $('sfx-btn').classList.toggle('off', !SFX.on);
+  $('sfx-btn').textContent = SFX.on ? '🔊 효과음' : '🔇 효과음';
+}
+
 window.addEventListener('load', () => {
   checkUpdate();
+  BGM.want = 'title';
+  refreshSoundBtns();
+  $('bgm-btn').onclick = () => { BGM.setOn(!BGM.on); refreshSoundBtns(); };
+  $('sfx-btn').onclick = () => { SFX.setOn(!SFX.on); refreshSoundBtns(); SFX.play('click'); };
+  window.addEventListener('keydown', e => { if (e.code === 'KeyM') { BGM.setOn(!BGM.on); refreshSoundBtns(); } });
   document.body.classList.toggle('touch', IS_TOUCH);
   if (IS_TOUCH) {   // 터치 기기: 칸 위 키 이름을 터치 안내로
     const lab = { 'slot-skill': '탭', 'slot-skill2': '탭', 'slot-dodge': '탭', 'slot-block': '꾹 누르기', 'slot-active': '탭' };

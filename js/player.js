@@ -209,6 +209,7 @@ function tryBasicAttack(p, t) {
       spawnParticles(t.x, t.y, { n: 8, color: ['#ffd23f', '#fff'], speed: 2.5, up: 2 });
       hitStop(0.04);
     }
+    SFX.play('swing');
     applyHit(p, t, sb * (rp ? rp.mult : 1), { basic: true });
     addEffect({ type: 'slash', x: t.x, y: t.y, max: 0.18, color: '#fff', r: 0.6 });
   } else if (c.attackType === 'arrow') {
@@ -231,6 +232,7 @@ function tryCastSkill(p, t, slot) {
   p.blocking = false;
   st.cd = skillCdOf(p, slot);
   p.skillWin = 1.0;                                     // 이 시간 안의 피해 = 스킬 적중
+  SFX.play('skill');
   accOnSkill(p, t, slot);
   accOnAction(p);
   p.face = faceFrom(t.x - p.x, t.y - p.y);
@@ -468,6 +470,7 @@ function doDodge(p, dx, dy) {
   if (p.dodgeCd > 0 || p.stunT > 0 || p.castT > 0) return false;
   let d = norm(dx, dy);
   if (d.l === 0) d = { x: p.face, y: -p.face };
+  SFX.play('roll');
   if (dodgeStat(p, 'type') === 'teleport') return doTeleport(p, d);
   p.dodgeDir = d;
   p.dodgeDur = dodgeStat(p, 'dur');
