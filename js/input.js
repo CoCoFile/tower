@@ -24,9 +24,17 @@ const Input = {
 
   init(canvas) {
     const toCanvas = (ev) => {
-      const r = canvas.getBoundingClientRect();
-      this.sx = (ev.clientX - r.left) * (canvas.width / r.width);
-      this.sy = (ev.clientY - r.top) * (canvas.height / r.height);
+      if (FIT.rot) {   // 세로 폰: 화면을 90° 돌려 그렸으니 터치 좌표도 거꾸로 돌림
+        const r = canvas.getBoundingClientRect();
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const dx = ev.clientX - cx, dy = ev.clientY - cy;
+        this.sx = canvas.width / 2 + dy / FIT.k * (canvas.width / 1000);
+        this.sy = canvas.height / 2 - dx / FIT.k * (canvas.height / 640);
+      } else {
+        const r = canvas.getBoundingClientRect();
+        this.sx = (ev.clientX - r.left) * (canvas.width / r.width);
+        this.sy = (ev.clientY - r.top) * (canvas.height / r.height);
+      }
       const w = ISO.toWorld(this.sx, this.sy);
       this.wx = w.x; this.wy = w.y;
     };

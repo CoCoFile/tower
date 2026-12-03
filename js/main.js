@@ -183,17 +183,21 @@ const Game = {
 // 화면 맞추기: 큰 화면은 예전처럼 캔버스만 키우고, 1000×640보다 작은 화면(휴대폰)은
 // 캔버스 + HUD 전체를 한 덩어리로 축소 → UI 배치가 PC와 똑같이 유지됨
 const IS_TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches);
+const FIT = { k: 1, rot: false };
 function fitScreen() {
   const vw = window.innerWidth, vh = window.innerHeight, wrap = $('wrap');
-  const k = Math.min(vw / 1000, vh / 640);
-  if (k >= 1) {
+  // 터치 기기를 세로로 들고 있으면 화면을 90° 돌려서 보여 줌 → 폰만 옆으로 눕히면 됨 (자동 회전 꺼져 있어도 OK)
+  const rot = IS_TOUCH && vh > vw;
+  const W = rot ? vh : vw, H = rot ? vw : vh;
+  const k = Math.min(W / 1000, H / 640);
+  FIT.k = k; FIT.rot = rot;
+  if (k >= 1 && !rot) {
     wrap.style.width = 1000 * k + 'px'; wrap.style.height = 640 * k + 'px';
     wrap.style.transform = 'translate(-50%, -50%)';
   } else {
     wrap.style.width = '1000px'; wrap.style.height = '640px';
-    wrap.style.transform = `translate(-50%, -50%) scale(${k})`;
+    wrap.style.transform = `translate(-50%, -50%)${rot ? ' rotate(90deg)' : ''} scale(${k})`;
   }
-  document.body.classList.toggle('portrait', IS_TOUCH && vh > vw);
 }
 
 window.addEventListener('load', () => {

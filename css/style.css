@@ -2,9 +2,6 @@
 html, body { height: 100%; background: #0c0c0c; color: #eee; font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; overflow: hidden; }
 #wrap { position: absolute; left: 50%; top: 50%; width: 1000px; height: 640px; transform: translate(-50%, -50%); transform-origin: 50% 50%; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 body.touch, body.touch * { touch-action: none; -webkit-tap-highlight-color: transparent; }
-#rotate { position: fixed; inset: 0; z-index: 99; background: #0c0c0c; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; font-size: 18px; color: #ccc; text-align: center; }
-#rotate b { font-size: 46px; }
-body.portrait #rotate { display: flex; }
 /* 터치 기기: 키 안내 대신 터치 안내 */
 body.touch .slot .key { font-size: 9px; }
 body.touch #help { display: none; }
