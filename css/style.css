@@ -63,7 +63,8 @@ button:hover { background: #3a3a3a; }
 .cc-skill { margin-top: 6px; font-size: 11px; color: #ccc; background: #262626; border-radius: 6px; padding: 6px; }
 .cc-portrait { display: block; height: 110px; margin: 0 auto 6px; image-rendering: pixelated; }
 #p-acc { font-size: 11px; margin-top: 3px; line-height: 1.5; }
-#p-acc span { margin-right: 6px; white-space: nowrap; }
+#p-acc span { margin-right: 4px; white-space: nowrap; display: inline-block; }
+#p-acc { overflow-wrap: anywhere; }
 #setup-rows { display: flex; flex-direction: column; gap: 8px; }
 .setup-row { display: flex; align-items: flex-start; gap: 8px; }
 .setup-row .lbl { width: 56px; padding-top: 8px; color: #999; font-size: 12px; text-align: right; }

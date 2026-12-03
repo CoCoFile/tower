@@ -225,7 +225,7 @@ const HUD = {
       $('p-acc').innerHTML = groups.map(g => {
         const E = comboDef(g), n = comboCount(p, g);
         return `<span style="color:${E.color}" title="${E.tiers.map(t => t.n + '개: ' + t.desc).join('\n')}">${E.icon}${E.name} ${n} ${'★'.repeat(comboTier(p, g))}</span>`;
-      }).join('') + `<div class="acc-list">${[...new Set(p.accs || [])].map(id => { const a = ACC_BY_ID[id], l = accLv(p, id);
+      }).join(' ') + `<div class="acc-list">${[...new Set(p.accs || [])].map(id => { const a = ACC_BY_ID[id], l = accLv(p, id);
         return `<span title="${a.desc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>`;
     }
     $('loot-auto').textContent = G.state === 'loot' && G.accAuto ? `자동 진행: ${Math.max(0, G.lootT).toFixed(1)}초 뒤 닫힘` : '';
