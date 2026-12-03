@@ -1,0 +1,186 @@
+// ============================================================
+// combat.js — 피해 계산, 투사체, 이펙트, 데미지 숫자
+// ============================================================
+
+function calcDamage(src, tgt, mult, opt) {
+  opt = opt || {};
+  const crit = !!opt.forceCrit || Math.random() < (src.crit + (opt.critBonus || 0));
+  let dmg = src.atk * mult * (CFG.DEF_K / (CFG.DEF_K + tgt.def));
+  dmg *= rand(1 - CFG.DMG_VARIANCE, 1 + CFG.DMG_VARIANCE);
+  if (crit) dmg *= CFG.CRIT_MULT;
+  return { dmg: Math.max(1, Math.round(dmg)), crit };
+}
+
+function applyHit(src, tgt, mult, opt) {
+  opt = opt || {};
+  const baseMult = mult;
+  if (!tgt || tgt.dead) return;
+  if (tgt.invulnT > 0) { addText(tgt, '회피', '#8fd3ff'); return; }
+  if (tgt.stealthT > 0) breakStealth(tgt);
+  const sc = src && src.cls && CLASSES[src.cls];
+  // 궁수 거리 보너스
+  if (sc && sc.distBonus) {
+    const b = sc.distBonus, k = clamp((dist(src, tgt) - b.from) / (b.to - b.from), 0, 1);
+    mult *= 1 + b.max * k;
+  }
+  // 도적 등 뒤 공격 (적이 바라보는 방향의 반대쪽)
+  if (sc && sc.backstab && tgt.look) {
+    const d = norm(src.x - tgt.x, src.y - tgt.y);
+    if (d.x * tgt.look.x + d.y * tgt.look.y < -0.2) {
+      opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + sc.backstab.critBonus });
+      addText(tgt, '등 뒤!', '#c9a6ff', false, -30);
+    }
+  }
+  if (src && src.team === 'player' && tgt.team === 'enemy') {
+    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.4 : 1) : 1);
+    if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 });   // 그을린 손잡이
+  }
+  if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);
+  if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
+  let { dmg, crit } = calcDamage(src, tgt, mult, opt);
+  // 검투사 연격: 적중마다 콤보
+  if (src && src.team === 'player' && tgt.team === 'enemy' && archCount(src, 'w_glad')) {
+    src.combo = Math.min(10, (src.combo || 0) + 1); src.comboT = 3;
+  }
+  let blocked = false;
+  // 전사 완벽 막기: 막기 시작 직후에 맞으면 피해 0 + 근접 공격자 기절
+  const pb = tgt.team === 'player' && perfectOf(tgt);
+  const sup = tgt.team === 'player' && supportOf(tgt);
+  const meleeSrc = src && src.team === 'enemy' && src.data.attackType === 'melee' && dist(src, tgt) < 2.5;
+  if (pb && tgt.blocking && (tgt.blockT || 0) <= pb.window) {
+    if (sup && sup.counter && meleeSrc) applyHit(tgt, src, sup.perfectCounter);   // 반격 막기: 완벽 반격
+    addText(tgt, '완벽 막기!', '#9fe0ff', true, -40);
+    addEffect({ type: 'ring', x: tgt.x, y: tgt.y, max: 0.35, color: '#9fe0ff', r: 1.1 });
+    G.shake = Math.max(G.shake || 0, 0.12);
+    if (src && src.team === 'enemy' && src.data.attackType === 'melee' && dist(src, tgt) < 2.5) {
+      src.stunT = Math.max(src.stunT, pb.stun * (src.data.boss ? CFG.BOSS_STUN_MUL : 1)); src.windupT = 0;
+    }
+    return;
+  }
+  if (tgt.blocking) {
+    dmg = Math.max(1, Math.round(dmg * (1 - CFG.BLOCK.reduce)));
+    blocked = true;
+    if (sup && sup.counter && meleeSrc) G.delayed.push({ t: 0.05, fn: () => { if (!src.dead) applyHit(tgt, src, sup.counter); } });
+  }
+  // 매직 실드: MP가 먼저 피해를 받음
+  const ms = tgt.team === 'player' && CLASSES[tgt.cls].magicShield;
+  if (ms && tgt.shieldOn && tgt.mp > 0) {
+    const k = ms.mpPerDmg || 1;
+    const absorb = Math.min(dmg, Math.floor(tgt.mp / k));      // MP로 막을 수 있는 피해량
+    const cost = Math.min(tgt.mp, Math.ceil(absorb * k));
+    tgt.mp -= cost; dmg -= absorb;
+    addText(tgt, '-' + cost + ' MP', '#6fb6ff', false, -14);
+    addEffect({ type: 'ring', x: tgt.x, y: tgt.y, max: 0.25, color: '#6fb6ff', r: 0.7 });
+    tgt.hitFlash = 0.08;
+    if (dmg <= 0) return;
+  }
+  tgt.hp -= dmg;
+  tgt.hitFlash = 0.12;
+  const col = tgt.team === 'player' ? '#ff6b6b' : (crit ? '#ffd23f' : '#ffffff');
+  addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : col, crit);
+  if (opt.stun) {
+    const st = opt.stun * (tgt.data && tgt.data.boss ? CFG.BOSS_STUN_MUL : 1);
+    tgt.stunT = Math.max(tgt.stunT, st); tgt.windupT = 0;
+  }
+  if (opt.root && tgt.team === 'enemy') tgt.rootT = Math.max(tgt.rootT || 0, opt.root * (tgt.data.boss ? 0.5 : 1));
+  if (opt.slow && tgt.team === 'enemy') { tgt.slowT = opt.slowDur; tgt.slowMul = 1 - opt.slow; }
+  if (opt.dot && tgt.team === 'enemy') { tgt.dotT = opt.dotDur; tgt.dotDps = src.atk * opt.dot; tgt.dotSrc = src; tgt.dotTick = 0.5; tgt.burn = false; }
+  if (opt.knockback && tgt.team === 'enemy' && !tgt.data.totem) {
+    // 공격자 반대 방향으로 0.15초 동안 밀림 (보스는 절반)
+    const d = norm(tgt.x - src.x, tgt.y - src.y);
+    const kb = opt.knockback * (tgt.data.boss ? 0.5 : 1);
+    tgt.kbT = 0.15; tgt.kbVx = d.x * kb / 0.15; tgt.kbVy = d.y * kb / 0.15;
+  }
+  // 장신구: 흡혈, 평타 속성 효과
+  if (src && src.team === 'player' && tgt.team === 'enemy') {
+    const ls = accLifesteal(src);
+    if (ls > 0) src.hp = Math.min(src.maxHp, src.hp + dmg * ls);
+  }
+  if (tgt.team === 'player' && src && src.team === 'enemy') accOnHurt(tgt, src);
+  if (tgt.hp <= 0) { tgt.hp = 0; onDeath(tgt, src); }
+  else if (src && src.team === 'player' && !opt.fx) {
+    accOnHit(src, tgt, baseMult);
+    if (opt.basic) accOnBasicHit(src, tgt);
+    else if (src.skillWin > 0) accOnSkillHit(src, tgt);
+  }
+  return dmg;
+}
+
+function onDeath(u) {
+  if (u.team === 'player' && tryPhoenix(u)) return;
+  u.dead = true;
+  if (u.team === 'enemy') {
+    const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
+    if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
+    else addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
+    gainExp(G.player, u.exp);
+    accOnKill(G.player, u);
+    if (u.data.drop) dropBossItem(u);
+  } else {
+    Game.onPlayerDead();
+  }
+}
+
+// ---------------- 투사체 ----------------
+// opts: target(유도) 또는 vx/vy(직선), speed, mult, aoe, critBonus, kind, color, size
+function fireProjectile(src, opts) {
+  const p = Object.assign({ x: src.x, y: src.y, src, team: src.team, life: 3, size: 5, color: '#fff' }, opts);
+  if (p.target) {
+    const d = norm(p.target.x - p.x, p.target.y - p.y);
+    p.vx = d.x * p.speed; p.vy = d.y * p.speed;
+  }
+  G.projectiles.push(p);
+}
+
+function updateProjectiles(dt) {
+  const keep = [];
+  for (const p of G.projectiles) {
+    p.life -= dt;
+    if (p.target && !p.target.dead) {
+      const d = norm(p.target.x - p.x, p.target.y - p.y);
+      p.vx = d.x * p.speed; p.vy = d.y * p.speed;
+    }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.life <= 0 || p.x < 0 || p.y < 0 || p.x > CFG.MAP_W || p.y > CFG.MAP_H) {
+      if (p.aoe) projectileImpact(p, null);
+      continue;
+    }
+    let hitUnit = null;
+    if (p.team === 'player') {
+      for (const e of G.enemies) {
+        if (!e.dead && dist(p, e) < 0.45 * (e.data.size || 1)) { hitUnit = e; break; }
+      }
+    } else {
+      const pl = G.player;
+      if (!pl.dead && dist(p, pl) < 0.45) hitUnit = pl;
+    }
+    if (hitUnit) { projectileImpact(p, hitUnit); continue; }
+    keep.push(p);
+  }
+  G.projectiles = keep;
+}
+
+function projectileImpact(p, unit) {
+  if (p.aoe) {
+    addEffect({ type: 'explosion', x: p.x, y: p.y, max: 0.4, color: p.color, r: p.aoe });
+    const targets = p.team === 'player' ? G.enemies : [G.player];
+    for (const t of targets) {
+      if (!t.dead && dist(p, t) <= p.aoe) applyHit(p.src, t, p.mult, Object.assign({ critBonus: p.critBonus }, p.hitOpt));
+    }
+  } else if (unit) {
+    applyHit(p.src, unit, p.mult, Object.assign({ critBonus: p.critBonus }, p.hitOpt));
+    addEffect({ type: 'spark', x: p.x, y: p.y, max: 0.2, color: p.color, r: 0.3 });
+  }
+}
+
+// ---------------- 이펙트 / 텍스트 ----------------
+function addEffect(e) { e.t = 0; G.effects.push(e); }
+function addText(u, str, color, big, dy) {
+  G.texts.push({ x: u.x, y: u.y, str, color: color || '#fff', big: !!big, t: 0, max: 0.9, dy: dy || 0, jx: rand(-8, 8) });
+}
+function updateFx(dt) {
+  for (const e of G.effects) e.t += dt;
+  G.effects = G.effects.filter(e => e.t < e.max);
+  for (const t of G.texts) t.t += dt;
+  G.texts = G.texts.filter(t => t.t < t.max);
+}

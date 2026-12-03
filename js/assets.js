@@ -1,0 +1,101 @@
+// ============================================================
+// assets.js — 이미지 슬롯
+// assets/ 폴더에 아래 이름으로 PNG를 넣으면 자동으로 사용됩니다.
+// 파일이 없으면 도형(임시 그래픽)으로 그립니다.
+// ============================================================
+
+const SPRITE_FILES = {
+  // 캐릭터 (권장 128×128, 투명 배경, 발이 이미지 아래쪽 가운데, 오른쪽을 바라보게)
+  warrior: 'assets/warrior.png',
+  archer: 'assets/archer.png',
+  mage: 'assets/mage.png',
+  rogue: 'assets/rogue.png',
+  goblin: 'assets/goblin.png',
+  goblin_archer: 'assets/goblin_archer.png',
+  goblin_shaman: 'assets/goblin_shaman.png',
+  heal_totem: 'assets/heal_totem.png',
+  item_shaman_charm: 'assets/item_shaman_charm.png',
+  hobgoblin: 'assets/hobgoblin.png',
+  item_hob_axe: 'assets/item_hob_axe.png', item_hob_skull: 'assets/item_hob_skull.png', item_hob_loincloth: 'assets/item_hob_loincloth.png', item_hob_horn: 'assets/item_hob_horn.png',
+  item_fang_necklace: 'assets/item_fang_necklace.png',
+  item_shaman_robe: 'assets/item_shaman_robe.png',
+  item_skull_staff: 'assets/item_skull_staff.png',
+  // 맵 (바닥 타일: 128×64 마름모 윗면, 계단: 128×128)
+  tile: 'assets/tile.png',
+  stairs: 'assets/stairs.png',
+  // 투사체 (오른쪽을 향하게, 64×64)
+  arrow: 'assets/arrow.png',
+  bolt: 'assets/bolt.png',
+  fireball: 'assets/fireball.png',
+};
+
+// 애니메이션 시트 (가로로 프레임이 이어진 PNG 한 장)
+//  walk : 이동 중일 때 반복 재생 (fps 기준). 없으면 정지 이미지 사용
+//  dodge: 구르기 동안 한 번 재생 (회피 시간에 맞춰 늘어나고 줄어듦)
+//  attack: 평타/스킬 때 dur초 동안 한 번 재생
+//  idle  : 가만히 있을 때 반복 (fps)
+//  attack.windup: 적 전용. 공격 예고 동안 보여줄 앞 프레임 수
+//  guardWalk: 막으면서 이동할 때 (걷기 하반신 + 방어 상반신 합성). fps로 반복
+//  guard : 막기(우클릭) 중. 앞 raise프레임은 방패 드는 동작(raiseDur초, 1회), 나머지는 fps로 반복
+//  모든 애니메이션은 정지/걷기 이미지와 같은 배율로 그려짐 → 시트끼리 픽셀 크기를 맞춰 만들 것
+//  시트가 없으면 정지 이미지로 대체 모션 (걷기: 통통 튀기 / 구르기: 한 바퀴 회전)
+const SPRITE_ANIMS = {
+  warrior: {
+    walk: { file: 'assets/warrior_walk.png', frames: 30, fps: 12 },
+    attack: { file: 'assets/warrior_attack.png', frames: 18, dur: 0.55 },
+    dodge: { file: 'assets/warrior_dodge.png', frames: 10 },
+    guard: { file: 'assets/warrior_guard.png', frames: 18, raise: 6, raiseDur: 0.18, fps: 8 },
+    guardWalk: { file: 'assets/warrior_guardwalk.png', frames: 30, fps: 8 },
+  },
+  goblin: {
+    walk: { file: 'assets/goblin_walk.png', frames: 30, fps: 14 },
+    attack: { file: 'assets/goblin_attack.png', frames: 16, windup: 6, dur: 0.4 },   // 앞 6장 = 몽둥이 들기(예고 0.5초 동안), 뒤 10장 = 내려치기
+  },
+  goblin_shaman: {
+    walk: { file: 'assets/goblin_shaman_walk.png', frames: 30, fps: 12 },
+    attack: { file: 'assets/goblin_shaman_attack.png', frames: 14, windup: 8, dur: 0.5 },   // 앞 8장 = 지팡이 들어 올리기(예고 0.8초), 뒤 6장 = 마법탄 쏘고 내리기
+  },
+  hobgoblin: {
+    walk: { file: 'assets/hobgoblin_walk.png', frames: 30, fps: 12 },
+    attack: { file: 'assets/hobgoblin_attack.png', frames: 20, windup: 10, dur: 0.55 },     // 내려찍기: 앞 10장 도끼 들기(예고), 뒤 10장 찍기
+    attack2: { file: 'assets/hobgoblin_attack2.png', frames: 22, windup: 9, dur: 0.6 },     // 휘두르기: 앞 9장 뒤로 젖히기(예고), 뒤 13장 휘두르기
+    warcry: { file: 'assets/hobgoblin_warcry.png', frames: 30 },                             // 전투 함성 (1회 재생)
+  },
+  heal_totem: {
+    spawn: { file: 'assets/heal_totem_spawn.png', frames: 11 },              // 솟아나기 (spawnDur 동안 1회)
+    idle: { file: 'assets/heal_totem_idle.png', frames: 6, fps: 6 },         // 초록빛 맥동
+    break: { file: 'assets/heal_totem_break.png', frames: 9, dur: 0.75 },    // 부서지기 (죽을 때 이펙트로 1회)
+  },
+  goblin_archer: {
+    walk: { file: 'assets/goblin_archer_walk.png', frames: 30, fps: 14 },
+    attack: { file: 'assets/goblin_archer_attack.png', frames: 12, windup: 8, dur: 0.35 },   // 앞 8장 = 화살 꺼내 시위 당기기(예고 0.6초), 뒤 4장 = 쏜 뒤 활 내리기
+  },
+};
+// 도트를 또렷하게(보간 없이) 그릴 캐릭터
+const SPRITE_PIXEL = {};   // 예) goblin: true
+// 직업 선택창 초상화: assets/portrait_<직업>.png 가 있으면 자동 표시
+
+// 화면에 그릴 캐릭터 높이(px)
+// 그림을 땅 쪽으로 내리는 비율(키 대비). 뿌리가 퍼진 그림은 줄기 밑동이 그림자에 닿게
+const SPRITE_SINK = { heal_totem: 0.1 };
+
+const SPRITE_H = {
+  warrior: 84, archer: 72, mage: 72, rogue: 72,
+  goblin: 56, goblin_archer: 56, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150,
+};
+
+const SPRITES = {};
+function loadSprites(onDone) {
+  const files = Object.assign({}, SPRITE_FILES);
+  for (const [kind, anims] of Object.entries(SPRITE_ANIMS)) {
+    for (const [name, a] of Object.entries(anims)) files[kind + '_' + name] = a.file;
+  }
+  const keys = Object.keys(files);
+  let left = keys.length;
+  keys.forEach(k => {
+    const img = new Image();
+    img.onload = () => { SPRITES[k] = img; if (--left === 0) onDone && onDone(); };
+    img.onerror = () => { if (--left === 0) onDone && onDone(); };
+    img.src = files[k];
+  });
+}

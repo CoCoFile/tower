@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>고블린 탑 (가제)</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1000" height="640"></canvas>
+
+  <!-- 인게임 HUD -->
+  <div id="hud" class="hidden">
+    <div id="hud-left" class="panel">
+      <div id="p-name"></div>
+      <div class="bar hp"><div id="p-hp"></div><span id="p-hp-t"></span></div>
+      <div class="bar mp hidden" id="p-mp-bar"><div id="p-mp"></div><span id="p-mp-t"></span></div>
+      <div class="bar exp"><div id="p-exp"></div><span id="p-exp-t"></span></div>
+      <div id="p-stat"></div>
+      <div id="p-acc"></div>
+    </div>
+    <div id="hud-top">
+      <div id="floor"></div>
+      <div id="enemies"></div>
+      <div id="boss-bar" class="hidden">
+        <div id="boss-name"></div>
+        <div class="bar boss"><div id="boss-hp"></div></div>
+      </div>
+    </div>
+    <div id="hud-right" class="panel">
+      <div id="mode-btns"></div>
+      <button id="speed-btn">x1</button>
+      <button id="quit-btn" title="이번 등반을 끝내고 처음 화면으로">등반 중단</button>
+      <button id="acc-auto-btn" title="레벨업 장신구를 직접 고를지, 자동으로 고를지 (조작 모드와 별개)">장신구: 수동</button>
+    </div>
+    <div id="hud-bottom">
+      <div class="slot" id="slot-skill"><div class="key">Q</div><div id="slot-skill-name">스킬</div><div class="cd"></div><div class="cdt"></div></div>
+      <div class="slot" id="slot-skill2"><div class="key">E</div><div id="slot-skill2-name">스킬</div><div class="cd"></div><div class="cdt"></div></div>
+      <div class="slot" id="slot-dodge"><div class="key">Space</div><div id="slot-dodge-name">회피</div><div class="cd"></div><div class="cdt"></div></div>
+      <div class="slot" id="slot-block"><div class="key">우클릭</div><div id="slot-block-name">막기</div><div class="cd"></div><div class="cdt"></div></div>
+      <div class="slot item hidden" id="slot-active"><div class="key">T</div><img id="slot-active-icon" alt=""><div class="cd"></div><div class="cdt"></div></div>
+    </div>
+    <div id="help"></div>
+  </div>
+
+  <div id="banner"></div>
+  <div id="fade"></div>
+
+  <!-- 직업 선택 -->
+  <div id="title" class="overlay">
+    <h1>고블린 탑 <small>(가제)</small></h1>
+    <p class="sub">직업을 선택하세요 · 20층 보스를 처치하면 클리어</p>
+    <div id="class-list"></div>
+  </div>
+
+  <!-- 시작 기술 선택 -->
+  <div id="setup" class="overlay hidden">
+    <h1 id="setup-title">기술 선택</h1>
+    <div id="setup-rows"></div>
+    <div id="setup-arch" class="sub"></div>
+    <div class="btns"><button id="setup-ok">출발!</button><button id="setup-back">직업 다시 고르기</button></div>
+  </div>
+
+  <!-- 레벨업 장신구 선택 -->
+  <div id="pick" class="overlay hidden">
+    <h1>LEVEL UP! <small id="pick-lv"></small></h1>
+    <p class="sub">장신구를 하나 고르세요 · 같은 묶음(불꽃 칼날·점화·폭발·용암 장판)을 모으면 콤보 발동</p>
+    <div id="pick-list"></div>
+    <div id="pick-auto" class="sub"></div>
+    <label class="sub" id="pick-auto-lbl"><input type="checkbox" id="pick-auto-chk"> 장신구 자동 선택 (조작 모드와 별개, 오른쪽 위 버튼으로도 변경)</label>
+  </div>
+
+  <!-- 보스 장신구 획득 카드 -->
+  <div id="loot" class="overlay hidden">
+    <h1 id="loot-title">보스 장신구 획득!</h1>
+    <div id="loot-card"></div>
+    <div class="btns"><button id="loot-ok">확인</button></div>
+    <div id="loot-auto" class="sub"></div>
+  </div>
+
+  <!-- 등반 중단 확인 -->
+  <div id="quit" class="overlay hidden">
+    <h1>등반을 중단할까요?</h1>
+    <p id="quit-info" class="sub"></p>
+    <div class="btns"><button id="quit-yes">중단하고 처음으로</button><button id="quit-no">계속 오르기</button></div>
+  </div>
+
+  <div id="dead" class="overlay hidden">
+    <h1>쓰러졌습니다</h1>
+    <div class="btns"><button id="btn-retry">이 층 다시 도전</button><button id="btn-restart">처음으로</button></div>
+  </div>
+
+  <div id="victory" class="overlay hidden">
+    <h1 id="victory-title">탑 돌파!</h1>
+    <p id="victory-info" class="sub"></p>
+    <p class="sub">(여기까지가 현재 데모 범위입니다)</p>
+    <div class="btns"><button id="btn-again">처음으로</button></div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/map.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/units.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/vfx.js"></script>
+<script src="js/accessory.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

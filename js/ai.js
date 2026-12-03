@@ -1,0 +1,415 @@
+// ============================================================
+// ai.js — 플레이어 오토(공격/방어/회피) + 적 AI
+// ============================================================
+
+// 나를 노리는 위협 찾기: 근접 공격 예고 or 날아오는 투사체
+function findThreat(p) {
+  let best = null;
+  for (const e of G.enemies) {
+    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee') continue;
+    if (dist(e, p) <= e.range + 0.6) {
+      if (!best || e.windupT < best.eta) best = { kind: 'melee', src: e, eta: e.windupT };
+    }
+  }
+  for (const pr of G.projectiles) {
+    if (pr.team !== 'enemy') continue;
+    const rx = p.x - pr.x, ry = p.y - pr.y;
+    const sp = Math.hypot(pr.vx, pr.vy) || 1;
+    const along = (rx * pr.vx + ry * pr.vy) / sp;   // 진행 방향 거리
+    if (along <= 0 || along > 3.5) continue;
+    const perp = Math.abs(rx * pr.vy - ry * pr.vx) / sp; // 경로와의 거리
+    if (perp > 0.6) continue;
+    const eta = along / sp;
+    if (!best || eta < best.eta) best = { kind: 'proj', src: pr, eta, vx: pr.vx / sp, vy: pr.vy / sp };
+  }
+  return best;
+}
+
+function chooseTarget(p, mode) {
+  const alive = G.enemies.filter(e => !e.dead);
+  if (!alive.length) return null;
+  if (mode === 'atk') {
+    // 가까운(4칸) 적 중 HP 낮은 놈 우선
+    const near = alive.filter(e => dist(p, e) < 4);
+    if (near.length) return near.reduce((a, b) => (a.hp < b.hp ? a : b));
+  }
+  return alive.reduce((a, b) => (dist(p, a) < dist(p, b) ? a : b));
+}
+
+function bestDodgeDir(p, threat) {
+  let cands;
+  if (threat.kind === 'melee') {
+    const d = norm(p.x - threat.src.x, p.y - threat.src.y);
+    cands = [d, { x: -d.y, y: d.x }, { x: d.y, y: -d.x }];
+  } else {
+    cands = [{ x: -threat.vy, y: threat.vx }, { x: threat.vy, y: -threat.vx }];
+  }
+  // 벽에서 먼 쪽 선택
+  let best = cands[0], bs = -1e9;
+  for (const c of cands) {
+    const nx = p.x + c.x * dodgeStat(p, 'dist'), ny = p.y + c.y * dodgeStat(p, 'dist');
+    const s = Math.min(nx, ny, CFG.MAP_W - nx, CFG.MAP_H - ny);
+    if (s > bs) { bs = s; best = c; }
+  }
+  return best;
+}
+
+// 범위 스킬: 사거리 안에서 주변 적이 가장 많은 대상
+function bestAoeTarget(p, sk) {
+  let best = null, bn = 0;
+  for (const e of G.enemies) {
+    if (e.dead || dist(p, e) > sk.range) continue;
+    let n = 0;
+    for (const o of G.enemies) if (!o.dead && dist(o, e) <= sk.aoe) n++;
+    if (n > bn) { bn = n; best = e; }
+  }
+  return best;
+}
+
+function autoControl(p, dt) {
+  const mode = G.mode;
+  p.blocking = false;
+
+  const alive = G.enemies.filter(e => !e.dead);
+  if (!alive.length) {
+    if (G.stairs) moveToward(p, G.stairs.x, G.stairs.y, dt, 0);
+    return;
+  }
+
+  p.retargetT -= dt;
+  if (!p.target || p.target.dead || p.retargetT <= 0) {
+    p.target = chooseTarget(p, mode);
+    p.retargetT = 1.0;
+  }
+  const t = p.target;
+  const threat = findThreat(p);
+  if (activeItem(p) && !(p.activeCd > 0) && alive.some(e => dist(e, p) < 4)) useActive(p);
+  const ranged = CLASSES[p.cls].attackType !== 'melee';
+
+  if (hasTrap(p) && (p.trapCd || 0) <= 0) {
+    let near = null, nd = 3.5;
+    for (const e of G.enemies) if (!e.dead && e.data.attackType === 'melee' && !(e.rootT > 0) && dist(p, e) < nd) { nd = dist(p, e); near = e; }
+    if (near) {
+      const d = norm(near.x - p.x, near.y - p.y);
+      placeTrap(p, p.x + d.x * Math.min(1.2, nd * 0.5), p.y + d.y * Math.min(1.2, nd * 0.5));
+    }
+  }
+  if (hasShield(p)) {
+    // 방어 모드: 항상 켬 / 회피·공격 모드: HP 50% 아래일 때만 켬 (MP는 텔레포트·파이어볼에 아낌)
+    const want = mode === 'def' ? p.mp > 0 : (p.hp / p.maxHp < 0.5 && p.mp > 10);
+    toggleShield(p, want);
+  }
+  // 전사 장착 보조기 (버프·결투)
+  const sup = supportOf(p);
+  if (sup && sup.type === 'buff' && (p.supportCd || 0) <= 0) {
+    const near = G.enemies.filter(e => !e.dead && dist(e, p) < 3).length;
+    if (near >= 2 || (t && t.data.boss && dist(t, p) < 4)) useSupport(p);
+  }
+  if (sup && sup.type === 'mark' && (p.supportCd || 0) <= 0 && t && dist(t, p) <= sup.range) useSupport(p);
+  if (hasStealth(p)) {
+    // 스킬·은신 둘 다 준비되면 은신 → 다가가서 암습
+    if (p.stealthT <= 0 && (p.stealthCd || 0) <= 0 && skillReady(p, 0) && t) { enterStealth(p); return; }
+    // 방어 모드: 위협이 오면 은신으로 피함
+    if (mode === 'def' && threat && enterStealth(p)) return;
+    if (p.stealthT > 0 && t) {
+      const sk = playerSkill(p, 0);
+      if (skillReady(p, 0)) {
+        if (dist(p, t) > sk.range) { moveToward(p, t.x, t.y, dt, sk.range * 0.9); return; }
+        tryCastSkill(p, t, 0); return;
+      }
+    }
+  }
+  // 방어 모드: 위협 오면 막기
+  if (mode === 'def' && threat && canHoldBlock(p)) {
+    p.blocking = true;
+    p.face = faceFrom(threat.src.x - p.x, threat.src.y - p.y);
+    return;
+  }
+  // 회피 모드: 맞기 직전에 구르기
+  // 회피 모드 (도적은 방어 모드에서도 은신이 쿨이면 구르기)
+  if ((mode === 'eva' || (mode === 'def' && !canHoldBlock(p))) && threat) {
+    // 공격 하나당 한 번만 "알아챘는지" 판정 (react 확률)
+    const key = threat.kind === 'melee' ? threat.src.id + '_' + threat.src.atkSeq : threat.src;
+    if (p.threatSrc !== key) {
+      p.threatSrc = key;
+      p.threatSeen = Math.random() < dodgeStat(p, 'react');
+    }
+    const tm = dodgeStat(p, 'timing');
+    const timing = threat.kind === 'melee' ? tm.melee : tm.proj;
+    // 텔레포트 직업은 MP를 실드용으로 25 남겨둘 때만 사용
+    const tele = dodgeStat(p, 'type') === 'teleport';
+    const mpOk = !tele || p.mp >= (dodgeStat(p, 'mpCost') || 0) + 25;
+    if (p.threatSeen && mpOk && threat.eta <= timing && p.dodgeCd <= 0) {
+      const d = bestDodgeDir(p, threat);
+      doDodge(p, d.x, d.y);
+      return;
+    }
+    if (threat.kind === 'melee' && (p.dodgeCd > 0 || !mpOk)) { moveAway(p, threat.src, dt); return; }   // 못 구르면 뒤로 물러남
+  }
+
+  // 원거리 직업은 방어/회피 모드에서 근접 적과 거리 유지(카이팅)
+  if (ranged && mode !== 'atk') {
+    let near = null, nd = 2.2;
+    for (const e of alive) {
+      if (e.data.attackType !== 'melee' || e.rootT > 0) continue;
+      const d = dist(p, e);
+      if (d < nd) { nd = d; near = e; }
+    }
+    if (near && p.atkCd > 0.15) { moveAway(p, near, dt); return; }
+  }
+
+  // 스킬
+  // 스킬 (Q → E 순서로 준비된 것 사용)
+  for (let slot = 0; slot < p.skills.length && t; slot++) {
+    if (!skillReady(p, slot)) continue;
+    const sk = playerSkill(p, slot);
+    let st = t;
+    if (sk.self) { st = nearestEnemy(p, sk.range); if (!st) continue; }       // 내 주변 범위기는 적이 붙어 있을 때만
+    else if (sk.aoe) st = bestAoeTarget(p, sk) || t;
+    // MP 스킬은 공격 모드가 아니면 실드용 MP 25를 남길 때만 사용
+    const mpOk = !sk.mpCost || mode === 'atk' || p.mp >= sk.mpCost + 40;   // 실드용 MP 40 남김
+    if (mpOk && dist(p, st) <= sk.range && tryCastSkill(p, st, slot) === true) return;
+  }
+  // 평타
+  if (t) {
+    if (dist(p, t) > p.range) moveToward(p, t.x, t.y, dt, p.range * 0.9);
+    else tryBasicAttack(p, t);
+  }
+}
+
+// ---------------- 적 AI ----------------
+function updateEnemy(e, dt) {
+  if (e.dead) return;
+  e.atkCd -= dt; e.stunT -= dt; e.hitFlash -= dt; e.swingT -= dt;
+  if (e.atkAnimT > 0) e.atkAnimT -= dt;
+  if (e.slowT > 0) e.slowT -= dt;
+  if (e.dotT > 0) {                                   // 독: 0.5초마다 피해 (방어 무시)
+    e.dotT -= dt; e.dotTick -= dt;
+    if (e.dotTick <= 0) {
+      e.dotTick = 0.5;
+      const d = Math.max(1, Math.round(e.dotDps * 0.5));
+      e.hp -= d; addText(e, String(d), '#8ee07a');
+      if (e.hp <= 0) { e.hp = 0; onDeath(e, e.dotSrc); return; }
+    }
+  }
+  if (updateBurn(e, dt)) return;
+  if (e.data.totem) { updateTotem(e, dt); return; }
+  if (e.kbT > 0) {
+    e.kbT -= dt; e.x += e.kbVx * dt; e.y += e.kbVy * dt; clampToMap(e);
+  }
+  if (e.stunT > 0) return;
+  if (e.rootT > 0) e.rootT -= dt;
+  const p = G.player;
+  if (p.dead) return;
+
+  if (e.buffT > 0) e.buffT -= dt;
+  if (e.data.boss) bossLogic(e, dt);
+  if (e.roarAnimT > 0) { e.roarAnimT -= dt; return; }   // 전투 함성 중엔 움직이지 않음
+
+  // 은신 중: 플레이어 대신 근처 아무 곳(추측 지점)을 노림
+  const hidden = p.stealthT > 0;
+  if (hidden) {
+    e.guessT = (e.guessT || 0) - dt;
+    if (!e.guess || e.guessT <= 0) {
+      e.guess = { x: p.x + rand(-2.5, 2.5), y: p.y + rand(-2.5, 2.5) };
+      clampToMap(e.guess);
+      e.guessT = rand(1.5, 2.5);
+    }
+  } else e.guess = null;
+  const T = hidden ? e.guess : p;                    // 노리는 곳
+  turnLook(e, (e.windupT > 0 && e.aim) ? e.aim : T, dt);
+
+  if (e.windupT > 0) {
+    e.windupT -= dt;
+    if (!hidden) e.aim = { x: p.x, y: p.y };
+    e.face = faceFrom(e.aim.x - e.x, e.aim.y - e.y);
+    if (e.windupT <= 0) releaseEnemyAttack(e);
+    return;
+  }
+
+  const d = dist(e, T);
+  if (d <= e.range && e.atkCd <= 0) {
+    e.aim = { x: T.x, y: T.y };
+    if (e.data.attacks) {                               // 보스 공격 패턴: 가까우면 반반 확률로 휘두르기, 아니면 내려찍기
+      const q = e.data.attacks.quake;
+      if (q && e.quakeT === undefined) e.quakeT = q.first;
+      if (q && e.quakeT <= 0) { e.curAtk = 'quake'; e.quakeT = q.cd; setMotion(e, 'charge', q.windup); addText(e, '!!', '#ff3a3a', true, -70); }
+      else e.curAtk = d < 1.6 && Math.random() < 0.5 ? 'sweep' : 'slam';
+      e.windupMax = e.data.attacks[e.curAtk].windup;
+    }
+    e.windupT = e.windupMax;
+    e.atkSeq = (e.atkSeq || 0) + 1;
+    e.atkCd = 1 / e.atkSpd + e.windupMax;
+    return;
+  }
+
+  // 이동 (덫에 묶이면 제자리)
+  if (e.rootT > 0) { /* 묶임 */ }
+  else if (e.data.keepDist && d < e.data.keepDist) moveAway(e, T, dt * 0.8);
+  else if (d > e.range * 0.9) moveToward(e, T.x, T.y, dt, e.range * 0.85);
+
+  // 서로 겹치지 않게
+  for (const o of G.enemies) {
+    if (o === e || o.dead) continue;
+    const dx = e.x - o.x, dy = e.y - o.y, dd = Math.hypot(dx, dy);
+    const minD = 0.7 * ((e.data.size + o.data.size) / 2);
+    if (dd > 0 && dd < minD) {
+      e.x += dx / dd * (minD - dd) * 0.5; e.y += dy / dd * (minD - dd) * 0.5;
+    }
+  }
+  clampToMap(e);
+}
+
+// 적이 바라보는 방향(등 뒤 판정용): 목표 쪽으로 천천히 돌아감
+function turnLook(e, T, dt) {
+  const want = Math.atan2(T.y - e.y, T.x - e.x);
+  if (e.lookA === undefined) e.lookA = want;
+  let diff = want - e.lookA;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  const maxTurn = 5 * dt;
+  e.lookA += clamp(diff, -maxTurn, maxTurn);
+  e.look = { x: Math.cos(e.lookA), y: Math.sin(e.lookA) };
+}
+
+function releaseEnemyAttack(e) {
+  const p = G.player;
+  e.swingT = 0.18;
+  startAttackAnim(e);
+  const at = e.data.attackType;
+  const A = e.aim || p;                               // 노린 곳 (은신 중이면 추측 지점)
+  if (at === 'melee' && e.curAtk && e.data.attacks) { bossMelee(e, A); return; }
+  if (at === 'melee') {
+    addEffect({ type: 'slash', x: e.x + (A.x - e.x) * 0.6, y: e.y + (A.y - e.y) * 0.6, max: 0.18, color: '#ff8a8a', r: 0.6 });
+    // 은신 중이면 노린 곳 근처(1칸)에 있어야 맞음
+    const inReach = dist(e, p) <= e.range + 0.4 && (!(p.stealthT > 0) || dist(p, A) <= 1.0);
+    if (inReach) applyHit(e, p, 1);
+  } else {
+    const d = norm(A.x - e.x, A.y - e.y);
+    const sp = e.data.projSpeed;
+    fireProjectile(e, {
+      vx: d.x * sp, vy: d.y * sp, speed: sp, mult: 1, kind: at,
+      color: at === 'arrow' ? '#d9c38a' : '#7dff6a', size: at === 'arrow' ? 6 : 8, life: 2.5,
+    });
+  }
+}
+
+// 보스 근접 패턴 판정 (홉고블린): 내려찍기 = 앞쪽 원 / 휘두르기 = 주변 부채꼴
+function bossMelee(e, A) {
+  const p = G.player, at = e.data.attacks[e.curAtk], d = norm(A.x - e.x, A.y - e.y);
+  const hidden = p.stealthT > 0 && dist(p, A) > 1.2;
+  if (e.curAtk === 'quake') {                         // 기 모아 내려찍기: 큰 충격 + 맵 곳곳 낙석
+    const c = { x: e.x + d.x * at.dist, y: e.y + d.y * at.dist };
+    addEffect({ type: 'crack', x: c.x, y: c.y, max: 1.4, color: 'rgba(20,12,6,0.95)', lines: makeCrack(12, at.r * 1.3) });
+    for (const k of [0, 0.1, 0.2]) G.delayed.push({ t: k, fn: () => addEffect({ type: 'ring', x: c.x, y: c.y, max: 0.5, color: '#ffb070', r: at.r * (1 + k * 3) }) });
+    spawnParticles(c.x, c.y, { n: 40, color: ['#6a5436', '#8a7050', '#3a2a18', '#a89070'], speed: 4.5, up: 6, size: 5, life: 0.9 });
+    G.shake = 0.6; hitStop(0.08);
+    addText(e, '지진!', '#ffb070', true, -70);
+    if (!hidden && dist(p, c) <= at.r + 0.2) applyHit(e, p, at.mult);
+    for (let i = 0; i < at.rocks; i++) {                // 맵 곳곳 무작위 낙석 (떨어질 자리에 그림자 원 먼저)
+      const x = rand(0.8, CFG.MAP_W - 0.8), y = rand(0.8, CFG.MAP_H - 0.8), delay = 0.15 + Math.random() * at.rockSpread;
+      G.delayed.push({ t: delay, fn: () => {
+        addEffect({ type: 'rockfall', x, y, max: at.rockWarn, r: at.rockR, seed: Math.random() * 6 });
+        G.delayed.push({ t: at.rockWarn, fn: () => {
+          G.shake = Math.max(G.shake || 0, 0.12);
+          addEffect({ type: 'crack', x, y, max: 0.6, color: 'rgba(30,20,10,0.8)', lines: makeCrack(5, at.rockR) });
+          spawnParticles(x, y, { n: 14, color: ['#7a7268', '#5a534b', '#a89c8c'], speed: 2.5, up: 3.5, size: 4 });
+          if (!e.dead && dist(G.player, { x, y }) <= at.rockR + 0.2) applyHit(e, G.player, at.rockMult);
+        } });
+      } });
+    }
+  } else if (e.curAtk === 'slam') {
+    const c = { x: e.x + d.x * at.dist, y: e.y + d.y * at.dist };
+    addEffect({ type: 'crack', x: c.x, y: c.y, max: 0.8, color: 'rgba(30,20,10,0.9)', lines: makeCrack(8, at.r) });
+    addEffect({ type: 'ring', x: c.x, y: c.y, max: 0.35, color: '#ffb070', r: at.r });
+    spawnParticles(c.x, c.y, { n: 22, color: ['#6a5436', '#8a7050', '#3a2a18'], speed: 3, up: 4, size: 4 });
+    G.shake = Math.max(G.shake || 0, 0.25);
+    if (!hidden && dist(p, c) <= at.r + 0.2) applyHit(e, p, at.mult);
+  } else {
+    const ang = Math.atan2(d.y, d.x);
+    addEffect({ type: 'cone', x: e.x, y: e.y, ang, spread: at.arc * Math.PI / 180, r: at.r, max: 0.3, color: 'rgba(255,240,220,0.8)' });
+    G.shake = Math.max(G.shake || 0, 0.12);
+    const v = norm(p.x - e.x, p.y - e.y);
+    const inArc = v.x * d.x + v.y * d.y >= Math.cos(at.arc / 2 * Math.PI / 180);
+    if (!hidden && dist(p, e) <= at.r && inArc) {
+      applyHit(e, p, at.mult);
+      if (!(p.invulnT > 0) && !p.blocking) { p.x += v.x * at.kb; p.y += v.y * at.kb; clampToMap(p); }   // 밀려남 (막으면 버팀)
+    }
+  }
+}
+
+function bossLogic(e, dt) {
+  const b = e.data;
+  if (e.quakeT > 0 && !(e.windupT > 0)) e.quakeT -= dt;
+  // 전투 함성 (홉고블린): 주변 고블린과 자신 강화
+  if (b.warcry && !(e.windupT > 0)) {
+    const w = b.warcry;
+    if (e.roarT === undefined) e.roarT = w.first;
+    e.roarT -= dt;
+    if (e.roarT <= 0) {
+      e.roarT = w.cd; e.roarAnimT = w.anim;
+      addText(e, '전투 함성!', '#ff5a3a', true, -60);
+      G.delayed.push({ t: 0.5, fn: () => {
+        if (e.dead) return;
+        G.shake = Math.max(G.shake || 0, 0.3);
+        for (const k of [0, 0.15, 0.3]) G.delayed.push({ t: k, fn: () => addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.5, color: '#ff5a3a', r: w.radius * 0.5 }) });
+        for (const o of G.enemies) if (!o.dead && !o.data.totem && dist(o, e) <= w.radius) {
+          o.buffT = w.dur; o.buffAtk = w.atk; o.buffSpd = w.spd;
+          addText(o, '격노', '#ff7a5a', false, -30);
+        }
+      } });
+    }
+  }
+  // 치유의 토템: 살아 있는 토템이 없을 때만 설치 (동시에 1개)
+  if (b.totemCd) {
+    if (e.totemT === undefined) e.totemT = b.totemFirst;
+    const alive = e.totem && !e.totem.dead;
+    if (!alive) e.totemT -= dt;
+    if (!alive && e.totemT <= 0) {
+      e.totemT = b.totemCd;
+      const p = G.player, d = norm(e.x - p.x, e.y - p.y);      // 샤먼 옆(플레이어 기준 좌우 한쪽, 살짝 뒤)에 설치
+      const side = Math.random() < 0.5 ? 1 : -1;
+      const t = createEnemy('heal_totem', G.floor);
+      t.x = e.x - d.y * side * 2.5 + d.x * 0.5; t.y = e.y + d.x * side * 2.5 + d.y * 0.5; clampToMap(t);
+      t.spawnT = t.data.spawnDur; t.healT = t.data.healTick; t.owner = e;
+      e.totem = t; G.enemies.push(t);
+      e.atkAnimT = 0.6; e.swingT = 0.3;
+      addText(e, '치유의 토템!', '#6dff8a', true, -40);
+      spawnParticles(t.x, t.y, { n: 14, color: ['#5a4428', '#3a2a18', '#6dff8a'], speed: 2, up: 3 });
+    }
+  }
+  // 소환
+  b.summon.forEach((s, i) => {
+    if (!e.summoned[i] && e.hp / e.maxHp <= s.at) {
+      e.summoned[i] = true;
+      addText(e, '나와라, 고블린들!', '#ff9f43', true, -40);
+      for (let k = 0; k < s.n; k++) {
+        const m = createEnemy(s.type, G.floor);
+        m.x = e.x + rand(-1.5, 1.5); m.y = e.y + rand(-1.5, 1.5);
+        clampToMap(m);
+        G.enemies.push(m);
+        addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#c06bff', r: 0.8 });
+      }
+    }
+  });
+}
+
+// 치유의 토템: 움직이지 않고, 1초마다 주변 아군 지속 회복
+function updateTotem(t, dt) {
+  const d = t.data;
+  if (t.owner && t.owner.dead) { t.hp = 0; onDeath(t, null); return; }   // 샤먼이 쓰러지면 같이 부서짐
+  if (t.spawnT > 0) { t.spawnT -= dt; return; }
+  t.healT -= dt;
+  if (t.healT > 0) return;
+  t.healT = d.healTick;
+  let any = false;
+  for (const o of G.enemies) {
+    if (o.dead || o === t || o.data.totem || dist(o, t) > d.healRadius || o.hp >= o.maxHp) continue;
+    const amt = Math.max(1, Math.round(o.maxHp * d.healPct * (o.data.boss ? d.bossHealMul : 1)));
+    o.hp = Math.min(o.maxHp, o.hp + amt);
+    addText(o, '+' + amt, '#6dff8a', false, -10);
+    spawnParticles(t.x, t.y, { n: 3, color: ['#6dff8a', '#c8ffd0'], speed: 0.5, up: 2, grav: 0, life: 0.6, toward: o });
+    any = true;
+  }
+  if (any) addEffect({ type: 'ring', x: t.x, y: t.y, max: 0.5, color: 'rgba(109,255,138,0.5)', r: d.healRadius });
+}

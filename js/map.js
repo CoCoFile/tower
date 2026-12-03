@@ -1,0 +1,129 @@
+// ============================================================
+// map.js — 층 맵 생성: 층마다 다른 배치(초원 1~10층) + 장애물(나무·바위·덤불·그루터기)
+//  장애물은 부딪힘(플레이어·적·아군이 통과 못 함). 시작점·계단·흙길·보스 공터는 항상 비워 둠
+// ============================================================
+
+// 층별 배치 종류
+// 층별 흙길 모양: diag 대각선 / right·left 옆으로 크게 휨 / cross 사거리 / fork 갈림길(막다른 샛길) / ring 가운데를 도는 두 갈래 / boss 공터 경유
+const PATH_SHAPE = { 1: 'diag', 2: 'right', 3: 'cross', 4: 'left', 5: 'boss', 6: 'fork', 7: 'ring', 8: 'cross', 9: 'right', 10: 'boss' };
+const GRASS_LAYOUT = { 1: 'meadow', 2: 'grove', 3: 'rocky', 4: 'stream', 5: 'boss',            // 초원
+                       6: 'tunnel', 7: 'mushroom', 8: 'crystal', 9: 'river', 10: 'lair' };       // 동굴
+const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 언덕', stream: '시냇가', boss: '고블린 제단',
+                      tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴' };
+// 장애물 종류: r = 부딪힘 반경(칸)
+const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
+               stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 } };
+
+function genFloorMap(n) {
+  const W = CFG.MAP_W, H = CFG.MAP_H;
+  let seed = 7919 + n * 104729;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const layout = GRASS_LAYOUT[n] || (n > 10 ? ['tunnel', 'mushroom', 'crystal', 'river', 'lair'][(n - 11) % 5] : 'meadow');   // 11층~: 동굴 배치 반복
+  const boss = layout === 'boss' || layout === 'lair', theme = FLOOR_THEME(n);
+  const spawn = { x: W - 2, y: H - 2 };
+  const stairs = { x: 1.5, y: 1.5 };
+  const clearing = boss ? { x: 5, y: 5, r: 2.6 } : null;
+
+  // 흙길: 층마다 모양이 다름 (PATH_SHAPE). 곡선(2차 베지어) + 살짝 구불구불
+  const path = [];
+  const road = (a, c, b, wob) => {
+    const ph = rnd() * 6, amp = wob === undefined ? 0.35 + rnd() * 0.4 : wob;
+    for (let k = 0; k <= 40; k++) {
+      const q = k / 40, u = 1 - q;
+      let x = u * u * a.x + 2 * u * q * c.x + q * q * b.x, y = u * u * a.y + 2 * u * q * c.y + q * q * b.y;
+      const tx = 2 * u * (c.x - a.x) + 2 * q * (b.x - c.x), ty = 2 * u * (c.y - a.y) + 2 * q * (b.y - c.y), tl = Math.hypot(tx, ty) || 1;
+      const off = Math.sin(q * Math.PI * 3 + ph) * amp * Math.sin(q * Math.PI);
+      x += -ty / tl * off; y += tx / tl * off;
+      path.push({ x: clamp(x, 0.6, W - 0.6), y: clamp(y, 0.6, H - 0.6) });
+    }
+  };
+  const shape = PATH_SHAPE[n] || (n > 10 ? ['fork', 'ring', 'cross', 'right', 'boss'][(n - 11) % 5] : 'diag'), mid = { x: W / 2, y: H / 2 }, j = () => (rnd() - 0.5) * 2;
+  const Rc = { x: W - 1.2, y: 1.2 }, Lc = { x: 1.2, y: H - 1.2 };          // 화면 오른쪽 / 왼쪽 모서리 쪽
+  if (shape === 'diag') road(spawn, { x: mid.x + j() * 2, y: mid.y - j() * 2 }, stairs, 1.2);
+  else if (shape === 'right') road(spawn, { x: Rc.x - 1 + j(), y: Rc.y + 1 + j() }, stairs);
+  else if (shape === 'left') road(spawn, { x: Lc.x + 1 + j(), y: Lc.y - 1 + j() }, stairs);
+  else if (shape === 'cross') { road(spawn, mid, stairs, 0.5); road({ x: 0.8, y: H - 2 - rnd() * 3 }, { x: mid.x + j(), y: mid.y + j() }, { x: W - 2 - rnd() * 3, y: 0.8 }, 0.5); }
+  else if (shape === 'fork') { road(spawn, { x: mid.x + 2, y: mid.y + 1 }, mid, 0.4); road(mid, { x: mid.x - 2, y: 3 }, stairs, 0.4); road(mid, { x: W - 3, y: mid.y - 2 }, { x: W - 2.5, y: 2.5 }, 0.4); }
+  else if (shape === 'ring') { road(spawn, { x: Rc.x - 2, y: Rc.y + 2 }, stairs, 0.3); road(spawn, { x: Lc.x + 2, y: Lc.y - 2 }, stairs, 0.3); }
+  else if (shape === 'boss') { const cc = { x: 5, y: 5 }; road(spawn, { x: cc.x + 4 + j(), y: cc.y + 2 + j() }, cc, 0.5); road(cc, { x: 2.5, y: 4 }, stairs, 0.3); }
+  const pathDist = (x, y) => { let m = 99; for (const p of path) m = Math.min(m, Math.hypot(p.x - x, p.y - y)); return m; };
+
+  // 시냇물: 길과 엇갈리게 맵을 가로지름 (장식, 길과 만나는 곳엔 다리)
+  let stream = null;
+  if (layout === 'stream' || layout === 'river') {
+    stream = [];
+    const C = 12 + rnd() * 5, ph = rnd() * 6;                    // x + y ≈ C 인 대각선 (흙길과 엇갈림)
+    for (let k = 0; k <= 60; k++) {
+      const q = k / 60, x = q * W, y = C - x + Math.sin(q * Math.PI * 3 + ph) * 0.9;
+      if (y >= 0.2 && y <= H - 0.2) stream.push({ x, y });
+    }
+  }
+  const streamDist = (x, y) => { if (!stream) return 99; let m = 99; for (const p of stream) m = Math.min(m, Math.hypot(p.x - x, p.y - y)); return m; };
+
+  // 꽃밭 무리 (장식)
+  const flowerPatches = [];
+  const nfp = layout === 'flowers' ? 7 : layout === 'meadow' ? 3 : 1;
+  for (let k = 0; k < nfp; k++) flowerPatches.push({ x: 1 + rnd() * (W - 2), y: 1 + rnd() * (H - 2), r: 0.8 + rnd() * 1.2 });
+
+  // 장애물 배치
+  const obstacles = [];
+  const free = (x, y, r) => {
+    if (x < 0.7 || y < 0.7 || x > W - 0.7 || y > H - 0.7) return false;
+    if (Math.hypot(x - spawn.x, y - spawn.y) < 2.4 || Math.hypot(x - stairs.x, y - stairs.y) < 2.0) return false;
+    if (pathDist(x, y) < 1.25 + r) return false;
+    if (clearing && Math.hypot(x - clearing.x, y - clearing.y) < clearing.r + 0.4 + r) return false;
+    if (streamDist(x, y) < 0.7 + r) return false;
+    for (const o of obstacles) if (Math.hypot(o.x - x, o.y - y) < o.r + r + 0.55) return false;
+    return true;
+  };
+  const place = (type, x, y) => {
+    const r = OBST[type].r;
+    if (!free(x, y, r)) return false;
+    obstacles.push({ obst: true, type, x, y, r, s: 0.85 + rnd() * 0.35, v: rnd() });
+    return true;
+  };
+  const scatter = (type, count) => { let tries = 0, k = 0; while (k < count && tries++ < 400) if (place(type, 0.8 + rnd() * (W - 1.6), 0.8 + rnd() * (H - 1.6))) k++; };
+  const cluster = (type, count, cx, cy, spread) => { let tries = 0, k = 0; while (k < count && tries++ < 300) if (place(type, cx + (rnd() - 0.5) * spread, cy + (rnd() - 0.5) * spread)) k++; };
+
+  if (layout === 'meadow') { scatter('tree', 3); scatter('bush', 3); scatter('rock', 1); }
+  else if (layout === 'grove') {
+    for (let g = 0; g < 2; g++) { const cx = 2.5 + rnd() * (W - 5), cy = 2.5 + rnd() * (H - 5); cluster('tree', 4, cx, cy, 4); cluster('bush', 2, cx, cy, 4.5); }
+    scatter('tree', 2); scatter('stump', 1);
+  } else if (layout === 'rocky') { scatter('bigrock', 3); scatter('rock', 4); scatter('tree', 2); scatter('stump', 2); }
+  else if (layout === 'stream') {
+    for (let k = 0; k < 4; k++) { const p = stream[4 + Math.floor(rnd() * 32)]; cluster('rock', 1, p.x, p.y, 2.2); }
+    scatter('tree', 4); scatter('bush', 2);
+  } else if (layout === 'flowers') { scatter('tree', 3); scatter('bush', 2); scatter('stump', 1); }
+  else if (layout === 'tunnel') {                                         // 동굴: 종유석 무리
+    for (let g = 0; g < 3; g++) { const cx = 2.5 + rnd() * (W - 5), cy = 2.5 + rnd() * (H - 5); cluster('stalagmite', 3, cx, cy, 3.5); }
+    scatter('rock', 3); scatter('bones', 1);
+  } else if (layout === 'mushroom') { scatter('mushroom', 7); scatter('stalagmite', 3); scatter('rock', 2); }
+  else if (layout === 'crystal') { for (let g = 0; g < 3; g++) { const cx = 2.5 + rnd() * (W - 5), cy = 2.5 + rnd() * (H - 5); cluster('crystal', 3, cx, cy, 3); } scatter('stalagmite', 3); }
+  else if (layout === 'river') { for (let k = 0; k < 4; k++) { const p = stream[4 + Math.floor(rnd() * Math.max(1, stream.length - 8))]; cluster('rock', 1, p.x, p.y, 2.2); } scatter('stalagmite', 4); scatter('mushroom', 2); }
+  else if (layout === 'lair') {                                            // 샤먼의 소굴: 해골·종유석 둘레
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + rnd() * 0.3; place(rnd() < 0.6 ? 'stalagmite' : 'bones', clearing.x + Math.cos(a) * 4.0, clearing.y + Math.sin(a) * 4.0); }
+    scatter('mushroom', 2);
+  }
+  else if (layout === 'boss') {
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + rnd() * 0.3; place(rnd() < 0.7 ? 'tree' : 'bigrock', clearing.x + Math.cos(a) * 4.0, clearing.y + Math.sin(a) * 4.0); }
+    scatter('bush', 2);
+  }
+
+  const dry = 0;
+  // 동굴 횃불 위치 (뒤쪽 벽을 따라)
+  const torches = theme === 'cave' ? [0.2, 0.45, 0.7, 0.92].flatMap(q => [{ x: q * W, y: -0.15 }, { x: -0.15, y: q * H }]) : [];
+  return { layout, shape, theme, torches, stairs, name: LAYOUT_NAME[layout], path, pathDist, stream, streamDist, flowerPatches, obstacles, clearing, dry, seed: 1234 + n * 977 };
+}
+
+// 장애물 밀어내기: 원 바깥으로 (미끄러지듯 돌아감)
+function resolveObstacles(u, ur) {
+  if (!G.map) return;
+  ur = ur || 0.28;
+  for (const o of G.map.obstacles) {
+    const dx = u.x - o.x, dy = u.y - o.y, d = Math.hypot(dx, dy), m = o.r + ur;
+    if (d < m) {
+      if (d < 0.001) { u.x += m; continue; }
+      u.x = o.x + dx / d * m; u.y = o.y + dy / d * m;
+    }
+  }
+}

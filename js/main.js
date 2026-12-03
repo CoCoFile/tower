@@ -1,0 +1,204 @@
+// ============================================================
+// main.js — 게임 흐름(타이틀 → 층 진행 → 보스 → 클리어) + 메인 루프
+// ============================================================
+
+const G = {
+  state: 'title',   // title | play | transition | dead | victory
+  floor: 1, mode: 'manual', speed: 1, time: 0,
+  player: null, enemies: [], allies: [], drops: [], firePatches: [], decals: [], projectiles: [], effects: [], texts: [], traps: [], delayed: [], particles: [], hitstop: 0,
+  stairs: null, snapshot: null,
+  accAuto: (() => { try { return localStorage.getItem('tower.accAuto') === '1'; } catch (e) { return false; } })(),   // 장신구 자동 선택
+};
+
+const Game = {
+  // build: { q, e, dodge, support } — 시작 화면에서 고른 기술 (없으면 직업 기본값)
+  start(cls, build) {
+    G.player = createPlayer(cls, build);
+    G.floor = 1;
+    HUD.show('title', false);
+    HUD.show('hud', true);
+    HUD.refreshMode();
+    this.setupFloor(1);
+  },
+
+  setupFloor(n) {
+    const f = FLOORS[n - 1];
+    G.floor = n;
+    G.enemies = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = [];
+    G.stairs = null;
+    const p = G.player;
+    Object.assign(p, {
+      x: CFG.MAP_W - 2, y: CFG.MAP_H - 2, target: null, moveTarget: null, pendingSkill: null,
+      atkCd: 0, dodgeCd: 0, trapCd: 0, dodgeCharges: undefined, dodgeRecharge: 0, dodgeT: 0, castT: 0, stunT: 0, invulnT: 1.0, blocking: false, dead: false,
+    });
+    for (const st of p.skills) st.cd = 0;
+    Object.assign(p, { supportCd: 0, buffT: 0, markT: 0, combo: 0, comboT: 0, dashGuardT: 0, riposteT: 0, activeCd: 0, fangT: 0, robeT: 0, robeCd: 0, hornUsed: false, hornT: 0, skullT: 0, skullStacks: 0 });
+    G.snapshot = snapshotPlayer(p);
+
+    // 적은 맵 위쪽(먼 쪽)에 배치, 보스는 중앙 뒤
+    G.map = genFloorMap(n);                            // 층마다 다른 배치 + 장애물
+    for (const [type, cnt] of f.spawns) {
+      for (let i = 0; i < cnt; i++) {
+        const e = createEnemy(type, n);
+        if (e.data.boss) {                                 // 보스: 공터 가운데, 여러 마리면 둘레로 벌려 세움
+          const c = G.map.clearing || { x: 4, y: 4 }, k = G.enemies.filter(o => o.data.boss).length;
+          e.x = c.x + (k ? Math.cos(k * 2.1) * 2.6 : 0); e.y = c.y + (k ? Math.sin(k * 2.1) * 2.6 : 0);
+        }
+        else { e.x = rand(2, 8); e.y = rand(2, 8); }
+        for (let k = 0; k < 3; k++) resolveObstacles(e, 0.35);
+        clampToMap(e);
+        G.enemies.push(e);
+      }
+    }
+    Render.floorCache = null;
+    G.state = 'play';
+    HUD.banner(`${n}F`, f.boss ? `보스 — ${f.spawns.filter(s => ENEMIES[s[0]].boss).map(s => ENEMIES[s[0]].name + (s[1] > 1 ? ' ×' + s[1] : '')).join(' + ')}` : G.map.name);
+  },
+
+  onFloorCleared() {
+    G.stairs = G.map && G.map.stairs ? { x: G.map.stairs.x, y: G.map.stairs.y } : { x: 1.5, y: 1.5 };
+    HUD.banner('CLEAR!', G.floor >= FLOORS.length ? '탈출구가 열렸다' : '계단이 나타났다');
+  },
+
+  nextFloor() {
+    if (G.floor >= FLOORS.length) {
+      G.state = 'victory';
+      $('victory-title').textContent = `탑 ${FLOORS.length}층 돌파!`;
+      $('victory-info').textContent = `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${FLOORS.length}층 돌파`;
+      HUD.show('victory', true);
+      return;
+    }
+    G.state = 'transition';
+    const p = G.player;
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * CFG.FLOOR_HEAL);
+    if (p.maxMp) p.mp = Math.min(p.maxMp, p.mp + p.maxMp * CFG.FLOOR_HEAL);
+    $('fade').classList.add('on');
+    setTimeout(() => {
+      this.setupFloor(G.floor + 1);
+      $('fade').classList.remove('on');
+    }, 450);
+  },
+
+  onPlayerDead() {
+    G.state = 'dead';
+    setTimeout(() => HUD.show('dead', true), 600);
+  },
+
+  retryFloor() {
+    const p = G.player, s = G.snapshot;
+    Object.assign(p, s, { skills: s.skills.map(k => Object.assign({}, k)), loadout: s.loadout ? Object.assign({}, s.loadout) : null, accs: s.accs.slice() });
+    p.pendingPicks = 0;
+    p.hp = p.maxHp; if (p.maxMp) p.mp = p.maxMp; p.shieldOn = false;
+    HUD.show('dead', false);
+    this.setupFloor(G.floor);
+  },
+
+  toTitle() {
+    HUD.show('dead', false); HUD.show('victory', false); HUD.show('hud', false); HUD.show('pick', false); HUD.show('quit', false); HUD.show('loot', false);
+    HUD.show('title', true);
+    G.state = 'title';
+  },
+
+  setMode(m) {
+    G.mode = m;
+    const p = G.player;
+    if (p) { p.moveTarget = null; p.pendingSkill = null; p.blocking = false; }
+    HUD.refreshMode();
+  },
+  cycleMode() {
+    const i = MODES.findIndex(m => m.id === G.mode);
+    this.setMode(MODES[(i + 1) % MODES.length].id);
+  },
+  // 등반 중단: 게임을 멈추고 확인 창
+  askQuit() {
+    if (!G.player || G.state === 'title' || G.state === 'paused') return;
+    G.prevState = G.state === 'pick' ? 'pick' : 'play';
+    G.state = 'paused';
+    const p = G.player;
+    $('quit-info').textContent = `${CLASSES[p.cls].name} Lv.${p.lv} · ${G.floor}층까지 올라옴 · 장신구 ${(p.accs || []).length}개`;
+    HUD.show('quit', true);
+  },
+  // 장신구 선택 자동/수동 (조작 모드와 별개, 브라우저에 기억)
+  setAccAuto(on) {
+    G.accAuto = !!on;
+    try { localStorage.setItem('tower.accAuto', on ? '1' : '0'); } catch (e) {}
+    $('acc-auto-btn').textContent = '장신구: ' + (on ? '자동' : '수동');
+    $('acc-auto-btn').classList.toggle('on', !!on);
+    $('pick-auto-chk').checked = !!on;
+    if (on && G.state === 'pick') G.pickT = Math.min(G.pickT, 1.2);
+  },
+  toggleSpeed() {
+    G.speed = G.speed === 1 ? 2 : 1;
+    $('speed-btn').textContent = `x${G.speed}`;
+  },
+
+  update(dt) {
+    // 히트스톱: 타격 순간 세계가 잠깐 멈춤 (흔들림·입자만 진행)
+    if (G.hitstop > 0) { G.hitstop -= dt; if (G.shake > 0) G.shake -= dt; return; }
+    // 레벨업 장신구 선택 중: 게임 정지 (오토 모드면 몇 초 뒤 자동 선택)
+    if (G.state === 'loot') {                         // 보스 장신구 카드: 확인 누를 때까지 정지 (자동이면 2.5초 뒤 닫힘)
+      if (G.accAuto) { G.lootT -= dt; if (G.lootT <= 0) HUD.closeLoot(); }
+      return;
+    }
+    if (G.state === 'pick') {
+      if (G.accAuto) { G.pickT -= dt; if (G.pickT <= 0) HUD.choosePick(autoPickAcc(G.player, G.pickChoices)); }
+      return;
+    }
+    G.time += dt;
+    Input.update();
+    if (G.state === 'play') {
+      const p = G.player;
+      if (!playerCommon(p, dt)) {
+        if (G.mode === 'manual') manualControl(p, dt);
+        else autoControl(p, dt);
+      }
+      for (const e of G.enemies) updateEnemy(e, dt);
+      updateProjectiles(dt);
+      updateTraps(dt);
+      resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
+      updateAccessory(p, dt);
+      updateAllies(dt);
+      updateDrops(dt);
+      // 지연 실행 (연속 베기·반격 등)
+      for (const d of G.delayed) d.t -= dt;
+      const due = G.delayed.filter(d => d.t <= 0); G.delayed = G.delayed.filter(d => d.t > 0);
+      for (const d of due) d.fn();
+
+      const alive = G.enemies.some(e => !e.dead);
+      if (!alive && !G.stairs) this.onFloorCleared();
+      if (G.state !== 'play') return;                  // 이번 프레임에 카드(보스템·레벨업)가 열렸으면 계단 처리 안 함
+      if (G.stairs && dist(p, G.stairs) < 0.7 && !G.drops.length) this.nextFloor();   // 보스 드랍을 먹기 전엔 안 넘어감
+      else if (p.pendingPicks > 0 && !p.dead && G.state === 'play') HUD.openPick(p);
+    }
+    updateFx(dt);
+    updateParticles(dt);
+    for (const d of G.decals) d.t -= dt; G.decals = G.decals.filter(d => d.t > 0);
+    if (G.player) updateMotion(G.player, dt);
+    for (const e of G.enemies) if (e.motion) updateMotion(e, dt);
+    if (G.shake > 0) G.shake -= dt;
+  },
+};
+
+// ---------------- 부팅 ----------------
+window.addEventListener('load', () => {
+  const canvas = $('game');
+  Render.init(canvas);
+  Input.init(canvas);
+  HUD.init();
+  HUD.refreshMode();
+  loadSprites(() => { Render.floorCache = null; });
+
+  let last = performance.now();
+  function loop(now) {
+    let dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (G.player && G.state !== 'title') {
+      const steps = G.speed;
+      for (let i = 0; i < steps; i++) Game.update(dt);
+      Render.frame();
+      HUD.update();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+});

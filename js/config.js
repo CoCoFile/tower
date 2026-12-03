@@ -1,0 +1,493 @@
+// ============================================================
+// config.js — 모든 밸런스 수치는 여기서만 수정
+// ============================================================
+
+const CFG = {
+  // 쿼터뷰 타일 크기 (화면 픽셀)
+  TILE_W: 64,
+  TILE_H: 32,
+  MAP_W: 14,
+  MAP_H: 14,
+
+  // 전투 공식
+  CRIT_MULT: 1.5,        // 치명타 피해 150%
+  DEF_K: 100,            // 피해 = ATK × 배율 × 100 / (100 + DEF)
+  DMG_VARIANCE: 0.1,     // ±10% 랜덤
+
+  // 회피(스페이스) 기본값 — 직업별 dodge 항목이 있으면 그 값이 우선
+  //  react  : 오토·회피 모드에서 공격을 알아채고 구를 확률
+  //  timing : 오토가 구르는 시점(맞기 몇 초 전). 작을수록 늦게 반응
+  DODGE: { name: '회피', type: 'evade', cd: 1.2, dur: 0.25, dist: 2.6, iframe: 0.3, react: 0.9, timing: { melee: 0.25, proj: 0.35 } },
+  // 막기(우클릭)
+  BLOCK: { reduce: 0.7, moveMul: 0.4 },   // 막기 중 피해 70% 감소, 이동속도 40%
+
+  // 성장
+  EXP_BASE: 50,          // 다음 레벨 필요 EXP = 50 × Lv^1.5
+  LEVELUP_HEAL: 0.3,     // 레벨업 시 최대HP 30% 회복
+  FLOOR_HEAL: 0.3,       // 층 이동 시 최대HP 30% 회복
+  FLOOR_SCALE: 0.12,     // 층마다 적 능력치 +12%
+  FLOOR_EXP_SCALE: 0.1,  // 층마다 적 EXP +10%
+  BOSS_STUN_MUL: 0.5,    // 보스는 기절 시간 절반
+};
+
+// ------------------------------------------------------------
+// 직업
+//  atkSpd = 초당 공격 횟수, range = 타일 단위
+//  growth = 레벨업당 증가량
+// ------------------------------------------------------------
+const CLASSES = {
+  warrior: {
+    name: '전사', icon: '전', color: '#c0563b',
+    hp: 200, atk: 22, def: 20, spd: 3.2, atkSpd: 1.0, range: 1.3, crit: 0.05,
+    attackType: 'melee', skill: 'smash', skill2: 'spin',
+    skillPool: ['smash', 'spin', 'rage', 'bloodwhirl', 'bash', 'shieldthrow', 'charge', 'flurry'],   // Q·E에 들어갈 수 있는 스킬
+    loadout: { dodge: 'roll', support: 'block' },   // 장착식 회피기·보조기 (ARCHETYPES 참고)
+    // 무거운 갑옷: 쿨 길고, 느리고 짧게 구르며, 반응이 늦음
+    // 완벽 막기: 공격이 닿기 0.2초 안에 막기를 시작하면 피해 0 + 공격한 근접 적 1초 기절
+    perfectBlock: { window: 0.2, stun: 1.0 },
+    dodge: { name: '구르기', type: 'roll', cd: 3.0, dur: 0.4, dist: 2.0, iframe: 0.25, react: 0.55, timing: { melee: 0.12, proj: 0.18 } },
+    growth: { hp: 22, atk: 2.2, def: 2.5 },
+    desc: '높은 체력과 방어력. 근접 탱커.',
+  },
+  archer: {
+    name: '궁수', icon: '궁', color: '#4f9a4a',
+    hp: 130, atk: 17, def: 8, spd: 3.4, atkSpd: 1.1, range: 6, crit: 0.10,   // 원거리 보정: 20→17
+    attackType: 'arrow', projSpeed: 13, skill: 'snipe', skill2: 'multishot',
+    skillPool: ['snipe', 'multishot', 'explosive', 'binding'],   // Q·E에 들어갈 수 있는 스킬
+    // 거리 보너스: 3칸부터 피해가 늘어 6칸 이상이면 +30%
+    distBonus: { from: 3, to: 6, max: 0.3 },
+    // 회피 대신 도약: 더 멀리 뛰어오름
+    dodge: { name: '도약', type: 'leap', cd: 1.4, dur: 0.35, dist: 4.0, iframe: 0.35 },
+    // 막기 대신 덫(우클릭): 마우스 쪽 3칸 안에 설치, 밟은 적 2초 묶임 + ATK 50%
+    trap: { cd: 8, max: 2, range: 3, radius: 0.6, root: 2.0, mult: 0.5, armT: 0.3, life: 20 },
+    growth: { hp: 14, atk: 2.2, def: 1.2 },
+    desc: '긴 사거리. 덫과 도약으로 거리를 벌린다.',
+  },
+  mage: {
+    name: '마법사', icon: '마', color: '#5a6fd1',
+    hp: 110, atk: 21, def: 6, spd: 3.1, atkSpd: 0.8, range: 5.5, crit: 0.05,  // 원거리 보정: 24→21
+    attackType: 'bolt', projSpeed: 10, skill: 'fireball', skill2: 'icebolt',
+    skillPool: ['fireball', 'icebolt', 'chain', 'nova'],   // Q·E에 들어갈 수 있는 스킬
+    // MP: 스킬·텔레포트에 사용, 맞으면 매직 실드로 MP가 먼저 깎임
+    mp: 120, mpRegen: 5,
+    magicShield: { toggle: true, mpPerDmg: 1.5 },  // 막기 대신 우클릭으로 켜고 끔. 켜져 있으면 피해를 MP가 전부 받음 (피해 1당 MP 1.5)
+    // 회피 대신 텔레포트: 즉시 순간이동, MP 소모
+    dodge: { name: '텔레포트', type: 'teleport', cd: 1.5, dist: 3.5, iframe: 0.15, mpCost: 15 },
+    growth: { hp: 12, atk: 2.6, def: 1.0, mp: 10 },
+    desc: '강한 마법 + MP 매직 실드. 회피 대신 텔레포트.',
+  },
+  rogue: {
+    name: '도적', icon: '도', color: '#8a5ab8',
+    hp: 140, atk: 16, def: 10, spd: 4.0, atkSpd: 1.5, range: 1.2, crit: 0.20,
+    attackType: 'melee', skill: 'ambush', skill2: 'poison',
+    skillPool: ['ambush', 'poison', 'fan', 'smoke'],   // Q·E에 들어갈 수 있는 스킬
+    // 막기 대신 은신(우클릭): 적이 못 봄, 때리거나 맞으면 풀림. 은신 중 공격은 피해 증가
+    stealth: { cd: 8, maxDur: 5, skillMul: 1.5, basicMul: 1.2, moveMul: 0.85 },
+    // 등 뒤 공격: 적이 바라보는 반대쪽에서 때리면 치명타 확률 +50%
+    backstab: { critBonus: 0.5 },
+    // 회피: 짧고 빠르게 2번 연속 (횟수는 1.4초마다 1개씩 충전, 연속 사용 간격 0.18초)
+    dodge: { name: '회피', type: 'evade', charges: 2, cd: 1.4, gap: 0.18, dur: 0.18, dist: 2.0, iframe: 0.22 },
+    growth: { hp: 15, atk: 2.0, def: 1.5 },
+    desc: '빠른 공격·높은 치명타. 막기 대신 은신.',
+  },
+};
+
+// ------------------------------------------------------------
+// 스킬 (배율 = ATK 대비 %, 일반 액션 RPG 기준: 평타 100%, 스킬 180~300%)
+// ------------------------------------------------------------
+const SKILLS = {
+  // ===== 전사 =====
+  smash: {
+    id: 'smash', name: '강타', mult: 2.5, cd: 7, range: 1.6, stun: 1.0,
+    aoe: 1.5, aoeMult: 1.0, knockback: 0.8,
+    desc: '대상 ATK 250% + 1초 기절, 주변 1.5칸 적 ATK 100% + 밀쳐내기',
+  },
+  spin: {
+    id: 'spin', name: '회전베기', mult: 1.5, cd: 6, range: 1.8, aoe: 1.8, self: true,
+    desc: '내 주변 1.8칸 적 전체에 ATK 150%',
+  },
+  charge: {
+    id: 'charge', name: '돌진', mult: 1.8, cd: 7, range: 5, knockback: 1.0, pathMult: 0.6, iframe: 0.25,
+    desc: '대상에게 돌진해 ATK 180% + 밀쳐내기, 지나가는 길의 적 ATK 60%',
+  },
+  bash: {
+    id: 'bash', name: '방패 강타', mult: 1.2, cd: 6, range: 1.8, cone: 60, stun: 0.6, self: true,
+    desc: '앞쪽 부채꼴 적 전체에 ATK 120% + 0.6초 기절',
+  },
+  rage: {
+    id: 'rage', name: '분노의 일격', mult: 3.0, cd: 6, range: 1.6, hpCost: 0.08,
+    desc: '현재 HP 8% 소모, 대상에게 ATK 300%',
+  },
+  bloodwhirl: {
+    id: 'bloodwhirl', name: '피의 회오리', mult: 1.6, cd: 7, range: 1.8, aoe: 1.8, self: true, lifesteal: 0.2,
+    desc: '주변 1.8칸 ATK 160%, 입힌 피해의 20% 회복',
+  },
+  shieldthrow: {
+    id: 'shieldthrow', name: '방패 던지기', mult: 1.0, cd: 7, range: 5, bounces: 2, bounceRange: 2.5, stun: 0.4,
+    desc: '방패가 적 3명까지 튕기며 각 ATK 100% + 0.4초 기절',
+  },
+  flurry: {
+    id: 'flurry', name: '연속 베기', mult: 0.6, cd: 6, range: 1.6, hits: 4, interval: 0.1,
+    desc: '대상을 4번 연속 베기, 각 ATK 60% (콤보가 빠르게 쌓임)',
+  },
+  // ===== 궁수 =====
+  snipe: {
+    id: 'snipe', name: '저격', mult: 3.0, cd: 8, range: 9, cast: 0.4, critBonus: 0.5, projSpeed: 26,
+    desc: '0.4초 조준 후 ATK 300% 피해, 치명타 확률 +50%',
+  },
+  multishot: {
+    id: 'multishot', name: '멀티샷', mult: 0.8, cd: 6, range: 6, count: 5, spread: 40, projSpeed: 15,
+    desc: '부채꼴로 화살 5발, 발당 ATK 80%',
+  },
+  explosive: {
+    id: 'explosive', name: '폭발 화살', mult: 1.6, cd: 7, range: 7, aoe: 1.4, projSpeed: 12,
+    desc: '맞은 곳 반경 1.4칸 폭발, ATK 160%',
+  },
+  binding: {
+    id: 'binding', name: '속박 화살', mult: 1.4, cd: 7, range: 7, root: 1.5, projSpeed: 16,
+    desc: 'ATK 140% + 1.5초 묶음',
+  },
+  // ===== 마법사 =====
+  fireball: {
+    id: 'fireball', name: '파이어볼', mult: 2.4, cd: 6, range: 7, aoe: 1.6, projSpeed: 9, mpCost: 25,
+    desc: 'MP 25 · 착탄 지점 반경 1.6칸 적 전체에 ATK 240% 피해',
+  },
+  icebolt: {
+    id: 'icebolt', name: '얼음 화살', mult: 2.0, cd: 5, range: 7, slow: 0.5, slowDur: 2.5, projSpeed: 12, mpCost: 12,
+    desc: 'MP 12 · ATK 200% + 2.5초 동안 50% 둔화',
+  },
+  chain: {
+    id: 'chain', name: '체인 라이트닝', mult: 1.5, cd: 7, range: 6, bounces: 3, bounceRange: 3, decay: 0.8, mpCost: 30,
+    desc: 'MP 30 · ATK 150%, 주변 적에게 3번 튕김(튕길 때마다 80%)',
+  },
+  nova: {
+    id: 'nova', name: '마나 폭발', mult: 1.7, cd: 8, range: 2, aoe: 2, knockback: 1.0, self: true, mpCost: 30,
+    desc: 'MP 30 · 내 주변 2칸 적 전체에 ATK 170% + 밀쳐내기',
+  },
+  // ===== 도적 =====
+  ambush: {
+    id: 'ambush', name: '기습', mult: 2.0, cd: 7, range: 5, iframe: 0.3,
+    desc: '대상 뒤로 순간이동해 ATK 200% 확정 치명타(실질 300%)',
+  },
+  poison: {
+    id: 'poison', name: '독 단검', mult: 1.0, cd: 6, range: 5, dot: 0.3, dotDur: 4, projSpeed: 16,
+    desc: '단검 투척 ATK 100% + 4초 동안 초당 ATK 30% 독',
+  },
+  fan: {
+    id: 'fan', name: '부채 투척', mult: 0.7, cd: 6, range: 4.5, count: 5, spread: 60, projSpeed: 14,
+    desc: '부채꼴로 단검 5개, 개당 ATK 70%',
+  },
+  smoke: {
+    id: 'smoke', name: '연막탄', mult: 1.0, cd: 9, range: 1.8, aoe: 1.8, self: true, stealthDur: 2,
+    desc: '주변 1.8칸 적 ATK 100% + 2초 은신(은신 쿨과 별개)',
+  },
+};
+
+// 스킬 레벨: 레벨당 피해 +15%, 쿨 -5% (최대 5레벨)
+const SKILL_LV = { dmg: 0.15, cd: 0.05, max: 5 };
+
+// ------------------------------------------------------------
+// 회피기 (Space) — 장착식(현재 전사만). 없는 값은 CFG.DODGE 기본값
+// ------------------------------------------------------------
+const DODGES = {
+  roll:         { name: '구르기', type: 'roll', cd: 2.0, dur: 0.4, dist: 2.2, iframe: 0.35, react: 0.55, timing: { melee: 0.12, proj: 0.18 },
+                  riposte: { window: 1.5, mult: 1.8, cdCut: 1.0 },
+                  desc: '굴러서 2.2칸 이동, 무적 0.35초. 구른 뒤 1.5초 안 다음 평타는 ATK 180% + Q·E 쿨 1초 감소' },
+  breakthrough: { name: '돌파', type: 'dash', cd: 2.5, dur: 0.3, dist: 3.0, iframe: 0, guard: 0.5, push: 1.2, react: 0.6, timing: { melee: 0.2, proj: 0.25 },
+                  desc: '3칸 돌진하며 부딪힌 적을 밀쳐냄. 무적 대신 받는 피해 50% 감소' },
+  fortress:     { name: '철벽', type: 'fortress', cd: 4.0, dur: 0.6, dist: 0, iframe: 0.6, radius: 1.8, push: 1.2, mult: 0.6, react: 0.6, timing: { melee: 0.3, proj: 0.4 },
+                  desc: '제자리에서 0.6초 무적, 끝나면 주변 1.8칸 밀쳐내며 ATK 60%' },
+  slashdash:    { name: '회피 베기', type: 'slash', cd: 2.2, dur: 0.2, dist: 2.6, iframe: 0.25, mult: 0.8, react: 0.6, timing: { melee: 0.2, proj: 0.25 },
+                  desc: '2.6칸 빠르게 빠지며 지나간 적 ATK 80%' },
+};
+
+// ------------------------------------------------------------
+// 보조기 (우클릭) — 장착식(현재 전사만)
+//  hold: 누르고 있는 막기 / buff: 눌러서 버프 / mark: 대상 지정
+// ------------------------------------------------------------
+const SUPPORTS = {
+  block:   { name: '막기', type: 'hold', perfect: { window: 0.2, stun: 1.0 },
+             desc: '누르는 동안 피해 70% 감소. 맞기 0.2초 전에 막으면 완벽 막기(피해 0 + 기절)' },
+  warcry:  { name: '전투 함성', type: 'buff', cd: 14, dur: 6, atk: 0.25, spd: 0.1, lowHpAtk: 0.4,
+             desc: '6초 동안 공격력 +25%, 이동 +10% (HP 50% 이하면 공격력 +40%)' },
+  counter: { name: '반격 막기', type: 'hold', perfect: { window: 0.2, stun: 1.0 }, counter: 1.5, perfectCounter: 3.0,
+             desc: '막기 + 근접 공격을 막으면 자동 반격 ATK 150% (완벽 막기면 300%)' },
+  duel:    { name: '결투', type: 'mark', cd: 10, dur: 6, range: 6, dmgUp: 0.3, dmgDown: 0.2,
+             desc: '대상 1명 지정: 6초 동안 그 적에게 주는 피해 +30%, 받는 피해 -20%' },
+};
+
+// ------------------------------------------------------------
+// 계열 (현재 전사만). 같은 계열 기술을 많이 장착할수록 계열 패시브가 강해짐(1~4개)
+// ------------------------------------------------------------
+const ARCHETYPES = {
+  warrior: [
+    { id: 'w_basic', name: '기본전사', color: '#c0563b', q: 'smash', e: 'spin', dodge: 'roll', support: 'block',
+      passive: '균형', pdesc: '계열 기술 1개당 모든 쿨타임 -5%' },
+    { id: 'w_berserk', name: '광전사', color: '#d6402f', q: 'rage', e: 'bloodwhirl', dodge: 'breakthrough', support: 'warcry',
+      passive: '광기', pdesc: '잃은 HP 비율 × (기술 1개당 15%)만큼 피해 증가' },
+    { id: 'w_shield', name: '방패전사', color: '#5a8fc0', q: 'bash', e: 'shieldthrow', dodge: 'fortress', support: 'counter',
+      passive: '철옹성', pdesc: '기술 1개당 받는 피해 -5%, 완벽 막기 판정 +0.05초' },
+    { id: 'w_glad', name: '검투사', color: '#d6a03a', q: 'charge', e: 'flurry', dodge: 'slashdash', support: 'duel',
+      passive: '연격', pdesc: '적중마다 콤보 +1(최대 10), 콤보당 피해 +(기술 1개당 1%), 3초 동안 안 때리면 초기화' },
+  ],
+};
+// 기술 id → 계열
+const ABIL_ARCH = {};
+for (const [cls, list] of Object.entries(ARCHETYPES)) for (const a of list) for (const k of ['q', 'e', 'dodge', 'support']) ABIL_ARCH[a[k]] = a;
+
+// ------------------------------------------------------------
+// 적
+//  windup = 공격 예고 시간(이 동안 막기/회피 가능)
+// ------------------------------------------------------------
+const ENEMIES = {
+  goblin: {
+    name: '고블린', icon: '고', color: '#6f8f3a', size: 0.8,
+    hp: 55, atk: 9, def: 5, spd: 2.2, atkSpd: 0.5, range: 1.1, windup: 0.5,
+    exp: 20, attackType: 'melee',
+  },
+  goblin_archer: {
+    name: '고블린 궁수', icon: '궁', color: '#8a8a3a', size: 0.8,
+    hp: 40, atk: 11, def: 3, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.6, keepDist: 3.5,
+    exp: 28, attackType: 'arrow', projSpeed: 8,
+  },
+  goblin_shaman: {
+    name: '고블린 샤먼', icon: '샤', color: '#7a3a8f', size: 1.5, boss: true,
+    hp: 450, atk: 15, def: 12, spd: 1.6, atkSpd: 0.5, range: 6.5, windup: 0.8, keepDist: 4,
+    exp: 200, attackType: 'bolt', projSpeed: 6,
+    drop: ['shaman_charm', 'fang_necklace', 'shaman_robe', 'skull_staff'],   // 쓰러지면 이 중 하나 (weight 확률, 가진 건 제외)
+    totemCd: 10, totemFirst: 4,              // 치유의 토템: 4초 뒤 첫 설치, 이후 부서지면 10초 뒤 다시 (동시에 1개만)
+    summon: [{ at: 0.6, type: 'goblin', n: 2 }, { at: 0.3, type: 'goblin', n: 2 }],
+  },
+  // 10층 보스: 홉고블린 족장 — 내려찍기(앞쪽 원) / 휘두르기(가까우면 넓은 부채꼴) / 전투 함성(주변 고블린 강화)
+  hobgoblin: {
+    name: '홉고블린 족장', icon: '홉', color: '#5a7a3a', size: 1.6, boss: true,
+    hp: 700, atk: 24, def: 18, spd: 2.1, atkSpd: 0.55, range: 1.9, windup: 0.9,
+    exp: 300, attackType: 'melee',
+    attacks: {
+      slam:  { windup: 0.9, dist: 1.3, r: 1.3, mult: 1.4 },              // 앞쪽 1.3칸 지점에 반경 1.3칸 원
+      sweep: { windup: 0.7, r: 2.4, arc: 200, mult: 1.0, kb: 1.2 },      // 내 주변 2.4칸, 앞쪽 200도
+      quake: { windup: 1.6, dist: 1.0, r: 2.0, mult: 1.6, cd: 12, first: 8,   // 기 모아 내려찍기 → 맵 흔들림 + 맵 곳곳에 낙석
+               rocks: 14, rockR: 0.7, rockMult: 0.9, rockWarn: 0.9, rockSpread: 1.4 },
+    },
+    warcry: { cd: 14, first: 6, dur: 6, atk: 0.3, spd: 0.2, radius: 6, anim: 1.5 },
+    summon: [{ at: 0.5, type: 'goblin', n: 2 }, { at: 0.5, type: 'goblin_archer', n: 1 }],
+    drop: ['hob_axe', 'hob_skull', 'hob_loincloth', 'hob_horn'],
+  },
+  heal_totem: {
+    name: '치유의 토템', icon: '토', color: '#3a6a3a', size: 1.2, totem: true,
+    hp: 110, atk: 0, def: 8, spd: 0, atkSpd: 0, range: 0, windup: 0,
+    exp: 15, attackType: 'none',
+    spawnDur: 0.9,                           // 솟아나는 동안은 회복 안 함
+    healRadius: 4, healTick: 1, healPct: 0.012, bossHealMul: 0.5,   // 1초마다 4칸 안 아군 최대HP 1.2% (보스는 절반)
+  },
+};
+
+// ------------------------------------------------------------
+// 층 구성
+// ------------------------------------------------------------
+// 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
+const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : 'stone';
+const FLOORS = [
+  { n: 1, spawns: [['goblin', 4]] },
+  { n: 2, spawns: [['goblin', 3], ['goblin_archer', 1]] },
+  { n: 3, spawns: [['goblin', 3], ['goblin_archer', 2]] },
+  { n: 4, spawns: [['goblin', 4], ['goblin_archer', 2]] },
+  { n: 5, boss: true, spawns: [['goblin_shaman', 1], ['goblin', 3], ['goblin_archer', 1]] },
+  // 6~10층: 고블린 반복 (임시, 나중에 새 테마로 교체). 능력치는 층마다 +12%씩 계속 오름
+  { n: 6, spawns: [['goblin', 4], ['goblin_archer', 2]] },
+  { n: 7, spawns: [['goblin', 5], ['goblin_archer', 2]] },
+  { n: 8, spawns: [['goblin', 5], ['goblin_archer', 3]] },
+  { n: 9, spawns: [['goblin', 6], ['goblin_archer', 3]] },
+  { n: 10, boss: true, spawns: [['hobgoblin', 1], ['goblin', 4], ['goblin_archer', 2]] },
+  // 11~20층: 고블린 동굴 깊은 곳 (임시, 고블린 반복). 15·20층은 보스 3마리
+  { n: 11, spawns: [['goblin', 6], ['goblin_archer', 3]] },
+  { n: 12, spawns: [['goblin', 6], ['goblin_archer', 4]] },
+  { n: 13, spawns: [['goblin', 7], ['goblin_archer', 3]] },
+  { n: 14, spawns: [['goblin', 7], ['goblin_archer', 4]] },
+  { n: 15, boss: true, spawns: [['hobgoblin', 1], ['goblin_shaman', 2]] },
+  { n: 16, spawns: [['goblin', 7], ['goblin_archer', 4]] },
+  { n: 17, spawns: [['goblin', 8], ['goblin_archer', 4]] },
+  { n: 18, spawns: [['goblin', 8], ['goblin_archer', 5]] },
+  { n: 19, spawns: [['goblin', 9], ['goblin_archer', 5]] },
+  { n: 20, boss: true, spawns: [['hobgoblin', 1], ['goblin_shaman', 2]] },
+];
+
+// 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)
+const ACTIVE_CLASSES = ['warrior'];
+
+const MODES = [
+  { id: 'manual', name: '수동' },
+  { id: 'atk', name: '오토·공격' },
+  { id: 'def', name: '오토·방어' },
+  { id: 'eva', name: '오토·회피' },
+];
+
+// ============================================================
+// 장신구 — 레벨업마다 3개 중 1개 선택. 같은 속성을 모으면 콤보 발동
+// stat: atk/def/hp(최대HP)/crit/atkSpd(배율)/spd(배율)/skillDmg/cdRed/lifesteal/regen(초당 최대HP 비율)
+// ============================================================
+const ELEMENTS = {
+  earth:  { name: '대지', color: '#c9a25a', icon: '⛰',
+    tiers: [ { n: 2, desc: '모든 피해 +10%' },
+             { n: 4, desc: '평타에 대지 속성: 15% 확률로 0.7초 기절' },
+             { n: 6, desc: '7초마다 적 주변에 땅기둥이 솟았다 폭발 (ATK 120% + 기절)' } ] },
+  // 화염: 콤보는 묶음(FIRE_LINES)별. 묶음 없는 공용 화염템(불사조 깃털)만 여기로 → 콤보 없음
+  fire:   { name: '화염 공용', color: '#ff7a3d', icon: '🔥', tiers: [] },
+  frost:  { name: '냉기', color: '#8fd8ff', icon: '❄',
+    tiers: [ { n: 2, desc: '받는 피해 -10%' },
+             { n: 4, desc: '평타에 냉기 속성: 2초 동안 30% 둔화' },
+             { n: 6, desc: '8초마다 주변 2.2칸 얼음 폭발 (ATK 80% + 1초 빙결)' } ] },
+  thunder:{ name: '번개', color: '#ffe14d', icon: '⚡',
+    tiers: [ { n: 2, desc: '공격 속도 +12%' },
+             { n: 4, desc: '평타 25% 확률로 연쇄 번개 (주변 2명, ATK 50%)' },
+             { n: 6, desc: '스킬을 쓰면 적 3명에게 낙뢰 (ATK 120%)' } ] },
+  nature: { name: '자연', color: '#7ad67a', icon: '🌿',
+    tiers: [ { n: 2, desc: '최대 HP +12%' },
+             { n: 4, desc: '초당 최대 HP 1% 재생' },
+             { n: 6, desc: '적 처치 시 HP 6% 회복 + 피해의 5% 흡혈' } ] },
+};
+const ACCESSORIES = [
+  { id: 'rock_ring',    el: 'earth',   name: '바위 반지',     stat: { def: 3 } },
+  { id: 'clay_charm',   el: 'earth',   name: '흙 부적',       stat: { hp: 25 } },
+  { id: 'stone_band',   el: 'earth',   name: '돌주먹 팔찌',   stat: { atk: 2 } },
+  // ---- 화염: 컨셉 묶음 ① 불꽃 칼날 ② 점화·폭발 ③ 용암 장판 — 잠금 없이 아무거나 고를 수 있음
+  //      묶음마다 8개 (일반 4 · 레어 3 · 영웅 1) + 시그니처 1. 레어도는 장신구마다 고정, 높을수록 효과가 특별함
+  //      같은 장신구는 한 번만. 레어도별 등장 가중치는 RARITY 참고
+  // ① 불꽃 칼날: 화상을 걸고 화염 피해를 보조
+  { id: 'flame_sheath', el: 'fire', line: 'blade', rarity: 'common', name: '불꽃 검집',     stat: { atk: 2 },  fx: 'emberBasic',
+    desc: '적중 시 화상 1스택 (평타·스킬 공통)' },
+  { id: 'flame_edge',   el: 'fire', line: 'blade', rarity: 'common', name: '화염 날',       stat: { crit: 0.04 }, fx: 'edge',
+    desc: '적중 시 화염 추가타 ATK 25% (0.3초마다 한 번)' },
+  { id: 'heat_charm',   el: 'fire', line: 'blade', rarity: 'common', name: '열기 부적',     stat: { atk: 1 },  fx: 'heat',
+    desc: '모든 화염 피해 +30% (화상·점화·용암·태양검 포함)' },
+  { id: 'scorch_grip',  el: 'fire', line: 'blade', rarity: 'common', name: '그을린 손잡이', stat: { atk: 1 },  fx: 'scorchCrit',
+    desc: '화상 걸린 적에게 치명타 확률 +12%' },
+  { id: 'ember_spray',  el: 'fire', line: 'blade', rarity: 'rare',   name: '불씨 흩뿌리개', stat: { atk: 2 },  fx: 'emberSplash',
+    desc: '적중 시 30% 확률로 불씨가 튀어 주변 2칸 다른 적에게 화상 2스택' },
+  { id: 'blaze_will',   el: 'fire', line: 'blade', rarity: 'rare',   name: '타오르는 의지', stat: { hp: 20 },  fx: 'blazeBuff',
+    desc: '주변 3칸에 화상 걸린 적이 3명 이상이면 공격 속도 +25%, 이동 속도 +10%' },
+  { id: 'flame_ward',   el: 'fire', line: 'blade', rarity: 'rare',   name: '화염 방패',     stat: { def: 4 },  fx: 'flameAura',
+    desc: '맞으면 공격한 근접 적에게 화상 3스택 (0.5초마다 한 번)' },
+  { id: 'hell_brand',   el: 'fire', line: 'blade', rarity: 'epic',   name: '업화의 낙인',   stat: { atk: 3 },  fx: 'brand',
+    desc: '스킬로 맞힌 적에게 5초 낙인: 받는 화염 피해 +40%, 화상 최대 스택 +5' },
+  { id: 'sun_sword',    el: 'fire', line: 'blade', rarity: 'sig',    name: '태양검',        stat: { atk: 3 },  fx: 'sunSword', sig: true,
+    desc: '공격(평타·스킬 사용) 5번째마다 거대한 불꽃 검이 나타나 주위 2.3칸을 한 바퀴 벰 (ATK 250% 화염 + 화상 2스택)' },
+  // ② 점화·폭발: 화상을 쌓고 터뜨림
+  { id: 'ignite_stone', el: 'fire', line: 'ignite', rarity: 'common', name: '점화석',       stat: { crit: 0.04 }, fx: 'ignite',
+    desc: '점화 가능 + 점화 조건 3 → 2스택, 점화 피해 +20% (점화: 스택을 모두 터뜨려 주변 1.5칸에 스택당 ATK 30%)' },
+  { id: 'flame_band',   el: 'fire', line: 'ignite', rarity: 'common', name: '화염 팔찌',    stat: { skillDmg: 0.08 }, fx: 'flameSkill',
+    desc: '스킬 적중 시 화상 2스택 추가' },
+  { id: 'coal_heart',   el: 'fire', line: 'ignite', rarity: 'common', name: '숯불 심장',    stat: { def: 3 },  fx: 'coal',
+    desc: '화상 걸린 적에게 주는 피해 +3% × 스택 (최대 +30%)' },
+  { id: 'powder_pouch', el: 'fire', line: 'ignite', rarity: 'common', name: '화약 주머니',  stat: { hp: 20 },  fx: 'powder',
+    desc: '점화 폭발 범위 +0.6칸' },
+  { id: 'chain_fuse',   el: 'fire', line: 'ignite', rarity: 'rare',   name: '연쇄 신관',    stat: { atk: 2 },  fx: 'fuse',
+    desc: '점화 폭발에 맞은 적에게 화상 3스택이 옮겨 붙음' },
+  { id: 'pyre_neck',    el: 'fire', line: 'ignite', rarity: 'rare',   name: '장작 목걸이',  stat: { hp: 25 },  fx: 'spread',
+    desc: '화상 걸린 적이 죽으면 남은 스택의 절반(최소 2)이 주변 2칸 적에게 옮겨 붙음' },
+  { id: 'overheat_core', el: 'fire', line: 'ignite', rarity: 'rare',  name: '과열 코어',    stat: { atk: 2 },  fx: 'overheat',
+    desc: '화상 최대 스택 10 → 15' },
+  { id: 'flame_cycle',  el: 'fire', line: 'ignite', rarity: 'epic',   name: '불꽃 순환',    stat: { cdRed: 0.05 }, fx: 'recycle',
+    desc: '점화할 때마다 Q·E 쿨타임 1초 감소 + HP 2% 회복' },
+  { id: 'crimson_chain', el: 'fire', line: 'ignite', rarity: 'sig',   name: '홍염 연쇄',    stat: { atk: 2 },  fx: 'chain', sig: true,
+    desc: '점화 폭발에 맞은 적이 연달아 점화되며 터짐 (최대 3번, 매번 70% 위력, 그 적의 화상 스택도 더해짐)' },
+  // ③ 용암 장판: 땅을 태움
+  { id: 'lava_boots',   el: 'fire', line: 'lava', rarity: 'common', name: '용암 장화',     stat: { spd: 0.06 }, fx: 'lavaTrail',
+    desc: '회피기(Space)로 지나간 자리에 2.5초 동안 용암 (순간이동은 출발·도착 지점). 밟은 적 0.5초마다 화상 1스택' },
+  { id: 'magma_gaunt',  el: 'fire', line: 'lava', rarity: 'common', name: '마그마 건틀릿', stat: { def: 3 },  fx: 'magmaSkill',
+    desc: '스킬을 쓰면 대상 자리에 큰 용암 웅덩이 (반경 1칸, 3초)' },
+  { id: 'lava_flask',   el: 'fire', line: 'lava', rarity: 'common', name: '용암 플라스크', stat: { atk: 2 },  fx: 'lavaBig',
+    desc: '모든 용암 크기 +30%, 지속 +1.5초' },
+  { id: 'boiling_blood', el: 'fire', line: 'lava', rarity: 'common', name: '끓는 피',     stat: { hp: 20 },  fx: 'lavaSlow',
+    desc: '용암 위의 적은 이동 속도 35% 감소' },
+  { id: 'lava_core',    el: 'fire', line: 'lava', rarity: 'rare',   name: '용암 심장석',   stat: { hp: 25 },  fx: 'lavaStand',
+    desc: '용암 위에 서 있으면 주는 피해 +20%, 받는 피해 -10%' },
+  { id: 'crater',       el: 'fire', line: 'lava', rarity: 'rare',   name: '분화구',        stat: { atk: 2 },  fx: 'killPool',
+    desc: '화상 걸린 적이 죽으면 그 자리에 용암 (반경 0.8칸, 3초)' },
+  { id: 'magma_armor',  el: 'fire', line: 'lava', rarity: 'rare',   name: '마그마 갑옷',   stat: { def: 4 },  fx: 'lavaHeal',
+    desc: '용암 위에 서 있으면 초당 최대 HP 1.5% 회복' },
+  { id: 'lava_wave',    el: 'fire', line: 'lava', rarity: 'epic',   name: '용암 파도',     stat: { atk: 3 },  fx: 'lavaPop',
+    desc: '용암이 사라질 때 터지며 주변에 ATK 60% 화염 피해 (적마다 0.3초에 한 번)' },
+  { id: 'volcano',      el: 'fire', line: 'lava', rarity: 'sig',    name: '화산의 핵',     stat: { hp: 20 },  fx: 'volcano', sig: true,
+    desc: '용암이 4겹 이상 모인 곳에서 화산이 솟아 용암탄 6발을 흩뿌림 (발당 ATK 120% 화염 + 작은 용암, 쿨 8초)' },
+  // 공용 (묶음 없음, 콤보 없음)
+  { id: 'phoenix_feather', el: 'fire', rarity: 'epic', name: '불사조 깃털', stat: {}, fx: 'phoenix',
+    desc: '쓰러지면 한 번 HP 40%로 부활 + 주변 3칸 화염 폭발 (ATK 200% + 화상 5스택)' },
+  { id: 'frost_ring',   el: 'frost',   name: '서리 반지',     stat: { def: 3 } },
+  { id: 'glacier_neck', el: 'frost',   name: '빙하 목걸이',   stat: { hp: 25 } },
+  { id: 'snow_ear',     el: 'frost',   name: '눈송이 귀걸이', stat: { cdRed: 0.06 } },
+  { id: 'spark_ring',   el: 'thunder', name: '전기 반지',     stat: { atkSpd: 0.06 } },
+  { id: 'bolt_neck',    el: 'thunder', name: '뇌전 목걸이',   stat: { crit: 0.04 } },
+  { id: 'storm_anklet', el: 'thunder', name: '폭풍 발찌',     stat: { spd: 0.06 } },
+  { id: 'sprout_ring',  el: 'nature',  name: '새싹 반지',     stat: { hp: 25 } },
+  { id: 'moss_charm',   el: 'nature',  name: '이끼 부적',     stat: { regen: 0.004 } },
+  { id: 'flower_neck',  el: 'nature',  name: '꽃 목걸이',     stat: { lifesteal: 0.03 } },
+];
+// 레벨업 장신구로 나오는 속성 (테스트 중: 화염만. 다른 속성 켜려면 추가)
+const ACTIVE_ELEMENTS = ['fire'];
+// 화상 공통 수치
+// 레어도: 등장 가중치(낮을수록 드묾)와 표시
+const RARITY = {
+  common: { name: '일반', color: '#c8c8c8', weight: 1 },
+  rare:   { name: '레어', color: '#5aa8ff', weight: 0.45 },
+  epic:   { name: '영웅', color: '#c27aff', weight: 0.16 },
+  sig:    { name: '★시그니처', color: '#ffd23f', weight: 0.05 },
+};
+// 화염 묶음 = 콤보 단위. 같은 묶음 장신구를 2/4/6/8개 모으면 단계 발동 (시그니처도 포함)
+const FIRE_LINES = {
+  blade:  { name: '불꽃 칼날', color: '#ffd23f', icon: '🗡',
+    tiers: [ { n: 2, desc: '화상 걸기: 적중 시 화상 1스택' },
+             { n: 4, desc: '화상 지속 4초 → 6초, 모든 화염 피해 +20%' },
+             { n: 6, desc: '적중 시 화상 1스택 더' },
+             { n: 8, desc: '공격 8번째마다 불꽃 검이 주위를 한 바퀴 벰 (태양검의 절반 위력)' } ] },
+  ignite: { name: '점화·폭발', color: '#ff7a3d', icon: '💥',
+    tiers: [ { n: 2, desc: '점화 가능: 화상 3스택 이상인 적을 때리면 점화' },
+             { n: 4, desc: '점화 폭발 피해 +25%, 화상 3스택 이상인 적은 받는 피해 +15%' },
+             { n: 6, desc: '5초마다 화상이 가장 많이 쌓인 적이 저절로 점화' },
+             { n: 8, desc: '점화 폭발 범위 +0.5칸, 폭발에 맞은 적이 한 번 더 연쇄 점화 (홍염 연쇄가 있으면 +1번)' } ] },
+  lava:   { name: '용암 장판', color: '#e0442a', icon: '🌋',
+    tiers: [ { n: 2, desc: '용암 깔기: 5초마다 내 발밑에 용암 (반경 1칸, 3초)' },
+             { n: 4, desc: '모든 용암 지속 +1초, 용암 위의 적은 받는 피해 +15%' },
+             { n: 6, desc: '발밑 용암이 커짐(1.4칸), 용암에 닿은 적 화상 2스택씩' },
+             { n: 8, desc: '10초마다 내 자리에서 작은 화산 분출 (용암탄 4발)' } ] },
+};
+const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.05, igniteMin: 3, igniteMult: 0.3, igniteR: 1.5 };
+
+const ACC_STAT_TEXT = {
+  atk: v => `공격 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,
+  atkSpd: v => `공속 +${Math.round(v * 100)}%`, spd: v => `이동 +${Math.round(v * 100)}%`, skillDmg: v => `스킬 피해 +${Math.round(v * 100)}%`,
+  cdRed: v => `쿨타임 -${Math.round(v * 100)}%`, lifesteal: v => `흡혈 ${Math.round(v * 100)}%`, regen: v => `초당 HP ${(v * 100).toFixed(1)}% 회복`,
+};
+
+// ============================================================
+// 보스 고유 장신구 — 보스가 떨어뜨림. 속성 개수에도 포함되고, 고유 효과(unique)가 붙음
+// ============================================================
+const BOSS_ITEMS = [
+  // 10층 홉고블린 족장 드랍 (대지 속성)
+  { id: 'hob_axe', el: 'earth', name: '족장의 도끼', icon: 'assets/item_hob_axe.png', boss: true, weight: 10, rarity: 'sig',
+    stat: { atk: 4 }, unique: 'axe', axe: { r: 2.2, mult: 1.5, stun: 0.6 },
+    udesc: 'Q를 쓸 때마다 도끼 충격파: 주변 2.2칸 ATK 150% + 0.6초 기절' },
+  { id: 'hob_skull', el: 'earth', name: '족장의 해골', icon: 'assets/item_hob_skull.png', boss: true, weight: 30, rarity: 'epic',
+    stat: { atk: 2 }, unique: 'skull', skull: { per: 0.06, max: 5, dur: 4 },
+    udesc: '적 처치 시 4초 동안 공격력 +6% (최대 5번 중첩)' },
+  { id: 'hob_loincloth', el: 'earth', name: '족장의 가죽 요포', icon: 'assets/item_hob_loincloth.png', boss: true, weight: 30, rarity: 'epic',
+    stat: { hp: 60 }, unique: 'loincloth', loincloth: { reduce: 0.1 },
+    udesc: '최대 HP +60, 받는 피해 -10%' },
+  { id: 'hob_horn', el: 'earth', name: '홉고블린의 뿔', icon: 'assets/item_hob_horn.png', boss: true, weight: 30, rarity: 'epic',
+    stat: { def: 4 }, unique: 'horn', horn: { at: 0.5, stun: 1, dur: 6, atk: 0.3, r: 3 },
+    udesc: 'HP 50% 아래로 처음 떨어지면(층마다 1번) 전투 함성: 주변 3칸 적 1초 기절 + 6초 동안 공격력 +30%' },
+  { id: 'shaman_charm', el: 'nature', name: '샤먼의 토템 부적', icon: 'assets/item_shaman_charm.png', boss: true, weight: 10, rarity: 'sig',
+    stat: { hp: 30 }, unique: 'charm', active: true,
+    udesc: '[T] 치유의 토템 + 아군 고블린 2마리 소환 (쿨 25초). 토템: 10초 동안 3칸 안이면 1초마다 HP 3% 회복 + 공격력 +15%. 고블린: 12초 동안 함께 싸움',
+    totem: { dur: 10, radius: 3, tick: 1, pct: 0.03, atkUp: 0.15 }, cd: 25,
+    goblins: { n: 2, dur: 12, atkMul: 0.45, spd: 3.0, range: 1.2, atkSpd: 1.0 } },
+  { id: 'fang_necklace', el: 'nature', name: '송곳니 목걸이', icon: 'assets/item_fang_necklace.png', boss: true, weight: 30, rarity: 'epic',
+    stat: { atk: 2 }, unique: 'fang',
+    udesc: '적 처치 시 4초 동안 공격 속도 +30%, 이동 속도 +10%', fang: { dur: 4, atkSpd: 0.3, spd: 0.1 } },
+  { id: 'shaman_robe', el: 'nature', name: '샤먼의 로브', icon: 'assets/item_shaman_robe.png', boss: true, weight: 30, rarity: 'epic',
+    stat: { def: 4 }, unique: 'robe',
+    udesc: 'HP 40% 아래로 떨어지면 초록 보호막: 4초 동안 받는 피해 -50% (쿨 20초)', robe: { at: 0.4, dur: 4, reduce: 0.5, cd: 20 } },
+  { id: 'skull_staff', el: 'nature', name: '해골 지팡이', icon: 'assets/item_skull_staff.png', boss: true, weight: 30, rarity: 'epic',
+    stat: { skillDmg: 0.05 }, unique: 'staff',
+    udesc: 'Q·E 사용 시 초록 마법탄 3발이 주변 적에게 날아감 (각 ATK 50%)', staff: { n: 3, mult: 0.5, range: 6 } },
+];

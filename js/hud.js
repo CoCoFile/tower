@@ -1,0 +1,237 @@
+// ============================================================
+// hud.js — 화면 UI (DOM)
+// ============================================================
+
+const $ = id => document.getElementById(id);
+
+const HUD = {
+  init() {
+    // 직업 선택 카드
+    const wrap = $('class-list');
+    wrap.innerHTML = '';
+    Object.entries(CLASSES).filter(([id]) => ACTIVE_CLASSES.includes(id)).forEach(([id, c]) => {
+      const sk = SKILLS[c.skill], sk2 = SKILLS[c.skill2];
+      const card = document.createElement('div');
+      card.className = 'class-card';
+      card.innerHTML = `
+        <img class="cc-portrait" src="assets/portrait_${id}.png" alt=""
+             onload="this.nextElementSibling.style.display='none'" onerror="this.remove()">
+        <div class="cc-icon" style="background:${c.color}">${c.icon}</div>
+        <div class="cc-name">${c.name}</div>
+        <div class="cc-desc">${c.desc}</div>
+        <table class="cc-stat">
+          <tr><td>HP</td><td>${c.hp}</td><td>공격</td><td>${c.atk}</td></tr>
+          <tr><td>방어</td><td>${c.def}</td><td>공속</td><td>${c.atkSpd}</td></tr>
+          <tr><td>사거리</td><td>${c.range}</td><td>치명</td><td>${Math.round(c.crit * 100)}%</td></tr>
+        </table>
+        <div class="cc-skill"><b>Q ${sk.name}</b> (쿨 ${sk.cd}초)<br>${sk.desc}</div>
+        <div class="cc-skill"><b>E ${sk2.name}</b> (쿨 ${sk2.cd}초)<br>${sk2.desc}</div>`;
+      card.onclick = () => this.openSetup(id);
+      wrap.appendChild(card);
+    });
+
+    // 모드 버튼
+    const mw = $('mode-btns');
+    mw.innerHTML = '';
+    MODES.forEach(m => {
+      const b = document.createElement('button');
+      b.textContent = m.name; b.dataset.mode = m.id;
+      b.onclick = () => Game.setMode(m.id);
+      mw.appendChild(b);
+    });
+    $('speed-btn').onclick = () => Game.toggleSpeed();
+    $('acc-auto-btn').onclick = () => Game.setAccAuto(!G.accAuto);
+    $('quit-btn').onclick = () => Game.askQuit();
+    $('loot-ok').onclick = () => this.closeLoot();
+    $('quit-yes').onclick = () => { this.show('quit', false); Game.toTitle(); };
+    $('quit-no').onclick = () => { this.show('quit', false); if (G.state === 'paused') G.state = G.prevState || 'play'; };
+    $('pick-auto-chk').onchange = e => Game.setAccAuto(e.target.checked);
+    Game.setAccAuto(G.accAuto);
+    $('setup-ok').onclick = () => { this.show('setup', false); Game.start(this.setupCls, this.setupSel); };
+    $('setup-back').onclick = () => { this.show('setup', false); this.show('title', true); };
+    $('btn-retry').onclick = () => Game.retryFloor();
+    $('btn-restart').onclick = () => Game.toTitle();
+    $('btn-again').onclick = () => Game.toTitle();
+    $('slot-skill').onclick = () => { if (G.mode === 'manual' && G.state === 'play') manualSkill(G.player, 0); };
+    $('slot-skill2').onclick = () => { if (G.mode === 'manual' && G.state === 'play') manualSkill(G.player, 1); };
+    $('slot-active').onclick = () => { if (G.mode === 'manual' && G.state === 'play') useActive(G.player); };
+  },
+
+  // ---------- 시작 기술 선택 ----------
+  // 전사: Q·E·회피·보조 각각 4계열 중 선택 / 다른 직업: Q·E만 스킬 풀에서
+  openSetup(cls) {
+    const c = CLASSES[cls], arch = ARCHETYPES[cls];
+    this.setupCls = cls;
+    this.setupSel = { q: c.skill, e: c.skill2, dodge: c.loadout && c.loadout.dodge, support: c.loadout && c.loadout.support };
+    const rows = [['q', 'Q'], ['e', 'E']];
+    if (arch) rows.push(['dodge', 'Space'], ['support', '우클릭']);
+    const optsOf = k => arch ? arch.map(a => ({ id: a[k], a }))
+                             : c.skillPool.map(id => ({ id, a: null }));
+    const info = (k, id) => k === 'dodge' ? DODGES[id] : k === 'support' ? SUPPORTS[id] : SKILLS[id];
+    const draw = () => {
+      const sel = this.setupSel;
+      $('setup-rows').innerHTML = rows.map(([k, label]) => `<div class="setup-row"><div class="lbl">${label}</div>` +
+        optsOf(k).map(({ id, a }) => {
+          const d = info(k, id), other = k === 'q' ? sel.e : k === 'e' ? sel.q : null;
+          return `<button class="setup-opt ${sel[k] === id ? 'on' : ''} ${other === id ? 'dis' : ''}" data-k="${k}" data-id="${id}">
+            <b>${a ? `<i style="color:${a.color}">${a.name}</i> ` : ''}${d.name}${d.cd ? ` <i>· 쿨 ${d.cd}초</i>` : ''}</b>${d.desc}</button>`;
+        }).join('') + '</div>').join('');
+      $('setup-rows').querySelectorAll('.setup-opt').forEach(b => b.onclick = () => { this.setupSel[b.dataset.k] = b.dataset.id; draw(); });
+      $('setup-arch').innerHTML = arch ? arch.map(a => {
+        const n = [sel.q, sel.e, sel.dodge, sel.support].filter(id => ABIL_ARCH[id] === a).length;
+        return `<span style="color:${a.color};${n ? '' : 'opacity:.45'}">${a.name} ${n}/4 — ${a.passive}</span>: ${a.pdesc}`;
+      }).join('<br>') : '';
+    };
+    $('setup-title').textContent = `${c.name} — 이번 판 기술 선택`;
+    draw();
+    this.show('title', false);
+    this.show('setup', true);
+  },
+
+  // ---------- 레벨업 장신구 선택 ----------
+  openPick(p) {
+    G.state = 'pick';
+    G.pickChoices = rollAccChoices(p);
+    G.pickT = 1.5;                                   // 자동 선택이면 1.5초 동안 보여 주고 고름
+    $('pick-lv').textContent = `Lv.${p.lv}`;
+    $('pick-list').innerHTML = G.pickChoices.map((a, i) => {
+      const E = comboDef(groupOf(a)), n = comboCount(p, groupOf(a));
+      const tiers = E.tiers.map(t => {
+        const cls = n >= t.n ? 'done' : n + 1 >= t.n ? 'next' : '';
+        return `<div class="${cls}">${n >= t.n ? '✔' : n + 1 >= t.n ? '▶' : '·'} ${t.n}개: ${t.desc}</div>`;
+      }).join('');
+      const RC = (RARITY[a.rarity] || RARITY.common).color;
+      return `<div class="pick-card rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${RC}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${RC}">
+        <div class="el" style="color:${E.color}">${E.icon} ${E.name} (${n} → ${n + 1})</div>
+        <div class="nm" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</div>
+        <div class="rar" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${(RARITY[a.rarity] || RARITY.common).name}</div><div class="st">${accStatText(a)}</div>${a.desc ? `<div class="fx">${a.desc}</div>` : ''}
+        <div class="tier">${tiers}</div></div>`;
+    }).join('');
+    $('pick-list').querySelectorAll('.pick-card').forEach(el => el.onclick = () => this.choosePick(G.pickChoices[+el.dataset.i]));
+    this.show('pick', true);
+  },
+  // ---------- 보스 장신구 획득 카드 ----------
+  openLoot(a) {
+    const p = G.player, R = RARITY[a.rarity] || RARITY.epic, E = comboDef(groupOf(a)), n = comboCount(p, groupOf(a));
+    G.lootPrev = G.state; G.state = 'loot'; G.lootT = 2.5;
+    $('loot-title').textContent = a.rarity === 'sig' ? '★ 대박! 보스 장신구 획득!' : '보스 장신구 획득!';
+    $('loot-card').innerHTML = `<div class="pick-card loot-card" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 24 : 14}px ${R.color}">
+      ${a.icon ? `<img class="loot-icon" src="${a.icon}" alt="">` : ''}
+      <div class="el" style="color:${E.color}">${E.icon} ${E.name} (${n})</div>
+      <div class="nm" style="color:${R.color}">${a.name}</div>
+      <div class="rar" style="color:${R.color}">${R.name} · 보스 장신구</div>
+      <div class="st">${accStatText(a)}</div>
+      <div class="fx">${a.udesc || a.desc || ''}</div>
+      ${a.active ? '<div class="up">T키(또는 3)로 사용</div>' : ''}</div>`;
+    this.show('loot', true);
+  },
+  closeLoot() {
+    this.show('loot', false);                       // 상태가 어긋나도 창은 항상 닫힘
+    if (G.state === 'loot') G.state = G.lootPrev === 'pick' ? 'pick' : 'play';
+  },
+
+  choosePick(a) {
+    const p = G.player;
+    if (G.state !== 'pick') return;
+    this.show('pick', false);
+    p.pendingPicks = Math.max(0, (p.pendingPicks || 0) - 1);
+    G.state = 'play';
+    addAccessory(p, a.id);
+  },
+
+  show(id, on) { $(id).classList.toggle('hidden', !on); },
+
+  banner(text, sub) {
+    const b = $('banner');
+    b.innerHTML = `<div>${text}</div>${sub ? `<small>${sub}</small>` : ''}`;
+    b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  },
+
+  refreshMode() {
+    document.querySelectorAll('#mode-btns button').forEach(b => b.classList.toggle('on', b.dataset.mode === G.mode));
+    $('help').textContent = G.mode === 'manual'
+      ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''} · Tab: 모드`
+      : '오토 진행 중 · Tab 또는 버튼으로 모드 변경';
+  },
+
+  update() {
+    const p = G.player;
+    if (!p) return;
+    const c = CLASSES[p.cls];
+    $('p-name').textContent = `${c.name}  Lv.${p.lv}`;
+    $('p-hp').style.width = (p.hp / p.maxHp * 100) + '%';
+    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+    this.show('p-mp-bar', !!p.maxMp);
+    if (p.maxMp) {
+      $('p-mp').style.width = (p.mp / p.maxMp * 100) + '%';
+      $('p-mp-t').textContent = `MP ${Math.floor(p.mp)} / ${p.maxMp}`;
+    }
+    const need = expToNext(p.lv);
+    $('p-exp').style.width = (p.exp / need * 100) + '%';
+    $('p-exp-t').textContent = `EXP ${p.exp} / ${need}`;
+    $('p-stat').textContent = `공격 ${p.atk.toFixed(1)} · 방어 ${p.def.toFixed(1)} · 치명 ${Math.round(p.crit * 100)}%`;
+
+    $('floor').textContent = `${G.floor}F / ${FLOORS.length}F`;
+    const left = G.enemies.filter(e => !e.dead).length;
+    $('enemies').textContent = left ? `남은 적 ${left}` : '계단으로 이동!';
+
+    const boss = G.enemies.find(e => e.data.boss && !e.dead);
+    this.show('boss-bar', !!boss);
+    if (boss) {
+      const nb = G.enemies.filter(e => e.data.boss && !e.dead).length;
+      $('boss-name').textContent = boss.data.name + (nb > 1 ? ` 외 보스 ${nb - 1}` : '');
+      $('boss-hp').style.width = (boss.hp / boss.maxHp * 100) + '%';
+    }
+
+    [['slot-skill', 0], ['slot-skill2', 1]].forEach(([id, i]) => {
+      const st = p.skills[i], s = SKILLS[st.id];
+      slotCd(id, st.cd, skillCdOf(p, i));
+      $(id + '-name').textContent = s.name + (st.lv > 1 ? ` Lv${st.lv}` : '');
+      $(id).classList.toggle('nomp', !!(s.mpCost && p.mp < s.mpCost));
+    });
+    slotCd('slot-dodge', p.dodgeCd, dodgeStat(p, 'cd'));
+    const tele = dodgeStat(p, 'type') === 'teleport';
+    const chMax = dodgeStat(p, 'charges') || 1;
+    $('slot-dodge-name').textContent = dodgeStat(p, 'name') + (chMax > 1 ? ` ${p.dodgeCharges ?? chMax}/${chMax}` : '');
+    if (chMax > 1 && (p.dodgeCharges ?? chMax) <= 0) slotCd('slot-dodge', p.dodgeRecharge, dodgeStat(p, 'cd'));
+    $('slot-dodge').classList.toggle('nomp', tele && p.mp < (dodgeStat(p, 'mpCost') || 0));
+    const stl = hasStealth(p), shd = hasShield(p), trp = hasTrap(p), sup = supportOf(p);
+    $('slot-block-name').textContent = stl ? '은신' : shd ? (p.shieldOn ? '실드 ON' : '실드 OFF')
+      : trp ? `덫 ${G.traps.filter(t => t.owner === p).length}/${CLASSES[p.cls].trap.max}` : sup ? sup.name : '막기';
+    $('slot-block').classList.toggle('active', p.blocking || p.stealthT > 0 || !!p.shieldOn || p.buffT > 0 || p.markT > 0);
+    $('slot-dodge').classList.toggle('active', p.riposteT > 0);
+    if (stl) slotCd('slot-block', p.stealthCd || 0, stealthStat(p, 'cd'));
+    else if (trp) slotCd('slot-block', p.trapCd || 0, CLASSES[p.cls].trap.cd);
+    else if (sup && sup.cd) slotCd('slot-block', p.supportCd || 0, sup.cd);
+    else slotCd('slot-block', 0, 1);
+    // 계열 표시: 검투사 콤보
+    const gl = archCount(p, 'w_glad');
+    $('p-stat').textContent = `공격 ${p.atk.toFixed(1)} · 방어 ${p.def.toFixed(1)} · 치명 ${Math.round(p.crit * 100)}%` + (gl ? ` · 콤보 ${p.combo || 0}` : '');
+    const act = activeItem(p);
+    this.show('slot-active', !!act);
+    if (act) {
+      if ($('slot-active-icon').getAttribute('src') !== act.icon) { $('slot-active-icon').src = act.icon; $('slot-active').title = act.name + '\n' + act.udesc; }
+      slotCd('slot-active', p.activeCd || 0, act.cd);
+    }
+    const accKey = (p.accs || []).join();
+    if (accKey !== this.accKey) {
+      this.accKey = accKey;
+      const groups = [...new Set((p.accs || []).map(id => groupOf(ACC_BY_ID[id])))];
+      $('p-acc').innerHTML = groups.map(g => {
+        const E = comboDef(g), n = comboCount(p, g);
+        return `<span style="color:${E.color}" title="${E.tiers.map(t => t.n + '개: ' + t.desc).join('\n')}">${E.icon}${E.name} ${n} ${'★'.repeat(comboTier(p, g))}</span>`;
+      }).join('') + `<div class="acc-list">${[...new Set(p.accs || [])].map(id => { const a = ACC_BY_ID[id], l = accLv(p, id);
+        return `<span title="${a.desc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>`;
+    }
+    $('loot-auto').textContent = G.state === 'loot' && G.accAuto ? `자동 진행: ${Math.max(0, G.lootT).toFixed(1)}초 뒤 닫힘` : '';
+    if (G.state === 'pick' && G.accAuto) $('pick-auto').textContent = `자동 선택: ${Math.max(0, G.pickT).toFixed(1)}초 뒤 (카드를 누르면 직접 선택)`;
+    else $('pick-auto').textContent = '';
+  },
+};
+
+function slotCd(id, cd, max) {
+  const el = $(id);
+  const k = Math.max(0, cd) / max;
+  el.querySelector('.cd').style.height = (k * 100) + '%';
+  el.querySelector('.cdt').textContent = cd > 0 ? cd.toFixed(1) : '';
+}
