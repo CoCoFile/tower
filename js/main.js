@@ -225,8 +225,8 @@ window.addEventListener('load', () => {
   }
   fitScreen();
   window.addEventListener('resize', fitScreen);
-  document.addEventListener('fullscreenchange', () => { setTimeout(fitScreen, 100); $('fs-btn').textContent = isFullscreen() ? '창 모드' : '전체화면'; });
-  document.addEventListener('webkitfullscreenchange', () => setTimeout(fitScreen, 100));
+  document.addEventListener('fullscreenchange', () => { setTimeout(fitScreen, 100); const f = isFullscreen(); $('fs-btn').textContent = f ? '✕ 전체화면 끄기' : '⛶ 전체화면'; $('fs-btn').classList.toggle('on', f); });
+  document.addEventListener('webkitfullscreenchange', () => { setTimeout(fitScreen, 100); const f = isFullscreen(); $('fs-btn').textContent = f ? '✕ 전체화면 끄기' : '⛶ 전체화면'; $('fs-btn').classList.toggle('on', f); });
   if (IS_TOUCH && FS_OK && !isStandalone()) {
     $('fs-btn').classList.remove('hidden');
     $('fs-btn').onclick = toggleFullscreen;

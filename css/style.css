@@ -101,3 +101,6 @@ body.touch .slot { width: 96px; height: 84px; padding-top: 30px; font-size: 15px
 body.touch .slot .cdt { line-height: 84px; font-size: 20px; }
 body.touch .slot.item { padding-top: 22px; } body.touch .slot.item img { width: 50px; height: 50px; }
 body.touch #mode-btns button, body.touch #hud-right > button { padding: 8px 12px; }
+/* 전체화면 켜기/끄기: 어느 화면에서나 오른쪽 아래 구석 */
+#fs-btn { position: absolute; right: 12px; bottom: 12px; z-index: 50; padding: 10px 16px; font-size: 15px; background: rgba(30,30,30,.8); border-color: #666; }
+#fs-btn.on { background: rgba(60,30,30,.85); border-color: #a66; color: #fcc; }
