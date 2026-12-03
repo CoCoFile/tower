@@ -15,6 +15,7 @@ const Game = {
   start(cls, build) {
     G.player = createPlayer(cls, build);
     G.floor = 1;
+    Codex.startRun(G.player);
     HUD.show('title', false);
     HUD.show('hud', true);
     HUD.refreshMode();
@@ -24,6 +25,7 @@ const Game = {
   setupFloor(n) {
     const f = FLOORS[n - 1];
     G.floor = n;
+    Codex.floor(n);
     G.enemies = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = [];
     G.stairs = null;
     const p = G.player;
@@ -64,7 +66,7 @@ const Game = {
 
   nextFloor() {
     if (G.floor >= FLOORS.length) {
-      G.state = 'victory'; SFX.play('victory'); BGM.stop();
+      G.state = 'victory'; SFX.play('victory'); BGM.stop(); Codex.clear();
       $('victory-title').textContent = `탑 ${FLOORS.length}층 돌파!`;
       $('victory-info').textContent = `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${FLOORS.length}층 돌파`;
       HUD.show('victory', true);
@@ -267,6 +269,8 @@ function refreshSoundBtns() {
 window.addEventListener('load', () => {
   checkUpdate();
   BGM.want = 'title';
+  $('codex-btn').onclick = () => { SFX.play('click'); CodexUI.open(); };
+  $('codex-close').onclick = () => { SFX.play('click'); CodexUI.close(); };
   refreshSoundBtns();
   $('bgm-btn').onclick = () => { BGM.setOn(!BGM.on); refreshSoundBtns(); };
   $('sfx-btn').onclick = () => { SFX.setOn(!SFX.on); refreshSoundBtns(); SFX.play('click'); };

@@ -1,0 +1,130 @@
+// ============================================================
+// codex.js — 도감 (타이틀 화면 '📖 도감')
+//  수집 기록은 이 브라우저에 저장 (localStorage tower.codex)
+//   items[id] = 1 본 적 있음(레벨업 카드에 떴음) / 2 얻은 적 있음
+//   mobs[kind] = { meet, kill }   skills[id] = 출발 때 고른 횟수   best = 최고 층   runs = 출발 횟수
+// ============================================================
+const Codex = {
+  data: null,
+  load() {
+    if (this.data) return this.data;
+    try { this.data = JSON.parse(localStorage.getItem('tower.codex')) || {}; } catch (e) { this.data = {}; }
+    const d = this.data; d.items = d.items || {}; d.mobs = d.mobs || {}; d.skills = d.skills || {}; d.best = d.best || 0; d.runs = d.runs || 0; d.clears = d.clears || 0;
+    return d;
+  },
+  save() { try { localStorage.setItem('tower.codex', JSON.stringify(this.data)); } catch (e) { /* 저장 실패해도 게임은 계속 */ } },
+  _t: 0,
+  saveSoon() { clearTimeout(this._t); this._t = setTimeout(() => this.save(), 400); },   // 전투 중 잦은 기록은 모아서 저장
+
+  seeItem(id) { const d = this.load(); if (!d.items[id]) { d.items[id] = 1; this.saveSoon(); } },
+  getItem(id) { const d = this.load(); if (d.items[id] !== 2) { d.items[id] = 2; this.saveSoon(); } },
+  meet(kind) { const d = this.load(), m = d.mobs[kind] = d.mobs[kind] || { meet: 0, kill: 0 }; if (!m.meet) { m.meet = 1; this.saveSoon(); } },
+  kill(kind) { const d = this.load(), m = d.mobs[kind] = d.mobs[kind] || { meet: 1, kill: 0 }; m.meet = 1; m.kill++; this.saveSoon(); },
+  startRun(p) {
+    const d = this.load(); d.runs++;
+    for (const st of p.skills || []) d.skills[st.id] = (d.skills[st.id] || 0) + 1;
+    if (p.loadout) for (const k of ['dodge', 'support']) if (p.loadout[k]) d.skills[p.loadout[k]] = (d.skills[p.loadout[k]] || 0) + 1;
+    this.save();
+  },
+  floor(n) { const d = this.load(); if (n > d.best) { d.best = n; this.saveSoon(); } },
+  clear() { const d = this.load(); d.clears++; this.save(); },
+};
+
+// 도감에 실을 목록
+function codexItems() { return ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el)); }
+const CODEX_MOBS = [
+  { kind: 'goblin', desc: '몽둥이를 든 기본 고블린. 몽둥이를 0.5초 들어 올렸다가(발밑 빨간 원) 내려친다 → 막기·구르기 타이밍 연습 상대' },
+  { kind: 'goblin_archer', desc: '3.5칸 거리를 유지하며 활을 쏜다. 시위를 당기는 동안 점선으로 겨누고, 화살은 직선이라 옆으로 비켜서면 피할 수 있다' },
+  { kind: 'goblin_shaman', desc: '초록 마법탄을 쏘고, 옆에 치유의 토템을 세운다(동시에 1개). HP 60%·30%에서 고블린 2마리씩 불러낸다. 토템부터 부수자' },
+  { kind: 'heal_totem', desc: '샤먼이 세우는 나무 토템. 솟아난 뒤 1초마다 주변 4칸 고블린의 HP를 채운다. 샤먼이 쓰러지면 같이 부서진다' },
+  { kind: 'hobgoblin', desc: '내려찍기(앞쪽 원)·휘두르기(가까우면 넓은 부채꼴, 밀쳐냄)·기 모아 내려찍기(붉게 빛나며 "!!" → 지진과 맵 곳곳 낙석)·전투 함성(주변 고블린 격노). HP 50%에 졸개를 부른다' },
+];
+function mobFloors(kind) {
+  const f = FLOORS.filter(F => F.spawns.some(s => s[0] === kind)).map(F => F.n);
+  if (!f.length) return kind === 'heal_totem' ? '샤먼이 소환' : '';
+  if (f.length > 4) return `${f[0]}~${f[f.length - 1]}층`;
+  return f.map(n => n + '층').join('·');
+}
+function statText(stat) { return Object.entries(stat || {}).map(([k, v]) => ACC_STAT_TEXT[k] ? ACC_STAT_TEXT[k](v) : '').filter(Boolean).join(' · '); }
+
+const CodexUI = {
+  tab: 'items',
+  open() {
+    Codex.load();
+    this.render();
+    HUD.show('title', false); HUD.show('codex', true);
+  },
+  close() { HUD.show('codex', false); HUD.show('title', true); },
+  render() {
+    const d = Codex.load(), items = codexItems(), boss = BOSS_ITEMS;
+    const gotI = items.filter(a => d.items[a.id] === 2).length, gotB = boss.filter(a => d.items[a.id] === 2).length;
+    const metM = CODEX_MOBS.filter(m => d.mobs[m.kind] && d.mobs[m.kind].meet).length;
+    $('codex-stats').innerHTML = `출발 ${d.runs}번 · ${d.best ? `최고 <b>${d.best}층</b>` : '최고 기록 없음'} · 20층 돌파 ${d.clears}번`;
+    const tabs = [['items', `장신구 ${gotI}/${items.length}`], ['boss', `보스 드랍 ${gotB}/${boss.length}`], ['mobs', `몬스터 ${metM}/${CODEX_MOBS.length}`], ['skills', '전사 기술']];
+    $('codex-tabs').innerHTML = tabs.map(([id, name]) => `<button data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${name}</button>`).join('');
+    $('codex-tabs').querySelectorAll('button').forEach(b => b.onclick = () => { this.tab = b.dataset.tab; SFX.play('click'); this.render(); });
+    $('codex-body').innerHTML = this['body_' + this.tab](d);
+    $('codex-body').scrollTop = 0;
+    if (typeof fitOverlay === 'function') fitOverlay($('codex'));
+  },
+
+  // 장신구: 묶음별로 (묶음 콤보 표 + 장신구 카드)
+  body_items(d) {
+    const groups = {};
+    for (const a of codexItems()) (groups[groupOf(a)] = groups[groupOf(a)] || []).push(a);
+    const order = { common: 0, rare: 1, epic: 2, sig: 3 };
+    return Object.entries(groups).map(([g, list]) => {
+      const E = comboDef(g);
+      list.sort((a, b) => order[a.rarity] - order[b.rarity]);
+      const head = FIRE_LINES[g]
+        ? `<div class="cx-group-h" style="color:${E.color}">${E.icon} ${E.name} <span>${E.tiers.map(t => `<i>${t.n}개</i> ${t.desc}`).join('<br>')}</span></div>`
+        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>묶음 콤보 없음</span></div>`;
+      return head + `<div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id])).join('')}</div>`;
+    }).join('');
+  },
+  itemCard(a, st, isBoss, pct) {
+    const R = RARITY[a.rarity] || RARITY.common, P = pct != null ? pct + '% · ' : '';
+    if (!st) return `<div class="cx-card locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-sub" style="color:${R.color}">${P}${R.name}</div><div class="cx-desc">${isBoss ? '보스를 쓰러뜨리면 얻을 수 있다' : '레벨업 카드에서 만나면 기록된다'}</div></div>`;
+    const icon = a.icon ? `<img class="cx-icon" src="${a.icon}" alt="">` : '';
+    return `<div class="cx-card ${st === 1 ? 'seen' : ''}" style="border-color:${R.color}">${icon}
+      <div class="cx-name" style="color:${R.color}">${a.name}</div>
+      <div class="cx-sub">${P}${R.name}${st === 1 ? ' · <em>아직 못 얻음</em>' : ''}</div>
+      <div class="cx-stat">${statText(a.stat)}</div>
+      <div class="cx-desc">${a.udesc || a.desc || ''}</div></div>`;
+  },
+  // 보스 드랍: 보스별로
+  body_boss(d) {
+    const bosses = Object.entries(ENEMIES).filter(([, e]) => e.drop);
+    return bosses.map(([kind, e]) => {
+      const list = e.drop.map(id => ACC_BY_ID[id]);
+      const tot = list.reduce((s, a) => s + (a.weight || 0), 0);
+      return `<div class="cx-group-h">${e.name} <span>${mobFloors(kind)} · 쓰러지면 아래 중 1개 (이미 가진 건 빼고)</span></div>
+        <div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id], true, Math.round(a.weight / tot * 100))).join('')}</div>`;
+    }).join('');
+  },
+  // 몬스터
+  body_mobs(d) {
+    return `<div class="cx-grid mobs">${CODEX_MOBS.map(m => {
+      const e = ENEMIES[m.kind], r = d.mobs[m.kind];
+      if (!r || !r.meet) return `<div class="cx-card mob locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-desc">${m.kind === 'heal_totem' ? '샤먼과 싸우면 만날 수 있다' : mobFloors(m.kind) + '에서 만날 수 있다'}</div></div>`;
+      return `<div class="cx-card mob ${e.boss ? 'boss' : ''}">
+        <img class="cx-mob" src="assets/${m.kind}.png" alt="" onerror="this.remove()">
+        <div class="cx-name">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div>
+        <div class="cx-sub">${mobFloors(m.kind)} · 쓰러뜨림 ${r.kill}</div>
+        <div class="cx-stat">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''} <span class="dim">(1층 기준, 층마다 +12%)</span></div>
+        <div class="cx-desc">${m.desc}</div>
+        ${e.drop ? `<div class="cx-drop">드랍: ${e.drop.map(id => ACC_BY_ID[id]).map(a => `<span style="color:${(RARITY[a.rarity] || RARITY.common).color}">${Codex.load().items[a.id] === 2 ? a.name : '???'}</span>`).join(' · ')}</div>` : ''}
+      </div>`;
+    }).join('')}</div>`;
+  },
+  // 전사 기술: 계열별 4개 (기술은 처음부터 다 고를 수 있으니 잠금 없이, 고른 횟수만)
+  body_skills(d) {
+    const nameOf = id => (SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}).name || id;
+    const descOf = id => (SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}).desc || '';
+    const cdOf = id => { const s = SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}; return s.cd ? ` · 쿨 ${s.cd}초` : ''; };
+    return ARCHETYPES.warrior.map(A => `<div class="cx-group-h" style="color:${A.color}">${A.name} <span>패시브 ${A.passive}: ${A.pdesc}</span></div>
+      <div class="cx-grid">${[['Q', A.q], ['E', A.e], [IS_TOUCH ? '회피' : 'Space', A.dodge], [IS_TOUCH ? '보조' : '우클릭', A.support]].map(([slot, id]) =>
+        `<div class="cx-card skill"><div class="cx-sub">${slot}${cdOf(id)}</div><div class="cx-name" style="color:${A.color}">${nameOf(id)}</div>
+         <div class="cx-desc">${descOf(id)}</div><div class="cx-sub dim">출발 때 고른 횟수 ${d.skills[id] || 0}</div></div>`).join('')}</div>`).join('');
+  },
+};

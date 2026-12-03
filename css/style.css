@@ -110,3 +110,31 @@ body.touch #mode-btns button, body.touch #hud-right > button { padding: 8px 12px
 #snd-btns button { padding: 4px 9px; font-size: 12px; background: rgba(30,30,30,.75); border-color: #555; }
 #snd-btns button.off { color: #777; text-decoration: line-through; }
 body.touch #snd-btns button { padding: 9px 13px; font-size: 14px; }
+/* 도감 */
+#codex-btn { padding: 9px 22px; font-size: 16px; }
+#codex h1 small b { color: #ffd23f; }
+#codex-tabs { display: flex; gap: 6px; }
+#codex-tabs button { padding: 7px 14px; font-size: 14px; }
+#codex-tabs button.on { background: #3a5f8f; border-color: #6fa0d8; color: #fff; }
+#codex-body { width: 900px; height: 440px; overflow-y: auto; padding: 4px 8px 12px; background: rgba(255,255,255,.03); border: 1px solid #333; border-radius: 8px; }
+body.touch #codex-body, body.touch #codex-body * { touch-action: pan-y; }
+.cx-group-h { margin: 12px 2px 6px; font-size: 16px; font-weight: bold; }
+.cx-group-h span { display: block; font-size: 11px; font-weight: normal; color: #aaa; line-height: 1.5; margin-top: 2px; }
+.cx-group-h span i { font-style: normal; color: #ddd; display: inline-block; min-width: 26px; }
+.cx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cx-grid.mobs { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
+.cx-card { position: relative; background: #1b1b1b; border: 1px solid #444; border-radius: 8px; padding: 8px 9px; font-size: 11px; line-height: 1.45; min-height: 96px; }
+.cx-card.seen { opacity: .62; border-style: dashed; }
+.cx-card.locked { border-style: dashed; border-color: #333; color: #555; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.cx-card.locked .cx-name { color: #666; }
+.cx-q { font-size: 30px; color: #3a3a3a; font-weight: bold; line-height: 1; }
+.cx-name { font-size: 14px; font-weight: bold; margin-bottom: 1px; }
+.cx-name em.b { font-style: normal; font-size: 10px; color: #ff7a6a; border: 1px solid #a54; border-radius: 4px; padding: 0 4px; vertical-align: 2px; }
+.cx-sub { color: #999; font-size: 10.5px; } .cx-sub em { color: #e0a060; font-style: normal; }
+.cx-stat { color: #8fd18f; margin: 3px 0 2px; } .dim { color: #777; }
+.cx-desc { color: #ddd; }
+.cx-drop { margin-top: 4px; color: #aaa; }
+.cx-icon { float: right; width: 44px; height: 44px; margin: -2px -2px 2px 4px; }
+.cx-card.mob { min-height: 150px; } .cx-card.mob.boss { border-color: #7a3a3a; }
+.cx-mob { float: right; height: 72px; margin: -4px -4px 0 4px; }
+.cx-card.skill { min-height: 110px; }

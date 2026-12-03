@@ -30,6 +30,7 @@ function createPlayer(cls, build) {
 }
 
 function createEnemy(type, floor) {
+  Codex.meet(type);
   const e = ENEMIES[type];
   const s = 1 + CFG.FLOOR_SCALE * (floor - 1);
   return makeUnit(

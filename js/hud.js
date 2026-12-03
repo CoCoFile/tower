@@ -92,6 +92,7 @@ const HUD = {
   openPick(p) {
     G.state = 'pick';
     G.pickChoices = rollAccChoices(p);
+    for (const a of G.pickChoices) Codex.seeItem(a.id);
     G.pickT = 1.5;                                   // 자동 선택이면 1.5초 동안 보여 주고 고름
     $('pick-lv').textContent = `Lv.${p.lv}`;
     $('pick-list').innerHTML = G.pickChoices.map((a, i) => {

@@ -45,6 +45,7 @@ function accStatText(a) {
 // 장신구 획득: 기본 능력치 + 콤보 단계가 막 열렸으면 알림
 function addAccessory(p, id) {
   const a = ACC_BY_ID[id], g = groupOf(a), before = comboTier(p, g);
+  if (p === G.player) Codex.getItem(id);
   p.accs = (p.accs || []).concat(id);
   const s = a.stat;
   if (s.atk) p.atk += s.atk;

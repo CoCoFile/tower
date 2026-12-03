@@ -114,6 +114,7 @@ function onDeath(u) {
   u.dead = true;
   if (u.team === 'enemy') {
     SFX.play(u.data.boss ? 'bossDie' : 'kill');
+    Codex.kill(u.kind);
     const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
     else addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
