@@ -285,3 +285,37 @@ body.touch .overlay { overflow-y: auto; justify-content: safe center; }
 .class-card .cc-skill { margin-top: 0; font-size: 12px; line-height: 1.35; padding: 7px 8px; }
 .class-card .cc-skill b { color: #fff; }
 .class-card .cc-skill .cc-ic { width: 36px; height: 36px; }
+
+/* 레벨업: 가로로 긴 카드 (그림 + 콤보 그림 | 설명 | 자세히) */
+#pick-list { flex-direction: column; gap: 10px; max-height: 430px; overflow-y: auto; padding: 4px 6px; }
+body.touch #pick-list, body.touch #pick-list * { touch-action: pan-y; }
+.pick-card.pick-row, #pick-list .pick-card.pick-row:nth-child(4), #pick-list:has(.pick-card:nth-child(4)) .pick-card.pick-row { width: 820px; display: flex; align-items: center; gap: 16px; padding: 12px 16px; font-size: 15px; }
+.pick-row:hover { transform: translateX(4px); }
+.pr-art { display: flex; align-items: center; gap: 12px; flex: none; width: 360px; }
+.pick-row .pick-ic, body.touch .pick-row .pick-ic { width: 84px; height: 84px; margin: 0; flex: none; }
+.pr-body { flex: 1; min-width: 0; }
+.pick-row .nm { font-size: 22px; margin: 0 0 4px; }
+.pick-row .nm .rar { font-size: 13px; margin-left: 6px; }
+.pick-row .st { font-size: 14px; margin-bottom: 4px; }
+.pick-row .fx { font-size: 17px; margin: 0; color: #ffcf8a; }
+.pr-more { flex: none; padding: 10px 14px; font-size: 14px; }
+.cb { flex: 1; background: rgba(255,255,255,.04); border-radius: 8px; padding: 8px 10px; }
+.cb-h { font-size: 15px; font-weight: bold; } .cb-ic { font-size: 20px; } .cb-n { color: #ddd; font-weight: normal; font-size: 13px; margin-left: 4px; }
+.cb-pips { display: flex; gap: 3px; margin: 6px 0 5px; }
+.cb-pips i { width: 20px; height: 12px; border-radius: 3px; background: #333; border: 1px solid #444; position: relative; }
+.cb-pips i.mk::after { content: ''; position: absolute; right: -3px; top: -4px; bottom: -4px; width: 2px; background: #888; }
+.cb-pips i.on { background: var(--c); border-color: var(--c); }
+.cb-pips i.new { background: transparent; border: 2px solid var(--c); box-shadow: 0 0 6px var(--c); animation: pipblink 0.8s infinite alternate; }
+@keyframes pipblink { from { opacity: .45; } to { opacity: 1; } }
+.cb-next { font-size: 13px; color: #999; } .cb-next.reach { color: #ffe14d; } .cb-next b { color: #ffe14d; }
+/* 장신구 자세히 창 */
+#accd { z-index: 30; background: rgba(0,0,0,.75); }
+#accd-card { width: 640px; max-height: 470px; overflow-y: auto; background: #1c1c1c; border: 2px solid #555; border-radius: 12px; padding: 18px 22px; font-size: 16px; color: #ddd; text-align: left; }
+body.touch #accd-card, body.touch #accd-card * { touch-action: pan-y; }
+.accd-top { display: flex; gap: 16px; align-items: center; } .accd-top img { width: 110px; height: 110px; }
+.accd-top .nm { font-size: 26px; font-weight: bold; } .accd-top .rar { font-size: 14px; font-weight: bold; } .accd-top .st { color: #9fe0a0; margin-top: 4px; }
+.accd-desc { margin: 12px 0; color: #ffcf8a; line-height: 1.55; font-size: 17px; }
+.accd-h { font-weight: bold; margin: 10px 0 6px; font-size: 16px; }
+.accd-tiers div { padding: 5px 0; color: #888; line-height: 1.45; border-top: 1px solid #2a2a2a; }
+.accd-tiers .done { color: #ddd; } .accd-tiers .next { color: #ffe14d; } .accd-tiers em { font-style: normal; font-weight: bold; }
+body.touch #pick-list { max-height: 300px; }

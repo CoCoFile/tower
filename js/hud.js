@@ -59,6 +59,8 @@ const HUD = {
     $('setup-back').onclick = () => { this.show('setup', false); this.show('title', true); };
     $('btn-retry').onclick = () => Game.retryFloor();
     $('pick-reroll').onclick = () => this.rerollPick();
+    $('accd-close').onclick = () => this.closeAccDetail();
+    $('accd-pick').onclick = () => { const a = G.detailAcc; this.closeAccDetail(); if (a && G.state === 'pick') this.choosePick(a); };
     $('btn-meta-dead').onclick = () => MetaUI.open('dead');
     $('btn-meta-win').onclick = () => MetaUI.open('victory');
     $('meta-close').onclick = () => { SFX.play('click'); MetaUI.close(); };
@@ -136,24 +138,48 @@ const HUD = {
     $('pick-reroll').textContent = `🔄 다시 뽑기 (${p.rerolls || 0})`;
     $('pick-reroll').classList.toggle('hidden', !(p.rerolls > 0));
     $('pick-list').innerHTML = G.pickChoices.map((a, i) => {
-      const E = comboDef(groupOf(a)), n = comboCount(p, groupOf(a));
-      const tiers = E.tiers.map(t => {
-        const cls = n >= t.n ? 'done' : n + 1 >= t.n ? 'next' : '';
-        return `<div class="${cls}">${n >= t.n ? '✔' : n + 1 >= t.n ? '▶' : '·'} ${t.n}개: ${t.desc}</div>`;
-      }).join('');
-      const g = groupOf(a), names = SHORT_TIER[g], nx = E.tiers.findIndex(t => n + 1 <= t.n);
-      const nextLine = names && nx >= 0 ? `<div class="tier s">${n + 1 >= E.tiers[nx].n ? '<span class="next">▶' : '·'} ${E.tiers[nx].n}개: ${names[nx]}${n + 1 >= E.tiers[nx].n ? '</span>' : ''}</div>` : '';
-      const RC = (RARITY[a.rarity] || RARITY.common).color;
-      return `<div class="pick-card rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${RC}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${RC}">
-        ${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}<div class="el" style="color:${E.color}">${E.icon} ${E.name} (${n} → ${n + 1})</div>
-        <div class="nm" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</div>
-        <div class="rar" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${(RARITY[a.rarity] || RARITY.common).name}</div><div class="st">${accStatText(a)}</div>${a.desc ? `<div class="fx"><span class="s">${shortOf(a.id, a.desc)}</span><span class="l">${a.desc}</span></div>` : ''}
-        ${nextLine}<div class="tier l">${tiers}</div></div>`;
+      const R = RARITY[a.rarity] || RARITY.common;
+      return `<div class="pick-card pick-row rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${R.color}">
+        <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.comboBadge(p, a)}</div>
+        <div class="pr-body">
+          <div class="nm" style="color:${R.color}">${a.name} <span class="rar" style="color:${R.color}">${R.name}</span></div>
+          <div class="st">${accStatText(a)}</div>
+          <div class="fx">${shortOf(a.id, a.desc)}</div>
+        </div>
+        <button class="pr-more" data-i="${i}">자세히</button></div>`;
     }).join('');
+    $('pick-list').querySelectorAll('.pr-more').forEach(b => b.onclick = e => { e.stopPropagation(); SFX.play('click'); this.openAccDetail(G.pickChoices[+b.dataset.i]); });
     $('pick-list').querySelectorAll('.pick-card').forEach(el => el.onclick = () => this.choosePick(G.pickChoices[+el.dataset.i]));
     $('pick-swap').innerHTML = ''; $('pick-list').classList.remove('hidden');
     if (typeof fitOverlay === 'function') fitOverlay($('pick'));
   },
+  // 콤보 그림: 묶음 아이콘 + 8칸 막대(가진 개수 채움, 이번에 늘어날 칸 반짝) + 단계 눈금 + 다음 단계 이름
+  comboBadge(p, a) {
+    const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
+    if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">콤보 없음</div></div>`;
+    const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
+    let pips = '';
+    for (let k = 1; k <= max; k++) pips += `<i class="${k <= n ? 'on' : k === n + 1 ? 'new' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
+    const nx = E.tiers.findIndex(t => n + 1 <= t.n), names = SHORT_TIER[g] || [];
+    const reach = nx >= 0 && n + 1 >= E.tiers[nx].n;
+    const nextTxt = nx >= 0 ? `${reach ? '<b>▶ 켜짐</b> ' : ''}${E.tiers[nx].n}개: ${names[nx] || E.tiers[nx].desc}` : '모든 단계 완성';
+    return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n} → ${n + 1}</span></div>
+      <div class="cb-pips">${pips}</div><div class="cb-next${reach ? ' reach' : ''}">${nextTxt}</div></div>`;
+  },
+  // 카드별 자세히: 새 창
+  openAccDetail(a) {
+    const p = G.player, R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
+    const tiers = (E.tiers || []).map((t, i) => `<div class="${n >= t.n ? 'done' : n + 1 >= t.n ? 'next' : ''}">${n >= t.n ? '✔' : n + 1 >= t.n ? '▶' : '·'} <b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('');
+    $('accd-card').innerHTML = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
+        <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}</div>
+        <div class="st">${accStatText(a)}</div></div></div>
+      <div class="accd-desc">${a.udesc || a.desc || ''}</div>
+      ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 콤보 (지금 ${n}개)</div><div class="accd-tiers">${tiers}</div>` : ''}`;
+    G.detailOpen = true; G.detailAcc = a;
+    $('accd-pick').classList.toggle('hidden', !(G.state === 'pick' && G.pickChoices && G.pickChoices.includes(a)));
+    this.show('accd', true);
+  },
+  closeAccDetail() { G.detailOpen = false; this.show('accd', false); },
   // 칸이 꽉 찼을 때: 버릴 것 고르기 (장신구 = pick 창, 장비 = loot 창)
   swapHtml(p, newId) {
     const equip = isEquip(newId), list = equip ? equipList(p) : accList(p), A = ACC_BY_ID[newId];

@@ -174,7 +174,7 @@ const Game = {
       return;
     }
     if (G.state === 'pick') {
-      if (G.accAuto) { G.pickT -= dt; if (G.pickT <= 0) { if (G.swapNew) HUD.doSwap(autoSwapOut(G.player, G.swapNew)); else HUD.choosePick(autoPickAcc(G.player, G.pickChoices)); } }
+      if (G.accAuto && !G.detailOpen) { G.pickT -= dt; if (G.pickT <= 0) { if (G.swapNew) HUD.doSwap(autoSwapOut(G.player, G.swapNew)); else HUD.choosePick(autoPickAcc(G.player, G.pickChoices)); } }
       return;
     }
     G.time += dt;
