@@ -296,7 +296,7 @@ function fitOverlay(el) {
   }
   const h = bot - top + 16;
   if (!w || !(h > 16)) return;
-  const z = Math.max(1, Math.min(Lw * 0.96 / w, Lh * 0.95 / h, 1.1 / FIT.k));
+  const z = Math.max(0.6, Math.min(Lw * 0.96 / w, Lh * 0.95 / h, 1.1 / FIT.k));   // 내용이 화면보다 크면 줄여서라도 다 보이게
   el.style.zoom = z;
   el.style.left = (1000 - Lw) / 2 / z + 'px'; el.style.top = (640 - Lh) / 2 / z + 'px';
   el.style.width = Lw / z + 'px'; el.style.height = Lh / z + 'px';

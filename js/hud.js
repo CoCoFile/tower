@@ -291,6 +291,7 @@ const HUD = {
     if (full) { G.lootT = 3; this.bindSwap($('loot-swap'), out => this.lootSwap(out)); }
     else { const c = $('loot-card').querySelector('.loot-card'); if (c) { c.style.cursor = 'pointer'; c.onclick = () => this.closeLoot(); } }   // 카드를 누르면 바로 획득
     this.show('loot', true);
+    if (full) setTimeout(refitSoon, 300);
   },
   // 장비 칸이 꽉 찼을 때: out = 버릴 장비 (null = 새 장비 버림)
   lootSwap(out) {
@@ -319,7 +320,7 @@ const HUD = {
       $('pick-swap').innerHTML = this.swapHtml(p, a.id);
       this.bindSwap($('pick-swap'), out => this.doSwap(out));
       $('pick-h1').innerHTML = '장신구 교체';
-      if (typeof fitOverlay === 'function') fitOverlay($('pick'));
+      if (typeof fitOverlay === 'function') { fitOverlay($('pick')); refitSoon(); setTimeout(refitSoon, 300); }
       return;
     }
     this.show('pick', false);
