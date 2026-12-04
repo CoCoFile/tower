@@ -48,7 +48,7 @@ const HUD = {
     $('speed-btn').onclick = () => Game.toggleSpeed();
     $('acc-auto-btn').onclick = () => Game.setAccAuto(!G.accAuto);
     $('quit-btn').onclick = () => Game.askQuit();
-    $('equip-btn').onclick = () => { SFX.play('click'); Game.openEquip(); };
+    $('hud-left').onclick = () => { SFX.play('click'); Game.openEquip(); };   // 왼쪽 위 내 상태 칸을 누르면 장비·능력치 창
     $('equip-close').onclick = () => Game.closeEquip();
     $('loot-ok').onclick = () => this.closeLoot();
     $('quit-yes').onclick = () => { this.show('quit', false); const r = Meta.settle(false); Game.toTitle(); if (r) this.banner(`💰 +${r.sum} 골드`, '중단 정산'); };

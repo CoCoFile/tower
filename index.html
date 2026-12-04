@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon_192.png">
 <title>고블린 탑 (가제)</title>
-<link rel="stylesheet" href="css/style.css?v=20261204162431">
-<script>window.BUILD_VER = '20261204162431';</script>
+<link rel="stylesheet" href="css/style.css?v=20261204163356">
+<script>window.BUILD_VER = '20261204163356';</script>
 </head>
 <body class="booting">
 <div id="wrap">
@@ -20,7 +20,7 @@
 
   <!-- 인게임 HUD -->
   <div id="hud" class="hidden">
-    <div id="hud-left" class="panel">
+    <div id="hud-left" class="panel" title="눌러서 장비·능력치 보기 (I)">
       <div id="p-name"></div>
       <div class="bar hp"><div id="p-hp"></div><span id="p-hp-t"></span></div>
       <div class="bar mp hidden" id="p-mp-bar"><div id="p-mp"></div><span id="p-mp-t"></span></div>
@@ -39,7 +39,6 @@
     <div id="hud-right" class="panel">
       <div id="mode-btns"></div>
       <button id="speed-btn">x1</button>
-      <button id="equip-btn" title="현재 능력치·장신구·장비 보기 (I)">장비 · 능력치</button>
       <button id="quit-btn" title="이번 등반을 끝내고 처음 화면으로">등반 중단</button>
       <button id="acc-auto-btn" title="레벨업 장신구를 직접 고를지, 자동으로 고를지 (조작 모드와 별개)">장신구: 수동</button>
     </div>
@@ -71,6 +70,7 @@
   <div id="meta" class="overlay hidden">
     <h1>영구 강화 <small id="meta-gold"></small></h1>
     <p class="sub">판이 끝나면(쓰러짐·중단·클리어) 처치·보스·오른 층 수만큼 골드를 받아요</p>
+    <div id="meta-tabs"></div>
     <div id="meta-body"></div>
     <div class="btns"><button id="meta-close">처음으로</button></div>
   </div>
@@ -120,7 +120,7 @@
   <div id="equip" class="overlay hidden">
     <h1>장비 · 능력치 <small id="equip-sub"></small></h1>
     <div id="equip-body"></div>
-    <div class="btns"><button id="equip-close">닫기 (I)</button><button class="detail-btn">자세히 보기 ▾</button></div>
+    <div class="btns"><button id="equip-close">닫기 (I)</button></div>
   </div>
 
   <!-- 등반 중단 확인 -->
@@ -146,25 +146,25 @@
   <button id="fs-btn" class="hidden">⛶ 전체화면</button>
 </div>
 
-<script src="js/config.js?v=20261204162431"></script>
-<script src="js/short.js?v=20261204162431"></script>
-<script src="js/util.js?v=20261204162431"></script>
-<script src="js/audio.js?v=20261204162431"></script>
-<script src="js/map.js?v=20261204162431"></script>
-<script src="js/assets.js?v=20261204162431"></script>
-<script src="js/units.js?v=20261204162431"></script>
-<script src="js/combat.js?v=20261204162431"></script>
-<script src="js/vfx.js?v=20261204162431"></script>
-<script src="js/accessory.js?v=20261204162431"></script>
-<script src="js/codex.js?v=20261204162431"></script>
-<script src="js/firebase-config.js?v=20261204162431"></script>
-<script src="js/meta.js?v=20261204162431"></script>
-<script src="js/cloud.js?v=20261204162431"></script>
-<script src="js/player.js?v=20261204162431"></script>
-<script src="js/ai.js?v=20261204162431"></script>
-<script src="js/render.js?v=20261204162431"></script>
-<script src="js/input.js?v=20261204162431"></script>
-<script src="js/hud.js?v=20261204162431"></script>
-<script src="js/main.js?v=20261204162431"></script>
+<script src="js/config.js?v=20261204163356"></script>
+<script src="js/short.js?v=20261204163356"></script>
+<script src="js/util.js?v=20261204163356"></script>
+<script src="js/audio.js?v=20261204163356"></script>
+<script src="js/map.js?v=20261204163356"></script>
+<script src="js/assets.js?v=20261204163356"></script>
+<script src="js/units.js?v=20261204163356"></script>
+<script src="js/combat.js?v=20261204163356"></script>
+<script src="js/vfx.js?v=20261204163356"></script>
+<script src="js/accessory.js?v=20261204163356"></script>
+<script src="js/codex.js?v=20261204163356"></script>
+<script src="js/firebase-config.js?v=20261204163356"></script>
+<script src="js/meta.js?v=20261204163356"></script>
+<script src="js/cloud.js?v=20261204163356"></script>
+<script src="js/player.js?v=20261204163356"></script>
+<script src="js/ai.js?v=20261204163356"></script>
+<script src="js/render.js?v=20261204163356"></script>
+<script src="js/input.js?v=20261204163356"></script>
+<script src="js/hud.js?v=20261204163356"></script>
+<script src="js/main.js?v=20261204163356"></script>
 </body>
 </html>

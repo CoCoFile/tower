@@ -222,13 +222,20 @@ body.touch #slot-potion { position: absolute; left: -118px; bottom: 100px; }
 #start-floor small { color: #ffd23f; }
 #pick-list .pick-card:nth-child(4), #pick-list:has(.pick-card:nth-child(4)) .pick-card { width: 200px; }
 
-#meta-body { width: 940px; }
-.mgrid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
-.mgrid .mrow { gap: 6px; padding: 5px 4px; }
-.mgrid .mname { width: 100px; font-size: 13px; }
-.mgrid .mtxt { font-size: 12px; line-height: 1.3; }
-.mgrid .mbuy { min-width: 78px; padding: 5px 6px; font-size: 13px; }
-.mgrid .mdots { font-size: 8px; letter-spacing: 0; }
+/* 영구 강화 — 탭 + 한 줄에 하나, 크게 (2026-12-04) */
+#meta-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
+#meta-tabs button { padding: 9px 26px; font-size: 17px; }
+#meta-tabs button.on { background: #3a5f8f; border-color: #6fa0d8; color: #fff; }
+.mtab-n { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 10px; background: #ffd23f; color: #222; font-size: 13px; font-weight: bold; line-height: 20px; }
+#meta-body { width: 900px; height: 430px; max-height: none; padding: 6px 14px; }
+.mlist .mrow { gap: 16px; padding: 12px 10px; }
+.mlist .mic { width: 44px; font-size: 32px; }
+.mlist .mname { width: 170px; font-size: 19px; }
+.mlist .mdots { font-size: 16px; letter-spacing: 1px; margin-top: 2px; }
+.mlist .mtxt { font-size: 17px; line-height: 1.35; }
+.mlist .mbuy { min-width: 130px; padding: 10px 14px; font-size: 17px; }
+#meta-body::-webkit-scrollbar { width: 10px; }
+#meta-body::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
 
 /* 장비·능력치 창 */
 #equip-body { display: flex; gap: 14px; width: 940px; height: 460px; overflow-y: auto; padding: 4px 10px; background: rgba(255,255,255,.03); border: 1px solid #333; border-radius: 8px; text-align: left; }
@@ -331,3 +338,32 @@ body.touch #pick-list { max-height: 300px; }
 /* 첫 화면 준비 중: 가려 두고 준비되면 살짝 나타남 */
 body.booting #wrap, body.booting .overlay { opacity: 0; }
 #wrap { transition: opacity .2s; }
+
+/* 장비·능력치 창 (덜 빽빽하게) */
+#equip-body { gap: 22px; padding: 10px 16px; }
+.eq-col { width: 320px; }
+.eq-main { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.eq-stat { display: grid; grid-template-columns: 24px 1fr; grid-template-rows: auto auto; background: rgba(255,255,255,.05); border-radius: 8px; padding: 8px 10px; }
+.eq-stat .ic { grid-row: span 2; font-size: 18px; align-self: center; }
+.eq-stat .k { font-size: 12px; color: #999; } .eq-stat .v { font-size: 20px; font-weight: bold; color: #fff; } .eq-stat .v small { font-size: 11px; color: #9fe0a0; font-weight: normal; }
+.eq-extra { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: #aaa; } .eq-extra b { color: #fff; }
+#equip-body h3 { margin: 14px 0 8px; font-size: 15px; }
+.eq-sk { font-size: 15px; margin: 6px 0; gap: 10px; } .eq-sk span { flex: 1; } .eq-sk small { color: #9fd0ff; font-size: 13px; }
+.eq-ic { width: 32px; height: 32px; }
+.eq-combo { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; font-size: 14px; color: #888; padding: 6px 10px; margin: 0 0 8px; border-left: 3px solid #555; background: rgba(255,255,255,.03); border-radius: 4px; }
+.eq-combo b { font-size: 15px; } .eq-combo .on { color: #ffe14d; } .eq-combo .nx { color: #999; }
+.eq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.eq-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; background: #1d1d24; border: 2px solid #555; border-radius: 8px; color: #ddd; cursor: pointer; text-align: center; }
+.eq-tile:hover { background: #26262e; }
+.eq-tile img { width: 52px; height: 52px; } .eq-tile .eq-el { font-size: 28px; width: auto; }
+.eq-tile b { font-size: 14px; } .eq-tile small { font-size: 12px; color: #ffcf8a; line-height: 1.3; }
+
+#hud-left { cursor: pointer; pointer-events: auto; }
+#hud-left:hover { border-color: #8ab4e6; }
+#hud-left::after { content: '▸ 장비·능력치'; display: block; margin-top: 4px; font-size: 10px; color: #8ab4e6; text-align: right; }
+body.touch #hud-left::after { font-size: 12px; }
+/* 장신구 칸: 가로형으로 촘촘하지 않게 */
+.eq-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.eq-tile { flex-direction: row; align-items: center; text-align: left; gap: 8px; padding: 6px 8px; }
+.eq-tile img { width: 40px; height: 40px; flex: none; }
+.eq-tile b { display: block; } .eq-tile .t { display: flex; flex-direction: column; min-width: 0; }
