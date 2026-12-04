@@ -11,6 +11,15 @@ function findThreat(p) {
       if (!best || e.windupT < best.eta) best = { kind: 'melee', src: e, eta: e.windupT };
     }
   }
+  for (const h of G.hazards || []) {                   // 바닥 장판 (고블린 킹 저주 낙인)
+    if (dist(h, p) > h.r + 0.4) continue;
+    const eta = h.until - G.time;
+    if (!best || eta < best.eta) best = { kind: 'aoe', src: h, eta };
+  }
+  for (const e of G.enemies) {                         // 고블린 킹 위엄 (근접처럼 막기·구르기)
+    if (e.dead || !e.data.kingAI || !(e.windupT > 0) || e.curAtk !== 'majesty') continue;
+    if (dist(e, p) <= e.data.kingAI.majesty.r + 0.5 && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
+  }
   for (const pr of G.projectiles) {
     if (pr.team !== 'enemy') continue;
     const rx = p.x - pr.x, ry = p.y - pr.y;
@@ -26,7 +35,8 @@ function findThreat(p) {
 }
 
 function chooseTarget(p, mode) {
-  const alive = G.enemies.filter(e => !e.dead);
+  let alive = G.enemies.filter(e => !e.dead);
+  if (alive.some(e => !e.shielded)) alive = alive.filter(e => !e.shielded);
   if (!alive.length) return null;
   if (mode === 'atk') {
     // 가까운(4칸) 적 중 HP 낮은 놈 우선
@@ -38,8 +48,9 @@ function chooseTarget(p, mode) {
 
 function bestDodgeDir(p, threat) {
   let cands;
-  if (threat.kind === 'melee') {
-    const d = norm(p.x - threat.src.x, p.y - threat.src.y);
+  if (threat.kind === 'melee' || threat.kind === 'aoe') {
+    let d = norm(p.x - threat.src.x, p.y - threat.src.y);
+    if (!d.l) d = norm(Math.random() - 0.5, Math.random() - 0.5);
     cands = [d, { x: -d.y, y: d.x }, { x: d.y, y: -d.x }];
   } else {
     cands = [{ x: -threat.vy, y: threat.vx }, { x: threat.vy, y: -threat.vx }];
@@ -128,6 +139,7 @@ function autoControl(p, dt) {
     }
   }
   // 방어 모드: 위협 오면 막기
+  if (mode === 'def' && threat && threat.kind === 'aoe' && threat.eta > 0.25) { moveAway(p, threat.src, dt); return; }   // 장판은 먼저 걸어서 빠지고, 늦으면 막기
   if (mode === 'def' && threat && canHoldBlock(p)) {
     p.blocking = true;
     p.face = faceFrom(threat.src.x - p.x, threat.src.y - p.y);
@@ -152,7 +164,7 @@ function autoControl(p, dt) {
       doDodge(p, d.x, d.y);
       return;
     }
-    if (threat.kind === 'melee' && (p.dodgeCd > 0 || !mpOk)) { moveAway(p, threat.src, dt); return; }   // 못 구르면 뒤로 물러남
+    if ((threat.kind === 'melee' && (p.dodgeCd > 0 || !mpOk)) || threat.kind === 'aoe') { moveAway(p, threat.src, dt); return; }   // 못 구르면 뒤로 물러남 (장판은 걸어서라도 빠짐)   // 못 구르면 뒤로 물러남
   }
 
   // 원거리 직업은 방어/회피 모드에서 근접 적과 거리 유지(카이팅)
@@ -202,6 +214,7 @@ function updateEnemy(e, dt) {
   }
   if (updateBurn(e, dt)) return;
   if (e.data.totem) { updateTotem(e, dt); return; }
+  if (e.data.kingAI) { updateKing(e, dt); return; }
   if (e.kbT > 0) {
     e.kbT -= dt; e.x += e.kbVx * dt; e.y += e.kbVy * dt; clampToMap(e);
   }
@@ -421,4 +434,77 @@ function updateTotem(t, dt) {
     any = true;
   }
   if (any) addEffect({ type: 'ring', x: t.x, y: t.y, max: 0.5, color: 'rgba(109,255,138,0.5)', r: d.healRadius });
+}
+
+// ============================================================
+// 고블린 킹 (20층): 왕좌에서 움직이지 않음. 지팡이를 들어(공격 시트 앞 14장) 마법·호령
+// ============================================================
+function updateKing(e, dt) {
+  const K = e.data.kingAI, p = G.player;
+  e.face = 1; e.stunT = 0; e.kbT = 0; e.slowT = 0; e.rootT = 0;      // 기절·밀침·둔화에 안 걸림
+  if (e.curseT === undefined) { e.curseT = K.curse.first; e.summonT = K.summon.first; e.majT = 0; }
+  // 2페이즈: 근위병 소환 + 근위병이 살아 있는 동안 보호막
+  if (!e.phase2 && e.hp / e.maxHp <= K.phase2.at) {
+    e.phase2 = true; e.guards = [];
+    addText(e, '근위병! 나를 지켜라!', '#ffd23f', true, -110);
+    G.shake = Math.max(G.shake || 0, 0.3); SFX.play('warcry');
+    for (let k = 0; k < K.phase2.guards; k++) {
+      const g = createEnemy(K.phase2.guard, G.floor);
+      g.x = e.x + (k ? 1.6 : 0.4); g.y = e.y + (k ? 0.4 : 1.6); clampToMap(g);
+      G.enemies.push(g); e.guards.push(g);
+      addEffect({ type: 'puff', x: g.x, y: g.y, max: 0.5, color: '#ffd23f', r: 0.9 });
+    }
+  }
+  const sh = !!(e.guards && e.guards.some(g => !g.dead));
+  if (e.shielded && !sh) { addText(e, '보호막이 깨졌다!', '#ffd23f', true, -110); addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.5, color: '#ffd23f', r: 2 }); }
+  e.shielded = sh;
+  if (p.dead) return;
+  const cdm = e.phase2 ? K.phase2.cdMul : 1;
+  e.curseT -= dt; e.summonT -= dt; e.majT -= dt;
+  if (e.windupT > 0) { e.windupT -= dt; if (e.windupT <= 0) kingRelease(e); return; }
+  if (e.atkAnimT > 0) return;                                        // 지팡이 내리는 중
+  const d = dist(e, p);
+  const cast = (kind, w) => { e.curAtk = kind; e.windupT = e.windupMax = w; e.aim = { x: p.x, y: p.y }; };
+  if (e.majT <= 0 && d < K.majesty.near) { cast('majesty', K.majesty.windup); e.majT = K.majesty.cd * cdm; addText(e, '!!', '#ff3a3a', true, -110); SFX.play('charge'); }
+  else if (e.summonT <= 0) { cast('summon', K.summon.windup); e.summonT = K.summon.cd * cdm; }
+  else if (e.curseT <= 0) { cast('curse', K.curse.windup); e.curseT = K.curse.cd * cdm; }
+}
+
+function kingRelease(e) {
+  const K = e.data.kingAI, p = G.player;
+  startAttackAnim(e); e.swingT = 0.2;
+  if (e.curAtk === 'curse') {                          // 저주 낙인: 그 순간 플레이어 자리에 차례로
+    const C = K.curse, n = e.phase2 ? C.marks2 : C.marks;
+    SFX.play('magic');
+    for (let i = 0; i < n; i++) G.delayed.push({ t: i * C.gap, fn: () => {
+      if (e.dead) return;
+      const pl = G.player, x = clamp(pl.x + rand(-0.3, 0.3), 0.5, CFG.MAP_W - 0.5), y = clamp(pl.y + rand(-0.3, 0.3), 0.5, CFG.MAP_H - 0.5);
+      addEffect({ type: 'curse', x, y, max: C.warn, r: C.r });
+      const hz = { x, y, r: C.r, until: G.time + C.warn }; G.hazards.push(hz);
+      G.delayed.push({ t: C.warn, fn: () => {
+        G.hazards = G.hazards.filter(h => h !== hz);
+        addEffect({ type: 'explosion', x, y, max: 0.35, color: '#9a5aff', r: C.r });
+        spawnParticles(x, y, { n: 12, color: ['#9a5aff', '#6dff8a', '#2a1a3a'], speed: 2.5, up: 3 });
+        SFX.play('boom', 0.5);
+        if (!e.dead && dist(G.player, { x, y }) <= C.r + 0.15) applyHit(e, G.player, C.mult);
+      } });
+    } });
+  } else if (e.curAtk === 'summon') {                  // 왕의 호령: 맵 뒤쪽 가장자리에서 부하 입장
+    addText(e, '호령! 나의 병사들이여!', '#ff9f43', true, -110);
+    G.shake = Math.max(G.shake || 0, 0.2); SFX.play('warcry');
+    for (const [type, cnt] of K.summon.list) for (let k = 0; k < cnt; k++) {
+      const m = createEnemy(type, G.floor);
+      if (Math.random() < 0.5) { m.x = rand(1, CFG.MAP_W - 1); m.y = 0.8; } else { m.x = 0.8; m.y = rand(1, CFG.MAP_H - 1); }
+      G.enemies.push(m);
+      addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#ff9f43', r: 0.8 });
+    }
+  } else if (e.curAtk === 'majesty') {                 // 왕좌의 위엄: 주변 충격파 + 밀쳐냄
+    const M = K.majesty;
+    for (const k of [0, 0.1, 0.2]) G.delayed.push({ t: k, fn: () => addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.5, color: '#ffd23f', r: M.r * (0.5 + k * 2.5) }) });
+    G.shake = Math.max(G.shake || 0, 0.4); hitStop(0.06); SFX.play('quake');
+    if (dist(p, e) <= M.r + 0.2) {
+      applyHit(e, p, M.mult);
+      if (!(p.invulnT > 0) && !p.blocking) { const v = norm(p.x - e.x, p.y - e.y); p.x += v.x * M.kb; p.y += v.y * M.kb; clampToMap(p); resolveObstacles(p, 0.35); }
+    }
+  }
 }

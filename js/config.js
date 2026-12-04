@@ -274,6 +274,23 @@ const ENEMIES = {
     summon: [{ at: 0.5, type: 'goblin', n: 2 }, { at: 0.5, type: 'goblin_archer', n: 1 }],
     drop: ['hob_axe', 'hob_skull', 'hob_loincloth', 'hob_horn'],
   },
+  // 20층 최종 보스: 고블린 킹 — 왕좌에 앉아 움직이지 않음. 마법·부하로 싸움 (ai.js updateKing)
+  goblin_king: {
+    name: '고블린 킹', icon: '왕', color: '#c9a23a', size: 2.2, boss: true, fixed: true,
+    hp: 1000, atk: 20, def: 20, spd: 0, atkSpd: 0, range: 0, windup: 0,
+    exp: 600, attackType: 'none',
+    kingAI: {
+      curse:   { first: 2.5, cd: 4.5, windup: 0.9, marks: 3, marks2: 5, gap: 0.35, warn: 0.8, r: 1.1, mult: 1.2 },   // 저주 낙인: 플레이어 자리에 차례로 원 → 터짐
+      summon:  { first: 9, cd: 18, windup: 1.0, list: [['goblin', 2], ['goblin_archer', 1]] },                   // 왕의 호령: 맵 뒤쪽 가장자리에서 부하 입장
+      majesty: { near: 2.8, cd: 6, windup: 1.0, r: 3.0, mult: 1.5, kb: 2.2 },                                    // 왕좌의 위엄: 붙어 있으면 큰 원 → 충격파 + 밀쳐냄
+      phase2:  { at: 0.5, guards: 2, guard: 'royal_guard', cdMul: 0.7 },                                         // HP 50%: 근위병 2 + 근위병이 살아 있는 동안 무적 보호막
+    },
+  },
+  royal_guard: {
+    name: '왕실 근위병', icon: '근', color: '#d9b04a', size: 0.95,
+    hp: 160, atk: 14, def: 18, spd: 2.0, atkSpd: 0.55, range: 1.2, windup: 0.55,
+    exp: 40, attackType: 'melee',
+  },
   heal_totem: {
     name: '치유의 토템', icon: '토', color: '#3a6a3a', size: 1.2, totem: true,
     hp: 110, atk: 0, def: 8, spd: 0, atkSpd: 0, range: 0, windup: 0,
@@ -310,7 +327,7 @@ const FLOORS = [
   { n: 17, spawns: [['goblin', 8], ['goblin_archer', 4]] },
   { n: 18, spawns: [['goblin', 8], ['goblin_archer', 5]] },
   { n: 19, spawns: [['goblin', 9], ['goblin_archer', 5]] },
-  { n: 20, boss: true, spawns: [['hobgoblin', 1], ['goblin_shaman', 2]] },
+  { n: 20, boss: true, spawns: [['goblin_king', 1], ['goblin', 3], ['goblin_archer', 2]] },   // 최종 보스: 고블린 킹
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

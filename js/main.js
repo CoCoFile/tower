@@ -26,7 +26,7 @@ const Game = {
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
-    G.enemies = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = [];
+    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = [];
     G.stairs = null;
     const p = G.player;
     Object.assign(p, {
@@ -42,6 +42,14 @@ const Game = {
     for (const [type, cnt] of f.spawns) {
       for (let i = 0; i < cnt; i++) {
         const e = createEnemy(type, n);
+        if (e.data.kingAI) {                               // 고블린 킹: 맵 뒤쪽 가운데 왕좌. 왕좌 자리는 부딪힘, 계단(탈출)은 옆으로
+          e.x = 4.3; e.y = 4.3;
+          G.map.obstacles = G.map.obstacles.filter(o => dist(o, e) > 2.6);
+          G.map.obstacles.push({ obst: true, throne: true, x: e.x, y: e.y, r: 0.75, type: 'throne' });
+          G.map.stairs = { x: 1.6, y: 8.6 };
+          G.map.obstacles = G.map.obstacles.filter(o => o.throne || dist(o, G.map.stairs) > 2);
+          G.enemies.push(e); continue;
+        }
         if (e.data.boss) {                                 // 보스: 공터 가운데, 여러 마리면 둘레로 벌려 세움
           const c = G.map.clearing || { x: 4, y: 4 }, k = G.enemies.filter(o => o.data.boss).length;
           e.x = c.x + (k ? Math.cos(k * 2.1) * 2.6 : 0); e.y = c.y + (k ? Math.sin(k * 2.1) * 2.6 : 0);

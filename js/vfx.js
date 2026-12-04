@@ -150,6 +150,17 @@ function drawVfxEffect(ctx, e, k, s) {
       }
       return true;
     }
+    case 'curse': {                                   // 고블린 킹 저주 낙인: 보라 원이 차오르고 룬이 돎 → 터짐
+      const R = e.r * CFG.TILE_W / Math.SQRT2;
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = `rgba(120,60,200,${0.12 + 0.25 * k})`; ctx.strokeStyle = '#b07aff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, R, R * 0.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = `rgba(190,120,255,${0.25 + 0.35 * k})`;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, R * k, R * 0.5 * k, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#6dff8a'; ctx.lineWidth = 1.5;
+      for (let i = 0; i < 3; i++) { const a = G.time * 3 + i * 2.09; ctx.beginPath(); ctx.ellipse(s.x + Math.cos(a) * R * 0.6, s.y + Math.sin(a) * R * 0.3, 4, 2, 0, 0, Math.PI * 2); ctx.stroke(); }
+      return true;
+    }
     case 'rockfall': {                                // 낙석: 바닥 그림자 원이 진해지며 돌이 위에서 떨어짐
       const R = e.r * CFG.TILE_W / Math.SQRT2;
       ctx.globalAlpha = 0.25 + 0.45 * k; ctx.fillStyle = 'rgba(0,0,0,0.6)';

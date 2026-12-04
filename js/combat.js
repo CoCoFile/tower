@@ -16,6 +16,7 @@ function applyHit(src, tgt, mult, opt) {
   const baseMult = mult;
   if (!tgt || tgt.dead) return;
   if (tgt.invulnT > 0) { addText(tgt, '회피', '#8fd3ff'); return; }
+  if (tgt.shielded) { if (!(tgt.shieldTxtT > G.time)) { addText(tgt, '보호막', '#ffd23f'); tgt.shieldTxtT = G.time + 0.4; } return 0; }
   if (tgt.stealthT > 0) breakStealth(tgt);
   const sc = src && src.cls && CLASSES[src.cls];
   // 궁수 거리 보너스
@@ -115,9 +116,14 @@ function onDeath(u) {
   if (u.team === 'enemy') {
     SFX.play(u.data.boss ? 'bossDie' : 'kill');
     Codex.kill(u.kind);
+    if (u.data.kingAI) {                                // 고블린 킹: 왕좌 자리에 쓰러진 모습이 남음 (death 시트 재생 후 마지막 프레임 유지)
+      const th = G.map && G.map.obstacles.find(o => o.throne);
+      if (th) { th.corpse = true; th.t0 = G.time; }
+      G.hazards = []; G.shake = 0.5;
+    }
     const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
-    else addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
+    else if (!u.data.kingAI) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
     gainExp(G.player, u.exp);
     accOnKill(G.player, u);
     if (u.data.drop) dropBossItem(u);

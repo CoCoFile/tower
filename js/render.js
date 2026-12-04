@@ -207,6 +207,7 @@ const Render = {
 
   // 맵 안 장애물 (캐릭터와 깊이 정렬). 플레이어가 나무 뒤에 있으면 나무를 반투명하게
   drawObstacle(o) {
+    if (o.throne) { if (o.corpse) this.drawKingCorpse(o); return; }   // 왕좌는 킹 그림에 포함. 쓰러지면 쓰러진 모습이 남음
     const ctx = this.ctx, s = ISO.toScreen(o.x, o.y), sc = o.s, p = G.player, M = G.map;
     const behind = p && !p.dead && (p.x + p.y) < (o.x + o.y) && Math.hypot(p.x - o.x, p.y - o.y) < 2.2;
     ctx.save();
@@ -375,6 +376,16 @@ const Render = {
     for (const e of G.enemies) {
       if (e.dead || e.windupT <= 0) continue;
       const k = 1 - e.windupT / e.windupMax;
+      if (e.data.kingAI) {                                       // 고블린 킹: 위엄만 바닥 원 (낙인·호령은 지팡이 드는 동작으로 예고)
+        if (e.curAtk === 'majesty') {
+          const r = e.data.kingAI.majesty.r;
+          isoEllipse(ctx, e.x, e.y, r, `rgba(255,210,63,${0.12 + 0.15 * k})`, 'rgba(255,190,40,0.85)', 3);
+          isoEllipse(ctx, e.x, e.y, r * k, 'rgba(255,120,40,0.25)');
+        } else {
+          isoEllipse(ctx, e.x, e.y, 0.9 + 0.3 * Math.sin(G.time * 12), null, e.curAtk === 'curse' ? 'rgba(154,90,255,0.8)' : 'rgba(255,159,67,0.8)', 3);
+        }
+        continue;
+      }
       if (e.curAtk && e.data.attacks) {                          // 보스 패턴 예고
         const at = e.data.attacks[e.curAtk], A = e.aim || p, d = norm(A.x - e.x, A.y - e.y);
         if (e.curAtk === 'sweep') {
@@ -504,6 +515,19 @@ const Render = {
     ctx.restore();
   },
 
+  // 고블린 킹 쓰러짐: death 시트를 dur 동안 재생 후 마지막 프레임 유지
+  drawKingCorpse(o) {
+    const a = SPRITE_ANIMS.goblin_king.death, im = SPRITES.goblin_king_death, still = SPRITES.goblin_king;
+    if (!im || !still) return;
+    const ctx = this.ctx, s = ISO.toScreen(o.x, o.y), H = SPRITE_H.goblin_king, sc = H / still.height;
+    const f = Math.min(a.frames - 1, Math.floor((G.time - o.t0) / a.dur * a.frames));
+    const sw = im.width / a.frames;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 16 * 2.2, 7 * 2.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.drawImage(im, f * sw, 0, sw, im.height, s.x - sw * sc / 2, s.y - im.height * sc, sw * sc, im.height * sc);
+    ctx.restore();
+  },
+
   drawUnit(u) {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
     const isP = u.team === 'player';
@@ -614,6 +638,7 @@ const Render = {
       if (mt.glow) { ctx.shadowColor = mt.glow; ctx.shadowBlur = 16; }
       if (roll) { ctx.translate(0, -h / 2); ctx.rotate(roll); ctx.translate(0, h / 2); }
       if (u.hitFlash > 0) ctx.filter = 'brightness(3)';
+      else if (u.kind === 'royal_guard') ctx.filter = 'sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15)';   // 근위병: 금색
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
       ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h, w, h);
       ctx.imageSmoothingEnabled = true;
@@ -627,6 +652,18 @@ const Render = {
     }
     ctx.restore();
 
+    if (u.shielded) {                                     // 고블린 킹 보호막 (근위병이 살아 있는 동안)
+      ctx.save(); ctx.globalAlpha = 0.22 + 0.08 * Math.sin(G.time * 4);
+      ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y - H * 0.45, H * 0.45, H * 0.55, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      for (const g of u.guards || []) if (!g.dead) {          // 근위병과 금색 끈으로 연결
+        const q = ISO.toScreen(g.x, g.y);
+        ctx.save(); ctx.globalAlpha = 0.45; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+        ctx.beginPath(); ctx.moveTo(s.x, s.y - H * 0.4); ctx.lineTo(q.x, q.y - 30); ctx.stroke(); ctx.restore();
+      }
+    }
+    if (u.kind === 'royal_guard') isoEllipse(ctx, u.x, u.y, 0.5, null, 'rgba(255,210,63,0.7)', 2);
     if (u.shieldOn && u.mp > 0) {
       ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(G.time * 5);
       ctx.fillStyle = '#6fb6ff'; ctx.strokeStyle = '#bfe0ff'; ctx.lineWidth = 2;

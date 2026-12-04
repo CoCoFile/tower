@@ -37,11 +37,13 @@ const CODEX_MOBS = [
   { kind: 'goblin_archer', short: '거리 두고 활, 옆으로 피하기', desc: '3.5칸 거리를 유지하며 활을 쏜다. 시위를 당기는 동안 점선으로 겨누고, 화살은 직선이라 옆으로 비켜서면 피할 수 있다' },
   { kind: 'goblin_shaman', short: '마법탄 + 치유 토템 + 소환', desc: '초록 마법탄을 쏘고, 옆에 치유의 토템을 세운다(동시에 1개). HP 60%·30%에서 고블린 2마리씩 불러낸다. 토템부터 부수자' },
   { kind: 'heal_totem', short: '주변 고블린 회복', desc: '샤먼이 세우는 나무 토템. 솟아난 뒤 1초마다 주변 4칸 고블린의 HP를 채운다. 샤먼이 쓰러지면 같이 부서진다' },
+  { kind: 'goblin_king', short: '왕좌 고정 · 낙인·호령·위엄', desc: '20층 최종 보스. 왕좌에서 움직이지 않는다. 지팡이를 들면 저주 낙인(플레이어 자리에 보라 원이 차례로 터짐)·왕의 호령(맵 뒤쪽에서 부하 입장)을 쓰고, 가까이 붙으면 왕좌의 위엄(금색 큰 원 → 충격파·밀쳐냄). HP 50%에서 근위병 2마리를 부르고 근위병이 살아 있는 동안 무적 보호막' },
+  { kind: 'royal_guard', short: '킹의 보호막을 지킴', desc: '고블린 킹이 HP 50%에서 부르는 금빛 근위병. 단단하고 근위병이 살아 있는 동안 킹은 피해를 받지 않는다. 먼저 쓰러뜨리자' },
   { kind: 'hobgoblin', short: '찍기·휘두르기·지진·함성', desc: '내려찍기(앞쪽 원)·휘두르기(가까우면 넓은 부채꼴, 밀쳐냄)·기 모아 내려찍기(붉게 빛나며 "!!" → 지진과 맵 곳곳 낙석)·전투 함성(주변 고블린 격노). HP 50%에 졸개를 부른다' },
 ];
 function mobFloors(kind) {
   const f = FLOORS.filter(F => F.spawns.some(s => s[0] === kind)).map(F => F.n);
-  if (!f.length) return kind === 'heal_totem' ? '샤먼이 소환' : '';
+  if (!f.length) return kind === 'heal_totem' ? '샤먼이 소환' : kind === 'royal_guard' ? '20층 (킹이 부름)' : '';
   if (f.length > 4) return `${f[0]}~${f[f.length - 1]}층`;
   return f.map(n => n + '층').join('·');
 }
@@ -106,9 +108,9 @@ const CodexUI = {
   body_mobs(d) {
     return `<div class="cx-grid mobs">${CODEX_MOBS.map(m => {
       const e = ENEMIES[m.kind], r = d.mobs[m.kind];
-      if (!r || !r.meet) return `<div class="cx-card mob locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-desc">${m.kind === 'heal_totem' ? '샤먼과 싸우면 만날 수 있다' : mobFloors(m.kind) + '에서 만날 수 있다'}</div></div>`;
+      if (!r || !r.meet) return `<div class="cx-card mob locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-desc">${m.kind === 'heal_totem' ? '샤먼과 싸우면 만날 수 있다' : m.kind === 'royal_guard' ? '20층 킹이 부른다' : mobFloors(m.kind) + '에서 만날 수 있다'}</div></div>`;
       return `<div class="cx-card mob ${e.boss ? 'boss' : ''}">
-        <img class="cx-mob" src="assets/${m.kind}.png" alt="" onerror="this.remove()">
+        <img class="cx-mob" src="${SPRITE_FILES[m.kind] || 'assets/' + m.kind + '.png'}" alt="" onerror="this.remove()">
         <div class="cx-name">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div>
         <div class="cx-sub">${mobFloors(m.kind)} · 쓰러뜨림 ${r.kill}</div>
         <div class="cx-stat">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''} <span class="dim">(1층 기준, 층마다 +12%)</span></div>

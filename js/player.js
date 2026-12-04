@@ -87,6 +87,7 @@ function steerAround(u, dx, dy) {
   let sx = 0, sy = 0;
   const px = -dy, py = dx, M = 0.9;
   for (const o of G.map.obstacles) {
+    if (o.throne) continue;                               // 왕좌(고블린 킹)는 피하지 않고 다가감
     const rx = o.x - u.x, ry = o.y - u.y, ahead = rx * dx + ry * dy;
     if (ahead <= 0 || ahead > 1.6 + o.r) continue;
     const lat = rx * px + ry * py, R = o.r + 0.34;
