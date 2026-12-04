@@ -150,7 +150,7 @@ const HUD = {
     }).join('');
     $('pick-list').querySelectorAll('.pr-more').forEach(b => b.onclick = e => { e.stopPropagation(); SFX.play('click'); this.openAccDetail(G.pickChoices[+b.dataset.i]); });
     $('pick-list').querySelectorAll('.pick-card').forEach(el => el.onclick = () => this.choosePick(G.pickChoices[+el.dataset.i]));
-    $('pick-swap').innerHTML = ''; $('pick-list').classList.remove('hidden');
+    $('pick-swap').innerHTML = ''; $('pick-list').classList.remove('hidden'); $('pick-sub').classList.remove('hidden');
     if (typeof fitOverlay === 'function') fitOverlay($('pick'));
   },
   // 콤보 그림: 묶음 아이콘 + 8칸 막대(가진 개수 채움, 이번에 늘어날 칸 반짝) + 단계 눈금 + 다음 단계 이름
@@ -289,7 +289,7 @@ const HUD = {
     if (slotsFull(p)) {                               // 칸이 꽉 참 → 버릴 장신구 고르기
       G.swapNew = a.id; G.pickT = 2;
       if (G.accAuto) return this.doSwap(autoSwapOut(p, a.id));
-      $('pick-list').classList.add('hidden');
+      $('pick-list').classList.add('hidden'); $('pick-sub').classList.add('hidden');   // 교체 중엔 안내 줄 숨김
       $('pick-swap').innerHTML = this.swapHtml(p, a.id);
       this.bindSwap($('pick-swap'), out => this.doSwap(out));
       $('pick-h1').innerHTML = `교체: <span style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`;
