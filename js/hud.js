@@ -162,7 +162,7 @@ const HUD = {
     for (let k = 1; k <= max; k++) pips += `<i class="${k <= n ? 'on' : k === n + 1 ? 'new' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
     const nx = E.tiers.findIndex(t => n + 1 <= t.n), names = SHORT_TIER[g] || [];
     const reach = nx >= 0 && n + 1 >= E.tiers[nx].n;
-    const nextTxt = nx >= 0 ? `${reach ? '<b>▶ 켜짐</b> ' : ''}${E.tiers[nx].n}개: ${names[nx] || E.tiers[nx].desc}` : '모든 단계 완성';
+    const nextTxt = nx >= 0 ? `${reach ? '<b>▶ 활성화</b> ' : ''}${E.tiers[nx].n}개: ${names[nx] || E.tiers[nx].desc}` : '모든 단계 완성';
     return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n} → ${n + 1}</span></div>
       <div class="cb-pips">${pips}</div><div class="cb-next${reach ? ' reach' : ''}">${nextTxt}</div></div>`;
   },
@@ -194,8 +194,8 @@ const HUD = {
         const b = comboCount(p, g), a = cnt(g);
         if (a === b) continue;
         E.tiers.forEach((t, i) => {
-          if (b >= t.n && a < t.n) lines.push(`<div class="sw-down">▼ ${E.icon}${E.name} ${t.n}개 꺼짐: ${tierName(g, i)}</div>`);
-          if (b < t.n && a >= t.n) lines.push(`<div class="sw-up">▲ ${E.icon}${E.name} ${t.n}개 켜짐: ${tierName(g, i)}</div>`);
+          if (b >= t.n && a < t.n) lines.push(`<div class="sw-down">▼ ${E.icon}${E.name} ${t.n}개 비활성화: ${tierName(g, i)}</div>`);
+          if (b < t.n && a >= t.n) lines.push(`<div class="sw-up">▲ ${E.icon}${E.name} ${t.n}개 활성화: ${tierName(g, i)}</div>`);
         });
       }
       return lines.join('') || '<div class="sw-same">콤보 변화 없음</div>';
@@ -211,7 +211,7 @@ const HUD = {
     const newRow = equip ? '' : `<div class="sw-new" style="border-color:${RN.color}">${A.icon ? `<img src="${A.icon}" alt="">` : ''}
       <div><small>새 장신구</small> <b style="color:${RN.color}">${A.name}</b> <span style="color:${EN.color}">${EN.icon}${EN.name} ${comboCount(p, gN)} → ${comboCount(p, gN) + 1}</span> · ${accStatText(A)}
       <div class="sw-desc"><span class="s">${shortOf(A.id, dN)}</span><span class="l">${dN}</span></div></div></div>`;
-    return `${newRow}<div class="swap-h">${equip ? '장비' : '장신구'} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${equip ? '장비' : '장신구'}</b>를 고르세요 <small>(▲▼ = 바꾸면 콤보가 어떻게 되는지)</small></div>
+    return `${newRow}<div class="swap-h">${equip ? '장비' : '장신구'} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${equip ? '장비' : '장신구'}</b>를 고르세요 <small>(▲ 활성화 · ▼ 비활성화)</small></div>
       <div class="swap-list">${list.map(chip).join('')}</div>
       <div class="btns"><button class="swap-skip">새 ${equip ? '장비' : '장신구'}(${A.name}) 버리기</button>${equip ? '' : '<button class="swap-back">← 다른 카드 보기</button>'}</div>`;
   },

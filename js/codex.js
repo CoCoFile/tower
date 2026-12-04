@@ -100,7 +100,7 @@ const CodexUI = {
     return bosses.map(([kind, e]) => {
       const list = e.drop.map(id => ACC_BY_ID[id]);
       const tot = list.reduce((s, a) => s + (a.weight || 0), 0);
-      return `<div class="cx-group-h">${e.name} <span>${mobFloors(kind)} · 쓰러지면 아래 중 1개 (이미 가진 건 빼고)</span></div>
+      return `<div class="cx-group-h">${e.name} <span>${mobFloors(kind)} · 처치 시 아래 중 1개 드랍 (보유 중인 장비 제외)</span></div>
         <div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id], true, Math.round(a.weight / tot * 100))).join('')}</div>`;
     }).join('');
   },

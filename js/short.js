@@ -4,35 +4,35 @@
 // ============================================================
 const SHORT = {
   // ----- 장신구: 불꽃 칼날 -----
-  flame_sheath: '때리면 화상', flame_edge: '때리면 화염 추가타', heat_charm: '화염 피해 +30%',
-  scorch_grip: '화상 적에게 치명 +12%', ember_spray: '불씨가 옆 적에게 튐', blaze_will: '화상 적 많으면 빨라짐',
-  flame_ward: '맞으면 공격자에게 화상', hell_brand: '스킬 맞은 적 화염 약화', sun_sword: '5번째 공격마다 불꽃 검 회전',
+  flame_sheath: '공격 시 화상 부여', flame_edge: '공격 시 화염 추가 피해', heat_charm: '화염 피해 +30%',
+  scorch_grip: '화상 적에게 치명 +12%', ember_spray: '공격 시 주변 적에게 화상 전이', blaze_will: '화상 적 다수 시 공속·이속 증가',
+  flame_ward: '피격 시 공격자에게 화상', hell_brand: '스킬 적중 시 화염 취약 부여', sun_sword: '5회 공격마다 화염 범위 베기',
   // ----- 장신구: 점화·폭발 -----
-  ignite_stone: '점화 가능, 더 쉽고 세게', flame_band: '스킬 맞히면 화상 2', coal_heart: '화상 적에게 피해 +15%',
-  powder_pouch: '폭발 범위·피해 ↑', chain_fuse: '폭발이 화상을 옮김', pyre_neck: '죽으면 화상이 번짐',
-  overheat_core: '화상·점화 피해 ↑', flame_cycle: '점화마다 쿨 감소·회복', crimson_chain: '폭발이 연쇄 점화',
+  ignite_stone: '점화 활성화 · 점화 조건 완화', flame_band: '스킬 적중 시 화상 2중첩', coal_heart: '화상 적에게 피해 +15%',
+  powder_pouch: '점화 범위·피해 증가', chain_fuse: '점화 시 주변에 화상 전이', pyre_neck: '처치 시 화상 전이',
+  overheat_core: '화상·점화 피해 증가', flame_cycle: '점화 시 쿨타임 감소·HP 회복', crimson_chain: '점화 시 연쇄 점화',
   // ----- 장신구: 용암 장판 -----
-  lava_boots: '구른 자리에 용암', magma_gaunt: '스킬 대상 자리에 용암', lava_flask: '용암 크고 오래',
-  boiling_blood: '용암 위 적 느려짐·약화', lava_core: '용암 위에서 강해짐', crater: '죽은 자리에 용암',
-  magma_armor: '용암 위에서 회복', lava_wave: '용암이 꺼질 때 터짐', volcano: '용암 겹치면 화산 분출',
-  phoenix_feather: '한 번 부활 + 폭발',
+  lava_boots: '회피 경로에 용암 생성', magma_gaunt: '스킬 대상 위치에 용암 생성', lava_flask: '용암 범위·지속시간 증가',
+  boiling_blood: '용암 위 적 둔화·받는 피해 증가', lava_core: '용암 위에서 공격력·방어 증가', crater: '처치 시 그 자리에 용암',
+  magma_armor: '용암 위에서 HP 재생', lava_wave: '용암 소멸 시 폭발 피해', volcano: '용암 중첩 시 화산 분출',
+  phoenix_feather: '사망 시 1회 부활 + 폭발',
   // ----- 보스 장신구 -----
-  hob_axe: 'Q마다 도끼 충격파', hob_skull: '처치마다 공격력 ↑', hob_loincloth: 'HP ↑ · 받는 피해 ↓',
-  hob_horn: '위기 때 함성 (기절·공격 ↑)', shaman_charm: '[T] 토템 + 고블린 소환', fang_necklace: '처치하면 빨라짐',
-  shaman_robe: '위기 때 보호막', skull_staff: '스킬 쓸 때 마법탄 3발',
+  hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가 (중첩)', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',
+  hob_horn: 'HP 50% 이하 시 함성 (기절·공격력 증가)', shaman_charm: '[T] 치유 토템 + 고블린 소환', fang_necklace: '처치 시 공속·이속 증가',
+  shaman_robe: 'HP 40% 이하 시 보호막', skull_staff: '스킬 사용 시 마법탄 3발',
   // ----- 전사 기술 -----
-  smash: '내려찍기 + 기절', spin: '주변 회전베기', rage: 'HP 깎아 강한 일격', bloodwhirl: '흡혈 회전베기',
-  bash: '앞쪽 기절 강타', shieldthrow: '튕기는 방패', charge: '돌진 + 밀치기', flurry: '4연속 베기',
-  roll: '구르기 + 반격 평타', breakthrough: '밀치며 돌파', fortress: '무적 후 밀쳐냄', slashdash: '베면서 빠지기',
-  block: '피해 70% ↓, 타이밍 맞추면 완벽 막기', warcry: '6초 공격 ↑', counter: '막으면 자동 반격', duel: '1명 집중 (주는 피해 ↑)',
+  smash: '내려찍기 + 기절', spin: '주변 범위 베기', rage: 'HP 소모 강타', bloodwhirl: '흡혈 범위 베기',
+  bash: '전방 강타 + 기절', shieldthrow: '방패 투척 (연쇄)', charge: '돌진 + 넉백', flurry: '4연타',
+  roll: '회피 + 다음 평타 강화', breakthrough: '돌진 + 넉백', fortress: '무적 후 주변 넉백', slashdash: '회피하며 베기',
+  block: '받는 피해 70% 감소 · 패링', warcry: '6초간 공격력 증가', counter: '방어 성공 시 자동 반격', duel: '대상 1명에게 주는 피해 증가',
 };
 // 계열 패시브 한 줄
-const SHORT_PASSIVE = { w_basic: '쿨타임 ↓', w_berserk: 'HP 낮을수록 강함', w_shield: '받는 피해 ↓', w_glad: '연속 적중 시 강해짐' };
+const SHORT_PASSIVE = { w_basic: '쿨타임 감소', w_berserk: 'HP가 낮을수록 피해 증가', w_shield: '받는 피해 감소', w_glad: '연속 적중 시 피해 증가' };
 // 묶음 콤보 단계 이름 (짧게)
 const SHORT_TIER = {
-  blade:  ['화상 걸기', '화상 길게·화염 ↑', '화상 +1', '불꽃 검 회전'],
-  ignite: ['화상·점화', '점화 피해 ↑', '자동 점화', '폭발 커짐·연쇄'],
-  lava:   ['발밑 용암', '용암 길게·약화', '용암 커짐·화상 2', '작은 화산'],
+  blade:  ['공격 시 화상', '화상 지속·화염 피해 증가', '화상 중첩 +1', '화염 범위 베기'],
+  ignite: ['화상·점화 활성화', '점화 피해 증가', '자동 점화', '점화 범위 증가·연쇄'],
+  lava:   ['주기적 용암 생성', '용암 지속·취약 부여', '용암 범위 증가·화상 2중첩', '주기적 화산 분출'],
 };
 function shortOf(id, fallback) { return SHORT[id] || fallback || ''; }
 
