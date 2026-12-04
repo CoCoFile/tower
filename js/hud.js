@@ -185,40 +185,55 @@ const HUD = {
     const equip = isEquip(newId), list = equip ? equipList(p) : accList(p), A = ACC_BY_ID[newId];
     const tierName = (g, i) => (SHORT_TIER[g] || [])[i] || comboDef(g).tiers[i].desc;
     const gN = groupOf(A);
-    // 이 장신구를 버리고 새 것을 넣으면 콤보가 어떻게 바뀌나
+    // 이 장신구를 버리고 새 것을 넣으면 콤보가 어떻게 바뀌나 → 확인 칸에 보여 줌
     const comboDiff = out => {
-      const gO = groupOf(ACC_BY_ID[out]), lines = [];
+      const gO = groupOf(ACC_BY_ID[out]), rows = []; let down = false;
       const cnt = g => comboCount(p, g) - (g === gO ? 1 : 0) + (g === gN ? 1 : 0);
       for (const g of new Set([gO, gN])) {
         const E = comboDef(g); if (!E || !E.tiers) continue;
         const b = comboCount(p, g), a = cnt(g);
-        if (a === b) continue;
+        const lines = [];
         E.tiers.forEach((t, i) => {
-          if (b >= t.n && a < t.n) lines.push(`<div class="sw-down">▼ ${E.icon}${E.name} ${t.n}개 비활성화: ${tierName(g, i)}</div>`);
-          if (b < t.n && a >= t.n) lines.push(`<div class="sw-up">▲ ${E.icon}${E.name} ${t.n}개 활성화: ${tierName(g, i)}</div>`);
+          if (b >= t.n && a < t.n) { down = true; lines.push(`<div class="sw-down">▼ ${t.n}개 비활성화: ${tierName(g, i)}</div>`); }
+          if (b < t.n && a >= t.n) lines.push(`<div class="sw-up">▲ ${t.n}개 활성화: ${tierName(g, i)}</div>`);
         });
+        const col = a > b ? '#8fe08f' : a < b ? '#ff7a6a' : '#aaa';
+        rows.push(`<div class="swc-g"><b style="color:${E.color}">${E.icon} ${E.name}</b> <span style="color:${col}">${b} → ${a}개</span>${lines.join('') || '<div class="sw-same">단계 변화 없음</div>'}</div>`);
       }
-      return lines.join('') || '<div class="sw-same">콤보 변화 없음</div>';
+      return { html: rows.join('') || '<div class="sw-same">콤보 변화 없음 (같은 묶음끼리 교체)</div>', down };
     };
+    this._swapDiff = {};
     const chip = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g);
-      const d = a.udesc || a.desc || '';
+      const d = a.udesc || a.desc || '', df = comboDiff(id);
+      this._swapDiff[id] = { html: df.html, name: a.name, color: R.color };
       return `<button class="swap-chip" data-id="${id}" style="border-color:${R.color}">
-        <div class="sw-top">${a.icon ? `<img src="${a.icon}" alt="">` : `<span class="sw-el" style="color:${E.color}">${E.icon}</span>`}
-          <div><b style="color:${R.color}">${a.name}</b><div class="sw-meta"><span style="color:${E.color}">${E.icon}${E.name} ${comboCount(p, g)}개</span> · ${accStatText(a)}</div></div></div>
-        <div class="sw-desc"><span class="s">${shortOf(id, d)}</span><span class="l">${d}</span></div>
-        <div class="sw-diff">${comboDiff(id)}</div></button>`; };
+        ${a.icon ? `<img src="${a.icon}" alt="">` : `<span class="sw-el" style="color:${E.color}">${E.icon}</span>`}
+        <div class="sw-tx"><b style="color:${R.color}">${a.name}</b> <span class="sw-meta" style="color:${E.color}">${E.icon}${comboCount(p, g)}</span>${df.down ? '<span class="sw-warn">▼콤보</span>' : ''}
+          <div class="sw-desc"><span class="s">${shortOf(id, d)}</span><span class="l">${d}</span></div></div></button>`; };
     const RN = RARITY[A.rarity] || RARITY.common, EN = comboDef(gN), dN = A.udesc || A.desc || '';
     const newRow = equip ? '' : `<div class="sw-new" style="border-color:${RN.color}">${A.icon ? `<img src="${A.icon}" alt="">` : ''}
       <div><small>새 장신구</small> <b style="color:${RN.color}">${A.name}</b> <span style="color:${EN.color}">${EN.icon}${EN.name} ${comboCount(p, gN)} → ${comboCount(p, gN) + 1}</span> · ${accStatText(A)}
       <div class="sw-desc"><span class="s">${shortOf(A.id, dN)}</span><span class="l">${dN}</span></div></div></div>`;
-    return `${newRow}<div class="swap-h">${equip ? '장비' : '장신구'} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${equip ? '장비' : '장신구'}</b>를 고르세요 <small>(▲ 활성화 · ▼ 비활성화)</small></div>
+    const kind = equip ? '장비' : '장신구';
+    return `${newRow}<div class="swap-h">${kind} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${kind}</b>를 누르세요</div>
       <div class="swap-list">${list.map(chip).join('')}</div>
-      <div class="btns"><button class="swap-skip">새 ${equip ? '장비' : '장신구'}(${A.name}) 버리기</button>${equip ? '' : '<button class="swap-back">← 다른 카드 보기</button>'}</div>`;
+      <div class="sw-confirm"><div class="swc-body"><div class="sw-same">버릴 ${kind}를 누르면 콤보가 어떻게 바뀌는지 여기에 나와요</div></div></div>
+      <div class="btns"><button class="swap-ok" disabled>확인</button><button class="swap-skip">새 ${kind} 버리기</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
   },
   bindSwap(root, fn) {
-    root.querySelectorAll('.swap-chip').forEach(b => b.onclick = () => fn(b.dataset.id));
-    const sk = root.querySelector('.swap-skip'); if (sk) sk.onclick = () => fn(null);
-    const bk = root.querySelector('.swap-back'); if (bk) bk.onclick = () => { G.swapNew = null; this.renderPick(G.player); };
+    G.swapSel = null;
+    const ok = root.querySelector('.swap-ok'), body = root.querySelector('.swc-body');
+    root.querySelectorAll('.swap-chip').forEach(b => b.onclick = () => {
+      SFX.play('click');
+      root.querySelectorAll('.swap-chip.sel').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel'); G.swapSel = b.dataset.id;
+      const d = this._swapDiff[b.dataset.id];
+      body.innerHTML = `<div class="swc-t"><span style="color:${d.color}">${d.name}</span> 버리면</div>${d.html}`;
+      ok.disabled = false; ok.textContent = `확인 (${d.name} 버리기)`;
+    });
+    ok.onclick = () => { if (G.swapSel) { const s = G.swapSel; G.swapSel = null; fn(s); } };
+    const sk = root.querySelector('.swap-skip'); if (sk) sk.onclick = () => { G.swapSel = null; fn(null); };
+    const bk = root.querySelector('.swap-back'); if (bk) bk.onclick = () => { G.swapNew = null; G.swapSel = null; this.renderPick(G.player); };
   },
   // 장신구 교체 확정 (out = 버릴 id, null = 새 것 포기)
   doSwap(out) {
@@ -260,7 +275,9 @@ const HUD = {
     if (G.state === 'loot') G.state = G.lootPrev === 'pick' ? 'pick' : 'play';
   },
   closeLoot() {
-    if (G.lootNew) return this.lootSwap(G.accAuto ? autoSwapOut(G.player, G.lootNew) : null);
+    if (G.lootNew && G.swapSel) { const s = G.swapSel; G.swapSel = null; return this.lootSwap(s); }   // Enter = 고른 것으로 확인
+    if (G.lootNew && !G.accAuto) return;                                // 수동이면 확인을 눌러야 바뀜
+    if (G.lootNew) return this.lootSwap(autoSwapOut(G.player, G.lootNew));
     this.show('loot', false);                       // 상태가 어긋나도 창은 항상 닫힘
     if (G.state === 'loot') G.state = G.lootPrev === 'pick' ? 'pick' : 'play';
   },

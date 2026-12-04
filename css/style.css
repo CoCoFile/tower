@@ -367,3 +367,25 @@ body.touch #hud-left::after { font-size: 12px; }
 .eq-tile { flex-direction: row; align-items: center; text-align: left; gap: 8px; padding: 6px 8px; }
 .eq-tile img { width: 40px; height: 40px; flex: none; }
 .eq-tile b { display: block; } .eq-tile .t { display: flex; flex-direction: column; min-width: 0; }
+
+/* 교체 창 (2026-12-04 개편): 새 장신구 고정 · 버릴 후보는 스크롤 · 누르면 콤보 변화 → 확인 */
+.swap-list { display: grid; grid-template-columns: repeat(3, 268px); gap: 6px; justify-content: center; max-width: 840px; max-height: 214px; overflow-y: auto; padding: 2px 4px; }
+.swap-chip { width: auto; flex-direction: row; align-items: center; gap: 8px; padding: 6px 8px; text-align: left; }
+.swap-chip img, .swap-chip .sw-el { width: 40px; height: 40px; flex: none; font-size: 22px; line-height: 40px; }
+.sw-tx { min-width: 0; flex: 1; }
+.sw-tx b { font-size: 15px; }
+.sw-tx .sw-meta { font-size: 12px; margin-left: 2px; }
+.sw-tx .sw-desc { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.detail .sw-tx .sw-desc { white-space: normal; }
+.sw-warn { margin-left: 6px; font-size: 11px; color: #ff7a6a; border: 1px solid #ff7a6a; border-radius: 4px; padding: 0 3px; }
+.swap-chip:hover { background: #26262f; border-color: inherit; }
+.swap-chip.sel { background: #3a1e1e; box-shadow: 0 0 0 2px #ff6a4a, 0 0 12px rgba(255,106,74,.5); }
+.swap-h { font-size: 15px; margin: 10px 0 6px; }
+.sw-new { font-size: 15px; padding: 8px 14px; min-width: 560px; }
+.sw-new .sw-desc { font-size: 14px; }
+.sw-confirm { margin-top: 8px; width: 820px; min-height: 64px; padding: 8px 14px; border: 1px solid #444; border-radius: 8px; background: #15151b; font-size: 14px; line-height: 1.45; }
+.swc-body { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: flex-start; }
+.swc-t { width: 100%; color: #ddd; font-weight: bold; }
+.swc-g { min-width: 300px; }
+.swap-ok:disabled { opacity: .4; cursor: default; }
+.swap-ok:not(:disabled) { background: #7a3a20; border-color: #ff8a5a; color: #fff; }
