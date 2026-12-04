@@ -134,7 +134,7 @@ const HUD = {
     for (const a of G.pickChoices) Codex.seeItem(a.id);
     G.pickT = 1.5;                                   // 자동 선택이면 1.5초 동안 보여 주고 고름
     $('pick-h1').innerHTML = p.lv === 1 ? '시작 장신구' : `LEVEL UP! <small>Lv.${p.lv}</small>`;
-    $('pick-slots').innerHTML = `장신구 칸 <b>${accList(p).length}/${slotsOf(p)}</b>${slotsFull(p) ? ' (꽉 참)' : ''}`;
+    $('pick-slots').innerHTML = `장신구 칸 <b>${accList(p).length}/${slotsOf(p)}</b>`;
     $('pick-reroll').textContent = `🔄 다시 뽑기 (${p.rerolls || 0})`;
     $('pick-reroll').classList.toggle('hidden', !(p.rerolls > 0));
     $('pick-list').innerHTML = G.pickChoices.map((a, i) => {
