@@ -250,3 +250,10 @@ body.touch #equip-body, body.touch #equip-body * { touch-action: pan-y; }
 .pick-card { position: relative; }
 .pick-ic { display: block; width: 72px; height: 72px; margin: -4px auto 4px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
 body.touch .pick-ic { width: 84px; height: 84px; }
+
+/* 계정 (타이틀 오른쪽 위) */
+#acct { position: absolute; top: 12px; right: 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #ccc; }
+#acct button { padding: 5px 12px; font-size: 13px; }
+#acct-login { background: #fff; color: #333; border-color: #ddd; font-weight: bold; }
+.acct-st { color: #8a8a8a; font-size: 12px; }
+.acct-name { color: #ffe9a8; }

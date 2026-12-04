@@ -12,7 +12,7 @@ const Meta = {
     this.d = Object.assign({ gold: 0, total: 0, up: {} }, d || {});
     return this.d;
   },
-  save() { try { localStorage.setItem('tower.meta', JSON.stringify(this.d)); } catch (e) {} },
+  save() { try { localStorage.setItem('tower.meta', JSON.stringify(this.d)); } catch (e) {} if (typeof Cloud !== 'undefined') Cloud.queue(); },
   lv(id) { return this.load().up[id] || 0; },
   val(id) { const u = META_UPGRADES.find(x => x.id === id); return u ? u.per * this.lv(id) : 0; },
   locked(u) { const l = this.lv(u.id); return u.need && l < u.max && Codex.load().best < u.need(l) ? u.need(l) : 0; },

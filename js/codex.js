@@ -12,7 +12,7 @@ const Codex = {
     const d = this.data; d.items = d.items || {}; d.mobs = d.mobs || {}; d.skills = d.skills || {}; d.best = d.best || 0; d.runs = d.runs || 0; d.clears = d.clears || 0;
     return d;
   },
-  save() { try { localStorage.setItem('tower.codex', JSON.stringify(this.data)); } catch (e) { /* 저장 실패해도 게임은 계속 */ } },
+  save() { try { localStorage.setItem('tower.codex', JSON.stringify(this.data)); } catch (e) { /* 저장 실패해도 게임은 계속 */ } if (typeof Cloud !== 'undefined') Cloud.queue(); },
   _t: 0,
   saveSoon() { clearTimeout(this._t); this._t = setTimeout(() => this.save(), 400); },   // 전투 중 잦은 기록은 모아서 저장
 

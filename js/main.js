@@ -301,6 +301,7 @@ window.addEventListener('load', () => {
   $('codex-btn').onclick = () => { SFX.play('click'); CodexUI.open(); };
   $('meta-btn').onclick = () => { SFX.play('click'); MetaUI.open('title'); };
   HUD.refreshTitleGold();
+  Cloud.init();
   $('codex-close').onclick = () => { SFX.play('click'); CodexUI.close(); };
   refreshSoundBtns();
   $('bgm-btn').onclick = () => { BGM.setOn(!BGM.on); refreshSoundBtns(); };
