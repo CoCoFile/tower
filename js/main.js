@@ -278,16 +278,31 @@ function fitOverlay(el) {
   // 자연 크기 재기 (zoom 1, 화면 전체 넓이)
   el.style.zoom = 1; el.style.left = (1000 - Lw) / 2 + 'px'; el.style.top = (640 - Lh) / 2 + 'px';
   el.style.width = Lw + 'px'; el.style.height = Lh + 'px';
-  let w = 0, h = 0, n = 0;
-  for (const c of el.children) { if (c.offsetParent === null && getComputedStyle(c).display === 'none') continue; w = Math.max(w, c.offsetWidth); h += c.offsetHeight; n++; }
-  h += Math.max(0, n - 1) * 14;
-  if (!w || !h) return;
+  // 실제로 차지하는 영역(여백 포함)을 화면 좌표로 재서 합침 — 절대 위치 요소(#acct 등)는 빼고
+  let top = 1e9, bot = -1e9, w = 0;
+  const ek = el.getBoundingClientRect().width / el.offsetWidth || 1;   // 화면 배율(회전·축소) 보정
+  for (const c of el.children) {
+    const cs = getComputedStyle(c);
+    if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') continue;
+    const r = c.getBoundingClientRect(), mt = parseFloat(cs.marginTop) || 0, mb = parseFloat(cs.marginBottom) || 0;
+    const t = FIT.rot ? r.left : r.top, b = FIT.rot ? r.right : r.bottom;
+    top = Math.min(top, t / ek - mt); bot = Math.max(bot, b / ek + mb);
+    w = Math.max(w, c.offsetWidth);
+  }
+  const h = bot - top + 16;
+  if (!w || !(h > 16)) return;
   const z = Math.max(1, Math.min(Lw * 0.96 / w, Lh * 0.95 / h, 1.1 / FIT.k));
   el.style.zoom = z;
   el.style.left = (1000 - Lw) / 2 / z + 'px'; el.style.top = (640 - Lh) / 2 / z + 'px';
   el.style.width = Lw / z + 'px'; el.style.height = Lh / z + 'px';
 }
 function fitOverlays() { document.querySelectorAll('.overlay').forEach(fitOverlay); }
+// 글꼴·그림이 늦게 들어오면 글줄·크기가 바뀌므로 다시 맞춤 (첫 실행 때 가끔 창이 화면 밖으로 넘치던 문제)
+let _refitT = 0;
+function refitSoon() { clearTimeout(_refitT); _refitT = setTimeout(() => document.querySelectorAll('.overlay:not(.hidden)').forEach(fitOverlay), 60); }
+document.addEventListener('load', e => { if (e.target && e.target.tagName === 'IMG' && e.target.closest && e.target.closest('.overlay')) refitSoon(); }, true);
+window.addEventListener('load', refitSoon);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitSoon);
 
 function refreshSoundBtns() {
   $('bgm-btn').classList.toggle('off', !BGM.on); $('sfx-btn').classList.toggle('off', !SFX.on);

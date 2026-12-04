@@ -259,7 +259,7 @@ const HUD = {
   show(id, on) {
     const el = $(id); el.classList.toggle('hidden', !on);
     if (id === 'hud') document.body.classList.toggle('ingame', on);
-    if (on && el.classList.contains('overlay')) { fitOverlay(el); requestAnimationFrame(() => fitOverlay(el)); }
+    if (on && el.classList.contains('overlay')) { fitOverlay(el); requestAnimationFrame(() => fitOverlay(el)); setTimeout(() => fitOverlay(el), 300); }
   },
 
   banner(text, sub) {
