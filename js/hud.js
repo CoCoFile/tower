@@ -215,20 +215,20 @@ const HUD = {
     this._swapDiff = {};
     const kind = equip ? '장비' : '장신구';
     const row = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, df = comboDiff(id);
-      this._swapDiff[id] = { html: df.html, name: a.name, color: R.color };
+      this._swapDiff[id] = { html: df.html, name: a.name, color: R.color, nn: A.name, nc: (RARITY[A.rarity] || RARITY.common).color };
       return `<div class="pick-card pick-row sw-row" data-id="${id}" style="border-color:${R.color}">
         <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.lossBadge(p, a, gN)}</div>
         <div class="pr-body"><div class="nm" style="color:${R.color}">${a.name}</div><div class="st">${accStatText(a)}</div>
           <div class="fx">${shortOf(id, a.udesc || a.desc || '')}</div></div></div>`; };
     const RN = RARITY[A.rarity] || RARITY.common;
-    const newRow = equip ? '' : `<div class="sw-top-h">새 장신구</div><div class="pick-card pick-row sw-newrow" style="border-color:${RN.color}; box-shadow: 0 0 10px ${RN.color}">
+    const newRow = `<div class="sw-top-h">새 ${equip ? '장비' : '장신구'}</div><div class="pick-card pick-row sw-newrow" style="border-color:${RN.color}; box-shadow: 0 0 10px ${RN.color}">
       <div class="pr-art">${A.icon ? `<img class="pick-ic" src="${A.icon}" alt="">` : ''}${this.comboBadge(p, A)}</div>
       <div class="pr-body"><div class="nm" style="color:${RN.color}">${A.name}</div><div class="st">${accStatText(A)}</div>
         <div class="fx">${shortOf(A.id, A.udesc || A.desc || '')}</div></div></div>`;
-    return `${newRow}<div class="swap-h">버릴 ${kind}를 고르세요 <span>(${list.length}/${slotsOf(p, equip)})</span></div>
+    return `${newRow}<div class="swap-h">교체할 ${kind}를 선택하세요 <span>(${list.length}/${slotsOf(p, equip)})</span></div>
       <div class="swap-list sw-rows">${list.map(row).join('')}</div>
-      <div class="sw-confirm"><div class="swc-body"><div class="sw-same">버릴 ${kind}를 누르면 세트 효과가 어떻게 바뀌는지 여기에 나와요</div></div></div>
-      <div class="btns"><button class="swap-ok" disabled>확인</button><button class="swap-skip">새 ${kind} 버리기</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
+      <div class="sw-confirm"><div class="swc-body"><div class="sw-same">교체할 ${kind}를 누르면 세트 효과 변화가 여기에 나와요</div></div></div>
+      <div class="btns"><button class="swap-ok" disabled>교체</button><button class="swap-skip">획득 안 함</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
   },
   // 가진 장신구 줄의 세트 그림: 버리면 그 세트가 n → n-1 (빠질 칸 빨갛게 깜빡), 꺼지는 단계 표시
   lossBadge(p, a, gN) {
@@ -251,8 +251,8 @@ const HUD = {
       root.querySelectorAll('.sw-row.sel').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel'); G.swapSel = b.dataset.id;
       const d = this._swapDiff[b.dataset.id];
-      body.innerHTML = `<div class="swc-t"><span style="color:${d.color}">${d.name}</span> 버리면</div>${d.html}`;
-      ok.disabled = false; ok.textContent = `확인 (${d.name} 버리기)`;
+      body.innerHTML = `<div class="swc-t"><span style="color:${d.color}">${d.name}</span> → <span style="color:${d.nc}">${d.nn}</span> 교체 시</div>${d.html}`;
+      ok.disabled = false; ok.textContent = `교체 (${d.name} → ${d.nn})`;
     });
     ok.onclick = () => { if (G.swapSel) { const s = G.swapSel; G.swapSel = null; fn(s); } };
     const sk = root.querySelector('.swap-skip'); if (sk) sk.onclick = () => { G.swapSel = null; fn(null); };
@@ -284,6 +284,8 @@ const HUD = {
       <div class="fx"><span class="s">${shortOf(a.id, a.udesc)}</span><span class="l">${a.udesc || a.desc || ''}</span></div>
       ${a.active ? '<div class="up">T키(또는 3)로 사용</div>' : ''}</div>`;
     $('loot-swap').innerHTML = full ? this.swapHtml(G.player, a.id) : '';
+    $('loot-card').classList.toggle('hidden', !!full);
+    if (full) $('loot-title').textContent = '장비 교체';
     $('loot-ok').classList.toggle('hidden', !!full);
     $('loot').classList.toggle('swapping', !!full);
     if (full) { G.lootT = 3; this.bindSwap($('loot-swap'), out => this.lootSwap(out)); }

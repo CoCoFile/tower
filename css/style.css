@@ -417,3 +417,5 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 #loot.swapping .loot-icon { width: 64px; height: 64px; }
 #loot.swapping .loot-card { padding: 8px 18px; }
 #loot.swapping .swap-list.sw-rows { max-height: 230px; }
+.swap-list.sw-rows { justify-content: flex-start; align-items: center; }
+#loot.swapping .detail-btn { display: none; }
