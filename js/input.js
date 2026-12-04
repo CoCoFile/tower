@@ -130,6 +130,8 @@ const Input = {
     window.addEventListener('keydown', e => {
       this.keys[e.code] = true;
       if (G.state === 'loot' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); HUD.closeLoot(); return; }
+      if (e.code === 'KeyI') { if (G.equipOpen) Game.closeEquip(); else Game.openEquip(); return; }
+      if (G.equipOpen && e.code === 'Escape') { Game.closeEquip(); return; }
       if (G.state !== 'play') return;
       const p = G.player;
       if (e.code === 'Tab') { e.preventDefault(); Game.cycleMode(); return; }

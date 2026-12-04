@@ -112,7 +112,7 @@ const Game = {
   },
 
   toTitle() {
-    HUD.show('dead', false); HUD.show('victory', false); HUD.show('hud', false); HUD.show('pick', false); HUD.show('quit', false); HUD.show('loot', false); HUD.show('meta', false);
+    HUD.show('dead', false); HUD.show('victory', false); HUD.show('hud', false); HUD.show('pick', false); HUD.show('quit', false); HUD.show('loot', false); HUD.show('meta', false); HUD.show('equip', false); G.equipOpen = false;
     HUD.refreshTitleGold && HUD.refreshTitleGold();
     HUD.show('title', true);
     G.state = 'title';
@@ -129,6 +129,18 @@ const Game = {
   cycleMode() {
     const i = MODES.findIndex(m => m.id === G.mode);
     this.setMode(MODES[(i + 1) % MODES.length].id);
+  },
+  // 장비·능력치 창: 게임 멈춤
+  openEquip() {
+    if (!G.player || !['play', 'pick'].includes(G.state)) return;
+    G.prevState = G.state; G.state = 'paused'; G.equipOpen = true;
+    EquipUI.render(G.player);
+    HUD.show('equip', true);
+  },
+  closeEquip() {
+    if (!G.equipOpen) return;
+    G.equipOpen = false; HUD.show('equip', false);
+    if (G.state === 'paused') G.state = G.prevState || 'play';
   },
   // 등반 중단: 게임을 멈추고 확인 창
   askQuit() {

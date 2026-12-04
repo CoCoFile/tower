@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon_192.png">
 <title>고블린 탑 (가제)</title>
-<link rel="stylesheet" href="css/style.css?v=20261204152232">
-<script>window.BUILD_VER = '20261204152232';</script>
+<link rel="stylesheet" href="css/style.css?v=20261204152510">
+<script>window.BUILD_VER = '20261204152510';</script>
 </head>
 <body>
 <div id="wrap">
@@ -39,6 +39,7 @@
     <div id="hud-right" class="panel">
       <div id="mode-btns"></div>
       <button id="speed-btn">x1</button>
+      <button id="equip-btn" title="현재 능력치·장신구·장비 보기 (I)">장비 · 능력치</button>
       <button id="quit-btn" title="이번 등반을 끝내고 처음 화면으로">등반 중단</button>
       <button id="acc-auto-btn" title="레벨업 장신구를 직접 고를지, 자동으로 고를지 (조작 모드와 별개)">장신구: 수동</button>
     </div>
@@ -108,6 +109,13 @@
     <div id="loot-auto" class="sub"></div>
   </div>
 
+  <!-- 장비·능력치 보기 -->
+  <div id="equip" class="overlay hidden">
+    <h1>장비 · 능력치 <small id="equip-sub"></small></h1>
+    <div id="equip-body"></div>
+    <div class="btns"><button id="equip-close">닫기 (I)</button><button class="detail-btn">자세히 보기 ▾</button></div>
+  </div>
+
   <!-- 등반 중단 확인 -->
   <div id="quit" class="overlay hidden">
     <h1>등반을 중단할까요?</h1>
@@ -131,23 +139,23 @@
   <button id="fs-btn" class="hidden">⛶ 전체화면</button>
 </div>
 
-<script src="js/config.js?v=20261204152232"></script>
-<script src="js/short.js?v=20261204152232"></script>
-<script src="js/util.js?v=20261204152232"></script>
-<script src="js/audio.js?v=20261204152232"></script>
-<script src="js/map.js?v=20261204152232"></script>
-<script src="js/assets.js?v=20261204152232"></script>
-<script src="js/units.js?v=20261204152232"></script>
-<script src="js/combat.js?v=20261204152232"></script>
-<script src="js/vfx.js?v=20261204152232"></script>
-<script src="js/accessory.js?v=20261204152232"></script>
-<script src="js/codex.js?v=20261204152232"></script>
-<script src="js/meta.js?v=20261204152232"></script>
-<script src="js/player.js?v=20261204152232"></script>
-<script src="js/ai.js?v=20261204152232"></script>
-<script src="js/render.js?v=20261204152232"></script>
-<script src="js/input.js?v=20261204152232"></script>
-<script src="js/hud.js?v=20261204152232"></script>
-<script src="js/main.js?v=20261204152232"></script>
+<script src="js/config.js?v=20261204152510"></script>
+<script src="js/short.js?v=20261204152510"></script>
+<script src="js/util.js?v=20261204152510"></script>
+<script src="js/audio.js?v=20261204152510"></script>
+<script src="js/map.js?v=20261204152510"></script>
+<script src="js/assets.js?v=20261204152510"></script>
+<script src="js/units.js?v=20261204152510"></script>
+<script src="js/combat.js?v=20261204152510"></script>
+<script src="js/vfx.js?v=20261204152510"></script>
+<script src="js/accessory.js?v=20261204152510"></script>
+<script src="js/codex.js?v=20261204152510"></script>
+<script src="js/meta.js?v=20261204152510"></script>
+<script src="js/player.js?v=20261204152510"></script>
+<script src="js/ai.js?v=20261204152510"></script>
+<script src="js/render.js?v=20261204152510"></script>
+<script src="js/input.js?v=20261204152510"></script>
+<script src="js/hud.js?v=20261204152510"></script>
+<script src="js/main.js?v=20261204152510"></script>
 </body>
 </html>
