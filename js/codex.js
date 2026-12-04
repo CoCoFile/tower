@@ -33,13 +33,13 @@ const Codex = {
 // 도감에 실을 목록
 function codexItems() { return ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el)); }
 const CODEX_MOBS = [
-  { kind: 'goblin', short: '몽둥이 근접, 예고 후 내려침', desc: '몽둥이를 든 기본 고블린. 몽둥이를 0.5초 들어 올렸다가(발밑 빨간 원) 내려친다 → 막기·구르기 타이밍 연습 상대' },
-  { kind: 'goblin_archer', short: '거리 두고 활, 옆으로 피하기', desc: '3.5칸 거리를 유지하며 활을 쏜다. 시위를 당기는 동안 점선으로 겨누고, 화살은 직선이라 옆으로 비켜서면 피할 수 있다' },
-  { kind: 'goblin_shaman', short: '마법탄 + 치유 토템 + 소환', desc: '초록 마법탄을 쏘고, 옆에 치유의 토템을 세운다(동시에 1개). HP 60%·30%에서 고블린 2마리씩 불러낸다. 토템부터 부수자' },
-  { kind: 'heal_totem', short: '주변 고블린 회복', desc: '샤먼이 세우는 나무 토템. 솟아난 뒤 1초마다 주변 4칸 고블린의 HP를 채운다. 샤먼이 쓰러지면 같이 부서진다' },
-  { kind: 'goblin_king', short: '왕좌 고정 · 낙인·호령·위엄', desc: '20층 최종 보스. 왕좌에서 움직이지 않는다. 지팡이를 들면 저주 낙인(플레이어 자리에 보라 원이 차례로 터짐)·왕의 호령(맵 뒤쪽에서 부하 입장)을 쓰고, 가까이 붙으면 왕좌의 위엄(금색 큰 원 → 충격파·밀쳐냄). HP 50%에서 홉고블린 근위대장을 부르고 근위대장이 살아 있는 동안 무적 보호막' },
-  { kind: 'hob_guard', short: '킹의 보호막 · 홉고블린 패턴', desc: '고블린 킹이 HP 50%에서 부르는 금빛 홉고블린. 찍기·휘두르기·지진·함성을 그대로 쓰고, 살아 있는 동안 킹은 피해를 받지 않는다. 먼저 쓰러뜨리자' },
-  { kind: 'hobgoblin', short: '찍기·휘두르기·지진·함성', desc: '내려찍기(앞쪽 원)·휘두르기(가까우면 넓은 부채꼴, 밀쳐냄)·기 모아 내려찍기(붉게 빛나며 "!!" → 지진과 맵 곳곳 낙석)·전투 함성(주변 고블린 격노). HP 50%에 졸개를 부른다' },
+  { kind: 'goblin', lore: '탑 아래 초원에 무리 지어 사는 고블린. 원래는 들판의 쥐와 곡식을 훔쳐 먹고 살았지만, 탑 꼭대기에 왕이 앉은 뒤로 몽둥이를 쥐고 탑을 지키게 되었다. 하나하나는 약해도 겁이 없고, 동료가 쓰러지면 오히려 더 사납게 덤빈다.', short: '몽둥이 근접, 예고 후 내려침', desc: '몽둥이를 든 기본 고블린. 몽둥이를 0.5초 들어 올렸다가(발밑 빨간 원) 내려친다 → 막기·구르기 타이밍 연습 상대' },
+  { kind: 'goblin_archer', lore: '무리에서 눈이 좋은 고블린만 활을 받는다. 화살촉은 동굴 바닥에서 주운 돌과 뼈를 갈아 만든다. 정면으로 맞서기보다 멀찍이 떨어져 쏘는 것을 좋아해서, 가까이 다가가면 허둥지둥 뒤로 물러난다.', short: '거리 두고 활, 옆으로 피하기', desc: '3.5칸 거리를 유지하며 활을 쏜다. 시위를 당기는 동안 점선으로 겨누고, 화살은 직선이라 옆으로 비켜서면 피할 수 있다' },
+  { kind: 'goblin_shaman', lore: '탑의 기운을 읽는다는 늙은 고블린. 해골 지팡이로 초록 불꽃을 부리고, 쓰러진 동료의 뼈로 치유의 토템을 깎는다. 무리의 정신적 지주라 샤먼이 있는 한 고블린들은 물러서지 않는다. 고블린 킹에게 왕관을 씌운 것도 샤먼들이라는 소문이 있다.', short: '마법탄 + 치유 토템 + 소환', desc: '초록 마법탄을 쏘고, 옆에 치유의 토템을 세운다(동시에 1개). HP 60%·30%에서 고블린 2마리씩 불러낸다. 토템부터 부수자' },
+  { kind: 'heal_totem', lore: '샤먼이 땅에 박아 깨우는 뒤틀린 나무. 가지에 매달린 해골은 탑에서 쓰러진 고블린들의 것이고, 그들의 남은 기운으로 동료의 상처를 메운다. 샤먼의 주문이 끊기면 그대로 말라 부서진다.', short: '주변 고블린 회복', desc: '샤먼이 세우는 나무 토템. 솟아난 뒤 1초마다 주변 4칸 고블린의 HP를 채운다. 샤먼이 쓰러지면 같이 부서진다' },
+  { kind: 'goblin_king', lore: '탑의 꼭대기 왕좌에 앉은 고블린의 왕. 탑 깊은 곳에 잠든 힘을 손에 넣어 평범한 고블린에서 왕이 되었고, 그 뒤로 왕좌에서 한 번도 일어나지 않았다고 한다. 지팡이 하나로 저주를 내리고, 호령 한 마디로 탑 전체의 고블린을 부린다.', short: '왕좌 고정 · 낙인·호령·위엄', desc: '20층 최종 보스. 왕좌에서 움직이지 않는다. 지팡이를 들면 저주 낙인(플레이어 자리에 보라 원이 차례로 터짐)·왕의 호령(맵 뒤쪽에서 부하 입장)을 쓰고, 가까이 붙으면 왕좌의 위엄(금색 큰 원 → 충격파·밀쳐냄). HP 50%에서 홉고블린 근위대장을 부르고 근위대장이 살아 있는 동안 무적 보호막' },
+  { kind: 'hob_guard', lore: '고블린 킹이 가장 아끼는 호위. 족장 가운데 가장 강한 자를 골라 금빛 갑주를 입히고 왕좌 곁에 세웠다. 왕이 위험해질 때만 모습을 드러내며, 숨이 붙어 있는 한 왕에게 어떤 칼날도 닿지 못하게 한다.', short: '킹의 보호막 · 홉고블린 패턴', desc: '고블린 킹이 HP 50%에서 부르는 금빛 홉고블린. 찍기·휘두르기·지진·함성을 그대로 쓰고, 살아 있는 동안 킹은 피해를 받지 않는다. 먼저 쓰러뜨리자' },
+  { kind: 'hobgoblin', lore: '고블린보다 두 배는 큰 홉고블린 무리의 우두머리. 동굴 깊은 곳에서 큰 도끼 한 자루로 무리를 휘어잡았다. 함성 한 번이면 겁먹은 고블린도 눈이 뒤집혀 달려든다. 땅을 내려찍으면 동굴 천장이 무너질 만큼 힘이 세다.', short: '찍기·휘두르기·지진·함성', desc: '내려찍기(앞쪽 원)·휘두르기(가까우면 넓은 부채꼴, 밀쳐냄)·기 모아 내려찍기(붉게 빛나며 "!!" → 지진과 맵 곳곳 낙석)·전투 함성(주변 고블린 격노). HP 50%에 졸개를 부른다' },
 ];
 function mobFloors(kind) {
   const f = FLOORS.filter(F => F.spawns.some(s => s[0] === kind)).map(F => F.n);
@@ -93,7 +93,8 @@ const CodexUI = {
       html = `<div class="accd-top"><img class="accd-mob" src="${SPRITE_FILES[id] || 'assets/' + id + '.png'}" alt="" onerror="this.remove()"><div>
           <div class="nm">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div><div class="rar" style="color:#aaa">${mobFloors(id)} · 쓰러뜨림 ${r.kill || 0}</div>
           <div class="st">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''}</div><div class="rar" style="color:#777">1층 기준, 층마다 +12%</div></div></div>
-        <div class="accd-desc">${m.desc}</div>
+        ${m.lore ? `<div class="accd-h">배경</div><div class="accd-lore">${m.lore}</div>` : ''}
+        <div class="accd-h">전투 패턴</div><div class="accd-desc">${m.desc}</div>
         ${e.drop ? `<div class="accd-h">드랍 (1개)</div><div class="accd-tiers">${e.drop.map(i => ACC_BY_ID[i]).map(a => `<div class="done"><span style="color:${(RARITY[a.rarity] || RARITY.common).color}">${d.items[a.id] === 2 ? a.name : '???'}</span></div>`).join('')}</div>` : ''}`;
     } else if (type === 'skill') {
       const s = SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}, A = ARCHETYPES.warrior.find(x => x.id === arch) || {};
@@ -154,7 +155,7 @@ const CodexUI = {
         <div class="cx-name">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div>
         <div class="cx-sub">${mobFloors(m.kind)} · 쓰러뜨림 ${r.kill}</div>
         <div class="cx-stat">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''} <span class="dim">(1층 기준, 층마다 +12%)</span></div>
-        <div class="cx-desc"><span class="s">${m.short}</span><span class="l">${m.desc}</span></div>
+        <div class="cx-desc"><span class="s">${m.short}</span><span class="l">${m.desc}</span></div><div class="cx-lore l">${m.lore || ''}</div>
         ${e.drop ? `<div class="cx-drop">드랍: ${e.drop.map(id => ACC_BY_ID[id]).map(a => `<span style="color:${(RARITY[a.rarity] || RARITY.common).color}">${Codex.load().items[a.id] === 2 ? a.name : '???'}</span>`).join(' · ')}</div>` : ''}
       </div>`;
     }).join('')}</div>`;

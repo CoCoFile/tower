@@ -427,3 +427,5 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 .accd-top .icon-skill, .accd-top img { flex: none; }
 .accd-top .nm em.b { font-size: 13px; color: #ff8a6a; font-style: normal; border: 1px solid #ff8a6a; border-radius: 4px; padding: 0 4px; vertical-align: middle; }
 .accd-src { font-size: 14px; color: #9ab; margin-top: 8px; }
+.accd-lore { color: #c9c2b4; line-height: 1.6; font-size: 16px; margin-bottom: 4px; padding: 8px 12px; border-left: 3px solid #6a5a3a; background: rgba(255,240,200,.04); border-radius: 0 6px 6px 0; }
+.cx-lore { margin-top: 6px; color: #a9a294; font-size: 11px; line-height: 1.5; border-left: 2px solid #5a4d33; padding-left: 6px; }
