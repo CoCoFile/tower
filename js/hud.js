@@ -59,6 +59,7 @@ const HUD = {
     $('setup-back').onclick = () => { this.show('setup', false); this.show('title', true); };
     $('btn-retry').onclick = () => Game.retryFloor();
     $('pick-reroll').onclick = () => this.rerollPick();
+    $('pick-skip').onclick = () => this.skipPick();
     $('accd-close').onclick = () => this.closeAccDetail();
     $('accd-pick').onclick = () => { const a = G.detailAcc; this.closeAccDetail(); if (a && G.state === 'pick') this.choosePick(a); };
     $('btn-meta-dead').onclick = () => MetaUI.open('dead');
@@ -123,6 +124,14 @@ const HUD = {
     this.renderPick(p);
     this.show('pick', true);
   },
+  skipPick() {
+    const p = G.player;
+    if (G.state !== 'pick' || G.swapNew) return;
+    SFX.play('click');
+    this.show('pick', false);
+    p.pendingPicks = Math.max(0, (p.pendingPicks || 0) - 1);
+    G.state = 'play';
+  },
   rerollPick() {
     const p = G.player;
     if (G.state !== 'pick' || G.swapNew || !(p.rerolls > 0)) return;
@@ -137,6 +146,7 @@ const HUD = {
     $('pick-slots').innerHTML = `장신구 칸 <b>${accList(p).length}/${slotsOf(p)}</b>`;
     $('pick-reroll').textContent = `🔄 다시 뽑기 (${p.rerolls || 0})`;
     $('pick-reroll').classList.toggle('hidden', !(p.rerolls > 0));
+    $('pick-skip').classList.toggle('hidden', !(slotsFull(p) && p.lv > 1));   // 칸이 꽉 찼으면 이번 장신구는 건너뛸 수 있음
     $('pick-list').innerHTML = G.pickChoices.map((a, i) => {
       const R = RARITY[a.rarity] || RARITY.common;
       return `<div class="pick-card pick-row rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${R.color}">
@@ -203,29 +213,42 @@ const HUD = {
       return { html: rows.join('') || '<div class="sw-same">세트 효과 변화 없음 (같은 세트끼리 교체)</div>', down };
     };
     this._swapDiff = {};
-    const chip = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g);
-      const d = a.udesc || a.desc || '', df = comboDiff(id);
-      this._swapDiff[id] = { html: df.html, name: a.name, color: R.color };
-      return `<button class="swap-chip" data-id="${id}" style="border-color:${R.color}">
-        ${a.icon ? `<img src="${a.icon}" alt="">` : `<span class="sw-el" style="color:${E.color}">${E.icon}</span>`}
-        <div class="sw-tx"><b style="color:${R.color}">${a.name}</b> <span class="sw-meta" style="color:${E.color}">${E.icon}${comboCount(p, g)}</span>${df.down ? '<span class="sw-warn">▼세트 효과</span>' : ''}
-          <div class="sw-desc"><span class="s">${shortOf(id, d)}</span><span class="l">${d}</span></div></div></button>`; };
-    const RN = RARITY[A.rarity] || RARITY.common, EN = comboDef(gN), dN = A.udesc || A.desc || '';
-    const newRow = equip ? '' : `<div class="sw-new" style="border-color:${RN.color}">${A.icon ? `<img src="${A.icon}" alt="">` : ''}
-      <div><small>새 장신구</small> <b style="color:${RN.color}">${A.name}</b> <span style="color:${EN.color}">${EN.icon}${EN.name} ${comboCount(p, gN)} → ${comboCount(p, gN) + 1}</span> · ${accStatText(A)}
-      <div class="sw-desc"><span class="s">${shortOf(A.id, dN)}</span><span class="l">${dN}</span></div></div></div>`;
     const kind = equip ? '장비' : '장신구';
-    return `${newRow}<div class="swap-h">${kind} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${kind}</b>를 누르세요</div>
-      <div class="swap-list">${list.map(chip).join('')}</div>
+    const row = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, df = comboDiff(id);
+      this._swapDiff[id] = { html: df.html, name: a.name, color: R.color };
+      return `<div class="pick-card pick-row sw-row" data-id="${id}" style="border-color:${R.color}">
+        <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.lossBadge(p, a, gN)}</div>
+        <div class="pr-body"><div class="nm" style="color:${R.color}">${a.name}</div><div class="st">${accStatText(a)}</div>
+          <div class="fx">${shortOf(id, a.udesc || a.desc || '')}</div></div></div>`; };
+    const RN = RARITY[A.rarity] || RARITY.common;
+    const newRow = equip ? '' : `<div class="sw-top-h">새 장신구</div><div class="pick-card pick-row sw-newrow" style="border-color:${RN.color}; box-shadow: 0 0 10px ${RN.color}">
+      <div class="pr-art">${A.icon ? `<img class="pick-ic" src="${A.icon}" alt="">` : ''}${this.comboBadge(p, A)}</div>
+      <div class="pr-body"><div class="nm" style="color:${RN.color}">${A.name}</div><div class="st">${accStatText(A)}</div>
+        <div class="fx">${shortOf(A.id, A.udesc || A.desc || '')}</div></div></div>`;
+    return `${newRow}<div class="swap-h">버릴 ${kind}를 고르세요 <span>(${list.length}/${slotsOf(p, equip)})</span></div>
+      <div class="swap-list sw-rows">${list.map(row).join('')}</div>
       <div class="sw-confirm"><div class="swc-body"><div class="sw-same">버릴 ${kind}를 누르면 세트 효과가 어떻게 바뀌는지 여기에 나와요</div></div></div>
       <div class="btns"><button class="swap-ok" disabled>확인</button><button class="swap-skip">새 ${kind} 버리기</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
+  },
+  // 가진 장신구 줄의 세트 그림: 버리면 그 세트가 n → n-1 (빠질 칸 빨갛게 깜빡), 꺼지는 단계 표시
+  lossBadge(p, a, gN) {
+    const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
+    if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
+    const after = n - 1 + (g === gN ? 1 : 0), max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
+    let pips = '';
+    for (let k = 1; k <= max; k++) pips += `<i class="${k <= after ? 'on' : k <= n ? 'lose' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
+    const names = SHORT_TIER[g] || [], lost = E.tiers.map((t, i) => [t, i]).filter(([t]) => n >= t.n && after < t.n);
+    const txt = lost.length ? `<b class="lose">▼ ${lost[0][0].n}개 비활성화</b> ${names[lost[0][1]] || lost[0][0].desc}`
+      : g === gN ? '같은 세트끼리 교체 · 변화 없음' : '세트 효과 변화 없음';
+    return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n} → ${after}</span></div>
+      <div class="cb-pips">${pips}</div><div class="cb-next${lost.length ? ' lost' : ''}">${txt}</div></div>`;
   },
   bindSwap(root, fn) {
     G.swapSel = null;
     const ok = root.querySelector('.swap-ok'), body = root.querySelector('.swc-body');
-    root.querySelectorAll('.swap-chip').forEach(b => b.onclick = () => {
+    root.querySelectorAll('.sw-row').forEach(b => b.onclick = () => {
       SFX.play('click');
-      root.querySelectorAll('.swap-chip.sel').forEach(x => x.classList.remove('sel'));
+      root.querySelectorAll('.sw-row.sel').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel'); G.swapSel = b.dataset.id;
       const d = this._swapDiff[b.dataset.id];
       body.innerHTML = `<div class="swc-t"><span style="color:${d.color}">${d.name}</span> 버리면</div>${d.html}`;
@@ -262,6 +285,7 @@ const HUD = {
       ${a.active ? '<div class="up">T키(또는 3)로 사용</div>' : ''}</div>`;
     $('loot-swap').innerHTML = full ? this.swapHtml(G.player, a.id) : '';
     $('loot-ok').classList.toggle('hidden', !!full);
+    $('loot').classList.toggle('swapping', !!full);
     if (full) { G.lootT = 3; this.bindSwap($('loot-swap'), out => this.lootSwap(out)); }
     else { const c = $('loot-card').querySelector('.loot-card'); if (c) { c.style.cursor = 'pointer'; c.onclick = () => this.closeLoot(); } }   // 카드를 누르면 바로 획득
     this.show('loot', true);
@@ -292,7 +316,7 @@ const HUD = {
       $('pick-list').classList.add('hidden'); $('pick-sub').classList.add('hidden');   // 교체 중엔 안내 줄 숨김
       $('pick-swap').innerHTML = this.swapHtml(p, a.id);
       this.bindSwap($('pick-swap'), out => this.doSwap(out));
-      $('pick-h1').innerHTML = `교체: <span style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`;
+      $('pick-h1').innerHTML = '장신구 교체';
       if (typeof fitOverlay === 'function') fitOverlay($('pick'));
       return;
     }
