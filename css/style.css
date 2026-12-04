@@ -419,3 +419,11 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 #loot.swapping .swap-list.sw-rows { max-height: 230px; }
 .swap-list.sw-rows { justify-content: flex-start; align-items: center; }
 #loot.swapping .detail-btn { display: none; }
+
+/* 도감 카드 누르면 자세히 */
+.cx-card[data-k] { cursor: pointer; transition: transform .1s, background .1s; }
+.cx-card[data-k]:hover { background: #242424; transform: translateY(-2px); }
+.accd-top img.accd-mob { width: auto; height: 130px; max-width: 160px; object-fit: contain; }
+.accd-top .icon-skill, .accd-top img { flex: none; }
+.accd-top .nm em.b { font-size: 13px; color: #ff8a6a; font-style: normal; border: 1px solid #ff8a6a; border-radius: 4px; padding: 0 4px; vertical-align: middle; }
+.accd-src { font-size: 14px; color: #9ab; margin-top: 8px; }

@@ -67,7 +67,47 @@ const CodexUI = {
     $('codex-tabs').querySelectorAll('button').forEach(b => b.onclick = () => { this.tab = b.dataset.tab; SFX.play('click'); this.render(); });
     $('codex-body').innerHTML = this['body_' + this.tab](d);
     $('codex-body').scrollTop = 0;
+    $('codex-body').querySelectorAll('.cx-card[data-k]').forEach(c => c.onclick = () => { SFX.play('click'); this.detail(c.dataset.k); });
     if (typeof fitOverlay === 'function') fitOverlay($('codex'));
+  },
+
+  // 카드를 누르면 크게 + 자세한 설명 (#accd 창을 같이 씀)
+  detail(k) {
+    const [type, id, arch, slot] = k.split(':'), d = Codex.load();
+    let html = '';
+    if (type === 'item') {
+      const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g);
+      let src = '';
+      if (a.boss) {
+        const [kind, e] = Object.entries(ENEMIES).find(([, e]) => e.drop && e.drop.includes(id)) || [];
+        if (e) { const tot = e.drop.reduce((s, i) => s + (ACC_BY_ID[i].weight || 0), 0); src = `<div class="accd-src">${e.name} 처치 시 드랍 · 확률 ${Math.round(a.weight / tot * 100)}% · ${mobFloors(kind)}</div>`; }
+      }
+      const tiers = E && E.tiers ? E.tiers.map((t, i) => `<div class="done"><b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('') : '';
+      html = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
+          <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}${d.items[id] === 1 ? ' · 아직 못 얻음' : ''}</div>
+          <div class="st">${statText(a.stat)}</div></div></div>${src}
+        <div class="accd-desc">${a.udesc || a.desc || ''}</div>${a.active ? '<div class="accd-src">T키(폰은 T칸)로 사용하는 액티브 장비</div>' : ''}
+        ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과</div><div class="accd-tiers">${tiers}</div>` : ''}`;
+    } else if (type === 'mob') {
+      const m = CODEX_MOBS.find(x => x.kind === id), e = ENEMIES[id], r = d.mobs[id] || {};
+      html = `<div class="accd-top"><img class="accd-mob" src="${SPRITE_FILES[id] || 'assets/' + id + '.png'}" alt="" onerror="this.remove()"><div>
+          <div class="nm">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div><div class="rar" style="color:#aaa">${mobFloors(id)} · 쓰러뜨림 ${r.kill || 0}</div>
+          <div class="st">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''}</div><div class="rar" style="color:#777">1층 기준, 층마다 +12%</div></div></div>
+        <div class="accd-desc">${m.desc}</div>
+        ${e.drop ? `<div class="accd-h">드랍 (1개)</div><div class="accd-tiers">${e.drop.map(i => ACC_BY_ID[i]).map(a => `<div class="done"><span style="color:${(RARITY[a.rarity] || RARITY.common).color}">${d.items[a.id] === 2 ? a.name : '???'}</span></div>`).join('')}</div>` : ''}`;
+    } else if (type === 'skill') {
+      const s = SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}, A = ARCHETYPES.warrior.find(x => x.id === arch) || {};
+      html = `<div class="accd-top">${skillIconImg(id, '')}<div>
+          <div class="nm" style="color:${A.color || '#fff'}">${s.name || id}</div><div class="rar" style="color:#aaa">${slot}${s.cd ? ` · 쿨 ${s.cd}초` : ''} · ${A.name || ''}</div>
+          <div class="st">출발 때 고른 횟수 ${d.skills[id] || 0}</div></div></div>
+        <div class="accd-desc">${s.desc || ''}</div>
+        ${A.passive ? `<div class="accd-h" style="color:${A.color}">계열 패시브: ${A.passive}</div><div class="accd-tiers"><div class="done">${A.pdesc}</div></div>` : ''}`;
+    }
+    if (!html) return;
+    $('accd-card').innerHTML = html;
+    $('accd-pick').classList.add('hidden');
+    G.detailOpen = true; G.detailAcc = null;
+    HUD.show('accd', true);
   },
 
   // 장신구: 묶음별로 (묶음 콤보 표 + 장신구 카드)
@@ -88,7 +128,7 @@ const CodexUI = {
     const R = RARITY[a.rarity] || RARITY.common, P = pct != null ? pct + '% · ' : '';
     if (!st) return `<div class="cx-card locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-sub" style="color:${R.color}">${P}${R.name}</div><div class="cx-desc">${isBoss ? '보스를 쓰러뜨리면 얻을 수 있다' : '레벨업 카드에서 만나면 기록된다'}</div></div>`;
     const icon = a.icon ? `<img class="cx-icon" src="${a.icon}" alt="">` : '';
-    return `<div class="cx-card ${st === 1 ? 'seen' : ''}" style="border-color:${R.color}">${icon}
+    return `<div class="cx-card ${st === 1 ? 'seen' : ''}" data-k="item:${a.id}" style="border-color:${R.color}">${icon}
       <div class="cx-name" style="color:${R.color}">${a.name}</div>
       <div class="cx-sub">${P}${R.name}${st === 1 ? ' · <em>아직 못 얻음</em>' : ''}</div>
       <div class="cx-stat">${statText(a.stat)}</div>
@@ -109,7 +149,7 @@ const CodexUI = {
     return `<div class="cx-grid mobs">${CODEX_MOBS.map(m => {
       const e = ENEMIES[m.kind], r = d.mobs[m.kind];
       if (!r || !r.meet) return `<div class="cx-card mob locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-desc">${m.kind === 'heal_totem' ? '샤먼과 싸우면 만날 수 있다' : m.kind === 'hob_guard' ? '20층 킹이 부른다' : mobFloors(m.kind) + '에서 만날 수 있다'}</div></div>`;
-      return `<div class="cx-card mob ${e.boss ? 'boss' : ''}">
+      return `<div class="cx-card mob ${e.boss ? 'boss' : ''}" data-k="mob:${m.kind}">
         <img class="cx-mob" src="${SPRITE_FILES[m.kind] || 'assets/' + m.kind + '.png'}" alt="" onerror="this.remove()">
         <div class="cx-name">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div>
         <div class="cx-sub">${mobFloors(m.kind)} · 쓰러뜨림 ${r.kill}</div>
@@ -126,7 +166,7 @@ const CodexUI = {
     const cdOf = id => { const s = SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}; return s.cd ? ` · 쿨 ${s.cd}초` : ''; };
     return ARCHETYPES.warrior.filter((A, i) => SKILL_SELECT || i === 0).map(A => `<div class="cx-group-h" style="color:${A.color}">${A.name} <span>패시브 ${A.passive}: <em class="s">${SHORT_PASSIVE[A.id] || ''}</em><em class="l">${A.pdesc}</em></span></div>
       <div class="cx-grid">${[['Q', A.q], ['E', A.e], [IS_TOUCH ? '회피' : 'Space', A.dodge], [IS_TOUCH ? '보조' : '우클릭', A.support]].map(([slot, id]) =>
-        `<div class="cx-card skill">${skillIconImg(id, 'cx-icon')}<div class="cx-sub">${slot}${cdOf(id)}</div><div class="cx-name" style="color:${A.color}">${nameOf(id)}</div>
+        `<div class="cx-card skill" data-k="skill:${id}:${A.id}:${slot}">${skillIconImg(id, 'cx-icon')}<div class="cx-sub">${slot}${cdOf(id)}</div><div class="cx-name" style="color:${A.color}">${nameOf(id)}</div>
          <div class="cx-desc"><span class="s">${shortOf(id, descOf(id))}</span><span class="l">${descOf(id)}</span></div><div class="cx-sub dim">출발 때 고른 횟수 ${d.skills[id] || 0}</div></div>`).join('')}</div>`).join('');
   },
 };
