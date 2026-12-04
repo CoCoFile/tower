@@ -319,3 +319,11 @@ body.touch #accd-card, body.touch #accd-card * { touch-action: pan-y; }
 .accd-tiers div { padding: 5px 0; color: #888; line-height: 1.45; border-top: 1px solid #2a2a2a; }
 .accd-tiers .done { color: #ddd; } .accd-tiers .next { color: #ffe14d; } .accd-tiers em { font-style: normal; font-weight: bold; }
 body.touch #pick-list { max-height: 300px; }
+/* 레벨업 창: 스크롤 없이 한 화면 (제목 작게, 아래 자동 선택 줄 없앰 — 오른쪽 위 '장신구: 자동' 버튼으로) */
+#pick h1 { font-size: 26px; margin: 0; }
+#pick .sub { margin: 0; }
+#pick-auto-lbl { display: none; }
+#pick-auto:empty { display: none; }
+#pick-list, body.touch #pick-list { max-height: none; overflow: visible; }
+#pick { gap: 8px; }
+.pick-card.pick-row { padding: 8px 14px; }
