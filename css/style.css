@@ -389,3 +389,11 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 .swc-g { min-width: 300px; }
 .swap-ok:disabled { opacity: .4; cursor: default; }
 .swap-ok:not(:disabled) { background: #7a3a20; border-color: #ff8a5a; color: #fff; }
+
+/* 대기 화면 (처음 켤 때, 준비 뒤 5초 유지) */
+#boot { position: fixed; inset: 0; z-index: 9999; background: #101014; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; transition: opacity .45s; }
+#boot.done { opacity: 0; pointer-events: none; }
+#boot .bt { font-size: 40px; font-weight: bold; color: #e8d8a8; letter-spacing: 4px; }
+#boot .bs { font-size: 15px; color: #888; }
+#boot .bb { width: 220px; height: 6px; background: #26262e; border-radius: 3px; overflow: hidden; }
+#boot .bb i { display: block; width: 8%; height: 100%; background: #c89a4a; }

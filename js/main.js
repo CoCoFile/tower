@@ -326,8 +326,20 @@ window.addEventListener('load', () => {
         fitOverlays();
         const z = [...document.querySelectorAll('.overlay:not(.hidden)')].map(e => e.style.zoom).join();
         same = z === last ? same + 1 : 0; last = z;
-        if (same >= 2 || ++n > 9) document.body.classList.remove('booting');
+        if (same >= 2 || ++n > 9) reveal();
         else setTimeout(settle, 100);
+      };
+      // 준비가 끝나도 대기 화면을 5초 더 보여 줌 (그동안도 계속 크기 맞춤) → 막 바뀌는 모습이 안 보이게
+      const HOLD = 5000;
+      const reveal = () => {
+        const bar = document.querySelector('#boot .bb i');
+        if (bar) { bar.style.transition = `width ${HOLD}ms linear`; bar.style.width = '100%'; }
+        const keep = setInterval(fitOverlays, 400);
+        setTimeout(() => {
+          clearInterval(keep); fitOverlays();
+          document.body.classList.remove('booting');
+          const bt = $('boot'); if (bt) { bt.classList.add('done'); setTimeout(() => bt.remove(), 500); }
+        }, HOLD);
       };
       settle();
     });
