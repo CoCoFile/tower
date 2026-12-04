@@ -4,7 +4,7 @@
 
 const G = {
   state: 'title',   // title | play | transition | dead | victory
-  floor: 1, mode: 'manual', speed: 1, time: 0,
+  floor: 1, mode: (() => { try { const m = localStorage.getItem('tower.mode'); return m && MODES.some(x => x.id === m) ? m : 'def'; } catch (e) { return 'def'; } })(), speed: 1, time: 0, manualT: 0,
   player: null, enemies: [], allies: [], drops: [], firePatches: [], decals: [], projectiles: [], effects: [], texts: [], traps: [], delayed: [], particles: [], hitstop: 0,
   stairs: null, snapshot: null,
   accAuto: (() => { try { return localStorage.getItem('tower.accAuto') === '1'; } catch (e) { return false; } })(),   // 장신구 자동 선택
@@ -122,6 +122,7 @@ const Game = {
   setMode(m) {
     if (!MODES.some(x => x.id === m)) m = 'def';
     G.mode = m;
+    try { localStorage.setItem('tower.mode', m); } catch (e) {}
     const p = G.player;
     if (p) { p.moveTarget = null; p.pendingSkill = null; p.blocking = false; }
     HUD.refreshMode();
@@ -182,8 +183,11 @@ const Game = {
     if (G.state === 'play') {
       const p = G.player;
       if (!playerCommon(p, dt)) {
-        if (G.mode === 'manual') manualControl(p, dt);
-        else autoControl(p, dt);
+        // 오토여도 조이스틱·WASD·클릭/터치·막기·회피를 누르는 동안은 직접 조작, 떼면 0.4초 뒤 다시 오토
+        if (G.mode !== 'manual' && Input.manualHeld()) G.manualT = 0.4;
+        if (G.manualT > 0) G.manualT -= dt;
+        if (G.mode === 'manual' || G.manualT > 0) manualControl(p, dt);
+        else { if (p.moveTarget && G.mode !== 'manual') p.moveTarget = null; autoControl(p, dt); }
       }
       for (const e of G.enemies) updateEnemy(e, dt);
       updateProjectiles(dt);

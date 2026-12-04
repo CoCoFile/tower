@@ -248,6 +248,7 @@ const HUD = {
     $('loot-swap').innerHTML = full ? this.swapHtml(G.player, a.id) : '';
     $('loot-ok').classList.toggle('hidden', !!full);
     if (full) { G.lootT = 3; this.bindSwap($('loot-swap'), out => this.lootSwap(out)); }
+    else { const c = $('loot-card').querySelector('.loot-card'); if (c) { c.style.cursor = 'pointer'; c.onclick = () => this.closeLoot(); } }   // 카드를 누르면 바로 획득
     this.show('loot', true);
   },
   // 장비 칸이 꽉 찼을 때: out = 버릴 장비 (null = 새 장비 버림)
@@ -301,7 +302,7 @@ const HUD = {
     document.body.classList.toggle('automode', G.mode !== 'manual');
     $('help').textContent = G.mode === 'manual'
       ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''} · Tab: 모드`
-      : '오토 진행 중 · Tab 또는 버튼으로 모드 변경';
+      : '오토 진행 중 · 이동·막기·회피를 누르는 동안은 직접 조작, 떼면 다시 오토 · Tab: 모드';
   },
 
   update() {

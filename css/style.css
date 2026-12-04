@@ -145,7 +145,7 @@ body.touch #joy { display: block; position: absolute; left: 36px; bottom: 30px; 
 body.touch #joy.on { border-color: rgba(159,208,255,.6); }
 #joy-knob { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%;
   background: rgba(220,230,240,.28); border: 2px solid rgba(255,255,255,.45); pointer-events: none; }
-body.touch.automode #joy { display: none; }
+/* 조이스틱은 오토에서도 항상 보임 (누르는 동안 직접 조작) */
 body.touch #hud-bottom { left: auto; right: 24px; bottom: 24px; transform: none; display: grid; grid-template-columns: repeat(2, 104px); gap: 12px; }
 body.touch #hud-bottom .slot { width: 104px; height: 88px; }
 body.touch #hud-bottom .slot .cdt { line-height: 88px; }

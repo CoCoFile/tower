@@ -43,7 +43,7 @@ const Input = {
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     canvas.addEventListener('mousemove', e => {
       toCanvas(e);
-      if (this.leftDown && G.state === 'play' && G.mode === 'manual' && !G.player.target) this.setMove();
+      if (this.leftDown && G.state === 'play' && !G.player.target) this.setMove();
     });
     canvas.addEventListener('mousedown', e => {
       toCanvas(e);
@@ -60,7 +60,7 @@ const Input = {
     canvas.addEventListener('touchmove', e => {
       e.preventDefault();
       toCanvas(tPoint(e));
-      if (this.leftDown && G.state === 'play' && G.mode === 'manual' && !G.player.target) this.setMove();
+      if (this.leftDown && G.state === 'play' && !G.player.target) this.setMove();
     }, { passive: false });
     const tEnd = e => { e.preventDefault(); if (!e.touches.length) this.leftDown = false; };
     canvas.addEventListener('touchend', tEnd, { passive: false });
@@ -97,7 +97,8 @@ const Input = {
     const dodgeBtn = $('slot-dodge');
     const doDodgeTouch = e => {
       e.preventDefault();
-      if (G.state !== 'play' || G.mode !== 'manual') return;
+      if (G.state !== 'play') return;
+      G.manualT = 0.4;                                // 오토 중이어도 잠깐 직접 조작
       const p = G.player, md = this.moveDir();
       let dx, dy;
       if (md) { dx = md.x; dy = md.y; }
@@ -141,9 +142,8 @@ const Input = {
       if (e.code === 'KeyE' || e.code === 'Digit2') { manualSkill(p, 1); return; }
       if (e.code === 'KeyT' || e.code === 'Digit3') { useActive(p); return; }
       if (e.code === 'KeyR' || e.code === 'Digit4') { usePotion(p); return; }
-      if (G.mode !== 'manual') return;
       if (e.code === 'Space') {
-        e.preventDefault();
+        e.preventDefault(); G.manualT = 0.4;
         const md = this.moveDir();   // WASD 누르고 있으면 그 방향, 아니면 마우스 방향
         if (md) doDodge(p, md.x, md.y);
         else doDodge(p, this.wx - p.x, this.wy - p.y);
@@ -151,10 +151,13 @@ const Input = {
     });
   },
 
+  // 오토 중 직접 조작 중인지: 이동 입력·누르고 있는 클릭/터치·막기 (떼면 0.4초 뒤 다시 오토)
+  manualHeld() { return !!(this.moveDir() || this.leftDown || this.rightDown); },
+
   // 우클릭 / 막기 칸 누름
   pressRight() {
     this.rightDown = true;
-    if (G.state !== 'play' || G.mode !== 'manual') return;
+    if (G.state !== 'play') return;
     const p = G.player;
     if (hasStealth(p)) enterStealth(p);
     if (hasShield(p)) toggleShield(p);
@@ -163,7 +166,7 @@ const Input = {
   },
 
   onLeftClick() {
-    if (G.state !== 'play' || G.mode !== 'manual') return;
+    if (G.state !== 'play') return;
     const p = G.player;
     const e = this.pickEnemy();
     if (e) { p.target = e; p.moveTarget = null; p.pendingSkill = null; }
