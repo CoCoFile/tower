@@ -143,7 +143,7 @@ const HUD = {
       const nextLine = names && nx >= 0 ? `<div class="tier s">${n + 1 >= E.tiers[nx].n ? '<span class="next">▶' : '·'} ${E.tiers[nx].n}개: ${names[nx]}${n + 1 >= E.tiers[nx].n ? '</span>' : ''}</div>` : '';
       const RC = (RARITY[a.rarity] || RARITY.common).color;
       return `<div class="pick-card rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${RC}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${RC}">
-        <div class="el" style="color:${E.color}">${E.icon} ${E.name} (${n} → ${n + 1})</div>
+        ${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}<div class="el" style="color:${E.color}">${E.icon} ${E.name} (${n} → ${n + 1})</div>
         <div class="nm" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</div>
         <div class="rar" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${(RARITY[a.rarity] || RARITY.common).name}</div><div class="st">${accStatText(a)}</div>${a.desc ? `<div class="fx"><span class="s">${shortOf(a.id, a.desc)}</span><span class="l">${a.desc}</span></div>` : ''}
         ${nextLine}<div class="tier l">${tiers}</div></div>`;

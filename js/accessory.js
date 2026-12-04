@@ -5,6 +5,11 @@
 
 const ACC_BY_ID = {};
 for (const a of ACCESSORIES.concat(BOSS_ITEMS)) ACC_BY_ID[a.id] = a;
+// 장신구 아이콘 (assets/item_<id>.png, 원본 assets/불꽃_아이템_아이콘/)
+const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip', 'ember_spray', 'blaze_will', 'flame_ward', 'hell_brand', 'sun_sword',
+  'ignite_stone', 'flame_band', 'coal_heart', 'powder_pouch', 'chain_fuse', 'pyre_neck', 'overheat_core', 'flame_cycle', 'crimson_chain',
+  'lava_boots', 'magma_gaunt', 'lava_flask', 'boiling_blood', 'lava_core', 'crater', 'magma_armor', 'lava_wave', 'volcano', 'phoenix_feather'];
+for (const id of ACC_ICON_IDS) if (ACC_BY_ID[id] && !ACC_BY_ID[id].icon) ACC_BY_ID[id].icon = `assets/item_${id}.png`;
 // 고유 효과를 가진 보스 장신구 (없으면 null)
 function uniqueItem(p, key) {
   for (const id of p.accs || []) if (ACC_BY_ID[id].unique === key) return ACC_BY_ID[id];
