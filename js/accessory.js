@@ -63,7 +63,7 @@ function addAccessory(p, id) {
   const after = comboTier(p, g), E = comboDef(g);
   if (after > before) {
     if (a.el === 'nature' && after === 1) { const add = Math.round(p.maxHp * 0.12); p.maxHp += add; p.hp += add; }
-    addText(p, `${E.name} 콤보 ${after}단계!`, E.color, true, -50);
+    addText(p, `${E.name} 세트 효과 ${after}단계`, E.color, true, -50);
     addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.7, color: E.color, r: 1.6 });
     spawnParticles(p.x, p.y, { n: 18, color: E.color, speed: 2.5, up: 3, life: 0.7 });
   }

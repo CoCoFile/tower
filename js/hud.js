@@ -156,7 +156,7 @@ const HUD = {
   // 콤보 그림: 묶음 아이콘 + 8칸 막대(가진 개수 채움, 이번에 늘어날 칸 반짝) + 단계 눈금 + 다음 단계 이름
   comboBadge(p, a) {
     const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
-    if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">콤보 없음</div></div>`;
+    if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
     const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
     let pips = '';
     for (let k = 1; k <= max; k++) pips += `<i class="${k <= n ? 'on' : k === n + 1 ? 'new' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
@@ -174,7 +174,7 @@ const HUD = {
         <div class="nm" style="color:${R.color}">${a.name}</div>${a.boss ? `<div class="rar" style="color:${R.color}">보스 장비</div>` : ''}
         <div class="st">${accStatText(a)}</div></div></div>
       <div class="accd-desc">${a.udesc || a.desc || ''}</div>
-      ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 콤보 (지금 ${n}개)</div><div class="accd-tiers">${tiers}</div>` : ''}`;
+      ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과 (지금 ${n}개)</div><div class="accd-tiers">${tiers}</div>` : ''}`;
     G.detailOpen = true; G.detailAcc = a;
     $('accd-pick').classList.toggle('hidden', !(G.state === 'pick' && G.pickChoices && G.pickChoices.includes(a)));
     this.show('accd', true);
@@ -200,7 +200,7 @@ const HUD = {
         const col = a > b ? '#8fe08f' : a < b ? '#ff7a6a' : '#aaa';
         rows.push(`<div class="swc-g"><b style="color:${E.color}">${E.icon} ${E.name}</b> <span style="color:${col}">${b} → ${a}개</span>${lines.join('') || '<div class="sw-same">단계 변화 없음</div>'}</div>`);
       }
-      return { html: rows.join('') || '<div class="sw-same">콤보 변화 없음 (같은 묶음끼리 교체)</div>', down };
+      return { html: rows.join('') || '<div class="sw-same">세트 효과 변화 없음 (같은 세트끼리 교체)</div>', down };
     };
     this._swapDiff = {};
     const chip = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g);
@@ -208,7 +208,7 @@ const HUD = {
       this._swapDiff[id] = { html: df.html, name: a.name, color: R.color };
       return `<button class="swap-chip" data-id="${id}" style="border-color:${R.color}">
         ${a.icon ? `<img src="${a.icon}" alt="">` : `<span class="sw-el" style="color:${E.color}">${E.icon}</span>`}
-        <div class="sw-tx"><b style="color:${R.color}">${a.name}</b> <span class="sw-meta" style="color:${E.color}">${E.icon}${comboCount(p, g)}</span>${df.down ? '<span class="sw-warn">▼콤보</span>' : ''}
+        <div class="sw-tx"><b style="color:${R.color}">${a.name}</b> <span class="sw-meta" style="color:${E.color}">${E.icon}${comboCount(p, g)}</span>${df.down ? '<span class="sw-warn">▼세트 효과</span>' : ''}
           <div class="sw-desc"><span class="s">${shortOf(id, d)}</span><span class="l">${d}</span></div></div></button>`; };
     const RN = RARITY[A.rarity] || RARITY.common, EN = comboDef(gN), dN = A.udesc || A.desc || '';
     const newRow = equip ? '' : `<div class="sw-new" style="border-color:${RN.color}">${A.icon ? `<img src="${A.icon}" alt="">` : ''}
@@ -217,7 +217,7 @@ const HUD = {
     const kind = equip ? '장비' : '장신구';
     return `${newRow}<div class="swap-h">${kind} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${kind}</b>를 누르세요</div>
       <div class="swap-list">${list.map(chip).join('')}</div>
-      <div class="sw-confirm"><div class="swc-body"><div class="sw-same">버릴 ${kind}를 누르면 콤보가 어떻게 바뀌는지 여기에 나와요</div></div></div>
+      <div class="sw-confirm"><div class="swc-body"><div class="sw-same">버릴 ${kind}를 누르면 세트 효과가 어떻게 바뀌는지 여기에 나와요</div></div></div>
       <div class="btns"><button class="swap-ok" disabled>확인</button><button class="swap-skip">새 ${kind} 버리기</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
   },
   bindSwap(root, fn) {

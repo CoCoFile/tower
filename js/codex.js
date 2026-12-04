@@ -80,7 +80,7 @@ const CodexUI = {
       list.sort((a, b) => order[a.rarity] - order[b.rarity]);
       const head = FIRE_LINES[g]
         ? `<div class="cx-group-h" style="color:${E.color}">${E.icon} ${E.name} <span class="s">${E.tiers.map((t, i) => `<i>${t.n}개</i> ${(SHORT_TIER[g] || [])[i] || ''}`).join(' · ')}</span><span class="l">${E.tiers.map(t => `<i>${t.n}개</i> ${t.desc}`).join('<br>')}</span></div>`
-        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>묶음 콤보 없음</span></div>`;
+        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>세트 효과 없음</span></div>`;
       return head + `<div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id])).join('')}</div>`;
     }).join('');
   },
