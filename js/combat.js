@@ -111,9 +111,10 @@ function applyHit(src, tgt, mult, opt) {
 }
 
 function onDeath(u) {
-  if (u.team === 'player' && tryPhoenix(u)) return;
+  if (u.team === 'player' && (tryPhoenix(u) || tryMetaRevive(u))) return;
   u.dead = true;
   if (u.team === 'enemy') {
+    if (G.run && !u.data.totem) { G.run.kills++; if (u.data.boss) G.run.bosses++; }
     SFX.play(u.data.boss ? 'bossDie' : 'kill');
     Codex.kill(u.kind);
     if (u.data.kingAI) {                                // 고블린 킹: 왕좌 자리에 쓰러진 모습이 남음 (death 시트 재생 후 마지막 프레임 유지)

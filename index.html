@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icon_192.png">
 <title>고블린 탑 (가제)</title>
-<link rel="stylesheet" href="css/style.css?v=20261204140052">
-<script>window.BUILD_VER = '20261204140052';</script>
+<link rel="stylesheet" href="css/style.css?v=20261204151700">
+<script>window.BUILD_VER = '20261204151700';</script>
 </head>
 <body>
 <div id="wrap">
@@ -61,7 +61,15 @@
     <h1>고블린 탑 <small>(가제)</small></h1>
     <p class="sub">직업을 선택하세요 · 20층 보스를 처치하면 클리어</p>
     <div id="class-list"></div>
-    <div class="btns"><button id="codex-btn">📖 도감</button></div>
+    <div class="btns"><button id="meta-btn">⚒ 강화 <span id="title-gold"></span></button><button id="codex-btn">📖 도감</button></div>
+  </div>
+
+  <!-- 영구 강화 -->
+  <div id="meta" class="overlay hidden">
+    <h1>영구 강화 <small id="meta-gold"></small></h1>
+    <p class="sub">판이 끝나면(쓰러짐·중단·클리어) 처치·보스·오른 층 수만큼 골드를 받아요</p>
+    <div id="meta-body"></div>
+    <div class="btns"><button id="meta-close">처음으로</button></div>
   </div>
 
   <!-- 도감 -->
@@ -82,17 +90,19 @@
 
   <!-- 레벨업 장신구 선택 -->
   <div id="pick" class="overlay hidden">
-    <h1>LEVEL UP! <small id="pick-lv"></small></h1>
-    <p class="sub">장신구 1개 선택 · 같은 묶음을 모으면 콤보 <button class="detail-btn">자세히 보기 ▾</button></p>
+    <h1 id="pick-h1">LEVEL UP!</h1>
+    <p class="sub">장신구 1개 선택 · 같은 묶음을 모으면 콤보 · <span id="pick-slots"></span> <button class="detail-btn">자세히 보기 ▾</button> <button id="pick-reroll" class="hidden">🔄 다시 뽑기</button></p>
     <div id="pick-list"></div>
+    <div id="pick-swap"></div>
     <div id="pick-auto" class="sub"></div>
     <label class="sub" id="pick-auto-lbl"><input type="checkbox" id="pick-auto-chk"> 장신구 자동 선택</label>
   </div>
 
   <!-- 보스 장신구 획득 카드 -->
   <div id="loot" class="overlay hidden">
-    <h1 id="loot-title">보스 장신구 획득!</h1>
+    <h1 id="loot-title">보스 장비 획득</h1>
     <div id="loot-card"></div>
+    <div id="loot-swap"></div>
     <div class="btns"><button id="loot-ok">확인</button><button class="detail-btn">자세히 보기 ▾</button></div>
     <div id="loot-auto" class="sub"></div>
   </div>
@@ -106,35 +116,37 @@
 
   <div id="dead" class="overlay hidden">
     <h1>쓰러졌습니다</h1>
-    <div class="btns"><button id="btn-retry">이 층 다시 도전</button><button id="btn-restart">처음으로</button></div>
+    <div id="dead-info" class="sub"></div>
+    <div class="btns"><button id="btn-retry">이 층 다시 도전</button><button id="btn-meta-dead">⚒ 강화하러 가기</button><button id="btn-restart">처음으로</button></div>
   </div>
 
   <div id="victory" class="overlay hidden">
     <h1 id="victory-title">탑 돌파!</h1>
     <p id="victory-info" class="sub"></p>
     <p class="sub">(여기까지가 현재 데모 범위입니다)</p>
-    <div class="btns"><button id="btn-again">처음으로</button></div>
+    <div class="btns"><button id="btn-meta-win">⚒ 강화하러 가기</button><button id="btn-again">처음으로</button></div>
   </div>
   <div id="snd-btns"><button id="bgm-btn" title="배경음 켜기/끄기 (M)">♪ 배경음</button><button id="sfx-btn" title="효과음 켜기/끄기">🔊 효과음</button></div>
   <button id="fs-btn" class="hidden">⛶ 전체화면</button>
 </div>
 
-<script src="js/config.js?v=20261204140052"></script>
-<script src="js/short.js?v=20261204140052"></script>
-<script src="js/util.js?v=20261204140052"></script>
-<script src="js/audio.js?v=20261204140052"></script>
-<script src="js/map.js?v=20261204140052"></script>
-<script src="js/assets.js?v=20261204140052"></script>
-<script src="js/units.js?v=20261204140052"></script>
-<script src="js/combat.js?v=20261204140052"></script>
-<script src="js/vfx.js?v=20261204140052"></script>
-<script src="js/accessory.js?v=20261204140052"></script>
-<script src="js/codex.js?v=20261204140052"></script>
-<script src="js/player.js?v=20261204140052"></script>
-<script src="js/ai.js?v=20261204140052"></script>
-<script src="js/render.js?v=20261204140052"></script>
-<script src="js/input.js?v=20261204140052"></script>
-<script src="js/hud.js?v=20261204140052"></script>
-<script src="js/main.js?v=20261204140052"></script>
+<script src="js/config.js?v=20261204151700"></script>
+<script src="js/short.js?v=20261204151700"></script>
+<script src="js/util.js?v=20261204151700"></script>
+<script src="js/audio.js?v=20261204151700"></script>
+<script src="js/map.js?v=20261204151700"></script>
+<script src="js/assets.js?v=20261204151700"></script>
+<script src="js/units.js?v=20261204151700"></script>
+<script src="js/combat.js?v=20261204151700"></script>
+<script src="js/vfx.js?v=20261204151700"></script>
+<script src="js/accessory.js?v=20261204151700"></script>
+<script src="js/codex.js?v=20261204151700"></script>
+<script src="js/meta.js?v=20261204151700"></script>
+<script src="js/player.js?v=20261204151700"></script>
+<script src="js/ai.js?v=20261204151700"></script>
+<script src="js/render.js?v=20261204151700"></script>
+<script src="js/input.js?v=20261204151700"></script>
+<script src="js/hud.js?v=20261204151700"></script>
+<script src="js/main.js?v=20261204151700"></script>
 </body>
 </html>

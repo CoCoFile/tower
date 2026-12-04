@@ -14,6 +14,8 @@ const Game = {
   // build: { q, e, dodge, support } — 시작 화면에서 고른 기술 (없으면 직업 기본값)
   start(cls, build) {
     G.player = createPlayer(cls, build);
+    Meta.applyTo(G.player);                          // 영구 강화 적용
+    G.run = { kills: 0, bosses: 0, settled: false };
     G.floor = 1;
     Codex.startRun(G.player);
     HUD.show('title', false);
@@ -76,7 +78,7 @@ const Game = {
     if (G.floor >= FLOORS.length) {
       G.state = 'victory'; SFX.play('victory'); BGM.stop(); Codex.clear();
       $('victory-title').textContent = `탑 ${FLOORS.length}층 돌파!`;
-      $('victory-info').textContent = `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${FLOORS.length}층 돌파`;
+      $('victory-info').innerHTML = `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${FLOORS.length}층 돌파` + Meta.settleHtml(Meta.settle(true));
       HUD.show('victory', true);
       return;
     }
@@ -93,6 +95,8 @@ const Game = {
 
   onPlayerDead() {
     G.state = 'dead';
+    $('btn-retry').classList.toggle('hidden', !META.RETRY);
+    $('dead-info').innerHTML = META.RETRY ? '' : `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${G.floor}층에서 쓰러짐` + Meta.settleHtml(Meta.settle(false));
     setTimeout(() => HUD.show('dead', true), 600);
   },
 
@@ -106,7 +110,8 @@ const Game = {
   },
 
   toTitle() {
-    HUD.show('dead', false); HUD.show('victory', false); HUD.show('hud', false); HUD.show('pick', false); HUD.show('quit', false); HUD.show('loot', false);
+    HUD.show('dead', false); HUD.show('victory', false); HUD.show('hud', false); HUD.show('pick', false); HUD.show('quit', false); HUD.show('loot', false); HUD.show('meta', false);
+    HUD.refreshTitleGold && HUD.refreshTitleGold();
     HUD.show('title', true);
     G.state = 'title';
     BGM.play('title');
@@ -129,7 +134,7 @@ const Game = {
     G.prevState = G.state === 'pick' ? 'pick' : 'play';
     G.state = 'paused';
     const p = G.player;
-    $('quit-info').textContent = `${CLASSES[p.cls].name} Lv.${p.lv} · ${G.floor}층까지 올라옴 · 장신구 ${(p.accs || []).length}개`;
+    $('quit-info').textContent = `${CLASSES[p.cls].name} Lv.${p.lv} · ${G.floor}층까지 올라옴 · 중단해도 지금까지 기록으로 골드를 정산해요`;
     HUD.show('quit', true);
   },
   // 장신구 선택 자동/수동 (조작 모드와 별개, 브라우저에 기억)
@@ -155,7 +160,7 @@ const Game = {
       return;
     }
     if (G.state === 'pick') {
-      if (G.accAuto) { G.pickT -= dt; if (G.pickT <= 0) HUD.choosePick(autoPickAcc(G.player, G.pickChoices)); }
+      if (G.accAuto) { G.pickT -= dt; if (G.pickT <= 0) { if (G.swapNew) HUD.doSwap(autoSwapOut(G.player, G.swapNew)); else HUD.choosePick(autoPickAcc(G.player, G.pickChoices)); } }
       return;
     }
     G.time += dt;
@@ -280,6 +285,8 @@ window.addEventListener('load', () => {
   BGM.want = 'title';
   Detail.set(Detail.on);
   $('codex-btn').onclick = () => { SFX.play('click'); CodexUI.open(); };
+  $('meta-btn').onclick = () => { SFX.play('click'); MetaUI.open('title'); };
+  HUD.refreshTitleGold();
   $('codex-close').onclick = () => { SFX.play('click'); CodexUI.close(); };
   refreshSoundBtns();
   $('bgm-btn').onclick = () => { BGM.setOn(!BGM.on); refreshSoundBtns(); };

@@ -64,6 +64,40 @@ function addAccessory(p, id) {
   }
 }
 
+// ---------------- 칸 제한 (영구 강화) ----------------
+// 레벨업 장신구는 장신구 칸(p.accSlots), 보스 드랍은 장비 칸(META.EQUIP_SLOTS) — 따로 셈
+function isEquip(id) { return !!ACC_BY_ID[id].boss; }
+function accList(p) { return (p.accs || []).filter(id => !isEquip(id)); }
+function equipList(p) { return (p.accs || []).filter(isEquip); }
+function slotsOf(p, equip) { return equip ? META.EQUIP_SLOTS : (p.accSlots || 99); }
+function slotsFull(p, equip) { return (equip ? equipList(p) : accList(p)).length >= slotsOf(p, equip); }
+// 장신구·장비 버리기: 기본 능력치 되돌림 (고유 효과는 보유 여부로 판정하므로 자동으로 꺼짐)
+function removeAccessory(p, id) {
+  const i = (p.accs || []).indexOf(id);
+  if (i < 0) return;
+  p.accs = p.accs.slice(0, i).concat(p.accs.slice(i + 1));
+  const s = ACC_BY_ID[id].stat;
+  if (s.atk) p.atk -= s.atk;
+  if (s.def) p.def -= s.def;
+  if (s.hp) { p.maxHp -= s.hp; p.hp = Math.max(1, Math.min(p.hp, p.maxHp)); }
+  if (s.crit) p.crit -= s.crit;
+  if (s.atkSpd) p.atkSpd /= 1 + s.atkSpd;
+  if (s.spd) p.spd /= 1 + s.spd;
+  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen']) if (s[k]) p[k] = (p[k] || 0) - s[k];
+}
+// 자동 교체: 가진 것 중 가장 덜 중요한 것 (null = 새 것을 버림)
+function accValue(p, id, extra) {
+  const a = ACC_BY_ID[id];
+  const rk = { common: 0, rare: 1.5, epic: 3, sig: 5 }[a.rarity] || 0;
+  return (isEquip(id) ? 0 : comboCount(p, groupOf(a)) * 2 + (extra || 0)) + rk;
+}
+function autoSwapOut(p, newId) {
+  const list = isEquip(newId) ? equipList(p) : accList(p);
+  let worst = null, ws = 1e9;
+  for (const id of list) { const v = accValue(p, id, -2); if (v < ws) { ws = v; worst = id; } }   // 자기 자신은 묶음 수에서 빼고
+  return worst && accValue(p, newId) > ws ? worst : null;
+}
+
 // 레벨업 선택지 3개: 켜진 속성(ACTIVE_ELEMENTS)만. 가진 장신구도 다시 나옴(→ 강화), 최대 레벨이면 제외
 //  가장 많이 모은 속성 하나는 우선 끼워 줌 (콤보 노리기 쉽게). 희귀·시그니처는 잘 안 나옴
 function rollAccChoices(p) {
@@ -441,8 +475,9 @@ function updateDrops(dt) {
 }
 function pickBossItem(p, id) {
   const a = ACC_BY_ID[id];
-  addAccessory(p, id);
-  HUD.openLoot(a);
+  const full = slotsFull(p, true);
+  if (!full) addAccessory(p, id);
+  HUD.openLoot(a, full);
   addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.8, color: '#ffe14d', r: 1.8 });
   HUD.refreshMode();
 }

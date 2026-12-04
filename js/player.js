@@ -467,6 +467,8 @@ function finishCast(p) {
 // 직업별 회피 수치 (없으면 CFG.DODGE 기본값)
 function dodgeStat(p, key) {
   const c = p.loadout && p.loadout.dodge ? DODGES[p.loadout.dodge] : CLASSES[p.cls].dodge;
+  if (key === 'charges') return ((c && c.charges) || 1) + (p.bonusCharges || 0);   // 영구 강화: 구르기 충전 +N
+  if (key === 'gap' && !(c && c.gap) && !CFG.DODGE.gap) return dodgeStat(p, 'dur') + 0.08;
   return c && c[key] !== undefined ? c[key] : CFG.DODGE[key];
 }
 
@@ -488,8 +490,9 @@ function doDodge(p, dx, dy) {
     if (p.dodgeCharges === undefined) p.dodgeCharges = ch;
     if (p.dodgeCharges <= 0) { p.dodgeT = 0; return false; }
     p.dodgeCharges--;
-    if (!(p.dodgeRecharge > 0)) p.dodgeRecharge = dodgeStat(p, 'cd');
-    p.dodgeCd = dodgeStat(p, 'gap');
+    const rc = dodgeStat(p, 'cd') * (1 - 0.05 * archCount(p, 'w_basic'));
+    if (!(p.dodgeRecharge > 0)) p.dodgeRecharge = rc;
+    p.dodgeCd = p.dodgeCharges > 0 ? dodgeStat(p, 'gap') : p.dodgeRecharge;   // 다 쓰면 충전될 때까지 (오토가 쿨로 인식)
   } else p.dodgeCd = dodgeStat(p, 'cd') * (1 - 0.05 * archCount(p, 'w_basic'));
   p.invulnT = Math.max(p.invulnT, dodgeStat(p, 'iframe'));
   // 회피기 종류별 추가 동작
@@ -546,7 +549,8 @@ function playerCommon(p, dt) {
       p.dodgeRecharge -= dt;
       if (p.dodgeRecharge <= 0) {
         p.dodgeCharges++;
-        p.dodgeRecharge = p.dodgeCharges < chMax ? dodgeStat(p, 'cd') : 0;
+        p.dodgeRecharge = p.dodgeCharges < chMax ? dodgeStat(p, 'cd') * (1 - 0.05 * archCount(p, 'w_basic')) : 0;
+        if (p.dodgeCd > dodgeStat(p, 'gap')) p.dodgeCd = 0;
       }
     }
   }

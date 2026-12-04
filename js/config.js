@@ -340,6 +340,28 @@ const ACTIVE_CLASSES = ['warrior'];
 // 출발 전 기술 선택 화면 (false = 끔: 기본 계열 기술만, 직업 카드를 누르면 바로 출발)
 const SKILL_SELECT = false;
 
+// ---------------- 영구 강화 (성장형 로그라이크) ----------------
+// 판이 끝날 때(사망·중단·클리어) 골드 정산 → 타이틀 '강화'에서 영구 능력치 구매. 기록은 localStorage tower.meta
+const META = {
+  BASE_SLOTS: 4,                        // 장신구 칸 (레벨업 장신구만 셈)
+  EQUIP_SLOTS: 3,                       // 장비 칸 (보스 드랍 = 장비, 장신구와 따로 쌓임)
+  REVIVE_HP: 0.5,                       // 부활 강화: HP 50%로 일어남
+  GOLD: { kill: 1, boss: 20, floor: 10, clear: 150 },   // 처치 1 · 보스 처치 20 · 오른 층마다 10 · 20층 돌파 +150
+  RETRY: false,                         // 죽으면 그 층 다시 도전 (false = 판 끝)
+};
+const META_UPGRADES = [
+  // cat: base = 기본 능력치, special = 특수. per = 단계당, cost(lv) = 다음 단계 값 (lv = 지금 단계)
+  { id: 'atk',  cat: 'base', name: '공격력', icon: '⚔', per: 2,    max: 10, cost: lv => 30 + 15 * lv, text: v => `공격 +${v}` },
+  { id: 'def',  cat: 'base', name: '방어력', icon: '🛡', per: 2,    max: 10, cost: lv => 30 + 15 * lv, text: v => `방어 +${v}` },
+  { id: 'hp',   cat: 'base', name: '최대 HP', icon: '♥', per: 20,   max: 10, cost: lv => 30 + 15 * lv, text: v => `HP +${v}` },
+  { id: 'crit', cat: 'base', name: '치명타', icon: '✦', per: 0.01, max: 10, cost: lv => 40 + 20 * lv, text: v => `치명 +${Math.round(v * 100)}%` },
+  { id: 'slots',    cat: 'special', name: '장신구 칸', icon: '💍', per: 1, max: 6, cost: lv => 100 + 60 * lv, text: v => `장신구 ${META.BASE_SLOTS + v}칸`, base: () => `기본 ${META.BASE_SLOTS}칸` },
+  { id: 'dodge',    cat: 'special', name: '구르기 충전', icon: '🌀', per: 1, max: 2, cost: lv => [200, 400][lv], text: v => `구르기 ${1 + v}번 연속`, base: () => '기본 1번' },
+  { id: 'revive',   cat: 'special', name: '부활', icon: '✚', per: 1, max: 1, cost: () => 300, text: () => '한 판에 한 번 HP 50%로 일어남', base: () => '없음' },
+  { id: 'startAcc', cat: 'special', name: '시작 장신구', icon: '🎁', per: 1, max: 1, cost: () => 150, text: () => '1층 시작 때 장신구 1개 고르고 출발', base: () => '없음' },
+  { id: 'reroll',   cat: 'special', name: '다시 뽑기', icon: '🔄', per: 1, max: 3, cost: lv => 80 + 60 * lv, text: v => `한 판에 ${v}번 레벨업 카드 새로 뽑기`, base: () => '없음' },
+];
+
 const MODES = [
   { id: 'manual', name: '수동' },
   { id: 'def', name: '오토·방어' },

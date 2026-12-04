@@ -47,13 +47,17 @@ const HUD = {
     $('acc-auto-btn').onclick = () => Game.setAccAuto(!G.accAuto);
     $('quit-btn').onclick = () => Game.askQuit();
     $('loot-ok').onclick = () => this.closeLoot();
-    $('quit-yes').onclick = () => { this.show('quit', false); Game.toTitle(); };
+    $('quit-yes').onclick = () => { this.show('quit', false); const r = Meta.settle(false); Game.toTitle(); if (r) this.banner(`💰 +${r.sum} 골드`, '중단 정산'); };
     $('quit-no').onclick = () => { this.show('quit', false); if (G.state === 'paused') G.state = G.prevState || 'play'; };
     $('pick-auto-chk').onchange = e => Game.setAccAuto(e.target.checked);
     Game.setAccAuto(G.accAuto);
     $('setup-ok').onclick = () => { this.show('setup', false); Game.start(this.setupCls, this.setupSel); };
     $('setup-back').onclick = () => { this.show('setup', false); this.show('title', true); };
     $('btn-retry').onclick = () => Game.retryFloor();
+    $('pick-reroll').onclick = () => this.rerollPick();
+    $('btn-meta-dead').onclick = () => MetaUI.open('dead');
+    $('btn-meta-win').onclick = () => MetaUI.open('victory');
+    $('meta-close').onclick = () => { SFX.play('click'); MetaUI.close(); };
     $('btn-restart').onclick = () => Game.toTitle();
     $('btn-again').onclick = () => Game.toTitle();
     $('slot-skill').onclick = () => { if (G.state === 'play') manualSkill(G.player, 0); };
@@ -98,12 +102,28 @@ const HUD = {
   },
 
   // ---------- 레벨업 장신구 선택 ----------
+  refreshTitleGold() { $('title-gold').innerHTML = `💰 ${Meta.load().gold}`; },
   openPick(p) {
     G.state = 'pick';
     G.pickChoices = rollAccChoices(p);
+    G.swapNew = null;
+    this.renderPick(p);
+    this.show('pick', true);
+  },
+  rerollPick() {
+    const p = G.player;
+    if (G.state !== 'pick' || G.swapNew || !(p.rerolls > 0)) return;
+    p.rerolls--; SFX.play('click');
+    G.pickChoices = rollAccChoices(p);
+    this.renderPick(p);
+  },
+  renderPick(p) {
     for (const a of G.pickChoices) Codex.seeItem(a.id);
     G.pickT = 1.5;                                   // 자동 선택이면 1.5초 동안 보여 주고 고름
-    $('pick-lv').textContent = `Lv.${p.lv}`;
+    $('pick-h1').innerHTML = p.lv === 1 ? '시작 장신구' : `LEVEL UP! <small>Lv.${p.lv}</small>`;
+    $('pick-slots').innerHTML = `장신구 칸 <b>${accList(p).length}/${slotsOf(p)}</b>${slotsFull(p) ? ' · 꽉 참 → 고르면 하나와 교체' : ''}`;
+    $('pick-reroll').textContent = `🔄 다시 뽑기 (${p.rerolls || 0})`;
+    $('pick-reroll').classList.toggle('hidden', !(p.rerolls > 0));
     $('pick-list').innerHTML = G.pickChoices.map((a, i) => {
       const E = comboDef(groupOf(a)), n = comboCount(p, groupOf(a));
       const tiers = E.tiers.map(t => {
@@ -120,25 +140,63 @@ const HUD = {
         ${nextLine}<div class="tier l">${tiers}</div></div>`;
     }).join('');
     $('pick-list').querySelectorAll('.pick-card').forEach(el => el.onclick = () => this.choosePick(G.pickChoices[+el.dataset.i]));
-    this.show('pick', true);
+    $('pick-swap').innerHTML = ''; $('pick-list').classList.remove('hidden');
+    if (typeof fitOverlay === 'function') fitOverlay($('pick'));
+  },
+  // 칸이 꽉 찼을 때: 버릴 것 고르기 (장신구 = pick 창, 장비 = loot 창)
+  swapHtml(p, newId) {
+    const equip = isEquip(newId), list = equip ? equipList(p) : accList(p), A = ACC_BY_ID[newId];
+    const chip = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, E = comboDef(groupOf(a));
+      return `<button class="swap-chip" data-id="${id}" style="border-color:${R.color}">${a.icon ? `<img src="${a.icon}" alt="">` : `<span style="color:${E.color}">${E.icon}</span>`}<b style="color:${R.color}">${a.name}</b><small>${shortOf(id, a.udesc || a.desc || accStatText(a))}</small></button>`; };
+    return `<div class="swap-h">${equip ? '장비' : '장신구'} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${equip ? '장비' : '장신구'}</b>를 고르세요</div>
+      <div class="swap-list">${list.map(chip).join('')}</div>
+      <div class="btns"><button class="swap-skip">새 ${equip ? '장비' : '장신구'}(${A.name}) 버리기</button>${equip ? '' : '<button class="swap-back">← 다른 카드 보기</button>'}</div>`;
+  },
+  bindSwap(root, fn) {
+    root.querySelectorAll('.swap-chip').forEach(b => b.onclick = () => fn(b.dataset.id));
+    const sk = root.querySelector('.swap-skip'); if (sk) sk.onclick = () => fn(null);
+    const bk = root.querySelector('.swap-back'); if (bk) bk.onclick = () => { G.swapNew = null; this.renderPick(G.player); };
+  },
+  // 장신구 교체 확정 (out = 버릴 id, null = 새 것 포기)
+  doSwap(out) {
+    const p = G.player, id = G.swapNew;
+    if (G.state !== 'pick' || !id) return;
+    G.swapNew = null;
+    this.show('pick', false);
+    p.pendingPicks = Math.max(0, (p.pendingPicks || 0) - 1);
+    G.state = 'play';
+    if (out) { removeAccessory(p, out); addAccessory(p, id); addText(p, `${ACC_BY_ID[out].name} → ${ACC_BY_ID[id].name}`, '#ffe14d', false, -44); }
   },
   // ---------- 보스 장신구 획득 카드 ----------
-  openLoot(a) {
+  openLoot(a, full) {
     SFX.play('loot');
+    G.lootNew = full ? a.id : null;
     const p = G.player, R = RARITY[a.rarity] || RARITY.epic, E = comboDef(groupOf(a)), n = comboCount(p, groupOf(a));
     G.lootPrev = G.state; G.state = 'loot'; G.lootT = 2.5;
-    $('loot-title').textContent = a.rarity === 'sig' ? '★ 대박! 보스 장신구 획득!' : '보스 장신구 획득!';
+    $('loot-title').textContent = '보스 장비 획득';
     $('loot-card').innerHTML = `<div class="pick-card loot-card" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 24 : 14}px ${R.color}">
       ${a.icon ? `<img class="loot-icon" src="${a.icon}" alt="">` : ''}
       <div class="el" style="color:${E.color}">${E.icon} ${E.name} (${n})</div>
       <div class="nm" style="color:${R.color}">${a.name}</div>
-      <div class="rar" style="color:${R.color}">${R.name} · 보스 장신구</div>
+      <div class="rar" style="color:${R.color}">${R.name} · 보스 장비</div>
       <div class="st">${accStatText(a)}</div>
       <div class="fx"><span class="s">${shortOf(a.id, a.udesc)}</span><span class="l">${a.udesc || a.desc || ''}</span></div>
       ${a.active ? '<div class="up">T키(또는 3)로 사용</div>' : ''}</div>`;
+    $('loot-swap').innerHTML = full ? this.swapHtml(G.player, a.id) : '';
+    $('loot-ok').classList.toggle('hidden', !!full);
+    if (full) { G.lootT = 3; this.bindSwap($('loot-swap'), out => this.lootSwap(out)); }
     this.show('loot', true);
   },
+  // 장비 칸이 꽉 찼을 때: out = 버릴 장비 (null = 새 장비 버림)
+  lootSwap(out) {
+    const p = G.player, id = G.lootNew;
+    G.lootNew = null;
+    if (id && out) { removeAccessory(p, out); addAccessory(p, id); addText(p, `${ACC_BY_ID[out].name} → ${ACC_BY_ID[id].name}`, '#ffe14d', false, -44); HUD.refreshMode(); }
+    this.show('loot', false); $('loot-ok').classList.remove('hidden');
+    if (G.state === 'loot') G.state = G.lootPrev === 'pick' ? 'pick' : 'play';
+  },
   closeLoot() {
+    if (G.lootNew) return this.lootSwap(G.accAuto ? autoSwapOut(G.player, G.lootNew) : null);
     this.show('loot', false);                       // 상태가 어긋나도 창은 항상 닫힘
     if (G.state === 'loot') G.state = G.lootPrev === 'pick' ? 'pick' : 'play';
   },
@@ -147,6 +205,16 @@ const HUD = {
     SFX.play('pick');
     const p = G.player;
     if (G.state !== 'pick') return;
+    if (slotsFull(p)) {                               // 칸이 꽉 참 → 버릴 장신구 고르기
+      G.swapNew = a.id; G.pickT = 2;
+      if (G.accAuto) return this.doSwap(autoSwapOut(p, a.id));
+      $('pick-list').classList.add('hidden');
+      $('pick-swap').innerHTML = this.swapHtml(p, a.id);
+      this.bindSwap($('pick-swap'), out => this.doSwap(out));
+      $('pick-h1').innerHTML = `교체: <span style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`;
+      if (typeof fitOverlay === 'function') fitOverlay($('pick'));
+      return;
+    }
     this.show('pick', false);
     p.pendingPicks = Math.max(0, (p.pendingPicks || 0) - 1);
     G.state = 'play';
@@ -241,12 +309,14 @@ const HUD = {
     const accKey = (p.accs || []).join();
     if (accKey !== this.accKey) {
       this.accKey = accKey;
-      const groups = [...new Set((p.accs || []).map(id => groupOf(ACC_BY_ID[id])))];
+      const groups = [...new Set(accList(p).map(id => groupOf(ACC_BY_ID[id])))];
       $('p-acc').innerHTML = groups.map(g => {
         const E = comboDef(g), n = comboCount(p, g);
         return `<span style="color:${E.color}" title="${E.tiers.map(t => t.n + '개: ' + t.desc).join('\n')}">${E.icon}${E.name} ${n} ${'★'.repeat(comboTier(p, g))}</span>`;
-      }).join(' ') + `<div class="acc-list">${[...new Set(p.accs || [])].map(id => { const a = ACC_BY_ID[id], l = accLv(p, id);
-        return `<span title="${a.desc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>`;
+      }).join(' ') + `<div class="acc-list"><small>장신구 ${accList(p).length}/${slotsOf(p)}</small> ${accList(p).map(id => { const a = ACC_BY_ID[id];
+        return `<span title="${a.desc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>` +
+        (equipList(p).length ? `<div class="acc-list"><small>장비 ${equipList(p).length}/${META.EQUIP_SLOTS}</small> ${equipList(p).map(id => { const a = ACC_BY_ID[id];
+        return `<span title="${a.udesc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>` : '');
     }
     $('loot-auto').textContent = G.state === 'loot' && G.accAuto ? `자동 진행: ${Math.max(0, G.lootT).toFixed(1)}초 뒤 닫힘` : '';
     if (G.state === 'pick' && G.accAuto) $('pick-auto').textContent = `자동 선택: ${Math.max(0, G.pickT).toFixed(1)}초 뒤 (카드를 누르면 직접 선택)`;

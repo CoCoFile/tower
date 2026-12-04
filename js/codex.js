@@ -62,7 +62,7 @@ const CodexUI = {
     const gotI = items.filter(a => d.items[a.id] === 2).length, gotB = boss.filter(a => d.items[a.id] === 2).length;
     const metM = CODEX_MOBS.filter(m => d.mobs[m.kind] && d.mobs[m.kind].meet).length;
     $('codex-stats').innerHTML = `출발 ${d.runs}번 · ${d.best ? `최고 <b>${d.best}층</b>` : '최고 기록 없음'} · 20층 돌파 ${d.clears}번`;
-    const tabs = [['items', `장신구 ${gotI}/${items.length}`], ['boss', `보스 드랍 ${gotB}/${boss.length}`], ['mobs', `몬스터 ${metM}/${CODEX_MOBS.length}`], ['skills', '전사 기술']];
+    const tabs = [['items', `장신구 ${gotI}/${items.length}`], ['boss', `보스 장비 ${gotB}/${boss.length}`], ['mobs', `몬스터 ${metM}/${CODEX_MOBS.length}`], ['skills', '전사 기술']];
     $('codex-tabs').innerHTML = tabs.map(([id, name]) => `<button data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${name}</button>`).join('');
     $('codex-tabs').querySelectorAll('button').forEach(b => b.onclick = () => { this.tab = b.dataset.tab; SFX.play('click'); this.render(); });
     $('codex-body').innerHTML = this['body_' + this.tab](d);
