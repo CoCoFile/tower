@@ -270,6 +270,7 @@ function refreshSoundBtns() {
 window.addEventListener('load', () => {
   checkUpdate();
   BGM.want = 'title';
+  Detail.set(Detail.on);
   $('codex-btn').onclick = () => { SFX.play('click'); CodexUI.open(); };
   $('codex-close').onclick = () => { SFX.play('click'); CodexUI.close(); };
   refreshSoundBtns();

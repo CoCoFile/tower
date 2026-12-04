@@ -24,8 +24,8 @@ const HUD = {
           <tr><td>방어</td><td>${c.def}</td><td>공속</td><td>${c.atkSpd}</td></tr>
           <tr><td>사거리</td><td>${c.range}</td><td>치명</td><td>${Math.round(c.crit * 100)}%</td></tr>
         </table>
-        <div class="cc-skill"><b>Q ${sk.name}</b> (쿨 ${sk.cd}초)<br>${sk.desc}</div>
-        <div class="cc-skill"><b>E ${sk2.name}</b> (쿨 ${sk2.cd}초)<br>${sk2.desc}</div>`;
+        <div class="cc-skill"><b>Q ${sk.name}</b> · ${shortOf(sk.id, sk.desc)}</div>
+        <div class="cc-skill"><b>E ${sk2.name}</b> · ${shortOf(sk2.id, sk2.desc)}</div>`;
       card.onclick = () => this.openSetup(id);
       wrap.appendChild(card);
     });
@@ -74,12 +74,12 @@ const HUD = {
         optsOf(k).map(({ id, a }) => {
           const d = info(k, id), other = k === 'q' ? sel.e : k === 'e' ? sel.q : null;
           return `<button class="setup-opt ${sel[k] === id ? 'on' : ''} ${other === id ? 'dis' : ''}" data-k="${k}" data-id="${id}">
-            <b>${a ? `<i style="color:${a.color}">${a.name}</i> ` : ''}${d.name}${d.cd ? ` <i>· 쿨 ${d.cd}초</i>` : ''}</b>${d.desc}</button>`;
+            <b>${a ? `<i style="color:${a.color}">${a.name}</i> ` : ''}${d.name}${d.cd ? ` <i>· 쿨 ${d.cd}초</i>` : ''}</b><span class="s">${shortOf(id, d.desc)}</span><span class="l">${d.desc}</span></button>`;
         }).join('') + '</div>').join('');
       $('setup-rows').querySelectorAll('.setup-opt').forEach(b => b.onclick = () => { this.setupSel[b.dataset.k] = b.dataset.id; draw(); });
       $('setup-arch').innerHTML = arch ? arch.map(a => {
         const n = [sel.q, sel.e, sel.dodge, sel.support].filter(id => ABIL_ARCH[id] === a).length;
-        return `<span style="color:${a.color};${n ? '' : 'opacity:.45'}">${a.name} ${n}/4 — ${a.passive}</span>: ${a.pdesc}`;
+        return `<span style="color:${a.color};${n ? '' : 'opacity:.45'}">${a.name} ${n}/4 — ${a.passive}</span>: <span class="s">${SHORT_PASSIVE[a.id] || ''}</span><span class="l">${a.pdesc}</span>`;
       }).join('<br>') : '';
     };
     $('setup-title').textContent = `${c.name} — 이번 판 기술 선택`;
@@ -101,12 +101,14 @@ const HUD = {
         const cls = n >= t.n ? 'done' : n + 1 >= t.n ? 'next' : '';
         return `<div class="${cls}">${n >= t.n ? '✔' : n + 1 >= t.n ? '▶' : '·'} ${t.n}개: ${t.desc}</div>`;
       }).join('');
+      const g = groupOf(a), names = SHORT_TIER[g], nx = E.tiers.findIndex(t => n + 1 <= t.n);
+      const nextLine = names && nx >= 0 ? `<div class="tier s">${n + 1 >= E.tiers[nx].n ? '<span class="next">▶' : '·'} ${E.tiers[nx].n}개: ${names[nx]}${n + 1 >= E.tiers[nx].n ? '</span>' : ''}</div>` : '';
       const RC = (RARITY[a.rarity] || RARITY.common).color;
       return `<div class="pick-card rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${RC}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${RC}">
         <div class="el" style="color:${E.color}">${E.icon} ${E.name} (${n} → ${n + 1})</div>
         <div class="nm" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</div>
-        <div class="rar" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${(RARITY[a.rarity] || RARITY.common).name}</div><div class="st">${accStatText(a)}</div>${a.desc ? `<div class="fx">${a.desc}</div>` : ''}
-        <div class="tier">${tiers}</div></div>`;
+        <div class="rar" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${(RARITY[a.rarity] || RARITY.common).name}</div><div class="st">${accStatText(a)}</div>${a.desc ? `<div class="fx"><span class="s">${shortOf(a.id, a.desc)}</span><span class="l">${a.desc}</span></div>` : ''}
+        ${nextLine}<div class="tier l">${tiers}</div></div>`;
     }).join('');
     $('pick-list').querySelectorAll('.pick-card').forEach(el => el.onclick = () => this.choosePick(G.pickChoices[+el.dataset.i]));
     this.show('pick', true);
@@ -123,7 +125,7 @@ const HUD = {
       <div class="nm" style="color:${R.color}">${a.name}</div>
       <div class="rar" style="color:${R.color}">${R.name} · 보스 장신구</div>
       <div class="st">${accStatText(a)}</div>
-      <div class="fx">${a.udesc || a.desc || ''}</div>
+      <div class="fx"><span class="s">${shortOf(a.id, a.udesc)}</span><span class="l">${a.udesc || a.desc || ''}</span></div>
       ${a.active ? '<div class="up">T키(또는 3)로 사용</div>' : ''}</div>`;
     this.show('loot', true);
   },

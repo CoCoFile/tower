@@ -153,3 +153,15 @@ body.touch #slot-active { position: absolute; left: -118px; bottom: 0; }
 /* 게임 중엔 소리·전체화면 버튼을 조이스틱·스킬 칸 위로 */
 body.touch.ingame #snd-btns { bottom: 215px; left: 14px; }
 body.touch.ingame #fs-btn { bottom: 220px; }
+/* 간단히 / 자세히 보기 */
+.l { display: none; }
+body.detail .l { display: inline; } body.detail div.l { display: block; }
+body.detail .s { display: none; }
+.cx-group-h em { font-style: normal; }
+.detail-btn { padding: 4px 10px; font-size: 12px; background: #262626; border-color: #555; color: #bbb; margin-left: 6px; }
+.btns .detail-btn { padding: 8px 14px; font-size: 13px; }
+.pick-card .fx .s { font-size: 14px; color: #ffcf8a; }
+.setup-opt .s { font-size: 12px; color: #bbb; }
+/* 게임 중 선택창(레벨업·보스템·중단 등)이 뜨면 소리·전체화면 버튼은 창 뒤로 */
+.overlay { z-index: 10; }
+body.ingame #snd-btns, body.ingame #fs-btn { z-index: 5; }

@@ -33,11 +33,11 @@ const Codex = {
 // 도감에 실을 목록
 function codexItems() { return ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el)); }
 const CODEX_MOBS = [
-  { kind: 'goblin', desc: '몽둥이를 든 기본 고블린. 몽둥이를 0.5초 들어 올렸다가(발밑 빨간 원) 내려친다 → 막기·구르기 타이밍 연습 상대' },
-  { kind: 'goblin_archer', desc: '3.5칸 거리를 유지하며 활을 쏜다. 시위를 당기는 동안 점선으로 겨누고, 화살은 직선이라 옆으로 비켜서면 피할 수 있다' },
-  { kind: 'goblin_shaman', desc: '초록 마법탄을 쏘고, 옆에 치유의 토템을 세운다(동시에 1개). HP 60%·30%에서 고블린 2마리씩 불러낸다. 토템부터 부수자' },
-  { kind: 'heal_totem', desc: '샤먼이 세우는 나무 토템. 솟아난 뒤 1초마다 주변 4칸 고블린의 HP를 채운다. 샤먼이 쓰러지면 같이 부서진다' },
-  { kind: 'hobgoblin', desc: '내려찍기(앞쪽 원)·휘두르기(가까우면 넓은 부채꼴, 밀쳐냄)·기 모아 내려찍기(붉게 빛나며 "!!" → 지진과 맵 곳곳 낙석)·전투 함성(주변 고블린 격노). HP 50%에 졸개를 부른다' },
+  { kind: 'goblin', short: '몽둥이 근접, 예고 후 내려침', desc: '몽둥이를 든 기본 고블린. 몽둥이를 0.5초 들어 올렸다가(발밑 빨간 원) 내려친다 → 막기·구르기 타이밍 연습 상대' },
+  { kind: 'goblin_archer', short: '거리 두고 활, 옆으로 피하기', desc: '3.5칸 거리를 유지하며 활을 쏜다. 시위를 당기는 동안 점선으로 겨누고, 화살은 직선이라 옆으로 비켜서면 피할 수 있다' },
+  { kind: 'goblin_shaman', short: '마법탄 + 치유 토템 + 소환', desc: '초록 마법탄을 쏘고, 옆에 치유의 토템을 세운다(동시에 1개). HP 60%·30%에서 고블린 2마리씩 불러낸다. 토템부터 부수자' },
+  { kind: 'heal_totem', short: '주변 고블린 회복', desc: '샤먼이 세우는 나무 토템. 솟아난 뒤 1초마다 주변 4칸 고블린의 HP를 채운다. 샤먼이 쓰러지면 같이 부서진다' },
+  { kind: 'hobgoblin', short: '찍기·휘두르기·지진·함성', desc: '내려찍기(앞쪽 원)·휘두르기(가까우면 넓은 부채꼴, 밀쳐냄)·기 모아 내려찍기(붉게 빛나며 "!!" → 지진과 맵 곳곳 낙석)·전투 함성(주변 고블린 격노). HP 50%에 졸개를 부른다' },
 ];
 function mobFloors(kind) {
   const f = FLOORS.filter(F => F.spawns.some(s => s[0] === kind)).map(F => F.n);
@@ -77,7 +77,7 @@ const CodexUI = {
       const E = comboDef(g);
       list.sort((a, b) => order[a.rarity] - order[b.rarity]);
       const head = FIRE_LINES[g]
-        ? `<div class="cx-group-h" style="color:${E.color}">${E.icon} ${E.name} <span>${E.tiers.map(t => `<i>${t.n}개</i> ${t.desc}`).join('<br>')}</span></div>`
+        ? `<div class="cx-group-h" style="color:${E.color}">${E.icon} ${E.name} <span class="s">${E.tiers.map((t, i) => `<i>${t.n}개</i> ${(SHORT_TIER[g] || [])[i] || ''}`).join(' · ')}</span><span class="l">${E.tiers.map(t => `<i>${t.n}개</i> ${t.desc}`).join('<br>')}</span></div>`
         : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>묶음 콤보 없음</span></div>`;
       return head + `<div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id])).join('')}</div>`;
     }).join('');
@@ -90,7 +90,7 @@ const CodexUI = {
       <div class="cx-name" style="color:${R.color}">${a.name}</div>
       <div class="cx-sub">${P}${R.name}${st === 1 ? ' · <em>아직 못 얻음</em>' : ''}</div>
       <div class="cx-stat">${statText(a.stat)}</div>
-      <div class="cx-desc">${a.udesc || a.desc || ''}</div></div>`;
+      <div class="cx-desc"><span class="s">${shortOf(a.id, a.udesc || a.desc)}</span><span class="l">${a.udesc || a.desc || ''}</span></div></div>`;
   },
   // 보스 드랍: 보스별로
   body_boss(d) {
@@ -112,7 +112,7 @@ const CodexUI = {
         <div class="cx-name">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div>
         <div class="cx-sub">${mobFloors(m.kind)} · 쓰러뜨림 ${r.kill}</div>
         <div class="cx-stat">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''} <span class="dim">(1층 기준, 층마다 +12%)</span></div>
-        <div class="cx-desc">${m.desc}</div>
+        <div class="cx-desc"><span class="s">${m.short}</span><span class="l">${m.desc}</span></div>
         ${e.drop ? `<div class="cx-drop">드랍: ${e.drop.map(id => ACC_BY_ID[id]).map(a => `<span style="color:${(RARITY[a.rarity] || RARITY.common).color}">${Codex.load().items[a.id] === 2 ? a.name : '???'}</span>`).join(' · ')}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
@@ -122,9 +122,9 @@ const CodexUI = {
     const nameOf = id => (SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}).name || id;
     const descOf = id => (SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}).desc || '';
     const cdOf = id => { const s = SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}; return s.cd ? ` · 쿨 ${s.cd}초` : ''; };
-    return ARCHETYPES.warrior.map(A => `<div class="cx-group-h" style="color:${A.color}">${A.name} <span>패시브 ${A.passive}: ${A.pdesc}</span></div>
+    return ARCHETYPES.warrior.map(A => `<div class="cx-group-h" style="color:${A.color}">${A.name} <span>패시브 ${A.passive}: <em class="s">${SHORT_PASSIVE[A.id] || ''}</em><em class="l">${A.pdesc}</em></span></div>
       <div class="cx-grid">${[['Q', A.q], ['E', A.e], [IS_TOUCH ? '회피' : 'Space', A.dodge], [IS_TOUCH ? '보조' : '우클릭', A.support]].map(([slot, id]) =>
         `<div class="cx-card skill"><div class="cx-sub">${slot}${cdOf(id)}</div><div class="cx-name" style="color:${A.color}">${nameOf(id)}</div>
-         <div class="cx-desc">${descOf(id)}</div><div class="cx-sub dim">출발 때 고른 횟수 ${d.skills[id] || 0}</div></div>`).join('')}</div>`).join('');
+         <div class="cx-desc"><span class="s">${shortOf(id, descOf(id))}</span><span class="l">${descOf(id)}</span></div><div class="cx-sub dim">출발 때 고른 횟수 ${d.skills[id] || 0}</div></div>`).join('')}</div>`).join('');
   },
 };
