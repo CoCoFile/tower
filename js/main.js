@@ -321,6 +321,9 @@ window.addEventListener('load', () => {
   $('meta-btn').onclick = () => { SFX.play('click'); MetaUI.open('title'); };
   HUD.refreshTitleGold();
   Cloud.init();
+  // 장신구·장비·기술 아이콘 미리 받아 두기 (레벨업 카드가 뜰 때 그림이 늦게 나오지 않게)
+  window.ICON_CACHE = [...new Set(Object.values(ACC_BY_ID).map(a => a.icon).filter(Boolean).concat(Object.keys(SKILL_ICON).map(skillIconSrc)))]
+    .map(src => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; });
   $('codex-close').onclick = () => { SFX.play('click'); CodexUI.close(); };
   refreshSoundBtns();
   $('bgm-btn').onclick = () => { BGM.setOn(!BGM.on); refreshSoundBtns(); };
