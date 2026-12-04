@@ -13,7 +13,8 @@ const HUD = {
       const sk = SKILLS[c.skill], sk2 = SKILLS[c.skill2];
       const card = document.createElement('div');
       card.className = 'class-card';
-      card.innerHTML = `
+      const skRow = (id, label, name, desc) => `<div class="cc-skill">${skillIconImg(id, 'cc-ic')}<span><b>${label} ${name}</b><br>${desc}</span></div>`;
+      card.innerHTML = `<div class="cc-left">
         <img class="cc-portrait" src="assets/portrait_${id}.png" alt=""
              onload="this.nextElementSibling.style.display='none'" onerror="this.remove()">
         <div class="cc-icon" style="background:${c.color}">${c.icon}</div>
@@ -23,13 +24,14 @@ const HUD = {
           <tr><td>HP</td><td>${c.hp}</td><td>공격</td><td>${c.atk}</td></tr>
           <tr><td>방어</td><td>${c.def}</td><td>공속</td><td>${c.atkSpd}</td></tr>
           <tr><td>사거리</td><td>${c.range}</td><td>치명</td><td>${Math.round(c.crit * 100)}%</td></tr>
-        </table>
-        <div class="cc-skill">${skillIconImg(sk.id, 'cc-ic')}<b>Q ${sk.name}</b> · ${shortOf(sk.id, sk.desc)}</div>
-        <div class="cc-skill">${skillIconImg(sk2.id, 'cc-ic')}<b>E ${sk2.name}</b> · ${shortOf(sk2.id, sk2.desc)}</div>` +
+        </table></div>
+        <div class="cc-right"><div class="cc-rh">기술</div>
+        ${skRow(sk.id, 'Q', sk.name, shortOf(sk.id, sk.desc))}
+        ${skRow(sk2.id, 'E', sk2.name, shortOf(sk2.id, sk2.desc))}` +
         (!SKILL_SELECT && c.loadout ? [['dodge', IS_TOUCH ? '회피' : 'Space', DODGES], ['support', IS_TOUCH ? '보조' : '우클릭', SUPPORTS]].map(([k, lb, T]) => {
           const id = c.loadout[k], d = T[id];
-          return d ? `<div class="cc-skill">${skillIconImg(id, 'cc-ic')}<b>${lb} ${d.name}</b> · ${shortOf(id, d.desc)}</div>` : '';
-        }).join('') : '');
+          return d ? skRow(id, lb, d.name, shortOf(id, d.desc)) : '';
+        }).join('') : '') + '</div>';
       card.onclick = () => SKILL_SELECT ? this.openSetup(id) : this.quickStart(id);
       wrap.appendChild(card);
     });
