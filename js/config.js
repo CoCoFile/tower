@@ -27,6 +27,8 @@ const CFG = {
   LEVELUP_HEAL: 0.3,     // 레벨업 시 최대HP 30% 회복
   FLOOR_HEAL: 0.3,       // 층 이동 시 최대HP 30% 회복
   FLOOR_SCALE: 0.12,     // 층마다 적 능력치 +12%
+  ENEMY_HP_MUL: 1.6,     // 난이도: 모든 적 HP·공격력 배율 (2026-12-04 첫 판 5층 샤먼을 아슬아슬하게 깨는 정도로)
+  ENEMY_ATK_MUL: 2.2,
   FLOOR_EXP_SCALE: 0.1,  // 층마다 적 EXP +10%
   BOSS_STUN_MUL: 0.5,    // 보스는 기절 시간 절반
 };
@@ -428,37 +430,37 @@ const ACCESSORIES = [
   { id: 'flame_ward',   el: 'fire', line: 'blade', rarity: 'rare',   name: '화염 방패',     stat: { def: 4 },  fx: 'flameAura',
     desc: '맞으면 공격한 근접 적에게 화상 3스택 (0.5초마다 한 번)' },
   { id: 'hell_brand',   el: 'fire', line: 'blade', rarity: 'epic',   name: '업화의 낙인',   stat: { atk: 3 },  fx: 'brand',
-    desc: '스킬로 맞힌 적에게 5초 낙인: 받는 화염 피해 +40%, 화상 최대 스택 +5' },
+    desc: '스킬로 맞힌 적에게 5초 낙인: 받는 화염 피해 +30%, 화상 최대 스택 +5' },
   { id: 'sun_sword',    el: 'fire', line: 'blade', rarity: 'sig',    name: '태양검',        stat: { atk: 3 },  fx: 'sunSword', sig: true,
-    desc: '공격(평타·스킬 사용) 5번째마다 거대한 불꽃 검이 나타나 주위 2.3칸을 한 바퀴 벰 (ATK 250% 화염 + 화상 2스택)' },
+    desc: '공격(평타·스킬 사용) 5번째마다 거대한 불꽃 검이 나타나 주위 2.3칸을 한 바퀴 벰 (ATK 170% 화염 + 화상 2스택)' },
   // ② 점화·폭발: 화상을 쌓고 터뜨림
   { id: 'ignite_stone', el: 'fire', line: 'ignite', rarity: 'common', name: '점화석',       stat: { crit: 0.04 }, fx: 'ignite',
-    desc: '점화 가능 + 점화 조건 3 → 2스택, 점화 피해 +20% (점화: 스택을 모두 터뜨려 주변 1.5칸에 스택당 ATK 30%)' },
+    desc: '점화 가능 + 점화 조건 3 → 2스택, 점화 피해 +20% (점화: 스택을 모두 터뜨려 주변 1.5칸에 스택당 ATK 40%)' },
   { id: 'flame_band',   el: 'fire', line: 'ignite', rarity: 'common', name: '화염 팔찌',    stat: { skillDmg: 0.08 }, fx: 'flameSkill',
     desc: '스킬 적중 시 화상 2스택 추가' },
   { id: 'coal_heart',   el: 'fire', line: 'ignite', rarity: 'common', name: '숯불 심장',    stat: { def: 3 },  fx: 'coal',
-    desc: '화상 걸린 적에게 주는 피해 +3% × 스택 (최대 +30%)' },
+    desc: '화상 걸린 적에게 주는 피해 +15%' },
   { id: 'powder_pouch', el: 'fire', line: 'ignite', rarity: 'common', name: '화약 주머니',  stat: { hp: 20 },  fx: 'powder',
-    desc: '점화 폭발 범위 +0.6칸' },
+    desc: '점화 폭발 범위 +0.6칸, 점화 피해 +15%' },
   { id: 'chain_fuse',   el: 'fire', line: 'ignite', rarity: 'rare',   name: '연쇄 신관',    stat: { atk: 2 },  fx: 'fuse',
     desc: '점화 폭발에 맞은 적에게 화상 3스택이 옮겨 붙음' },
   { id: 'pyre_neck',    el: 'fire', line: 'ignite', rarity: 'rare',   name: '장작 목걸이',  stat: { hp: 25 },  fx: 'spread',
     desc: '화상 걸린 적이 죽으면 남은 스택의 절반(최소 2)이 주변 2칸 적에게 옮겨 붙음' },
   { id: 'overheat_core', el: 'fire', line: 'ignite', rarity: 'rare',  name: '과열 코어',    stat: { atk: 2 },  fx: 'overheat',
-    desc: '화상 최대 스택 10 → 15' },
+    desc: '화상 최대 스택 10 → 15, 화상 피해 +25%, 점화 피해 +20%' },
   { id: 'flame_cycle',  el: 'fire', line: 'ignite', rarity: 'epic',   name: '불꽃 순환',    stat: { cdRed: 0.05 }, fx: 'recycle',
-    desc: '점화할 때마다 Q·E 쿨타임 1초 감소 + HP 2% 회복' },
+    desc: '점화할 때마다 Q·E 쿨타임 0.5초 감소 + HP 1% 회복 (1초에 한 번)' },
   { id: 'crimson_chain', el: 'fire', line: 'ignite', rarity: 'sig',   name: '홍염 연쇄',    stat: { atk: 2 },  fx: 'chain', sig: true,
-    desc: '점화 폭발에 맞은 적이 연달아 점화되며 터짐 (최대 3번, 매번 70% 위력, 그 적의 화상 스택도 더해짐)' },
+    desc: '점화 폭발에 맞은 적이 연달아 점화되며 터짐 (최대 3번, 매번 85% 위력, 그 적의 화상 스택도 더해짐)' },
   // ③ 용암 장판: 땅을 태움
   { id: 'lava_boots',   el: 'fire', line: 'lava', rarity: 'common', name: '용암 장화',     stat: { spd: 0.06 }, fx: 'lavaTrail',
     desc: '회피기(Space)로 지나간 자리에 2.5초 동안 용암 (순간이동은 출발·도착 지점). 밟은 적 0.5초마다 화상 1스택' },
   { id: 'magma_gaunt',  el: 'fire', line: 'lava', rarity: 'common', name: '마그마 건틀릿', stat: { def: 3 },  fx: 'magmaSkill',
-    desc: '스킬을 쓰면 대상 자리에 큰 용암 웅덩이 (반경 1칸, 3초)' },
+    desc: '스킬을 쓰면 대상 자리에 용암 웅덩이 (반경 0.8칸, 3초)' },
   { id: 'lava_flask',   el: 'fire', line: 'lava', rarity: 'common', name: '용암 플라스크', stat: { atk: 2 },  fx: 'lavaBig',
     desc: '모든 용암 크기 +30%, 지속 +1.5초' },
   { id: 'boiling_blood', el: 'fire', line: 'lava', rarity: 'common', name: '끓는 피',     stat: { hp: 20 },  fx: 'lavaSlow',
-    desc: '용암 위의 적은 이동 속도 35% 감소' },
+    desc: '용암 위의 적은 이동 속도 35% 감소 + 받는 피해 +10%' },
   { id: 'lava_core',    el: 'fire', line: 'lava', rarity: 'rare',   name: '용암 심장석',   stat: { hp: 25 },  fx: 'lavaStand',
     desc: '용암 위에 서 있으면 주는 피해 +20%, 받는 피해 -10%' },
   { id: 'crater',       el: 'fire', line: 'lava', rarity: 'rare',   name: '분화구',        stat: { atk: 2 },  fx: 'killPool',
@@ -468,7 +470,7 @@ const ACCESSORIES = [
   { id: 'lava_wave',    el: 'fire', line: 'lava', rarity: 'epic',   name: '용암 파도',     stat: { atk: 3 },  fx: 'lavaPop',
     desc: '용암이 사라질 때 터지며 주변에 ATK 60% 화염 피해 (적마다 0.3초에 한 번)' },
   { id: 'volcano',      el: 'fire', line: 'lava', rarity: 'sig',    name: '화산의 핵',     stat: { hp: 20 },  fx: 'volcano', sig: true,
-    desc: '용암이 4겹 이상 모인 곳에서 화산이 솟아 용암탄 6발을 흩뿌림 (발당 ATK 120% 화염 + 작은 용암, 쿨 8초)' },
+    desc: '용암 2개 이상이 겹친 곳에서 화산이 솟아 용암탄 8발을 흩뿌림 (발당 ATK 120% 화염 + 작은 용암, 쿨 6초)' },
   // 공용 (묶음 없음, 콤보 없음)
   { id: 'phoenix_feather', el: 'fire', rarity: 'epic', name: '불사조 깃털', stat: {}, fx: 'phoenix',
     desc: '쓰러지면 한 번 HP 40%로 부활 + 주변 3칸 화염 폭발 (ATK 200% + 화상 5스택)' },
@@ -500,7 +502,7 @@ const FIRE_LINES = {
              { n: 6, desc: '적중 시 화상 1스택 더' },
              { n: 8, desc: '공격 8번째마다 불꽃 검이 주위를 한 바퀴 벰 (태양검의 절반 위력)' } ] },
   ignite: { name: '점화·폭발', color: '#ff7a3d', icon: '💥',
-    tiers: [ { n: 2, desc: '점화 가능: 화상 3스택 이상인 적을 때리면 점화' },
+    tiers: [ { n: 2, desc: '점화 가능: 적중 시 화상 1스택, 화상 3스택 이상인 적을 때리면 점화' },
              { n: 4, desc: '점화 폭발 피해 +25%, 화상 3스택 이상인 적은 받는 피해 +15%' },
              { n: 6, desc: '5초마다 화상이 가장 많이 쌓인 적이 저절로 점화' },
              { n: 8, desc: '점화 폭발 범위 +0.5칸, 폭발에 맞은 적이 한 번 더 연쇄 점화 (홍염 연쇄가 있으면 +1번)' } ] },
@@ -510,7 +512,7 @@ const FIRE_LINES = {
              { n: 6, desc: '발밑 용암이 커짐(1.4칸), 용암에 닿은 적 화상 2스택씩' },
              { n: 8, desc: '10초마다 내 자리에서 작은 화산 분출 (용암탄 4발)' } ] },
 };
-const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.05, igniteMin: 3, igniteMult: 0.3, igniteR: 1.5 };
+const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 
 const ACC_STAT_TEXT = {
   atk: v => `공격 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,

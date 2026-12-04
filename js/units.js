@@ -34,7 +34,7 @@ function createEnemy(type, floor) {
   const e = ENEMIES[type];
   const s = 1 + CFG.FLOOR_SCALE * (floor - 1);
   return makeUnit(
-    { hp: Math.round(e.hp * s), atk: e.atk * s, def: e.def * s, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
+    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL), atk: e.atk * s * CFG.ENEMY_ATK_MUL, def: e.def * s, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
     {
       team: 'enemy', kind: type, type, data: e,
       windupT: 0, windupMax: e.windup,

@@ -148,9 +148,10 @@ function accDmgMul(p, tgt) {
   if (p.hornT > 0) m *= 1 + uniqueItem(p, 'horn').horn.atk;               // 홉고블린의 뿔 함성
   if (elemTier(p, 'earth') >= 1) m *= 1.1;
   const st = tgt && tgt.burnStacks > 0 ? tgt.burnStacks : 0;
-  const cl = fxLv(p, 'coal'); if (st && cl) m *= 1 + Math.min(0.3 * cl, 0.03 * cl * st);   // 숯불 심장
+  const cl = fxLv(p, 'coal'); if (st && cl) m *= 1 + 0.15 * cl;                    // 숯불 심장: 화상 걸린 적에게 +15%
   if (st >= 3 && comboTier(p, 'ignite') >= 2) m *= 1.15;                    // 점화 묶음 4개
-  if (tgt && comboTier(p, 'lava') >= 2 && onLava(tgt)) m *= 1.15;          // 용암 묶음 4개
+  if (tgt && comboTier(p, 'lava') >= 2 && onLava(tgt)) m *= 1.15;
+  if (tgt && hasFx(p, 'lavaSlow') && onLava(tgt)) m *= 1.1;                // 끓는 피          // 용암 묶음 4개
   if (hasFx(p, 'lavaStand') && onLava(p)) m *= 1 + 0.2 * fxLv(p, 'lavaStand');   // 용암 심장석
   return m;
 }
@@ -209,7 +210,7 @@ function accOnSkill(p, t, slot) {
   const mg = fxLv(p, 'magmaSkill');
   if (mg) {                                                                // 마그마 건틀릿: 대상 자리에 큰 용암
     const at = t && !t.dead ? t : p, ax = at.x, ay = at.y;
-    G.delayed.push({ t: 0.2, fn: () => addLava(ax, ay, 1.0 + 0.3 * (mg - 1), 3 + (mg - 1)) });
+    G.delayed.push({ t: 0.2, fn: () => addLava(ax, ay, 0.8 + 0.3 * (mg - 1), 3 + (mg - 1)) });
   }
   const staff = uniqueItem(p, 'staff');
   if (staff) {                                                           // 해골 지팡이: 초록 마법탄
@@ -244,7 +245,7 @@ function accOnHit(p, t, baseMult) {
   if (canIg && t.burnStacks >= (hasFx(p, 'ignite') ? 2 : BURN.igniteMin)) igniteTarget(p, t);   // 점화석 2스택 / 콤보 3스택
   // 화상 걸기: 불꽃 검집 + 칼날 묶음 2개(1스택) + 칼날 묶음 6개(1스택 더)
   const bt = comboTier(p, 'blade');
-  const n = fxLv(p, 'emberBasic') + (bt >= 1 ? 1 : 0) + (bt >= 3 ? 1 : 0);
+  const n = fxLv(p, 'emberBasic') + (bt >= 1 ? 1 : 0) + (bt >= 3 ? 1 : 0) + (comboTier(p, 'ignite') >= 1 ? 1 : 0);   // 점화 묶음 2개도 화상을 검
   if (n) addBurn(p, t, n);
   if (hasFx(p, 'emberSplash') && Math.random() < 0.3) {                   // 불씨 흩뿌리개
     const o = G.enemies.filter(e => !e.dead && e !== t && dist(e, t) <= 2);
@@ -507,7 +508,7 @@ function updateBurn(e, dt) {
   if (e.burnTick <= 0) {
     e.burnTick = BURN.tick;
     const p = e.burnSrc || G.player;
-    const d = Math.max(1, Math.round(p.atk * BURN.dps * BURN.tick * e.burnStacks * fireMul(p) * (e.brandT > 0 ? 1.4 : 1) * CFG.DEF_K / (CFG.DEF_K + e.def)));
+    const d = Math.max(1, Math.round(p.atk * BURN.dps * BURN.tick * e.burnStacks * fireMul(p) * (e.brandT > 0 ? 1.3 : 1) * (hasFx(p, 'overheat') ? 1.25 : 1) * CFG.DEF_K / (CFG.DEF_K + e.def)));
     e.hp -= d; addText(e, String(d), '#ff9a3d', false, -6);
     if (e.hp <= 0) { e.hp = 0; onDeath(e, p); return true; }
   }
@@ -536,11 +537,12 @@ function igniteTarget(p, t, depth, power, chained) {
   chained = chained || new Set();
   chained.add(t);
   const IR = BURN.igniteR + (hasFx(p, 'powder') ? 0.6 : 0) + (comboTier(p, 'ignite') >= 4 ? 0.5 : 0);
-  if (!depth && hasFx(p, 'recycle')) {                                     // 불꽃 순환
-    for (const sk of p.skills) sk.cd = Math.max(0, sk.cd - 1);
-    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02);
+  if (!depth && hasFx(p, 'recycle') && !(G.time < (p.recycleNext || 0))) {   // 불꽃 순환 (1초에 한 번)
+    p.recycleNext = G.time + 1;
+    for (const sk of p.skills) sk.cd = Math.max(0, sk.cd - 0.5);
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01);
   }
-  const x = t.x, y = t.y, mult = (comboTier(p, 'ignite') >= 2 ? 1.25 : 1) * (hasFx(p, 'ignite') ? 1.2 : 1) * BURN.igniteMult * st * Math.pow(0.65 + 0.05 * fxLv(p, 'chain'), depth);
+  const x = t.x, y = t.y, mult = (comboTier(p, 'ignite') >= 2 ? 1.25 : 1) * (hasFx(p, 'ignite') ? 1.2 : 1) * (hasFx(p, 'powder') ? 1.15 : 1) * (hasFx(p, 'overheat') ? 1.2 : 1) * BURN.igniteMult * st * Math.pow(fxLv(p, 'chain') ? 0.85 : 0.65, depth);
   addText(t, depth ? `연쇄! ×${depth + 1}` : `점화! ×${st}`, depth ? '#ff5a3d' : '#ffb03d', true, -44);
   blastFx(x, y, IR, st, depth);
   const hit = [];
@@ -590,7 +592,7 @@ function sunSwordSlash(p, lv, power) {
   G.delayed.push({ t: 0.24, fn: () => {
     G.shake = Math.max(G.shake || 0, 0.15); hitStop(0.05);
     spawnParticles(p.x, p.y, { n: 24, color: ['#ffd23f', '#ff7a3d', '#fff'], speed: 4, up: 2.5, size: 4 });
-    for (const e of G.enemies) if (!e.dead && dist(e, p) <= R) { applyHit(p, e, (2.5 + 0.5 * (lv - 1)) * power, { fx: true, fire: true }); addBurn(p, e, 2); }
+    for (const e of G.enemies) if (!e.dead && dist(e, p) <= R) { applyHit(p, e, (1.7 + 0.4 * (lv - 1)) * power, { fx: true, fire: true }); addBurn(p, e, 2); }
   } });
 }
 
@@ -601,7 +603,7 @@ function tryVolcano(p) {
   for (const f of G.firePatches) {
     if (f.src === 'bomb') continue;
     const n = G.firePatches.filter(o => o.src !== 'bomb' && dist(o, f) <= 1.2).length;
-    if (n >= 4) { p.volcanoCd = 8 - 1.5 * (vl - 1); erupt(p, f.x, f.y, 6 + 3 * (vl - 1)); return; }
+    if (n >= 2) { p.volcanoCd = 6 - 1.5 * (vl - 1); erupt(p, f.x, f.y, 8 + 3 * (vl - 1)); return; }
   }
 }
 function erupt(p, x, y, nb) {

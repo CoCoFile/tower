@@ -8,13 +8,13 @@ const SHORT = {
   scorch_grip: '화상 적에게 치명 +12%', ember_spray: '불씨가 옆 적에게 튐', blaze_will: '화상 적 많으면 빨라짐',
   flame_ward: '맞으면 공격자에게 화상', hell_brand: '스킬 맞은 적 화염 약화', sun_sword: '5번째 공격마다 불꽃 검 회전',
   // ----- 장신구: 점화·폭발 -----
-  ignite_stone: '점화 가능, 더 쉽고 세게', flame_band: '스킬 맞히면 화상 2', coal_heart: '화상 많을수록 피해 ↑',
-  powder_pouch: '폭발 범위 ↑', chain_fuse: '폭발이 화상을 옮김', pyre_neck: '죽으면 화상이 번짐',
-  overheat_core: '화상 최대 15스택', flame_cycle: '점화마다 쿨 감소·회복', crimson_chain: '폭발이 연쇄 점화',
+  ignite_stone: '점화 가능, 더 쉽고 세게', flame_band: '스킬 맞히면 화상 2', coal_heart: '화상 적에게 피해 +15%',
+  powder_pouch: '폭발 범위·피해 ↑', chain_fuse: '폭발이 화상을 옮김', pyre_neck: '죽으면 화상이 번짐',
+  overheat_core: '화상·점화 피해 ↑', flame_cycle: '점화마다 쿨 감소·회복', crimson_chain: '폭발이 연쇄 점화',
   // ----- 장신구: 용암 장판 -----
   lava_boots: '구른 자리에 용암', magma_gaunt: '스킬 대상 자리에 용암', lava_flask: '용암 크고 오래',
-  boiling_blood: '용암 위 적 느려짐', lava_core: '용암 위에서 강해짐', crater: '죽은 자리에 용암',
-  magma_armor: '용암 위에서 회복', lava_wave: '용암이 꺼질 때 터짐', volcano: '용암 모이면 화산 분출',
+  boiling_blood: '용암 위 적 느려짐·약화', lava_core: '용암 위에서 강해짐', crater: '죽은 자리에 용암',
+  magma_armor: '용암 위에서 회복', lava_wave: '용암이 꺼질 때 터짐', volcano: '용암 겹치면 화산 분출',
   phoenix_feather: '한 번 부활 + 폭발',
   // ----- 보스 장신구 -----
   hob_axe: 'Q마다 도끼 충격파', hob_skull: '처치마다 공격력 ↑', hob_loincloth: 'HP ↑ · 받는 피해 ↓',
@@ -31,7 +31,7 @@ const SHORT_PASSIVE = { w_basic: '쿨타임 ↓', w_berserk: 'HP 낮을수록 �
 // 묶음 콤보 단계 이름 (짧게)
 const SHORT_TIER = {
   blade:  ['화상 걸기', '화상 길게·화염 ↑', '화상 +1', '불꽃 검 회전'],
-  ignite: ['점화 가능', '점화 피해 ↑', '자동 점화', '폭발 커짐·연쇄'],
+  ignite: ['화상·점화', '점화 피해 ↑', '자동 점화', '폭발 커짐·연쇄'],
   lava:   ['발밑 용암', '용암 길게·약화', '용암 커짐·화상 2', '작은 화산'],
 };
 function shortOf(id, fallback) { return SHORT[id] || fallback || ''; }
