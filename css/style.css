@@ -257,3 +257,17 @@ body.touch .pick-ic { width: 84px; height: 84px; }
 #acct-login { background: #fff; color: #333; border-color: #ddd; font-weight: bold; }
 .acct-st { color: #8a8a8a; font-size: 12px; }
 .acct-name { color: #ffe9a8; }
+
+/* 교체 창: 콤보 변화 */
+.swap-list { max-height: 330px; overflow-y: auto; }
+body.touch .swap-list, body.touch .swap-list * { touch-action: pan-y; }
+.swap-chip { width: 250px; align-items: stretch; text-align: left; gap: 3px; }
+.sw-top { display: flex; gap: 6px; align-items: center; }
+.sw-top img { width: 38px; height: 38px; flex: none; } .sw-el { width: 38px; text-align: center; font-size: 20px; flex: none; }
+.sw-meta { font-size: 11px; color: #9fe0a0; }
+.sw-desc { font-size: 12px; color: #ffcf8a; line-height: 1.35; }
+.sw-diff { font-size: 11px; line-height: 1.35; border-top: 1px solid #333; padding-top: 3px; }
+.sw-down { color: #ff7a6a; } .sw-up { color: #8fe08f; } .sw-same { color: #777; }
+.sw-new { display: flex; gap: 10px; align-items: center; max-width: 820px; padding: 6px 12px; border: 2px solid #555; border-radius: 8px; background: #1d1d24; font-size: 13px; color: #ccc; }
+.sw-new img { width: 48px; height: 48px; } .sw-new small { color: #999; }
+.swap-h small { color: #888; font-size: 11px; }

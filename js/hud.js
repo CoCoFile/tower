@@ -155,9 +155,35 @@ const HUD = {
   // 칸이 꽉 찼을 때: 버릴 것 고르기 (장신구 = pick 창, 장비 = loot 창)
   swapHtml(p, newId) {
     const equip = isEquip(newId), list = equip ? equipList(p) : accList(p), A = ACC_BY_ID[newId];
-    const chip = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, E = comboDef(groupOf(a));
-      return `<button class="swap-chip" data-id="${id}" style="border-color:${R.color}">${a.icon ? `<img src="${a.icon}" alt="">` : `<span style="color:${E.color}">${E.icon}</span>`}<b style="color:${R.color}">${a.name}</b><small>${shortOf(id, a.udesc || a.desc || accStatText(a))}</small></button>`; };
-    return `<div class="swap-h">${equip ? '장비' : '장신구'} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${equip ? '장비' : '장신구'}</b>를 고르세요</div>
+    const tierName = (g, i) => (SHORT_TIER[g] || [])[i] || comboDef(g).tiers[i].desc;
+    const gN = groupOf(A);
+    // 이 장신구를 버리고 새 것을 넣으면 콤보가 어떻게 바뀌나
+    const comboDiff = out => {
+      const gO = groupOf(ACC_BY_ID[out]), lines = [];
+      const cnt = g => comboCount(p, g) - (g === gO ? 1 : 0) + (g === gN ? 1 : 0);
+      for (const g of new Set([gO, gN])) {
+        const E = comboDef(g); if (!E || !E.tiers) continue;
+        const b = comboCount(p, g), a = cnt(g);
+        if (a === b) continue;
+        E.tiers.forEach((t, i) => {
+          if (b >= t.n && a < t.n) lines.push(`<div class="sw-down">▼ ${E.icon}${E.name} ${t.n}개 꺼짐: ${tierName(g, i)}</div>`);
+          if (b < t.n && a >= t.n) lines.push(`<div class="sw-up">▲ ${E.icon}${E.name} ${t.n}개 켜짐: ${tierName(g, i)}</div>`);
+        });
+      }
+      return lines.join('') || '<div class="sw-same">콤보 변화 없음</div>';
+    };
+    const chip = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g);
+      const d = a.udesc || a.desc || '';
+      return `<button class="swap-chip" data-id="${id}" style="border-color:${R.color}">
+        <div class="sw-top">${a.icon ? `<img src="${a.icon}" alt="">` : `<span class="sw-el" style="color:${E.color}">${E.icon}</span>`}
+          <div><b style="color:${R.color}">${a.name}</b><div class="sw-meta"><span style="color:${E.color}">${E.icon}${E.name} ${comboCount(p, g)}개</span> · ${R.name} · ${accStatText(a)}</div></div></div>
+        <div class="sw-desc"><span class="s">${shortOf(id, d)}</span><span class="l">${d}</span></div>
+        <div class="sw-diff">${comboDiff(id)}</div></button>`; };
+    const RN = RARITY[A.rarity] || RARITY.common, EN = comboDef(gN), dN = A.udesc || A.desc || '';
+    const newRow = equip ? '' : `<div class="sw-new" style="border-color:${RN.color}">${A.icon ? `<img src="${A.icon}" alt="">` : ''}
+      <div><small>새 장신구</small> <b style="color:${RN.color}">${A.name}</b> <span style="color:${EN.color}">${EN.icon}${EN.name} ${comboCount(p, gN)} → ${comboCount(p, gN) + 1}</span> · ${RN.name} · ${accStatText(A)}
+      <div class="sw-desc"><span class="s">${shortOf(A.id, dN)}</span><span class="l">${dN}</span></div></div></div>`;
+    return `${newRow}<div class="swap-h">${equip ? '장비' : '장신구'} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${equip ? '장비' : '장신구'}</b>를 고르세요 <small>(▲▼ = 바꾸면 콤보가 어떻게 되는지)</small></div>
       <div class="swap-list">${list.map(chip).join('')}</div>
       <div class="btns"><button class="swap-skip">새 ${equip ? '장비' : '장신구'}(${A.name}) 버리기</button>${equip ? '' : '<button class="swap-back">← 다른 카드 보기</button>'}</div>`;
   },
