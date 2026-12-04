@@ -124,9 +124,9 @@ const CodexUI = {
     const nameOf = id => (SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}).name || id;
     const descOf = id => (SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}).desc || '';
     const cdOf = id => { const s = SKILLS[id] || DODGES[id] || SUPPORTS[id] || {}; return s.cd ? ` · 쿨 ${s.cd}초` : ''; };
-    return ARCHETYPES.warrior.map(A => `<div class="cx-group-h" style="color:${A.color}">${A.name} <span>패시브 ${A.passive}: <em class="s">${SHORT_PASSIVE[A.id] || ''}</em><em class="l">${A.pdesc}</em></span></div>
+    return ARCHETYPES.warrior.filter((A, i) => SKILL_SELECT || i === 0).map(A => `<div class="cx-group-h" style="color:${A.color}">${A.name} <span>패시브 ${A.passive}: <em class="s">${SHORT_PASSIVE[A.id] || ''}</em><em class="l">${A.pdesc}</em></span></div>
       <div class="cx-grid">${[['Q', A.q], ['E', A.e], [IS_TOUCH ? '회피' : 'Space', A.dodge], [IS_TOUCH ? '보조' : '우클릭', A.support]].map(([slot, id]) =>
-        `<div class="cx-card skill"><div class="cx-sub">${slot}${cdOf(id)}</div><div class="cx-name" style="color:${A.color}">${nameOf(id)}</div>
+        `<div class="cx-card skill">${skillIconImg(id, 'cx-icon')}<div class="cx-sub">${slot}${cdOf(id)}</div><div class="cx-name" style="color:${A.color}">${nameOf(id)}</div>
          <div class="cx-desc"><span class="s">${shortOf(id, descOf(id))}</span><span class="l">${descOf(id)}</span></div><div class="cx-sub dim">출발 때 고른 횟수 ${d.skills[id] || 0}</div></div>`).join('')}</div>`).join('');
   },
 };

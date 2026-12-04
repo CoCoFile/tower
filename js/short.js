@@ -48,3 +48,8 @@ const Detail = {
   btn() { return `<button class="detail-btn">${this.on ? '간단히 ▴' : '자세히 보기 ▾'}</button>`; },
 };
 document.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('detail-btn')) { e.stopPropagation(); Detail.set(!Detail.on); } }, true);
+
+// 스킬 아이콘 (assets/icon_skill_<id>.png) — 있는 기술만. 없으면 글자만 보임
+const SKILL_ICON = { smash: 1, spin: 1, roll: 1, block: 1 };
+function skillIconSrc(id) { return SKILL_ICON[id] ? `assets/icon_skill_${id}.png` : ''; }
+function skillIconImg(id, cls) { const s = skillIconSrc(id); return s ? `<img class="${cls || 'ski'}" src="${s}" alt="">` : ''; }

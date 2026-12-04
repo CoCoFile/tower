@@ -165,3 +165,12 @@ body.detail .s { display: none; }
 /* 게임 중 선택창(레벨업·보스템·중단 등)이 뜨면 소리·전체화면 버튼은 창 뒤로 */
 .overlay { z-index: 10; }
 body.ingame #snd-btns, body.ingame #fs-btn { z-index: 5; }
+/* 스킬 아이콘 */
+.slot .sicon { display: none; }
+.slot.hasicon .sicon { display: block; position: absolute; left: 50%; top: 14px; width: 30px; height: 30px; margin-left: -15px; }
+.slot.hasicon { padding-top: 0; }
+.slot.hasicon > div[id$="-name"] { position: absolute; left: 0; right: 0; bottom: 2px; font-size: 10px; color: #ddd; text-shadow: 0 1px 2px #000; }
+body.touch .slot.hasicon .sicon { top: 16px; width: 50px; height: 50px; margin-left: -25px; }
+body.touch .slot.hasicon > div[id$="-name"] { font-size: 12px; }
+.opt-ic { float: right; width: 34px; height: 34px; margin: -2px -4px 0 4px; }
+.cc-ic { float: left; width: 30px; height: 30px; margin: 0 6px 0 0; }

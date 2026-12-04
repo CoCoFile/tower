@@ -332,6 +332,8 @@ const FLOORS = [
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)
 const ACTIVE_CLASSES = ['warrior'];
+// 출발 전 기술 선택 화면 (false = 끔: 기본 계열 기술만, 직업 카드를 누르면 바로 출발)
+const SKILL_SELECT = false;
 
 const MODES = [
   { id: 'manual', name: '수동' },

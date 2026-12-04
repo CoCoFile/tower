@@ -24,9 +24,13 @@ const HUD = {
           <tr><td>방어</td><td>${c.def}</td><td>공속</td><td>${c.atkSpd}</td></tr>
           <tr><td>사거리</td><td>${c.range}</td><td>치명</td><td>${Math.round(c.crit * 100)}%</td></tr>
         </table>
-        <div class="cc-skill"><b>Q ${sk.name}</b> · ${shortOf(sk.id, sk.desc)}</div>
-        <div class="cc-skill"><b>E ${sk2.name}</b> · ${shortOf(sk2.id, sk2.desc)}</div>`;
-      card.onclick = () => this.openSetup(id);
+        <div class="cc-skill">${skillIconImg(sk.id, 'cc-ic')}<b>Q ${sk.name}</b> · ${shortOf(sk.id, sk.desc)}</div>
+        <div class="cc-skill">${skillIconImg(sk2.id, 'cc-ic')}<b>E ${sk2.name}</b> · ${shortOf(sk2.id, sk2.desc)}</div>` +
+        (!SKILL_SELECT && c.loadout ? [['dodge', IS_TOUCH ? '회피' : 'Space', DODGES], ['support', IS_TOUCH ? '보조' : '우클릭', SUPPORTS]].map(([k, lb, T]) => {
+          const id = c.loadout[k], d = T[id];
+          return d ? `<div class="cc-skill">${skillIconImg(id, 'cc-ic')}<b>${lb} ${d.name}</b> · ${shortOf(id, d.desc)}</div>` : '';
+        }).join('') : '');
+      card.onclick = () => SKILL_SELECT ? this.openSetup(id) : this.quickStart(id);
       wrap.appendChild(card);
     });
 
@@ -59,6 +63,11 @@ const HUD = {
 
   // ---------- 시작 기술 선택 ----------
   // 전사: Q·E·회피·보조 각각 4계열 중 선택 / 다른 직업: Q·E만 스킬 풀에서
+  quickStart(cls) {
+    const c = CLASSES[cls];
+    this.show('title', false);
+    Game.start(cls, { q: c.skill, e: c.skill2, dodge: c.loadout && c.loadout.dodge, support: c.loadout && c.loadout.support });
+  },
   openSetup(cls) {
     const c = CLASSES[cls], arch = ARCHETYPES[cls];
     this.setupCls = cls;
@@ -74,7 +83,7 @@ const HUD = {
         optsOf(k).map(({ id, a }) => {
           const d = info(k, id), other = k === 'q' ? sel.e : k === 'e' ? sel.q : null;
           return `<button class="setup-opt ${sel[k] === id ? 'on' : ''} ${other === id ? 'dis' : ''}" data-k="${k}" data-id="${id}">
-            <b>${a ? `<i style="color:${a.color}">${a.name}</i> ` : ''}${d.name}${d.cd ? ` <i>· 쿨 ${d.cd}초</i>` : ''}</b><span class="s">${shortOf(id, d.desc)}</span><span class="l">${d.desc}</span></button>`;
+            ${skillIconImg(id, 'opt-ic')}<b>${a ? `<i style="color:${a.color}">${a.name}</i> ` : ''}${d.name}${d.cd ? ` <i>· 쿨 ${d.cd}초</i>` : ''}</b><span class="s">${shortOf(id, d.desc)}</span><span class="l">${d.desc}</span></button>`;
         }).join('') + '</div>').join('');
       $('setup-rows').querySelectorAll('.setup-opt').forEach(b => b.onclick = () => { this.setupSel[b.dataset.k] = b.dataset.id; draw(); });
       $('setup-arch').innerHTML = arch ? arch.map(a => {
@@ -193,6 +202,12 @@ const HUD = {
       $('boss-hp').style.width = (boss.hp / boss.maxHp * 100) + '%';
     }
 
+    const setIcon = (slot, sid) => {
+      const el = $(slot), src = skillIconSrc(sid), im = el.querySelector('.sicon');
+      if (im.dataset.sid !== sid) { im.dataset.sid = sid; if (src) im.src = src; el.classList.toggle('hasicon', !!src); }
+    };
+    setIcon('slot-skill', p.skills[0].id); setIcon('slot-skill2', p.skills[1].id);
+    setIcon('slot-dodge', (p.loadout && p.loadout.dodge) || ''); setIcon('slot-block', (p.loadout && p.loadout.support) || '');
     [['slot-skill', 0], ['slot-skill2', 1]].forEach(([id, i]) => {
       const st = p.skills[i], s = SKILLS[st.id];
       slotCd(id, st.cd, skillCdOf(p, i));
