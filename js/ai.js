@@ -446,11 +446,11 @@ function updateKing(e, dt) {
   // 2페이즈: 근위병 소환 + 근위병이 살아 있는 동안 보호막
   if (!e.phase2 && e.hp / e.maxHp <= K.phase2.at) {
     e.phase2 = true; e.guards = [];
-    addText(e, '근위병! 나를 지켜라!', '#ffd23f', true, -110);
+    addText(e, '근위대장! 나를 지켜라!', '#ffd23f', true, -110);
     G.shake = Math.max(G.shake || 0, 0.3); SFX.play('warcry');
     for (let k = 0; k < K.phase2.guards; k++) {
       const g = createEnemy(K.phase2.guard, G.floor);
-      g.x = e.x + (k ? 1.6 : 0.4); g.y = e.y + (k ? 0.4 : 1.6); clampToMap(g);
+      g.x = e.x + (k ? 1.6 : 1.3); g.y = e.y + (k ? 0.4 : 1.3); clampToMap(g);
       G.enemies.push(g); e.guards.push(g);
       addEffect({ type: 'puff', x: g.x, y: g.y, max: 0.5, color: '#ffd23f', r: 0.9 });
     }

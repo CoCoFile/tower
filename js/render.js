@@ -638,7 +638,7 @@ const Render = {
       if (mt.glow) { ctx.shadowColor = mt.glow; ctx.shadowBlur = 16; }
       if (roll) { ctx.translate(0, -h / 2); ctx.rotate(roll); ctx.translate(0, h / 2); }
       if (u.hitFlash > 0) ctx.filter = 'brightness(3)';
-      else if (u.kind === 'royal_guard') ctx.filter = 'sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15)';   // 근위병: 금색
+      else if (u.kind === 'royal_guard' || u.kind === 'hob_guard') ctx.filter = 'sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15)';   // 근위병: 금색
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
       ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h, w, h);
       ctx.imageSmoothingEnabled = true;
@@ -663,7 +663,7 @@ const Render = {
         ctx.beginPath(); ctx.moveTo(s.x, s.y - H * 0.4); ctx.lineTo(q.x, q.y - 30); ctx.stroke(); ctx.restore();
       }
     }
-    if (u.kind === 'royal_guard') isoEllipse(ctx, u.x, u.y, 0.5, null, 'rgba(255,210,63,0.7)', 2);
+    if (u.kind === 'royal_guard' || u.kind === 'hob_guard') isoEllipse(ctx, u.x, u.y, u.kind === 'hob_guard' ? 0.9 : 0.5, null, 'rgba(255,210,63,0.7)', 2);
     if (u.shieldOn && u.mp > 0) {
       ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(G.time * 5);
       ctx.fillStyle = '#6fb6ff'; ctx.strokeStyle = '#bfe0ff'; ctx.lineWidth = 2;

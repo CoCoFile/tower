@@ -283,7 +283,7 @@ const ENEMIES = {
       curse:   { first: 2.5, cd: 4.5, windup: 0.9, marks: 3, marks2: 5, gap: 0.35, warn: 0.8, r: 1.1, mult: 1.2 },   // 저주 낙인: 플레이어 자리에 차례로 원 → 터짐
       summon:  { first: 9, cd: 18, windup: 1.0, list: [['goblin', 2], ['goblin_archer', 1]] },                   // 왕의 호령: 맵 뒤쪽 가장자리에서 부하 입장
       majesty: { near: 2.8, cd: 6, windup: 1.0, r: 3.0, mult: 1.5, kb: 2.2 },                                    // 왕좌의 위엄: 붙어 있으면 큰 원 → 충격파 + 밀쳐냄
-      phase2:  { at: 0.5, guards: 2, guard: 'royal_guard', cdMul: 0.7 },                                         // HP 50%: 근위병 2 + 근위병이 살아 있는 동안 무적 보호막
+      phase2:  { at: 0.5, guards: 1, guard: 'hob_guard', cdMul: 0.7 },                                           // HP 50%: 홉고블린 근위대장 + 살아 있는 동안 무적 보호막
     },
   },
   royal_guard: {
@@ -299,6 +299,11 @@ const ENEMIES = {
     healRadius: 4, healTick: 1, healPct: 0.012, bossHealMul: 0.5,   // 1초마다 4칸 안 아군 최대HP 1.2% (보스는 절반)
   },
 };
+// 킹의 근위대장: 홉고블린을 금빛으로 (패턴은 그대로, HP 낮춤, 소환·드랍 없음)
+ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
+  name: '홉고블린 근위대장', icon: '대', color: '#d9b04a', hp: 400, exp: 150, summon: [], drop: null,
+  warcry: Object.assign({}, ENEMIES.hobgoblin.warcry, { first: 3 }),
+});
 
 // ------------------------------------------------------------
 // 층 구성
