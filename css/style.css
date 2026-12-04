@@ -327,3 +327,7 @@ body.touch #pick-list { max-height: 300px; }
 #pick-list, body.touch #pick-list { max-height: none; overflow: visible; }
 #pick { gap: 8px; }
 .pick-card.pick-row { padding: 8px 14px; }
+
+/* 첫 화면 준비 중: 가려 두고 준비되면 살짝 나타남 */
+body.booting #wrap, body.booting .overlay { opacity: 0; }
+#wrap { transition: opacity .2s; }

@@ -260,15 +260,16 @@ if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.path
 
 // 새 버전 확인: 서버의 version.txt 가 이 페이지 버전과 다르면 새 주소로 다시 열어 캐시를 건너뜀
 function checkUpdate() {
-  if (!location.protocol.startsWith('http') || !window.BUILD_VER) return;
-  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
+  if (!location.protocol.startsWith('http') || !window.BUILD_VER) return Promise.resolve(false);
+  return fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(v => {
     v = (v || '').trim();
-    if (!v || v === window.BUILD_VER) return;
+    if (!v || v === window.BUILD_VER) return false;
     const key = 'tower.reloadedFor';
-    if (sessionStorage.getItem(key) === v) return;   // 무한 새로고침 방지
+    if (sessionStorage.getItem(key) === v) return false;   // 무한 새로고침 방지
     sessionStorage.setItem(key, v);
     location.replace(location.pathname + '?v=' + v);
-  }).catch(() => {});
+    return true;                                              // 새로 여는 중 → 화면 안 보여 줌
+  }).catch(() => false);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (!G.player || G.state === 'title')) checkUpdate(); });
 
@@ -314,7 +315,22 @@ function refreshSoundBtns() {
 }
 
 window.addEventListener('load', () => {
-  checkUpdate();
+  // 첫 화면: 새 버전 확인·글꼴·크기 맞춤이 끝날 때까지 가려 뒀다가 한 번에 보여 줌 (폰에서 창이 몇 번 바뀌어 보이던 문제)
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  Promise.race([Promise.all([checkUpdate(), document.fonts && document.fonts.ready ? document.fonts.ready : null]), wait(1500).then(() => [false])])
+    .then(([reloading]) => {
+      if (reloading) return;
+      // 크기가 더 안 바뀔 때까지(최대 0.9초) 맞춰 본 뒤 보여 줌
+      let last = '', same = 0, n = 0;
+      const settle = () => {
+        fitOverlays();
+        const z = [...document.querySelectorAll('.overlay:not(.hidden)')].map(e => e.style.zoom).join();
+        same = z === last ? same + 1 : 0; last = z;
+        if (same >= 2 || ++n > 9) document.body.classList.remove('booting');
+        else setTimeout(settle, 100);
+      };
+      settle();
+    });
   BGM.want = 'title';
   Detail.set(Detail.on);
   $('codex-btn').onclick = () => { SFX.play('click'); CodexUI.open(); };
