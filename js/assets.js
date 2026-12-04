@@ -44,7 +44,7 @@ const SPRITE_ANIMS = {
     walk: { file: 'assets/warrior_walk.png', frames: 30, fps: 12 },
     attack: { file: 'assets/warrior_attack.png', frames: 18, dur: 0.55 },
     dodge: { file: 'assets/warrior_dodge.png', frames: 10 },
-    guard: { file: 'assets/warrior_guard.png', frames: 18, raise: 6, raiseDur: 0.18, fps: 8 },
+    guard: { file: 'assets/warrior_guard.png', frames: 18, raise: 6, raiseDur: 0.08, fps: 8 },
     guardWalk: { file: 'assets/warrior_guardwalk.png', frames: 30, fps: 8 },
   },
   goblin: {

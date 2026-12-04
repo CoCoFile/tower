@@ -225,11 +225,14 @@ function tryCastSkill(p, t, slot) {
   slot = slot || 0;
   const sk = playerSkill(p, slot), st = p.skills[slot];
   if (st.cd > 0) return 'cd';
+  if (p.skillLockT > 0 || p.dodgeT > 0 || p.castT > 0) return 'busy';   // 스킬·구르기 모션은 끊지 않음 (평타만 끊김)
   if (!t || t.dead) return 'range';
   if (dist(p, t) > sk.range) return 'range';
   if (sk.mpCost && p.mp < sk.mpCost) return 'mp';
   if (sk.mpCost) p.mp -= sk.mpCost;
   p.blocking = false;
+  p.atkAnimT = 0; p.swingT = 0;                         // 평타 모션 중이어도 즉시 끊고 스킬
+  p.skillLockT = 0.3;                                   // 스킬 모션 동안 막기·구르기·다른 스킬 안 끊김 (아래에서 모션 길이로 늘림)
   st.cd = skillCdOf(p, slot);
   p.skillWin = 1.0;                                     // 이 시간 안의 피해 = 스킬 적중
   SFX.play('skill');
@@ -245,7 +248,7 @@ function tryCastSkill(p, t, slot) {
     // ---------- 전사 ----------
     case 'smash': {
       // 뛰어올랐다가 내려찍는 순간에 충격
-      setMotion(p, 'jump', 0.3); p.castT = 0.22; p.castSlot = slot;
+      setMotion(p, 'jump', 0.3); p.skillLockT = Math.max(p.skillLockT, 0.3); p.castT = 0.22; p.castSlot = slot;
       G.delayed.push({ t: 0.22, fn: () => {
         const c = t.dead ? { x: p.x + aim.x, y: p.y + aim.y } : t;
         if (!t.dead) applyHit(p, t, M, { stun: sk.stun });
@@ -263,7 +266,7 @@ function tryCastSkill(p, t, slot) {
     }
 
     case 'spin': {
-      setMotion(p, 'spin', 0.35, { turns: 2 });
+      setMotion(p, 'spin', 0.35, { turns: 2 }); p.skillLockT = Math.max(p.skillLockT, 0.35);
       addEffect({ type: 'whirl', x: p.x, y: p.y, follow: p, max: 0.35, color: '#ffffff', r: sk.aoe });
       for (const e of G.enemies) if (!e.dead && dist(e, p) <= sk.aoe) {
         applyHit(p, e, M);
@@ -276,7 +279,7 @@ function tryCastSkill(p, t, slot) {
       const sx = p.x, sy = p.y;
       p.x = t.x - aim.x * 0.8; p.y = t.y - aim.y * 0.8; clampToMap(p);
       p.invulnT = Math.max(p.invulnT, sk.iframe);
-      setMotion(p, 'dash', 0.2);
+      setMotion(p, 'dash', 0.2); p.skillLockT = Math.max(p.skillLockT, 0.2);
       // 지나간 길: 잔상 + 먼지
       const L = dist({ x: sx, y: sy }, p);
       for (let q = 0; q < 5; q++) addEffect({ type: 'ghost', x: sx + aim.x * L * q / 5, y: sy + aim.y * L * q / 5, max: 0.25 + q * 0.04, color: '#d6a03a', r: SPRITE_H[p.kind] || 72 });
@@ -295,10 +298,10 @@ function tryCastSkill(p, t, slot) {
     case 'rage': {
       // 붉은 기운을 모았다가 크게 벰
       p.hp = Math.max(1, p.hp - p.hp * sk.hpCost);
-      setMotion(p, 'charge', 0.22, { color: '#ff2a1a' }); p.castT = 0.22; p.castSlot = slot;
+      setMotion(p, 'charge', 0.22, { color: '#ff2a1a' }); p.skillLockT = Math.max(p.skillLockT, 0.22); p.castT = 0.22; p.castSlot = slot;
       spawnParticles(p.x, p.y, { n: 12, color: ['#ff3a2a', '#a01010'], speed: 0.6, up: 3.5, grav: -2, life: 0.4, size: 3 });
       G.delayed.push({ t: 0.22, fn: () => {
-        setMotion(p, 'lunge', 0.18);
+        setMotion(p, 'lunge', 0.18); p.skillLockT = Math.max(p.skillLockT, 0.18);
         if (t.dead) return;
         applyHit(p, t, M);
         addEffect({ type: 'arc', x: t.x, y: t.y, max: 0.3, color: 'rgba(255,40,30,0.85)', r: 1.6, ang: Math.atan2(aim.y, aim.x) + Math.PI / 2 });
@@ -309,7 +312,7 @@ function tryCastSkill(p, t, slot) {
     }
 
     case 'bloodwhirl': {
-      setMotion(p, 'spin', 0.4, { turns: 2 });
+      setMotion(p, 'spin', 0.4, { turns: 2 }); p.skillLockT = Math.max(p.skillLockT, 0.4);
       addEffect({ type: 'whirl', x: p.x, y: p.y, follow: p, max: 0.4, color: '#d6402f', r: sk.aoe });
       let dealt = 0;
       for (const e of G.enemies) if (!e.dead && dist(e, p) <= sk.aoe) {
@@ -323,7 +326,7 @@ function tryCastSkill(p, t, slot) {
 
     case 'shieldthrow': {
       // 방패가 실제로 날아가 적 사이를 튕겨 다님 (칸당 0.06초)
-      setMotion(p, 'lunge', 0.2);
+      setMotion(p, 'lunge', 0.2); p.skillLockT = Math.max(p.skillLockT, 0.2);
       let cur = t, from = { x: p.x, y: p.y }, time = 0; const hit = new Set();
       for (let b = 0; b <= sk.bounces && cur; b++) {
         const tgt = cur, dur = Math.max(0.08, dist(from, tgt) * 0.06);
@@ -345,7 +348,7 @@ function tryCastSkill(p, t, slot) {
     }
 
     case 'flurry': {
-      setMotion(p, 'flurry', sk.hits * sk.interval + 0.05, { hits: sk.hits });
+      setMotion(p, 'flurry', sk.hits * sk.interval + 0.05, { hits: sk.hits }); p.skillLockT = Math.max(p.skillLockT, sk.hits * sk.interval + 0.05);
       for (let k = 0; k < sk.hits; k++) {
         G.delayed.push({ t: k * sk.interval, fn: () => {
           if (t.dead || p.dead) return;
@@ -360,7 +363,7 @@ function tryCastSkill(p, t, slot) {
     }
 
     case 'bash': {
-      setMotion(p, 'lunge', 0.22);
+      setMotion(p, 'lunge', 0.22); p.skillLockT = Math.max(p.skillLockT, 0.22);
       const cosLim = Math.cos(sk.cone / 2 * Math.PI / 180);
       addEffect({ type: 'cone', x: p.x, y: p.y, max: 0.25, color: '#9fd0ff', r: sk.range, ang: Math.atan2(aim.y, aim.x), spread: sk.cone * Math.PI / 180 });
       let any = false;
@@ -467,7 +470,9 @@ function dodgeStat(p, key) {
 }
 
 function doDodge(p, dx, dy) {
-  if (p.dodgeCd > 0 || p.stunT > 0 || p.castT > 0) return false;
+  if (p.stunT > 0) return false;
+  if (p.skillLockT > 0 || p.castT > 0) { if (!(p.dodgeCd > 0)) p.queuedDodge = { x: dx, y: dy, t: 0.4 }; return false; }   // 스킬 모션은 안 끊음 → 끝나면 바로 구름
+  if (p.dodgeCd > 0) return false;
   let d = norm(dx, dy);
   if (d.l === 0) d = { x: p.face, y: -p.face };
   SFX.play('roll');
@@ -501,7 +506,7 @@ function doDodge(p, dx, dy) {
     addEffect({ type: 'bolt', x: sx, y: sy, x2: sx + d.x * L, y2: sy + d.y * L, max: 0.2, color: '#ffd23f', r: 0 });
   }
   p.blocking = false; p.riposteT = 0;
-  p.atkAnimT = 0;
+  p.atkAnimT = 0; p.swingT = 0;
   p.face = faceFrom(d.x, d.y);
   return true;
 }
@@ -519,7 +524,7 @@ function doTeleport(p, d) {
   addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.35, color: '#8fb4ff', r: 0.9 });
   p.dodgeCd = dodgeStat(p, 'cd');
   p.invulnT = Math.max(p.invulnT, dodgeStat(p, 'iframe'));
-  p.blocking = false; p.atkAnimT = 0; p.moveTarget = null;
+  p.blocking = false; p.atkAnimT = 0; p.swingT = 0; p.moveTarget = null;
   p.face = faceFrom(d.x, d.y);
   return true;
 }
@@ -546,9 +551,17 @@ function playerCommon(p, dt) {
   }
   if (p.stealthT > 0) { p.stealthT -= dt; if (p.stealthT <= 0) breakStealth(p); }
   if (p.maxMp) p.mp = Math.min(p.maxMp, p.mp + (CLASSES[p.cls].mpRegen || 0) * dt);
+  if (p.blocking && (p.skillLockT > 0 || p.dodgeT > 0 || p.castT > 0)) p.blocking = false;   // 오토도 스킬·구르기 모션 중엔 막기 안 함
+  if (p.blocking && !(p.blockT > 0)) { p.atkAnimT = 0; p.swingT = 0; }   // 막기 시작 = 평타 모션 즉시 취소
   p.blockT = p.blocking ? (p.blockT || 0) + dt : 0;   // 막기 유지 시간(방어 모션용)
   if (p.supportCd > 0) p.supportCd -= dt;
   if (p.riposteT > 0) p.riposteT -= dt;
+  if (p.skillLockT > 0) p.skillLockT -= dt;
+  if (p.queuedDodge) {
+    p.queuedDodge.t -= dt;
+    if (p.queuedDodge.t <= 0) p.queuedDodge = null;
+    else if (!(p.skillLockT > 0) && !(p.castT > 0)) { const q = p.queuedDodge; p.queuedDodge = null; doDodge(p, q.x, q.y); }
+  }
   if (p.buffT > 0) p.buffT -= dt;
   if (p.markT > 0) { p.markT -= dt; if (!p.markTarget || p.markTarget.dead) p.markT = 0; }
   if (p.dashGuardT > 0) p.dashGuardT -= dt;
@@ -585,7 +598,8 @@ function playerCommon(p, dt) {
 
 // ---------------- 수동 조작 ----------------
 function manualControl(p, dt) {
-  p.blocking = Input.rightDown && canHoldBlock(p);   // 도적=은신, 마법사=실드, 궁수=덫, 전사 보조기가 막기류가 아니면 막기 없음
+  p.blocking = Input.rightDown && canHoldBlock(p) && !(p.skillLockT > 0) && !(p.dodgeT > 0) && !(p.castT > 0);   // 도적=은신, 마법사=실드, 궁수=덫, 전사 보조기가 막기류가 아니면 막기 없음
+  if (p.blocking && !(p.blockT > 0)) { p.atkAnimT = 0; p.swingT = 0; }   // 누르는 그 프레임에 평타 모션 취소
   manualAct(p, dt);
   // 막는 동안은 이동 방향과 상관없이 마우스가 있는 쪽(화면 좌우)을 바라봄. 캐릭터 바로 위면 그대로 유지
   if (p.blocking) {
@@ -599,7 +613,7 @@ function manualAct(p, dt) {
   if (p.pendingSkill) {
     const t = p.pendingSkill.t, slot = p.pendingSkill.slot;
     if (t.dead || !skillReady(p, slot)) p.pendingSkill = null;
-    else if (dist(p, t) <= playerSkill(p, slot).range) { tryCastSkill(p, t, slot); p.pendingSkill = null; return; }
+    else if (dist(p, t) <= playerSkill(p, slot).range) { if (tryCastSkill(p, t, slot) !== 'busy') p.pendingSkill = null; return; }
     else { moveToward(p, t.x, t.y, dt, 0); return; }
   }
 
@@ -620,6 +634,13 @@ function manualAct(p, dt) {
     if (p.moveTarget && moveToward(p, p.moveTarget.x, p.moveTarget.y, dt)) p.moveTarget = null;
     return;
   }
+  // 자동 평타: 직접 움직이지 않고 서 있을 때 주변(사거리 + 1칸) 적이 있으면 알아서 붙어서 때림
+  if (!p.target && !p.moveTarget && !(p.castT > 0)) {
+    const near = nearestEnemy(p, p.range + CFG.AUTO_BASIC_R);
+    if (near) { p.target = near; p.autoTgt = near; }
+  }
+  // 자동으로 잡은 적이 멀어지면(궁수가 물러남 등) 쫓아가지 않고 놓음 — 직접 찍은 적은 계속 쫓음
+  if (p.target && p.target === p.autoTgt && dist(p, p.target) > p.range + CFG.AUTO_BASIC_R + 0.6) { p.target = null; p.autoTgt = null; }
   if (p.target) {
     if (dist(p, p.target) > p.range) moveToward(p, p.target.x, p.target.y, dt, p.range * 0.9);
     else tryBasicAttack(p, p.target);
@@ -640,6 +661,7 @@ function manualSkill(p, slot) {
   if (!t) return;
   const r = tryCastSkill(p, t, slot);
   if (r === 'range') { p.pendingSkill = { t, slot }; p.target = t; }
+  else if (r === 'busy') p.pendingSkill = { t, slot };   // 스킬·구르기 끝나면 이어서 씀
 }
 
 function nearestEnemy(p, maxR) {
