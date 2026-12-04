@@ -138,3 +138,18 @@ body.touch #codex-body, body.touch #codex-body * { touch-action: pan-y; }
 .cx-card.mob { min-height: 150px; } .cx-card.mob.boss { border-color: #7a3a3a; }
 .cx-mob { float: right; height: 72px; margin: -4px -4px 0 4px; }
 .cx-card.skill { min-height: 110px; }
+/* 폰: 왼쪽 아래 조이스틱 + 오른쪽 아래 스킬 2×2 */
+#joy { display: none; }
+body.touch #joy { display: block; position: absolute; left: 36px; bottom: 30px; width: 170px; height: 170px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.03) 70%); border: 2px solid rgba(255,255,255,.2); }
+body.touch #joy.on { border-color: rgba(159,208,255,.6); }
+#joy-knob { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%;
+  background: rgba(220,230,240,.28); border: 2px solid rgba(255,255,255,.45); pointer-events: none; }
+body.touch.automode #joy { display: none; }
+body.touch #hud-bottom { left: auto; right: 24px; bottom: 24px; transform: none; display: grid; grid-template-columns: repeat(2, 104px); gap: 12px; }
+body.touch #hud-bottom .slot { width: 104px; height: 88px; }
+body.touch #hud-bottom .slot .cdt { line-height: 88px; }
+body.touch #slot-active { position: absolute; left: -118px; bottom: 0; }
+/* 게임 중엔 소리·전체화면 버튼을 조이스틱·스킬 칸 위로 */
+body.touch.ingame #snd-btns { bottom: 215px; left: 14px; }
+body.touch.ingame #fs-btn { bottom: 220px; }

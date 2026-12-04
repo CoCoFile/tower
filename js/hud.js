@@ -52,9 +52,9 @@ const HUD = {
     $('btn-retry').onclick = () => Game.retryFloor();
     $('btn-restart').onclick = () => Game.toTitle();
     $('btn-again').onclick = () => Game.toTitle();
-    $('slot-skill').onclick = () => { if (G.mode === 'manual' && G.state === 'play') manualSkill(G.player, 0); };
-    $('slot-skill2').onclick = () => { if (G.mode === 'manual' && G.state === 'play') manualSkill(G.player, 1); };
-    $('slot-active').onclick = () => { if (G.mode === 'manual' && G.state === 'play') useActive(G.player); };
+    $('slot-skill').onclick = () => { if (G.state === 'play') manualSkill(G.player, 0); };
+    $('slot-skill2').onclick = () => { if (G.state === 'play') manualSkill(G.player, 1); };
+    $('slot-active').onclick = () => { if (G.state === 'play') useActive(G.player); };
   },
 
   // ---------- 시작 기술 선택 ----------
@@ -144,6 +144,7 @@ const HUD = {
 
   show(id, on) {
     const el = $(id); el.classList.toggle('hidden', !on);
+    if (id === 'hud') document.body.classList.toggle('ingame', on);
     if (on && el.classList.contains('overlay')) { fitOverlay(el); requestAnimationFrame(() => fitOverlay(el)); }
   },
 
@@ -155,6 +156,7 @@ const HUD = {
 
   refreshMode() {
     document.querySelectorAll('#mode-btns button').forEach(b => b.classList.toggle('on', b.dataset.mode === G.mode));
+    document.body.classList.toggle('automode', G.mode !== 'manual');
     $('help').textContent = G.mode === 'manual'
       ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''} · Tab: 모드`
       : '오토 진행 중 · Tab 또는 버튼으로 모드 변경';

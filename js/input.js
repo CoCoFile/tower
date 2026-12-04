@@ -14,10 +14,12 @@ const Input = {
   keys: {},
 
   // WASD → 월드 방향 (쿼터뷰라 화면 위 = 월드 (-1,-1))
+  joy: null,   // 폰 조이스틱: { id, cx, cy, x, y } (x·y = 화면 기준 -1~1)
   moveDir() {
     const k = this.keys;
     let sx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0);   // 화면 오른쪽 +
     let sy = (k.KeyS ? 1 : 0) - (k.KeyW ? 1 : 0);   // 화면 아래 +
+    if (this.joy && Math.hypot(this.joy.x, this.joy.y) > 0.22) { sx = this.joy.x; sy = this.joy.y; }
     if (!sx && !sy) return null;
     return norm(sx + sy, sy - sx);
   },
@@ -53,7 +55,6 @@ const Input = {
     const tPoint = (ev) => { const t = ev.changedTouches[0]; return { clientX: t.clientX, clientY: t.clientY }; };
     canvas.addEventListener('touchstart', e => {
       e.preventDefault();
-      if (e.touches.length > 1) return;
       toCanvas(tPoint(e)); this.leftDown = true; this.onLeftClick();
     }, { passive: false });
     canvas.addEventListener('touchmove', e => {
@@ -64,6 +65,33 @@ const Input = {
     const tEnd = e => { e.preventDefault(); if (!e.touches.length) this.leftDown = false; };
     canvas.addEventListener('touchend', tEnd, { passive: false });
     canvas.addEventListener('touchcancel', tEnd, { passive: false });
+
+    // ---- 조이스틱 (폰, 왼쪽 아래): 누른 채 끌면 그 방향으로 이동 (WASD와 같음) ----
+    const joy = $('joy'), knob = $('joy-knob'), JR = 62;   // 손잡이가 움직이는 반경(논리 px)
+    const joyMove = (t) => {
+      let dx = (t.clientX - this.joy.cx) / FIT.k, dy = (t.clientY - this.joy.cy) / FIT.k;
+      if (FIT.rot) { const ox = dx; dx = dy; dy = -ox; }        // 세로 폰: 화면을 돌려 그렸으니 방향도 되돌림
+      const m = Math.hypot(dx, dy), c = m > JR ? JR / m : 1;
+      dx *= c; dy *= c;
+      this.joy.x = dx / JR; this.joy.y = dy / JR;
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    joy.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0], r = joy.getBoundingClientRect();
+      this.joy = { id: t.identifier, cx: r.left + r.width / 2, cy: r.top + r.height / 2, x: 0, y: 0 };
+      joy.classList.add('on'); joyMove(t);
+    }, { passive: false });
+    joy.addEventListener('touchmove', e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) if (this.joy && t.identifier === this.joy.id) joyMove(t);
+    }, { passive: false });
+    const joyEnd = e => {
+      e.preventDefault();
+      for (const t of e.changedTouches) if (this.joy && t.identifier === this.joy.id) { this.joy = null; knob.style.transform = ''; joy.classList.remove('on'); }
+    };
+    joy.addEventListener('touchend', joyEnd, { passive: false });
+    joy.addEventListener('touchcancel', joyEnd, { passive: false });
 
     // 회피 칸 터치: 이동 중인 방향(없으면 공격 대상·바라보는 쪽)으로 회피
     const dodgeBtn = $('slot-dodge');
@@ -90,7 +118,7 @@ const Input = {
     blockBtn.addEventListener('touchcancel', blockUp, { passive: false });
     // 스킬·T 칸은 터치 즉시 반응 (click 지연 없이)
     [['slot-skill', () => manualSkill(G.player, 0)], ['slot-skill2', () => manualSkill(G.player, 1)], ['slot-active', () => useActive(G.player)]].forEach(([id, fn]) => {
-      $(id).addEventListener('touchstart', e => { e.preventDefault(); if (G.mode === 'manual' && G.state === 'play') fn(); }, { passive: false });
+      $(id).addEventListener('touchstart', e => { e.preventDefault(); if (G.state === 'play') fn(); }, { passive: false });
     });
     window.addEventListener('mouseup', e => {
       if (e.button === 0) this.leftDown = false;
@@ -106,18 +134,16 @@ const Input = {
       const p = G.player;
       if (e.code === 'Tab') { e.preventDefault(); Game.cycleMode(); return; }
       if (e.code === 'Escape') { Game.askQuit(); return; }
+      // 스킬·액티브는 오토 중에도 직접 쓸 수 있음
+      if (e.code === 'KeyQ' || e.code === 'Digit1') { manualSkill(p, 0); return; }
+      if (e.code === 'KeyE' || e.code === 'Digit2') { manualSkill(p, 1); return; }
+      if (e.code === 'KeyT' || e.code === 'Digit3') { useActive(p); return; }
       if (G.mode !== 'manual') return;
       if (e.code === 'Space') {
         e.preventDefault();
         const md = this.moveDir();   // WASD 누르고 있으면 그 방향, 아니면 마우스 방향
         if (md) doDodge(p, md.x, md.y);
         else doDodge(p, this.wx - p.x, this.wy - p.y);
-      } else if (e.code === 'KeyQ' || e.code === 'Digit1') {
-        manualSkill(p, 0);
-      } else if (e.code === 'KeyE' || e.code === 'Digit2') {
-        manualSkill(p, 1);
-      } else if (e.code === 'KeyT' || e.code === 'Digit3') {
-        useActive(p);
       }
     });
   },

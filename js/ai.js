@@ -76,6 +76,14 @@ function autoControl(p, dt) {
     return;
   }
 
+  // 직접 누른 스킬이 사거리 밖이면 먼저 다가가서 씀 (오토 중에도)
+  if (p.pendingSkill) {
+    const ps = p.pendingSkill;
+    if (ps.t.dead || !skillReady(p, ps.slot)) p.pendingSkill = null;
+    else if (dist(p, ps.t) <= playerSkill(p, ps.slot).range) { tryCastSkill(p, ps.t, ps.slot); p.pendingSkill = null; return; }
+    else { moveToward(p, ps.t.x, ps.t.y, dt, 0); return; }
+  }
+
   p.retargetT -= dt;
   if (!p.target || p.target.dead || p.retargetT <= 0) {
     p.target = chooseTarget(p, mode);

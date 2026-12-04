@@ -105,6 +105,7 @@ const Game = {
   },
 
   setMode(m) {
+    if (!MODES.some(x => x.id === m)) m = 'def';
     G.mode = m;
     const p = G.player;
     if (p) { p.moveTarget = null; p.pendingSkill = null; p.blocking = false; }

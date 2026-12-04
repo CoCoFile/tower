@@ -317,7 +317,6 @@ const ACTIVE_CLASSES = ['warrior'];
 
 const MODES = [
   { id: 'manual', name: '수동' },
-  { id: 'atk', name: '오토·공격' },
   { id: 'def', name: '오토·방어' },
   { id: 'eva', name: '오토·회피' },
 ];
