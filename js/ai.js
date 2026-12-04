@@ -103,6 +103,7 @@ function autoControl(p, dt) {
   const t = p.target;
   const threat = findThreat(p);
   if (activeItem(p) && !(p.activeCd > 0) && alive.some(e => dist(e, p) < 4)) useActive(p);
+  if (p.potions > 0 && p.hp < p.maxHp * 0.35) usePotion(p);          // 회복 물약
   const ranged = CLASSES[p.cls].attackType !== 'melee';
 
   if (hasTrap(p) && (p.trapCd || 0) <= 0) {

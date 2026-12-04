@@ -63,6 +63,7 @@ const HUD = {
     $('slot-skill').onclick = () => { if (G.state === 'play') manualSkill(G.player, 0); };
     $('slot-skill2').onclick = () => { if (G.state === 'play') manualSkill(G.player, 1); };
     $('slot-active').onclick = () => { if (G.state === 'play') useActive(G.player); };
+    $('slot-potion').onclick = () => { if (G.state === 'play') usePotion(G.player); };
   },
 
   // ---------- 시작 기술 선택 ----------
@@ -102,7 +103,13 @@ const HUD = {
   },
 
   // ---------- 레벨업 장신구 선택 ----------
-  refreshTitleGold() { $('title-gold').innerHTML = `💰 ${Meta.load().gold}`; },
+  refreshTitleGold() {
+    $('title-gold').innerHTML = `💰 ${Meta.load().gold}`;
+    const fl = Meta.startFloors(), cur = Meta.startPick();       // 출발 층 고르기 (강화로 열림)
+    $('start-floor').classList.toggle('hidden', fl.length < 2);
+    $('start-floor').innerHTML = '출발 층 ' + fl.map(f => `<button data-n="${f.n}" class="${f.n === cur ? 'on' : ''}">${f.n}층${f.lv > 1 ? ` <small>Lv${f.lv}</small>` : ''}</button>`).join('');
+    $('start-floor').querySelectorAll('button').forEach(b => b.onclick = () => { SFX.play('click'); Meta.setStart(+b.dataset.n); this.refreshTitleGold(); });
+  },
   openPick(p) {
     G.state = 'pick';
     G.pickChoices = rollAccChoices(p);
@@ -306,6 +313,8 @@ const HUD = {
       if ($('slot-active-icon').getAttribute('src') !== act.icon) { $('slot-active-icon').src = act.icon; $('slot-active').title = act.name + '\n' + act.udesc; }
       slotCd('slot-active', p.activeCd || 0, act.cd);
     }
+    this.show('slot-potion', (p.maxPotions || 0) > 0);
+    if (p.maxPotions) { $('slot-potion-n').textContent = `${p.potions}/${p.maxPotions}`; $('slot-potion').classList.toggle('empty', !(p.potions > 0)); }
     const accKey = (p.accs || []).join();
     if (accKey !== this.accKey) {
       this.accKey = accKey;

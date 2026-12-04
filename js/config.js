@@ -360,7 +360,20 @@ const META_UPGRADES = [
   { id: 'revive',   cat: 'special', name: '부활', icon: '✚', per: 1, max: 1, cost: () => 300, text: () => '한 판에 한 번 HP 50%로 일어남', base: () => '없음' },
   { id: 'startAcc', cat: 'special', name: '시작 장신구', icon: '🎁', per: 1, max: 1, cost: () => 150, text: () => '1층 시작 때 장신구 1개 고르고 출발', base: () => '없음' },
   { id: 'reroll',   cat: 'special', name: '다시 뽑기', icon: '🔄', per: 1, max: 3, cost: lv => 80 + 60 * lv, text: v => `한 판에 ${v}번 레벨업 카드 새로 뽑기`, base: () => '없음' },
+  { id: 'cards',    cat: 'special', name: '레벨업 카드', icon: '🃏', per: 1, max: 1, cost: () => 400, text: v => `카드 ${3 + v}장 중 1개`, base: () => '카드 3장' },
+  { id: 'luck',     cat: 'special', name: '행운', icon: '🍀', per: 0.3, max: 3, cost: lv => 120 + 80 * lv, text: v => `레어·영웅·시그니처 등장 +${Math.round(v * 100)}%`, base: () => '기본 확률' },
+  { id: 'potion',   cat: 'special', name: '회복 물약', icon: '🧪', per: 1, max: 3, cost: lv => 120 + 100 * lv, text: v => `한 판에 ${v}개 (R키·칸 탭, HP 40%)`, base: () => '없음' },
+  { id: 'floorHeal',cat: 'special', name: '층 이동 회복', icon: '⛺', per: 0.1, max: 2, cost: lv => [100, 200][lv], text: v => `층 이동 때 HP ${Math.round((CFG.FLOOR_HEAL + v) * 100)}% 회복`, base: () => `기본 ${Math.round(CFG.FLOOR_HEAL * 100)}%` },
+  { id: 'exp',      cat: 'special', name: '경험치', icon: '📖', per: 0.1, max: 3, cost: lv => 100 + 80 * lv, text: v => `경험치 +${Math.round(v * 100)}%`, base: () => '없음' },
+  { id: 'goldUp',   cat: 'special', name: '골드 획득', icon: '💰', per: 0.1, max: 3, cost: lv => 150 + 100 * lv, text: v => `정산 골드 +${Math.round(v * 100)}%`, base: () => '없음' },
+  { id: 'block',    cat: 'special', name: '막기 강화', icon: '🛡', per: 0.05, max: 2, cost: lv => [150, 300][lv], text: v => `막기 피해 감소 ${Math.round((CFG.BLOCK.reduce + v) * 100)}%`, base: () => `기본 ${Math.round(CFG.BLOCK.reduce * 100)}%` },
+  { id: 'skillCd',  cat: 'special', name: '스킬 쿨', icon: '⏱', per: 0.05, max: 3, cost: lv => 120 + 80 * lv, text: v => `스킬 쿨 -${Math.round(v * 100)}%`, base: () => '없음' },
+  { id: 'equip',    cat: 'special', name: '장비 칸', icon: '🎒', per: 1, max: 1, cost: () => 500, text: v => `장비 ${META.EQUIP_SLOTS + v}칸`, base: () => `기본 ${META.EQUIP_SLOTS}칸` },
+  // 출발 층: 그 보스를 잡고 다음 층에 가 봤어야(최고 층 6·11·16) 살 수 있음. 출발할 때 그 층에 맞는 레벨까지 올라가고 장신구도 그만큼 고름
+  { id: 'startFloor', cat: 'special', name: '출발 층', icon: '🗼', per: 1, max: 3, cost: lv => [200, 400, 600][lv], text: v => `${[1, 6, 11, 16][v]}층부터 출발 가능`, base: () => '1층부터',
+    need: lv => [6, 11, 16][lv] },
 ];
+const START_FLOORS = [{ n: 1, lv: 1 }, { n: 6, lv: 6 }, { n: 11, lv: 9 }, { n: 16, lv: 11 }];   // 출발 층과 그때 레벨 (오토 시뮬 평균)
 
 const MODES = [
   { id: 'manual', name: '수동' },

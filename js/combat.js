@@ -59,7 +59,7 @@ function applyHit(src, tgt, mult, opt) {
     return;
   }
   if (tgt.blocking) {
-    dmg = Math.max(1, Math.round(dmg * (1 - CFG.BLOCK.reduce)));
+    dmg = Math.max(1, Math.round(dmg * (1 - CFG.BLOCK.reduce - (tgt.blockUp || 0))));
     blocked = true; SFX.play('block');
     if (sup && sup.counter && meleeSrc) G.delayed.push({ t: 0.05, fn: () => { if (!src.dead) applyHit(tgt, src, sup.counter); } });
   }

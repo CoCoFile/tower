@@ -69,7 +69,7 @@ function addAccessory(p, id) {
 function isEquip(id) { return !!ACC_BY_ID[id].boss; }
 function accList(p) { return (p.accs || []).filter(id => !isEquip(id)); }
 function equipList(p) { return (p.accs || []).filter(isEquip); }
-function slotsOf(p, equip) { return equip ? META.EQUIP_SLOTS : (p.accSlots || 99); }
+function slotsOf(p, equip) { return equip ? (p.equipSlots || META.EQUIP_SLOTS) : (p.accSlots || 99); }
 function slotsFull(p, equip) { return (equip ? equipList(p) : accList(p)).length >= slotsOf(p, equip); }
 // 장신구·장비 버리기: 기본 능력치 되돌림 (고유 효과는 보유 여부로 판정하므로 자동으로 꺼짐)
 function removeAccessory(p, id) {
@@ -103,7 +103,7 @@ function autoSwapOut(p, newId) {
 function rollAccChoices(p) {
   const owned = p.accs || [];
   const pool = ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) && owned.filter(x => x === a.id).length < ACC_MAX_LV);
-  const w = a => (RARITY[a.rarity] || RARITY.common).weight;
+  const w = a => (RARITY[a.rarity] || RARITY.common).weight * (a.rarity && a.rarity !== 'common' ? 1 + (p.luck || 0) : 1);   // 행운 강화
   const pick = list => {
     let r = Math.random() * list.reduce((s, a) => s + w(a), 0);
     for (const a of list) { r -= w(a); if (r <= 0) return a; }
@@ -116,7 +116,7 @@ function rollAccChoices(p) {
     const fav = pool.filter(a => groupOf(a) === counts[0][0]);
     if (fav.length) out.push(pick(fav));
   }
-  while (out.length < 3) {
+  while (out.length < (p.cardN || 3)) {
     const left = pool.filter(a => !out.includes(a));
     if (!left.length) break;
     out.push(pick(left));

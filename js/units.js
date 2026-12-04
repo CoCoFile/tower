@@ -47,6 +47,7 @@ function createEnemy(type, floor) {
 function expToNext(lv) { return Math.floor(CFG.EXP_BASE * Math.pow(lv, 1.5)); }
 
 function gainExp(p, n) {
+  if (p.expUp) n = Math.round(n * (1 + p.expUp));     // 경험치 강화
   p.exp += n;
   addText(p, '+' + n + ' EXP', '#e8d27a', false, -14);
   while (p.exp >= expToNext(p.lv)) {

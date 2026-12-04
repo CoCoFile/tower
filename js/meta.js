@@ -15,7 +15,12 @@ const Meta = {
   save() { try { localStorage.setItem('tower.meta', JSON.stringify(this.d)); } catch (e) {} },
   lv(id) { return this.load().up[id] || 0; },
   val(id) { const u = META_UPGRADES.find(x => x.id === id); return u ? u.per * this.lv(id) : 0; },
-  canBuy(u) { const l = this.lv(u.id); return l < u.max && this.load().gold >= u.cost(l); },
+  locked(u) { const l = this.lv(u.id); return u.need && l < u.max && Codex.load().best < u.need(l) ? u.need(l) : 0; },
+  canBuy(u) { const l = this.lv(u.id); return l < u.max && !this.locked(u) && this.load().gold >= u.cost(l); },
+  // 고를 수 있는 출발 층
+  startFloors() { return START_FLOORS.slice(0, 1 + this.lv('startFloor')); },
+  startPick() { let n = 1; try { n = +localStorage.getItem('tower.startFloor') || 1; } catch (e) {} return this.startFloors().some(f => f.n === n) ? n : 1; },
+  setStart(n) { try { localStorage.setItem('tower.startFloor', n); } catch (e) {} },
   buy(id) {
     const u = META_UPGRADES.find(x => x.id === id);
     if (!u || !this.canBuy(u)) return false;
@@ -32,18 +37,33 @@ const Meta = {
     p.bonusCharges = this.val('dodge');
     p.revives = this.val('revive');
     p.rerolls = this.val('reroll');
+    p.cardN = 3 + this.val('cards');
+    p.luck = this.val('luck');
+    p.potions = p.maxPotions = this.val('potion');
+    p.floorHeal = CFG.FLOOR_HEAL + this.val('floorHeal');
+    p.expUp = this.val('exp');
+    p.blockUp = this.val('block');
+    p.cdRed = (p.cdRed || 0) + this.val('skillCd');
+    p.equipSlots = META.EQUIP_SLOTS + this.val('equip');
     if (this.lv('startAcc')) p.pendingPicks = 1;
+  },
+  // 높은 층에서 출발: 그 층 평균 레벨까지 올림 (레벨마다 장신구 고르기)
+  boostTo(p, lv) {
+    while (p.lv < lv) { levelUp(p); }
+    p.hp = p.maxHp; G.texts = [];
   },
   // 판 끝 정산: 이번 판 기록(G.run)으로 골드 계산 → 저장
   settle(clear) {
     const r = G.run;
     if (!r || r.settled) return null;
     r.settled = true;
-    const floors = clear ? FLOORS.length : Math.max(0, G.floor - 1);
+    const floors = Math.max(0, (clear ? FLOORS.length + 1 : G.floor) - (r.startFloor || 1));   // 이번 판에 직접 오른 층만
     const g = META.GOLD;
     const parts = [['처치', r.kills, r.kills * g.kill], ['보스', r.bosses, r.bosses * g.boss], ['오른 층', floors, floors * g.floor]];
     if (clear) parts.push(['20층 돌파', 1, g.clear]);
-    const sum = parts.reduce((s, x) => s + x[2], 0);
+    let sum = parts.reduce((s, x) => s + x[2], 0);
+    const gu = this.val('goldUp');
+    if (gu) { const b = Math.round(sum * gu); parts.push(['골드 강화', `+${Math.round(gu * 100)}%`, b]); sum += b; }
     const d = this.load(); d.gold += sum; d.total += sum; this.save();
     return { sum, parts };
   },
@@ -88,21 +108,33 @@ const MetaUI = {
     const d = Meta.load();
     $('meta-gold').innerHTML = `💰 <b>${d.gold}</b> 골드`;
     const row = u => {
-      const l = Meta.lv(u.id), max = l >= u.max, c = max ? 0 : u.cost(l), ok = !max && d.gold >= c;
+      const l = Meta.lv(u.id), max = l >= u.max, c = max ? 0 : u.cost(l), lk = Meta.locked(u), ok = !max && !lk && d.gold >= c;
       const cur = l ? u.text(u.per * l) : (u.base ? u.base() : '없음');
       const next = max ? '' : u.text(u.per * (l + 1));
       return `<div class="mrow${max ? ' max' : ''}">
         <div class="mic">${u.icon}</div>
         <div class="mname">${u.name}<div class="mdots">${'●'.repeat(l)}${'○'.repeat(u.max - l)}</div></div>
         <div class="mtxt">${cur}${next ? ` <span class="mnext">→ ${next}</span>` : ''}</div>
-        <button class="mbuy" data-id="${u.id}" ${ok ? '' : 'disabled'}>${max ? '최대' : `💰 ${c}`}</button></div>`;
+        <button class="mbuy" data-id="${u.id}" ${ok ? '' : 'disabled'}>${max ? '최대' : lk ? `🔒 ${lk}층 도달` : `💰 ${c}`}</button></div>`;
     };
     $('meta-body').innerHTML =
-      `<h3>기본 능력치</h3>${META_UPGRADES.filter(u => u.cat === 'base').map(row).join('')}
-       <h3>특수 강화</h3>${META_UPGRADES.filter(u => u.cat === 'special').map(row).join('')}`;
+      `<h3>기본 능력치</h3><div class="mgrid">${META_UPGRADES.filter(u => u.cat === 'base').map(row).join('')}</div>
+       <h3>특수 강화</h3><div class="mgrid">${META_UPGRADES.filter(u => u.cat === 'special').map(row).join('')}</div>`;
     $('meta-body').querySelectorAll('.mbuy').forEach(b => b.onclick = () => {
       if (Meta.buy(b.dataset.id)) { SFX.play('levelup'); this.render(); }
     });
     if (typeof fitOverlay === 'function') fitOverlay($('meta'));
   },
 };
+
+// 회복 물약 (영구 강화): R키·칸 탭
+function usePotion(p) {
+  if (!p || p.dead || !(p.potions > 0) || p.hp >= p.maxHp) return false;
+  p.potions--;
+  const h = Math.round(p.maxHp * 0.4);
+  p.hp = Math.min(p.maxHp, p.hp + h);
+  addText(p, '+' + h, '#7dffb0', true, -40);
+  spawnParticles(p.x, p.y, { n: 14, color: ['#7dffb0', '#c9ffdd'], speed: 1.5, up: 4, size: 3, life: 0.7 });
+  SFX.play('pick');
+  return true;
+}

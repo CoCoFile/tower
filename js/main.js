@@ -15,13 +15,15 @@ const Game = {
   start(cls, build) {
     G.player = createPlayer(cls, build);
     Meta.applyTo(G.player);                          // 영구 강화 적용
-    G.run = { kills: 0, bosses: 0, settled: false };
-    G.floor = 1;
+    const sf = START_FLOORS.find(f => f.n === Meta.startPick()) || START_FLOORS[0];   // 출발 층 (강화)
+    G.run = { kills: 0, bosses: 0, settled: false, startFloor: sf.n };
+    G.floor = sf.n;
     Codex.startRun(G.player);
+    if (sf.lv > 1) Meta.boostTo(G.player, sf.lv);
     HUD.show('title', false);
     HUD.show('hud', true);
     HUD.refreshMode();
-    this.setupFloor(1);
+    this.setupFloor(sf.n);
   },
 
   setupFloor(n) {
@@ -84,7 +86,7 @@ const Game = {
     }
     G.state = 'transition'; SFX.play('stairs');
     const p = G.player;
-    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * CFG.FLOOR_HEAL);
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (p.floorHeal || CFG.FLOOR_HEAL));
     if (p.maxMp) p.mp = Math.min(p.maxMp, p.mp + p.maxMp * CFG.FLOOR_HEAL);
     $('fade').classList.add('on');
     setTimeout(() => {
@@ -294,7 +296,7 @@ window.addEventListener('load', () => {
   window.addEventListener('keydown', e => { if (e.code === 'KeyM') { BGM.setOn(!BGM.on); refreshSoundBtns(); } });
   document.body.classList.toggle('touch', IS_TOUCH);
   if (IS_TOUCH) {   // 터치 기기: 칸 위 키 이름을 터치 안내로
-    const lab = { 'slot-skill': '탭', 'slot-skill2': '탭', 'slot-dodge': '탭', 'slot-block': '꾹 누르기', 'slot-active': '탭' };
+    const lab = { 'slot-skill': '탭', 'slot-skill2': '탭', 'slot-dodge': '탭', 'slot-block': '꾹 누르기', 'slot-active': '탭', 'slot-potion': '탭' };
     for (const id in lab) $(id).querySelector('.key').textContent = lab[id];
   }
   fitScreen();
