@@ -142,7 +142,7 @@ const HUD = {
       return `<div class="pick-card pick-row rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${R.color}">
         <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.comboBadge(p, a)}</div>
         <div class="pr-body">
-          <div class="nm" style="color:${R.color}">${a.name} <span class="rar" style="color:${R.color}">${R.name}</span></div>
+          <div class="nm" style="color:${R.color}">${a.name}</div>
           <div class="st">${accStatText(a)}</div>
           <div class="fx">${shortOf(a.id, a.desc)}</div>
         </div>
@@ -171,7 +171,7 @@ const HUD = {
     const p = G.player, R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
     const tiers = (E.tiers || []).map((t, i) => `<div class="${n >= t.n ? 'done' : n + 1 >= t.n ? 'next' : ''}">${n >= t.n ? '✔' : n + 1 >= t.n ? '▶' : '·'} <b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('');
     $('accd-card').innerHTML = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
-        <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}</div>
+        <div class="nm" style="color:${R.color}">${a.name}</div>${a.boss ? `<div class="rar" style="color:${R.color}">보스 장비</div>` : ''}
         <div class="st">${accStatText(a)}</div></div></div>
       <div class="accd-desc">${a.udesc || a.desc || ''}</div>
       ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 콤보 (지금 ${n}개)</div><div class="accd-tiers">${tiers}</div>` : ''}`;
@@ -204,12 +204,12 @@ const HUD = {
       const d = a.udesc || a.desc || '';
       return `<button class="swap-chip" data-id="${id}" style="border-color:${R.color}">
         <div class="sw-top">${a.icon ? `<img src="${a.icon}" alt="">` : `<span class="sw-el" style="color:${E.color}">${E.icon}</span>`}
-          <div><b style="color:${R.color}">${a.name}</b><div class="sw-meta"><span style="color:${E.color}">${E.icon}${E.name} ${comboCount(p, g)}개</span> · ${R.name} · ${accStatText(a)}</div></div></div>
+          <div><b style="color:${R.color}">${a.name}</b><div class="sw-meta"><span style="color:${E.color}">${E.icon}${E.name} ${comboCount(p, g)}개</span> · ${accStatText(a)}</div></div></div>
         <div class="sw-desc"><span class="s">${shortOf(id, d)}</span><span class="l">${d}</span></div>
         <div class="sw-diff">${comboDiff(id)}</div></button>`; };
     const RN = RARITY[A.rarity] || RARITY.common, EN = comboDef(gN), dN = A.udesc || A.desc || '';
     const newRow = equip ? '' : `<div class="sw-new" style="border-color:${RN.color}">${A.icon ? `<img src="${A.icon}" alt="">` : ''}
-      <div><small>새 장신구</small> <b style="color:${RN.color}">${A.name}</b> <span style="color:${EN.color}">${EN.icon}${EN.name} ${comboCount(p, gN)} → ${comboCount(p, gN) + 1}</span> · ${RN.name} · ${accStatText(A)}
+      <div><small>새 장신구</small> <b style="color:${RN.color}">${A.name}</b> <span style="color:${EN.color}">${EN.icon}${EN.name} ${comboCount(p, gN)} → ${comboCount(p, gN) + 1}</span> · ${accStatText(A)}
       <div class="sw-desc"><span class="s">${shortOf(A.id, dN)}</span><span class="l">${dN}</span></div></div></div>`;
     return `${newRow}<div class="swap-h">${equip ? '장비' : '장신구'} 칸이 꽉 찼어요 (${list.length}/${slotsOf(p, equip)}) — <b>버릴 ${equip ? '장비' : '장신구'}</b>를 고르세요 <small>(▲▼ = 바꾸면 콤보가 어떻게 되는지)</small></div>
       <div class="swap-list">${list.map(chip).join('')}</div>
