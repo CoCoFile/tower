@@ -447,6 +447,31 @@ const Render = {
       const r = [P(x - 0.15, cy), P(x, cy - 0.13), P(x + 0.15, cy), P(x, cy + 0.13)];
       g.fillStyle = '#8a1a24'; g.beginPath(); r.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill();
     }
+    // 킹을 중심으로 쫙 깔린 금화: 왕좌에 가까울수록 두껍게 (융단 가운데는 덜)
+    { const T = M.throne || { x: 2.3, y: cy }, RR = 4.6;
+      const dens = (x, y) => { const d = Math.hypot((x - T.x) * 0.85, y - T.y); let w = 1 - d / RR; if (x > T.x + 0.8 && Math.abs(y - cy) < 0.85) w *= 0.25; return w; };
+      for (let k = 0; k < 950; k++) {                                         // 금화 더미 얼룩 (바닥이 금으로 덮인 느낌)
+        const x = rnd() * 7, y = T.y + (rnd() - 0.5) * 2 * RR, w = dens(x, y);
+        if (w <= 0 || rnd() > w * 1.2) continue;
+        const s = P(x, y), r = 8 + 26 * w * rnd();
+        g.fillStyle = ['#b8862a', '#c9962a', '#d9a832', '#a87a1a'][Math.floor(rnd() * 4)];
+        g.beginPath(); g.ellipse(s.x, s.y, r, r * 0.45, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,230,120,0.55)'; g.beginPath(); g.ellipse(s.x - r * 0.2, s.y - r * 0.12, r * 0.5, r * 0.18, 0, 0, Math.PI * 2); g.fill();
+      }
+      for (let k = 0; k < 1400; k++) {                                        // 낱개 금화
+        const x = rnd() * 7.5, y = T.y + (rnd() - 0.5) * 2 * (RR + 0.6), w = dens(x, y) + 0.12;
+        if (w <= 0 || rnd() > w) continue;
+        const s = P(x, y), c = rnd();
+        g.fillStyle = c < 0.6 ? '#ffd23f' : c < 0.85 ? '#e8b838' : '#fff0a0'; g.beginPath(); g.ellipse(s.x, s.y, 3.2, 1.6, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#a87a1a'; g.fillRect(s.x - 1.5, s.y + 0.5, 3, 1);
+        if (rnd() < 0.04) { g.fillStyle = ['#e04050', '#4ab4ff', '#6dff8a', '#c06bff'][Math.floor(rnd() * 4)]; g.fillRect(s.x + 2, s.y - 2, 3, 3); }   // 보석
+      }
+      for (let k = 0; k < 10; k++) {                                          // 굴러다니는 금잔·작은 상자
+        const x = T.x + 0.5 + rnd() * 2.5, y = T.y + (rnd() < 0.5 ? -1 : 1) * (1.2 + rnd() * 2), s = P(x, y);
+        if (rnd() < 0.5) { g.fillStyle = '#e0b030'; g.fillRect(s.x - 2, s.y - 9, 4, 9); g.beginPath(); g.ellipse(s.x, s.y - 10, 6, 2.5, 0, 0, Math.PI * 2); g.fill(); }
+        else { g.fillStyle = '#5a3a1a'; g.fillRect(s.x - 8, s.y - 8, 16, 9); g.fillStyle = '#ffd23f'; g.fillRect(s.x - 8, s.y - 5, 16, 2); }
+      }
+    }
     for (let k = 0; k < 60; k++) {                                            // 흩어진 금화·뼛조각
       const x = rnd() * W, y = rnd() * H, s = P(x, y), r = rnd();
       if (Math.abs(y - cy) < 1) continue;
@@ -555,6 +580,7 @@ const Render = {
       ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 31 * sc, 3 * sc, 6 * fl * sc, 0, 0, Math.PI * 2); ctx.fill();
     } else if (o.type === 'goldmound') {                                    // 킹 옆 큰 금화산: 쌓인 금화 언덕 + 상자·잔·왕관·보석, 반짝임 (금화 폭탄 직전엔 들썩)
       if (o.shakeT > 0) { o.shakeT -= 1 / 60; ctx.translate(Math.sin(G.time * 55) * 3, -Math.abs(Math.sin(G.time * 28)) * 4); }
+      ctx.translate(s.x, s.y); ctx.scale(sc, sc); ctx.translate(-s.x, -s.y);
       const glow = ctx.createRadialGradient(s.x, s.y - 40, 6, s.x, s.y - 40, 130);
       glow.addColorStop(0, `rgba(255,215,90,${o.shakeT > 0 ? 0.55 : 0.28})`); glow.addColorStop(1, 'rgba(255,200,60,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(s.x, s.y - 40, 130, 0, Math.PI * 2); ctx.fill();

@@ -16,7 +16,7 @@ const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 �
 // 장애물 종류: r = 부딪힘 반경(칸)
 const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
                stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 },
-               pillar: { r: 0.42 }, brazier: { r: 0.32 }, treasure: { r: 0.5 }, goldmound: { r: 1.05 },     // 알현실(20층)
+               pillar: { r: 0.42 }, brazier: { r: 0.32 }, treasure: { r: 0.5 }, goldmound: { r: 1.25 },     // 알현실(20층)
                deadtree: { r: 0.4 }, reeds: { r: 0.3 }, mossrock: { r: 0.4 } };      // 늪지(21~25층)
 
 // 20층: 고블린 킹의 알현실 — 킹은 왼쪽 뒤 벽(x=0) 가운데 왕좌에서 오른쪽 아래(+x, 그림이 바라보는 쪽)를 봄.
@@ -28,8 +28,8 @@ function genThroneMap(n) {
   const pathDist = (x, y) => { let m = 99; for (const p of path) m = Math.min(m, Math.hypot(p.x - x, p.y - y)); return m; };
   const obstacles = [], O = (type, x, y, s) => obstacles.push({ obst: true, type, x, y, r: OBST[type].r, s: s || 1, v: (x * 7.3 + y * 3.1) % 1 });
   for (const x of [5.5, 9.5]) { O('pillar', x, cy - 3.6); O('pillar', x, cy + 3.6); }
-  O('brazier', 1.7, cy - 2.5); O('brazier', 2.1, cy + 2.0);
-  O('goldmound', 1.35, cy + 3.7); O('treasure', 1.0, cy - 3.3, 1.8);   // 킹 옆 큰 금화산 (금화 폭탄을 더 자주 뿜음) O('treasure', 1.0, H - 1.2, 1.5); O('treasure', W * 0.55, 0.9, 1.6);   // 보물 더미 4개 (금화 폭탄을 뿜음)
+  O('brazier', 3.1, cy - 2.5); O('brazier', 3.1, cy + 2.5);
+  O('goldmound', 1.15, cy - 2.6, 1.3); O('goldmound', 1.15, cy + 2.6, 1.3);   // 왕좌 양옆 큰 금화산 (금화 폭탄을 더 자주 뿜음) + 바닥엔 킹을 중심으로 금화가 쫙 깔림 O('treasure', 1.0, H - 1.2, 1.5); O('treasure', W * 0.55, 0.9, 1.6);   // 보물 더미 4개 (금화 폭탄을 뿜음)
   // 횃불: 킹 뒤(왼쪽 벽 가운데)는 깃발 자리라 비움
   const torches = [0.15, 0.32, 0.68, 0.85].map(q => ({ x: -0.15, y: q * H })).concat([0.2, 0.45, 0.7, 0.92].map(q => ({ x: q * W, y: -0.15 })));
   return { layout: 'throne', shape: 'throne', theme: 'cave', torches, stairs, spawn, throne, name: LAYOUT_NAME.throne, path, pathDist, stream: null, streamDist: () => 99,
