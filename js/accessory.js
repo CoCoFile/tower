@@ -348,6 +348,20 @@ function updateAccessory(p, dt) {
     for (const e of G.enemies) if (!e.dead && dist(e, p) <= H.r) { e.stunT = Math.max(e.stunT, H.stun * (e.data.boss ? CFG.BOSS_STUN_MUL : 1)); e.windupT = 0; }
   }
   if (p.activeCd > 0) p.activeCd -= dt;
+  if (p.charmT > 0) {                                                   // 토템의 가호: 1초마다 회복
+    p.charmT -= dt; p.charmTick = (p.charmTick || 0) - dt;
+    const ch = uniqueItem(p, 'charm');
+    if (!ch || p.dead) p.charmT = 0;
+    else if (p.charmTick <= 0) {
+      p.charmTick = ch.heal.tick;
+      if (p.hp < p.maxHp) {
+        const amt = Math.max(1, Math.round(p.maxHp * ch.heal.pct));
+        p.hp = Math.min(p.maxHp, p.hp + amt);
+        addText(p, '+' + amt, '#6dff8a', false, -10);
+      }
+      spawnParticles(p.x, p.y, { n: 5, color: ['#6dff8a', '#c8ffd0'], speed: 0.6, up: 2.5, grav: 0, life: 0.7 });
+    }
+  }
   const robe = uniqueItem(p, 'robe');
   if (robe) {
     if (p.robeT > 0) p.robeT -= dt;
@@ -396,9 +410,10 @@ function useActive(p) {
   if (!it || (p.activeCd || 0) > 0 || p.stunT > 0 || p.dead) return false;
   p.activeCd = it.cd;
   if (it.unique === 'charm') {
-    G.allies.forEach(a => { if (a.kind === 'heal_totem') a.hp = 0; });   // 이전 토템은 교체
-    summonAllyTotem(p, it.totem);
-    for (let i = 0; i < it.goblins.n; i++) summonAllyGoblin(p, it.goblins, i);
+    p.charmT = it.heal.dur; p.charmTick = 0;                          // 토템의 가호: 플레이어 지속 회복
+    addText(p, '토템의 가호', '#6dff8a', true, -50);
+    addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.5, color: '#6dff8a', r: 1.4 });
+    spawnParticles(p.x, p.y, { n: 16, color: ['#6dff8a', '#c8ffd0', '#3a6a3a'], speed: 2, up: 3 });
     setMotion(p, 'charge', 0.25);
   }
   return true;

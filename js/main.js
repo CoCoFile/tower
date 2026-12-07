@@ -38,7 +38,7 @@ const Game = {
       atkCd: 0, dodgeCd: 0, trapCd: 0, dodgeCharges: undefined, dodgeRecharge: 0, dodgeT: 0, castT: 0, stunT: 0, invulnT: 1.0, blocking: false, dead: false,
     });
     for (const st of p.skills) st.cd = 0;
-    Object.assign(p, { supportCd: 0, buffT: 0, markT: 0, combo: 0, comboT: 0, dashGuardT: 0, riposteT: 0, activeCd: 0, fangT: 0, robeT: 0, robeCd: 0, hornUsed: false, hornT: 0, skullT: 0, skullStacks: 0 });
+    Object.assign(p, { supportCd: 0, buffT: 0, markT: 0, combo: 0, comboT: 0, dashGuardT: 0, riposteT: 0, fangT: 0, robeT: 0, robeCd: 0, hornUsed: false, hornT: 0, skullT: 0, skullStacks: 0 });
     G.snapshot = snapshotPlayer(p);
 
     // 적은 맵 위쪽(먼 쪽)에 배치, 보스는 중앙 뒤

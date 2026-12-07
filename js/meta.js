@@ -47,6 +47,15 @@ const Meta = {
     p.equipSlots = META.EQUIP_SLOTS + this.val('equip');
     if (this.lv('startAcc')) p.pendingPicks = 1;
   },
+  // 물약·다시 뽑기를 최대로 강화했으면 보스를 잡을 때마다 다시 채움
+  isMax(id) { const u = META_UPGRADES.find(x => x.id === id); return !!u && this.lv(id) >= u.max; },
+  bossRefill(p) {
+    if (!p || p.dead) return;
+    const got = [];
+    if (this.isMax('potion') && p.potions < p.maxPotions) { p.potions = p.maxPotions; got.push('물약'); }
+    if (this.isMax('reroll') && (p.rerolls || 0) < this.val('reroll')) { p.rerolls = this.val('reroll'); got.push('다시 뽑기'); }
+    if (got.length) addText(p, got.join('·') + ' 충전', '#8fd8ff', true, -64);
+  },
   // 높은 층에서 출발: 그 층 평균 레벨까지 올림 (레벨마다 장신구 고르기)
   boostTo(p, lv) {
     while (p.lv < lv) { levelUp(p); }

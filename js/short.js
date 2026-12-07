@@ -18,7 +18,7 @@ const SHORT = {
   phoenix_feather: '사망 시 1회 부활 + 폭발',
   // ----- 보스 장신구 -----
   hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가 (중첩)', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',
-  hob_horn: 'HP 50% 이하 시 함성 (기절·공격력 증가)', shaman_charm: '[T] 치유 토템 + 고블린 소환', fang_necklace: '처치 시 공속·이속 증가',
+  hob_horn: 'HP 50% 이하 시 함성 (기절·공격력 증가)', shaman_charm: '[T] 10초 동안 HP 지속 회복', fang_necklace: '처치 시 공속·이속 증가',
   shaman_robe: 'HP 40% 이하 시 보호막', skull_staff: '스킬 사용 시 마법탄 3발',
   // ----- 전사 기술 -----
   smash: '내려찍기 + 기절', spin: '주변 범위 베기', rage: 'HP 소모 강타', bloodwhirl: '흡혈 범위 베기',
