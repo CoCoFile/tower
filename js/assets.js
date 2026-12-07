@@ -62,7 +62,7 @@ const SPRITE_ANIMS = {
   },
   lizard_assassin: {   // 25층 보스 (원본 art/units/lizard_assassin/, 처리 /home/claude/asnproc/proc.py). pad = 시트 아래로 발보다 튀어나온 px
     walk: { file: 'assets/units/lizard_assassin/walk.png', frames: 30, fps: 14, pad: 17 },
-    attack: { file: 'assets/units/lizard_assassin/attack.png', frames: 25, windup: 8, dur: 0.6, pad: 15 },     // 회전 베기: 앞 8장 웅크림(예고), 뒤 17장 회전
+    attack: { file: 'assets/units/lizard_assassin/attack.png', frames: 15, windup: 8, dur: 0.35, pad: 4 },     // 회전 베기: 앞 8장 웅크림(예고), 뒤 7장 회전 (끝의 대기 자세 10장은 뺌)
     attack2: { file: 'assets/units/lizard_assassin/attack2.png', frames: 23, windup: 5, dur: 0.7, pad: 41 },   // 돌진 베기: 앞 5장 잔상 모으기(예고), 뒤 18장 베기·멈춤
     dive: { file: 'assets/units/lizard_assassin/dive.png', frames: 30, pad: 20, shift: 192 },     // 잠수 (물보라 가운데 기준, 시작 때 몸이 shift px 뒤에 있음)
     emerge: { file: 'assets/units/lizard_assassin/emerge.png', frames: 30, pad: 48, shift: -142 }, // 튀어나오기 (물보라 기준, 끝날 때 몸이 shift px 뒤로)
