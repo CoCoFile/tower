@@ -779,7 +779,7 @@ function updateThroneTreasure(dt) {
   if (!G.map || G.map.layout !== 'throne' || G.state !== 'play' || p.dead) return;
   const king = G.enemies.find(e => e.data.kingAI && !e.dead);
   if (!king) return;
-  const piles = G.map.obstacles.filter(o => o.type === 'treasure');
+  const piles = G.map.obstacles.filter(o => o.type === 'treasure' || o.type === 'goldmound').flatMap(o => o.type === 'goldmound' ? [o, o] : [o]);   // 금화산은 두 번 차례
   if (!piles.length) return;
   if (G.coinT === undefined || G.coinFloor !== G.floor) { G.coinT = C.first; G.coinFloor = G.floor; G.coinPile = 0; G.coinSrc = null; }
   G.coinT -= dt;

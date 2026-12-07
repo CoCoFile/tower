@@ -553,6 +553,33 @@ const Render = {
       ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 36 * sc, 11 * fl * sc, 15 * fl * sc, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffb040'; ctx.beginPath(); ctx.ellipse(s.x - 2, s.y - 34 * sc, 7 * sc, 10 * fl * sc, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 31 * sc, 3 * sc, 6 * fl * sc, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (o.type === 'goldmound') {                                    // 킹 옆 큰 금화산: 쌓인 금화 언덕 + 상자·잔·왕관·보석, 반짝임 (금화 폭탄 직전엔 들썩)
+      if (o.shakeT > 0) { o.shakeT -= 1 / 60; ctx.translate(Math.sin(G.time * 55) * 3, -Math.abs(Math.sin(G.time * 28)) * 4); }
+      const glow = ctx.createRadialGradient(s.x, s.y - 40, 6, s.x, s.y - 40, 130);
+      glow.addColorStop(0, `rgba(255,215,90,${o.shakeT > 0 ? 0.55 : 0.28})`); glow.addColorStop(1, 'rgba(255,200,60,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(s.x, s.y - 40, 130, 0, Math.PI * 2); ctx.fill();
+      const W = 78, Hh = 70;
+      ctx.fillStyle = '#7a5a1c'; ctx.beginPath(); ctx.ellipse(s.x, s.y, W + 8, (W + 8) * 0.42, 0, 0, Math.PI * 2); ctx.fill();   // 바닥에 흩어진 금화
+      const layers = [[1, '#b8862a'], [0.82, '#c9962a'], [0.62, '#d9a832'], [0.42, '#e8b838'], [0.24, '#ffd23f']];
+      for (const [k, col] of layers) {                    // 아래에서 위로 쌓인 언덕
+        const w = W * k, top = s.y - Hh * (1 - k) - 6;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(s.x, top + w * 0.12, w, w * 0.42, 0, Math.PI, Math.PI * 2); ctx.ellipse(s.x, top + w * 0.12, w, w * 0.2, 0, 0, Math.PI); ctx.fill();
+      }
+      ctx.fillStyle = '#5a3a1a'; ctx.fillRect(s.x - 54, s.y - 30, 28, 20); ctx.fillStyle = '#7a5226'; ctx.fillRect(s.x - 56, s.y - 36, 32, 8);   // 반쯤 묻힌 상자
+      ctx.fillStyle = '#ffd23f'; ctx.fillRect(s.x - 56, s.y - 28, 32, 3); ctx.fillRect(s.x - 43, s.y - 33, 6, 7);
+      ctx.fillStyle = '#e0b030'; ctx.fillRect(s.x + 30, s.y - 44, 6, 14); ctx.beginPath(); ctx.ellipse(s.x + 33, s.y - 46, 9, 4, 0, 0, Math.PI * 2); ctx.fill();   // 금잔
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(s.x - 14, s.y - 72); ctx.lineTo(s.x - 14, s.y - 84); ctx.lineTo(s.x - 7, s.y - 77); ctx.lineTo(s.x, s.y - 88); ctx.lineTo(s.x + 7, s.y - 77); ctx.lineTo(s.x + 14, s.y - 84); ctx.lineTo(s.x + 14, s.y - 72); ctx.closePath(); ctx.fill();   // 꼭대기 왕관
+      ctx.fillStyle = '#e04050'; ctx.fillRect(s.x - 2, s.y - 80, 4, 4); ctx.fillStyle = '#4ab4ff'; ctx.fillRect(s.x + 18, s.y - 22, 4, 4); ctx.fillStyle = '#6dff8a'; ctx.fillRect(s.x - 24, s.y - 52, 4, 4);
+      for (let k = 0; k < 26; k++) {                       // 동전 테두리 무늬
+        const a = (k * 2.399) % (Math.PI * 2), rr = ((k * 0.37) % 1) * 0.9, cx = s.x + Math.cos(a) * W * rr, cy = s.y - 10 - Math.abs(Math.sin(a)) * 10 - (1 - rr) * Hh * 0.8;
+        ctx.strokeStyle = 'rgba(150,100,20,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, 4, 2, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (let k = 0; k < 6; k++) {                        // 반짝임
+        const tw = 0.5 + 0.5 * Math.sin(G.time * 2.2 + k * 1.7);
+        if (tw < 0.7) continue;
+        const a = k * 1.9, x = s.x + Math.cos(a) * W * 0.5, y = s.y - 20 - Math.abs(Math.sin(a)) * Hh * 0.6;
+        ctx.fillStyle = `rgba(255,255,230,${(tw - 0.7) / 0.3})`; ctx.fillRect(x - 1, y - 4, 2, 8); ctx.fillRect(x - 4, y - 1, 8, 2);
+      }
     } else if (o.type === 'treasure') {                                     // 보물 더미: 금화 + 상자 (금화 폭탄 직전엔 들썩이며 빛남)
       if (o.shakeT > 0) {
         o.shakeT -= 1 / 60;
@@ -721,6 +748,7 @@ const Render = {
     for (const t of G.map.torches) { const q = ISO.toScreen(t.x, t.y); hole(q.x, q.y - 60, 150, 0.8); }
     if (throneRoom) {                                                    // 알현실: 화로·왕좌 주변이 밝음
       for (const o of G.map.obstacles) if (o.type === 'brazier') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 35, 210, 0.85); }
+      for (const o of G.map.obstacles) if (o.type === 'goldmound') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 40, o.shakeT > 0 ? 230 : 170, 0.75); }   // 금화산은 은은히 빛남
       for (const o of G.map.obstacles) if (o.type === 'treasure') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 15, o.shakeT > 0 ? 140 : 80, 0.6); }   // 보물 더미 (금화 폭탄 직전엔 환하게)
       for (const h of G.hazards || []) if (h.coin) { const q = ISO.toScreen(h.x, h.y); hole(q.x, q.y, 90, 0.7); }
       const q = ISO.toScreen(G.map.throne.x, G.map.throne.y); hole(q.x, q.y - 70, 200, 0.6);
