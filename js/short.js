@@ -15,7 +15,7 @@ const SHORT = {
   lava_boots: '회피 경로에 용암 생성', magma_gaunt: '스킬 대상 위치에 용암 생성', lava_flask: '용암 범위·지속시간 증가',
   boiling_blood: '용암 위 적 둔화·받는 피해 증가', lava_core: '용암 위에서 공격력·방어 증가', crater: '처치 시 그 자리에 용암',
   magma_armor: '용암 위에서 HP 재생', lava_wave: '용암 소멸 시 폭발 피해', volcano: '용암 중첩 시 화산 분출',
-  phoenix_feather: '모든 화염 세트 +1 · 사망 시 1회 부활',
+  phoenix_feather: '사망 시 1회 부활 + 폭발',
   // ----- 보스 장신구 -----
   hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가 (중첩)', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',
   hob_horn: 'HP 50% 이하 시 함성 (기절·공격력 증가)', shaman_charm: '[T] 치유 토템 + 고블린 소환', fang_necklace: '처치 시 공속·이속 증가',

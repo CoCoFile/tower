@@ -240,7 +240,7 @@ const HUD = {
       const tag = t < 0 ? '' : d > 0 ? ` <b class="up">▶ ${L.tiers[t].n}개 활성화</b>` : ` <b class="lose">▼ ${L.tiers[t].n}개 비활성화</b>`;
       return `<div class="af-row"><span style="color:${L.color}">${L.icon} ${L.name}</span> ${n} → ${m}${tag}</div>`;
     }).join('');
-    return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">모든 화염 세트 ${d > 0 ? '+1' : '-1'}</span></div>${rows}</div>`;
+    return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name}</div>${rows}</div>`;
   },
   // 가진 장신구 줄의 세트 그림: 버리면 그 세트가 n → n-1 (빠질 칸 빨갛게 깜빡), 꺼지는 단계 표시
   lossBadge(p, a, A) {
