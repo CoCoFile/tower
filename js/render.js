@@ -158,10 +158,21 @@ const Render = {
     for (const p of M.pools) { poolPath(p, 1.12); g.fillStyle = '#4a4128'; g.fill(); }
     for (const p of M.pools) { poolPath(p, 1.0); g.strokeStyle = 'rgba(150,190,150,0.45)'; g.lineWidth = 4; g.stroke(); }
     for (const p of M.pools) { poolPath(p, 0.985); g.fillStyle = '#2f4a3c'; g.fill(); }
-    for (const p of M.pools) {
-      if (p.full) {                                                          // 맵 전체 늪: 깊은 곳 얼룩 여러 개
-        for (let k = 0; k < 9; k++) { const s = P(1 + rnd() * (W - 2), 1 + rnd() * (H - 2)), r = 30 + rnd() * 50; g.fillStyle = 'rgba(20,40,32,0.55)'; g.beginPath(); g.ellipse(s.x, s.y, r, r * 0.5, 0, 0, Math.PI * 2); g.fill(); }
-      } else { poolPath(p, 0.7); g.fillStyle = 'rgba(28,50,40,0.75)'; g.fill(); }
+    // 깊은 곳: 웅덩이 전체 모양(합친 것)을 흐리게 번진 그림으로 → 물가에서 멀수록 어두움. 겹친 웅덩이도 한 덩어리로 보임
+    {
+      const mk = document.createElement('canvas'); mk.width = c.width; mk.height = c.height;
+      const m = mk.getContext('2d'), gg = g;
+      for (const p of M.pools) { m.beginPath();
+        for (let a = 0; a <= 40; a++) { const t = a / 40 * Math.PI * 2, w = 1 + 0.08 * Math.sin(t * 3 + p.seed) + 0.05 * Math.sin(t * 5 + p.seed * 2);
+          const lx = Math.cos(t) * p.rx * w, ly = Math.sin(t) * p.ry * w, x = p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), y = p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a), q = P(x, y);
+          a ? m.lineTo(q.x, q.y) : m.moveTo(q.x, q.y); } m.closePath(); m.fillStyle = '#000'; m.fill(); }
+      for (const p of M.pools) for (const i of p.islands || []) { const q = P(i.x, i.y), rx = i.r * TW / 1.45 + 6; m.globalCompositeOperation = 'destination-out'; m.beginPath(); m.ellipse(q.x, q.y, rx, rx / 2, 0, 0, Math.PI * 2); m.fill(); m.globalCompositeOperation = 'source-over'; }
+      const bl = document.createElement('canvas'); bl.width = c.width; bl.height = c.height;
+      const b = bl.getContext('2d');
+      b.filter = 'blur(22px)'; b.drawImage(mk, 0, 0); b.filter = 'none';
+      b.globalCompositeOperation = 'source-in'; b.fillStyle = 'rgb(14,30,24)'; b.fillRect(0, 0, bl.width, bl.height);
+      b.globalCompositeOperation = 'destination-in'; b.drawImage(mk, 0, 0);   // 물 밖으로 번진 건 지움
+      gg.save(); gg.globalAlpha = 0.75; gg.drawImage(bl, 0, 0); gg.restore();
     }
     for (const p of M.pools) {
       const inPool = (x, y) => M.poolAt(x, y) === p;
