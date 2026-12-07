@@ -61,6 +61,7 @@ const SPRITE_ANIMS = {
   },
   lizard_spear: {
     walk: { file: 'assets/units/lizard_spear/walk.png', frames: 30, fps: 12 },
+    idle: { file: 'assets/units/lizard_spear/idle.png', frames: 10, fps: 1.5 },   // 서 있을 때: 정지 6장 + 뒤돌아보기 4장 (약 4초 / 2.7초)
     attack: { file: 'assets/units/lizard_spear/attack.png', frames: 27, windup: 10, dur: 0.7 },   // 앞 10장 = 찌르기 준비(서기 → 창 내리기 → 겨누기 → 웅크림, 예고 동안), 뒤 17장 = 돌진 찌르기·되돌아옴
   },
   lizard_dart: {                             // 걷기 시트 없음 (정지 그림으로 통통 튀는 대체 모션)
