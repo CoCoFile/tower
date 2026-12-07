@@ -1,8 +1,9 @@
 // ============================================================
-// cloud.js — 계정(구글 로그인) + 클라우드 저장 (Firebase Auth + Firestore)
+// cloud.js — 가계정(아이디 + 비밀번호) + 클라우드 저장 (Firebase Auth 이메일/비밀번호 + Firestore)
+//  아이디는 영문·숫자·_ 3~16자 → 내부적으로 '<아이디>@player.tower' 이메일로 바꿔 Firebase 이메일 로그인에 씀 (실제 메일은 안 감)
 //  저장하는 것: 영구 강화(tower.meta) + 도감(tower.codex) → Firestore users/{uid}
 //  로그인 안 해도 지금처럼 브라우저에 저장. 로그인하면 기기끼리 이어짐
-//  index.html 을 파일로 열면(file://) 꺼짐 — 구글 로그인은 승인된 도메인(cocofile.github.io)에서만 됨
+//  index.html 을 파일로 열면(file://) 꺼짐 — 웹 주소(cocofile.github.io/tower)에서만 됨
 // ============================================================
 const FB_VER = '10.12.2';
 const Cloud = {
@@ -21,14 +22,32 @@ const Cloud = {
     } catch (e) { console.warn('cloud init', e); this.status = '연결 실패'; }
     this.render();
   },
-  async login() {
+  form: false, msg: '',
+  idOk(id) { return /^[a-z0-9_]{3,16}$/.test(id); },
+  email(id) { return id + '@player.tower'; },
+  // 로그인 / 새 계정 (mode = 'in' | 'new')
+  async submit(mode) {
     if (!this.on) return;
-    const { A, auth } = this.fb, prov = new A.GoogleAuthProvider();
-    try { await A.signInWithPopup(auth, prov); }
-    catch (e) {
-      if (e && (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment')) A.signInWithRedirect(auth, prov);
-      else if (e && e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') { this.status = '로그인 실패'; this.render(); }
+    const id = (document.getElementById('acct-id').value || '').trim().toLowerCase(), pw = document.getElementById('acct-pw').value || '';
+    if (!this.idOk(id)) { this.msg = '아이디는 영문 소문자·숫자·_ 3~16자'; this.render(); return; }
+    if (pw.length < 6) { this.msg = '비밀번호는 6자 이상'; this.render(); return; }
+    const { A, auth } = this.fb;
+    this.msg = mode === 'new' ? '만드는 중…' : '로그인 중…'; this.render(true);
+    try {
+      if (mode === 'new') await A.createUserWithEmailAndPassword(auth, this.email(id), pw);
+      else await A.signInWithEmailAndPassword(auth, this.email(id), pw);
+      try { localStorage.setItem('tower.lastId', id); } catch (e) {}
+      this.form = false; this.msg = '';
+    } catch (e) {
+      const c = (e && e.code) || '';
+      this.msg = c === 'auth/email-already-in-use' ? '이미 있는 아이디예요'
+        : c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials' ? '아이디나 비밀번호가 틀렸어요'
+        : c === 'auth/too-many-requests' ? '시도가 너무 많아요. 잠시 뒤에 다시'
+        : c === 'auth/network-request-failed' ? '인터넷 연결을 확인해 주세요'
+        : c === 'auth/operation-not-allowed' ? '서버에서 아이디 로그인이 아직 꺼져 있어요'
+        : '실패했어요 (' + c.replace('auth/', '') + ')';
     }
+    this.render();
   },
   async logout() {
     if (!this.on) return;
@@ -72,22 +91,38 @@ const Cloud = {
     try {
       const { F, db } = this.fb;
       await F.setDoc(F.doc(db, 'users', this.user.uid), {
-        meta: Meta.load(), codex: Codex.load(), name: this.user.displayName || '', updated: F.serverTimestamp(),
+        meta: Meta.load(), codex: Codex.load(), name: this.userId(), updated: F.serverTimestamp(),
       });
       this.status = '☁ 저장됨';
     } catch (e) { console.warn('cloud save', e); this.status = '저장 실패 (다시 시도)'; if (!force) this._t = setTimeout(() => this.push(), 10000); }
     this.render();
   },
-  render() {
+  userId() { return this.user ? (this.user.email || '').replace(/@player\.tower$/, '') || '계정' : ''; },
+  render(keepInputs) {
     const el = document.getElementById('acct');
     if (!el) return;
     if (!window.FIREBASE_CONFIG) { el.innerHTML = ''; return; }
     if (!this.on) { el.innerHTML = `<span class="acct-st">${location.protocol === 'file:' ? '계정: 웹 주소에서만' : this.status || '계정 연결 중…'}</span>`; return; }
+    if (!this.user && this.form) {                   // 아이디·비밀번호 입력 칸
+      const idv = document.getElementById('acct-id') ? document.getElementById('acct-id').value : (() => { try { return localStorage.getItem('tower.lastId') || ''; } catch (e) { return ''; } })();
+      const pwv = document.getElementById('acct-pw') ? document.getElementById('acct-pw').value : '';
+      el.innerHTML = `<div class="acct-form">
+          <input id="acct-id" placeholder="아이디 (영문·숫자 3~16자)" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false">
+          <input id="acct-pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
+          <div class="acct-btns"><button id="acct-in">로그인</button><button id="acct-new">새 계정 만들기</button><button id="acct-x">닫기</button></div>
+          <div class="acct-msg">${this.msg || '아이디를 잊으면 찾을 수 없어요. 꼭 기억해 두세요'}</div></div>`;
+      el.querySelector('#acct-id').value = idv; el.querySelector('#acct-pw').value = pwv;
+      el.querySelector('#acct-in').onclick = () => { SFX.play('click'); this.submit('in'); };
+      el.querySelector('#acct-new').onclick = () => { SFX.play('click'); this.submit('new'); };
+      el.querySelector('#acct-x').onclick = () => { SFX.play('click'); this.form = false; this.msg = ''; this.render(); };
+      for (const i of el.querySelectorAll('input')) { i.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') this.submit('in'); }; i.onkeyup = ev => ev.stopPropagation(); }
+      return;
+    }
     if (!this.user) {
-      el.innerHTML = `<button id="acct-login">G 구글 로그인</button><span class="acct-st">로그인하면 강화·도감이 계정에 저장돼요</span>`;
-      el.querySelector('#acct-login').onclick = () => { SFX.play('click'); this.login(); };
+      el.innerHTML = `<button id="acct-login">👤 로그인</button><span class="acct-st">로그인하면 강화·도감이 계정에 저장돼요</span>`;
+      el.querySelector('#acct-login').onclick = () => { SFX.play('click'); this.form = true; this.msg = ''; this.render(); setTimeout(() => { const i = document.getElementById(document.getElementById('acct-id').value ? 'acct-pw' : 'acct-id'); i && i.focus(); }, 0); };
     } else {
-      const n = (this.user.displayName || this.user.email || '계정').replace(/[<>&]/g, '');
+      const n = this.userId().replace(/[<>&]/g, '');
       el.innerHTML = `<span class="acct-name">👤 ${n}</span><span class="acct-st">${this.status}</span><button id="acct-logout">로그아웃</button>`;
       el.querySelector('#acct-logout').onclick = () => { SFX.play('click'); this.logout(); };
     }

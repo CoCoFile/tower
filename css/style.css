@@ -266,7 +266,7 @@ body.touch .pick-ic { width: 84px; height: 84px; }
 /* 계정 (타이틀 오른쪽 위) */
 #acct { position: absolute; top: 12px; right: 14px; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #ccc; }
 #acct button { padding: 5px 12px; font-size: 13px; }
-#acct-login { background: #fff; color: #333; border-color: #ddd; font-weight: bold; }
+#acct-login { font-weight: bold; }
 .acct-st { color: #8a8a8a; font-size: 12px; }
 .acct-name { color: #ffe9a8; }
 
@@ -439,3 +439,8 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 .af-row { font-size: 13px; color: #ccc; line-height: 1.5; } .af-row b.up { color: #ffe14d; } .af-row b.lose { color: #ff6a5a; }
 
 .cx-mob.gold, .accd-mob.gold { filter: sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15); }   /* 킹의 근위대: 금색 */
+
+.acct-form { display: flex; flex-direction: column; gap: 6px; background: rgba(20,18,26,0.96); border: 1px solid #555; border-radius: 8px; padding: 10px; width: 310px; }
+.acct-form input { font-size: 15px; padding: 7px 9px; border-radius: 5px; border: 1px solid #666; background: #111; color: #eee; }
+.acct-btns { display: flex; gap: 6px; } .acct-btns button { flex: 1; padding: 6px 4px !important; font-size: 13px; }
+.acct-msg { font-size: 12px; color: #c9b27a; min-height: 16px; }
