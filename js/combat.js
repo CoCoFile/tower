@@ -95,6 +95,7 @@ function applyHit(src, tgt, mult, opt) {
   }
   if (opt.root && tgt.team === 'enemy') tgt.rootT = Math.max(tgt.rootT || 0, opt.root * (tgt.data.boss ? 0.5 : 1));
   if (opt.slow && tgt.team === 'enemy') { tgt.slowT = opt.slowDur; tgt.slowMul = 1 - opt.slow; }
+  if (opt.poison && tgt.team === 'player' && dmg > 0) poisonPlayer(tgt, src, opt.poison);   // 리자드맨 독침·독 폭탄
   if (opt.dot && tgt.team === 'enemy') { tgt.dotT = opt.dotDur; tgt.dotDps = src.atk * opt.dot; tgt.dotSrc = src; tgt.dotTick = 0.5; tgt.burn = false; }
   if (opt.knockback && tgt.team === 'enemy' && !tgt.data.totem) {
     // 공격자 반대 방향으로 0.15초 동안 밀림 (보스는 절반)

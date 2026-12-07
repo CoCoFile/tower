@@ -12,6 +12,8 @@ const SPRITE_FILES = {
   rogue: 'assets/rogue.png',
   goblin: 'assets/goblin.png',
   lizardman: 'assets/lizardman.png',
+  lizard_dart: 'assets/lizard_dart.png',
+  lizard_bomb: 'assets/lizard_bomb.png',
   goblin_archer: 'assets/goblin_archer.png',
   goblin_shaman: 'assets/goblin_shaman.png',
   heal_totem: 'assets/heal_totem.png',
@@ -60,6 +62,10 @@ const SPRITE_ANIMS = {
     walk: { file: 'assets/lizardman_walk.png', frames: 30, fps: 12 },
     attack: { file: 'assets/lizardman_attack.png', frames: 27, windup: 10, dur: 0.7 },   // 앞 10장 = 찌르기 준비(서기 → 창 내리기 → 겨누기 → 웅크림, 예고 동안), 뒤 17장 = 돌진 찌르기·되돌아옴
   },
+  lizard_dart: {                             // 걷기 시트 없음 (정지 그림으로 통통 튀는 대체 모션)
+    attack: { file: 'assets/lizard_dart_attack.png', frames: 30, windup: 16, dur: 0.55 },    // 앞 16장 = 볼 부풀리기(예고), 뒤 14장 = 훅 불고 내리기
+    attack2: { file: 'assets/lizard_dart_attack2.png', frames: 30, windup: 14, dur: 0.6 },   // 독 폭탄: 앞 14장 = 불붙은 폭탄 들어 올리기, 뒤 16장 = 던지고 돌아오기
+  },
   goblin_shaman: {
     walk: { file: 'assets/goblin_shaman_walk.png', frames: 30, fps: 12 },
     attack: { file: 'assets/goblin_shaman_attack.png', frames: 14, windup: 8, dur: 0.5 },   // 앞 8장 = 지팡이 들어 올리기(예고 0.8초), 뒤 6장 = 마법탄 쏘고 내리기
@@ -95,7 +101,7 @@ const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
   warrior: 84, archer: 72, mage: 72, rogue: 72,
-  goblin: 56, goblin_archer: 56, lizardman: 74, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
+  goblin: 56, goblin_archer: 56, lizardman: 74, lizard_dart: 74, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
 };
 
 const SPRITES = {};

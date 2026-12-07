@@ -449,6 +449,7 @@ const Render = {
     for (const d of G.decals) isoEllipse(this.ctx, d.x, d.y, d.r, `rgba(20,12,8,${0.5 * Math.min(1, d.t / d.max * 1.5)})`, null, 0);   // 그을린 자국
     for (const t of G.traps) this.drawTrap(t);
     for (const f of G.firePatches) this.drawLava(f);
+    for (const c of G.clouds || []) this.drawPoisonCloud(c);
     this.drawGround();
 
     // 깊이 정렬 (x+y 작은 것 = 뒤)
@@ -561,6 +562,11 @@ const Render = {
         ctx.setLineDash([]);
       }
     }
+    for (const h of G.hazards || []) if (h.bomb) {          // 독 폭탄 떨어질 자리: 원이 차오름
+      const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
+      isoEllipse(ctx, h.x, h.y, h.r, 'rgba(120,220,60,0.12)', 'rgba(150,240,80,0.8)', 2);
+      isoEllipse(ctx, h.x, h.y, h.r * k, 'rgba(120,220,60,0.25)');
+    }
     if (p.target && !p.target.dead) isoEllipse(ctx, p.target.x, p.target.y, 0.55 * p.target.data.size, null, '#ffd23f');
     if (Input.hoverEnemy && Input.hoverEnemy !== p.target) isoEllipse(ctx, Input.hoverEnemy.x, Input.hoverEnemy.y, 0.55 * Input.hoverEnemy.data.size, null, 'rgba(255,120,120,0.8)');
     if (p.moveTarget && G.mode === 'manual') isoEllipse(ctx, p.moveTarget.x, p.moveTarget.y, 0.25, null, 'rgba(140,220,255,0.8)');
@@ -597,6 +603,22 @@ const Render = {
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(G.floor >= FLOORS.length ? '탈출' : G.floor === 5 ? '동굴로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+  },
+
+  // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임
+  drawPoisonCloud(c) {
+    const ctx = this.ctx, life = Math.min(1, c.t / 0.3, (c.max - c.t) / 0.6), t = G.time;
+    ctx.save();
+    isoEllipse(ctx, c.x, c.y, c.r, `rgba(150,220,40,${0.3 * life})`, `rgba(210,255,90,${0.8 * life})`, 2.5);
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2 + t * 0.4 + c.seed, rr = c.r * (0.35 + 0.45 * ((i * 37 % 10) / 10));
+      const s = ISO.toScreen(c.x + Math.cos(a) * rr, c.y + Math.sin(a) * rr), bob = Math.sin(t * 1.7 + i) * 3;
+      const r = 14 + 6 * Math.sin(t * 1.3 + i * 2);
+      const g = ctx.createRadialGradient(s.x, s.y - 10 + bob, 2, s.x, s.y - 10 + bob, r);
+      g.addColorStop(0, `rgba(200,255,110,${0.6 * life})`); g.addColorStop(1, 'rgba(120,190,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y - 10 + bob, r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
   },
 
   // 용암 웅덩이: 일렁이는 테두리 + 굳은 가장자리 + 맥동하는 빛 + 끓어오르는 거품
@@ -705,7 +727,7 @@ const Render = {
     const stillImg = SPRITES[u.kind];
     const walkImg = SPRITES[u.kind + '_walk'];
     const dodgeImg = SPRITES[u.kind + '_dodge'];
-    const atkKey = u.curAtk === 'sweep' && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스: 휘두르기는 다른 시트
+    const atkKey = (u.curAtk === 'sweep' || u.curAtk === 'bomb') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
     const atkImg = SPRITES[u.kind + '_' + atkKey];
     const guardImg = SPRITES[u.kind + '_guard'];
     const gwImg = SPRITES[u.kind + '_guardWalk'];
@@ -916,6 +938,10 @@ const Render = {
     } else if (p.kind === 'icicle') {                    // 고드름
       ctx.fillStyle = '#e8f8ff'; ctx.strokeStyle = '#6ab8e8'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, -3.5); ctx.lineTo(-10, 0); ctx.lineTo(-8, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (p.kind === 'dart') {                     // 독침: 가는 침 + 초록 독
+      ctx.strokeStyle = '#d8d0b8'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(7, 0); ctx.stroke();
+      ctx.fillStyle = '#8aff5a'; ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(5, -2.5); ctx.lineTo(5, 2.5); ctx.fill();
+      ctx.fillStyle = '#b05a3a'; ctx.fillRect(-11, -2, 4, 4);
     } else if (p.kind === 'arrow' || p.kind === 'knife') {
       ctx.strokeStyle = p.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(8, 0); ctx.stroke();
@@ -931,6 +957,14 @@ const Render = {
     const ctx = this.ctx, k = e.t / e.max, s = ISO.toScreen(e.x, e.y);
     ctx.save();
     if (drawVfxEffect(ctx, e, k, s)) { ctx.restore(); return; }
+    if (e.type === 'lob') {                              // 날아가는 독 폭탄 (포물선 + 빙글빙글)
+      const a = ISO.toScreen(e.x0, e.y0), b = ISO.toScreen(e.x1, e.y1), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - 40 - Math.sin(k * Math.PI) * 90 + 40 * k;
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+      const im = SPRITES.lizard_bomb;
+      ctx.translate(x, y); ctx.rotate(k * 9);
+      if (im) ctx.drawImage(im, -13, -16, 26, 32); else { ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore(); return;
+    }
     if (e.type === 'sheet') {                            // 스프라이트 시트 1회 재생 (토템 부서짐 등)
       const a = SPRITE_ANIMS[e.kind][e.anim], im = SPRITES[e.kind + '_' + e.anim], still = SPRITES[e.kind];
       const sw = im.width / a.frames, scale = (SPRITE_H[e.kind] || 64) / (still ? still.height : im.height);

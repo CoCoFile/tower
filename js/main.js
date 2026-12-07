@@ -30,7 +30,7 @@ const Game = {
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
-    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.corpses = [];
+    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0);
     G.stairs = null;
     const p = G.player;
     G.map = genFloorMap(n);                            // 층마다 다른 배치 + 장애물
@@ -192,6 +192,7 @@ const Game = {
       }
       for (const e of G.enemies) updateEnemy(e, dt);
       updateProjectiles(dt);
+      updatePoison(dt);
       updateTraps(dt);
       resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem && !e.data.fixed) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
       updateAccessory(p, dt);

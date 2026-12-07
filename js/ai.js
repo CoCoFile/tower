@@ -260,8 +260,14 @@ function updateEnemy(e, dt) {
   }
 
   const d = dist(e, T);
+  if (e.data.bomb) e.bombT = (e.bombT === undefined ? e.data.bomb.first : e.bombT) - dt;
   if (d <= e.range && e.atkCd <= 0) {
     e.aim = { x: T.x, y: T.y }; e.atkFoe = foe;
+    if (e.data.bomb) {                                  // 독침병: 폭탄이 준비됐으면 폭탄, 아니면 독침
+      const bomb = e.bombT <= 0;
+      e.curAtk = bomb ? 'bomb' : null; e.windupMax = bomb ? e.data.bomb.windup : e.data.windup;
+      if (bomb) e.bombT = e.data.bomb.cd;
+    }
     if (e.data.attacks) {                               // 보스 공격 패턴: 가까우면 반반 확률로 휘두르기, 아니면 내려찍기
       const q = e.data.attacks.quake;
       if (q && e.quakeT === undefined) e.quakeT = q.first;
@@ -311,6 +317,13 @@ function releaseEnemyAttack(e) {
   const at = e.data.attackType;
   const A = e.aim || p;                               // 노린 곳 (은신 중이면 추측 지점)
   if (at === 'melee' && e.curAtk && e.data.attacks) { bossMelee(e, A); return; }
+  if (e.curAtk === 'bomb') { throwPoisonBomb(e, A); e.curAtk = null; return; }
+  if (at === 'dart') {                                 // 독침: 빠른 직선 침, 맞으면 중독
+    const d = norm(A.x - e.x, A.y - e.y), sp = e.data.projSpeed;
+    SFX.play('arrow', 0.6);
+    fireProjectile(e, { vx: d.x * sp, vy: d.y * sp, speed: sp, mult: 1, kind: 'dart', color: '#8aff5a', size: 5, life: 1.2, hitOpt: { poison: e.data.poison } });
+    return;
+  }
   if (at === 'lunge') {                               // 돌진 찌르기: 겨눈 방향으로 실제로 달려 나감
     const L = e.data.lunge, d = norm(A.x - e.x, A.y - e.y);
     e.lungeT = L.dur; e.lungeV = { x: d.x * L.dist / L.dur, y: d.y * L.dist / L.dur }; e.lungeHit = new Set();
@@ -333,6 +346,48 @@ function releaseEnemyAttack(e) {
       color: at === 'arrow' ? '#d9c38a' : '#7dff6a', size: at === 'arrow' ? 6 : 8, life: 2.5,
     });
   }
+}
+
+// 독 폭탄: 노린 자리로 포물선 → 떨어질 자리에 원 예고 → 터지며 피해 + 독 안개
+function throwPoisonBomb(e, A) {
+  const B = e.data.bomb, x = clamp(A.x, 0.6, CFG.MAP_W - 0.6), y = clamp(A.y, 0.6, CFG.MAP_H - 0.6);
+  addEffect({ type: 'lob', x, y, x0: e.x, y0: e.y, x1: x, y1: y, max: B.flight });
+  const hz = { x, y, r: B.r, until: G.time + B.flight, dur: B.flight, bomb: true }; G.hazards.push(hz);
+  SFX.play('swing');
+  G.delayed.push({ t: B.flight, fn: () => {
+    G.hazards = G.hazards.filter(h => h !== hz);
+    addEffect({ type: 'explosion', x, y, max: 0.4, color: '#8aff5a', r: B.r });
+    spawnParticles(x, y, { n: 16, color: ['#8aff5a', '#4a8a2a', '#c8ffa0', '#333'], speed: 2.5, up: 3 });
+    G.shake = Math.max(G.shake || 0, 0.12); SFX.play('boom', 0.5);
+    const p = G.player;
+    if (!p.dead && dist(p, { x, y }) <= B.r + 0.15) applyHit(e, p, B.mult, { poison: e.data.poison });
+    for (const m of p.minions || []) if (!m.dead && dist(m, { x, y }) <= B.r + 0.15) applyHit(e, m, B.mult);
+    G.clouds = G.clouds || [];
+    const c = { x, y, r: B.cloudR, t: 0, max: B.cloud, src: e, poison: e.data.poison, seed: Math.random() * 6 };
+    G.clouds.push(c);
+    G.hazards.push({ x, y, r: B.cloudR, until: G.time + B.cloud, cloud: c });   // 오토가 안개 밖으로 걸어 나감
+  } });
+}
+// 독 안개·중독 (플레이어): 안개 안에 있으면 중독이 계속 갱신됨, 중독은 0.5초마다 방어 무시 피해
+function updatePoison(dt) {
+  const p = G.player;
+  G.clouds = (G.clouds || []).filter(c => (c.t += dt) < c.max);
+  for (const c of G.clouds) if (!p.dead && dist(p, c) <= c.r && !(p.invulnT > 0)) poisonPlayer(p, c.src, c.poison);
+  if (p.poisonT > 0 && !p.dead) {
+    p.poisonT -= dt; p.poisonTick = (p.poisonTick || 0.5) - dt;
+    if (p.poisonTick <= 0) {
+      p.poisonTick = 0.5;
+      const d = Math.max(1, Math.round(p.poisonDps * 0.5 * (p.blocking ? 0.5 : 1)));
+      p.hp -= d; addText(p, String(d), '#8ee07a');
+      if (Math.random() < 0.5) spawnParticles(p.x, p.y, { n: 2, color: ['#8aff5a', '#4a8a2a'], speed: 0.4, up: 1.5, life: 0.5 });
+      if (p.hp <= 0) { p.hp = 0; onDeath(p, p.poisonSrc); }
+    }
+  }
+}
+function poisonPlayer(p, src, P) {
+  if (!P || !src) return;
+  if (!(p.poisonT > 0)) { p.poisonTick = 0.5; addText(p, '중독', '#8ee07a', false, -30); }
+  p.poisonT = Math.max(p.poisonT || 0, P.dur); p.poisonDps = src.atk * P.pct; p.poisonSrc = src;
 }
 
 // 창병 돌진: 지나가는 길에 닿은 모두(플레이어·망자)를 한 번씩 맞힘

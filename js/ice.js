@@ -192,6 +192,7 @@ function makeMinion(p, kind, base, kindOf) {
   if (kind === 'goblin_shaman' || kind === 'royal_shaman') m.range = 5;
   if (kind === 'goblin_archer') m.range = 5;
   if (kind === 'lizardman') m.range = 1.6;
+  if (kind === 'lizard_dart') m.range = 5;
   minionStats(p, m);
   m.hp = m.maxHp;
   return m;
@@ -293,7 +294,7 @@ function minionRelease(p, m) {
   startAttackAnim(m); m.swingT = 0.18;
   if (!t || t.dead) return;
   const at = m.data.attackType;
-  if (at === 'arrow' || at === 'bolt') {
+  if (at === 'arrow' || at === 'bolt' || at === 'dart') {
     fireProjectile(m, { target: t, speed: (m.data.projSpeed || 8) * 1.2, mult: 1, kind: at === 'arrow' ? 'arrow' : 'bolt', color: '#bfe8ff', size: at === 'arrow' ? 6 : 7, life: 2, hitOpt: { ice: true } });
     return;
   }

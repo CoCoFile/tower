@@ -260,6 +260,14 @@ const ENEMIES = {
     exp: 32, attackType: 'lunge',
     lunge: { dist: 3.2, dur: 0.25, w: 0.5, mult: 1.3 },   // 겨눈 방향으로 3.2칸을 0.25초에 돌진, 경로 폭 ±0.5칸, ATK 130%
   },
+  // 21~40층 리자드맨 독침병 (아직 층에 안 나옴): 대롱으로 독침(맞으면 중독) + 가끔 독 폭탄(떨어진 자리에 독 안개)
+  lizard_dart: {
+    name: '리자드맨 독침병', icon: '독', color: '#6a8a3a', size: 0.9,
+    hp: 55, atk: 11, def: 4, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.8, keepDist: 4,
+    exp: 30, attackType: 'dart', projSpeed: 10,
+    poison: { dur: 3, pct: 0.2 },                                   // 중독: 3초 동안 초당 ATK 20% (방어 무시, 0.5초마다, 새로 맞으면 갱신)
+    bomb: { first: 4, cd: 8, windup: 0.9, flight: 0.9, r: 1.3, mult: 0.8, cloud: 3.5, cloudR: 1.3 },   // 독 폭탄: 플레이어 자리로 던짐 → 터지며 ATK 80% + 3.5초 독 안개(안에 있으면 계속 중독)
+  },
   goblin_shaman: {
     name: '고블린 샤먼', icon: '샤', color: '#7a3a8f', size: 1.5, boss: true,
     hp: 450, atk: 15, def: 12, spd: 1.6, atkSpd: 0.5, range: 6.5, windup: 0.8, keepDist: 4,
