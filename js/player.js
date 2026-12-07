@@ -679,7 +679,7 @@ function manualSkill(p, slot) {
 function nearestEnemy(p, maxR) {
   let best = null, bd = maxR;
   for (const e of G.enemies) {
-    if (e.dead) continue;
+    if (e.dead || e.submerged) continue;
     const d = dist(p, e);
     if (d <= bd) { bd = d; best = e; }
   }

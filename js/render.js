@@ -526,7 +526,7 @@ const Render = {
         }
         continue;
       }
-      if (e.curAtk && e.data.attacks) {                          // 보스 패턴 예고
+      if (e.curAtk && e.data.attacks && e.data.attacks[e.curAtk]) {   // 보스 패턴 예고
         const at = e.data.attacks[e.curAtk], A = e.aim || p, d = norm(A.x - e.x, A.y - e.y);
         if (e.curAtk === 'sweep') {
           const ang = Math.atan2(d.y, d.x), sp = at.arc * Math.PI / 360, c = ISO.toScreen(e.x, e.y);
@@ -539,8 +539,8 @@ const Render = {
           isoEllipse(ctx, cx, cy, at.r, `rgba(255,60,60,${e.curAtk === 'quake' ? 0.22 : 0.15})`, 'rgba(255,60,60,0.7)', e.curAtk === 'quake' ? 3 : 2);
           isoEllipse(ctx, cx, cy, at.r * k, 'rgba(255,60,60,0.25)');
         }
-      } else if (e.data.attackType === 'lunge') {                // 창병: 돌진할 길 (긴 띠) + 차오르는 안쪽
-        const L = e.data.lunge, A = e.aim || p, d = norm(A.x - e.x, A.y - e.y), w = L.w, n = { x: -d.y * w, y: d.x * w };
+      } else if (e.data.attackType === 'lunge' || e.curAtk === 'dash') {   // 창병·암살자 돌진: 돌진할 길 (긴 띠) + 차오르는 안쪽
+        const L = lungeCfgOf(e), A = e.aim || p, d = norm(A.x - e.x, A.y - e.y), w = L.w, n = { x: -d.y * w, y: d.x * w };
         const band = (len, fill, stroke) => {
           const q = [[e.x + n.x, e.y + n.y], [e.x + d.x * len + n.x, e.y + d.y * len + n.y], [e.x + d.x * len - n.x, e.y + d.y * len - n.y], [e.x - n.x, e.y - n.y]].map(([x, y]) => ISO.toScreen(x, y));
           ctx.beginPath(); q.forEach((s, i) => i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y)); ctx.closePath();
@@ -561,6 +561,11 @@ const Render = {
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         ctx.setLineDash([]);
       }
+    }
+    for (const h of G.hazards || []) if (h.splash) {        // 암살자 튀어나올 자리: 물결 원이 차오름
+      const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
+      isoEllipse(ctx, h.x, h.y, h.r, 'rgba(255,60,60,0.15)', 'rgba(255,70,70,0.85)', 3);
+      isoEllipse(ctx, h.x, h.y, h.r * k, 'rgba(255,60,60,0.28)');
     }
     for (const h of G.hazards || []) if (h.bomb) {          // 독 폭탄 떨어질 자리: 원이 차오름
       const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
@@ -700,8 +705,23 @@ const Render = {
     ctx.restore();
   },
 
+  // 물속에서 움직이는 암살자: 어두운 그림자 + 퍼지는 물결 고리
+  drawRipple(u, s) {
+    const ctx = this.ctx, t = G.time;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,30,40,0.45)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 26, 11, 0, 0, Math.PI * 2); ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      const ph = (t * 1.6 + k / 3) % 1;
+      ctx.strokeStyle = `rgba(190,246,255,${(1 - ph) * 0.75})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, 12 + ph * 34, 5 + ph * 14, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(220,250,255,0.8)';
+    for (let k = 0; k < 4; k++) { const a = t * 3 + k * 1.6; ctx.fillRect(s.x + Math.cos(a) * 14 - 1, s.y + Math.sin(a) * 6 - 1, 3, 2); }
+    ctx.restore();
+  },
   drawUnit(u) {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
+    if (u.dive && (u.dive.ph === 'under' || u.dive.ph === 'warn')) { this.drawRipple(u, s); return; }   // 물속: 물결만
     const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
     const size = isP ? 1 : info.size;
@@ -727,7 +747,7 @@ const Render = {
     const stillImg = SPRITES[u.kind];
     const walkImg = SPRITES[u.kind + '_walk'];
     const dodgeImg = SPRITES[u.kind + '_dodge'];
-    const atkKey = (u.curAtk === 'sweep' || u.curAtk === 'bomb') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
+    const atkKey = (u.curAtk === 'sweep' || u.curAtk === 'bomb' || u.curAtk === 'dash') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
     const atkImg = SPRITES[u.kind + '_' + atkKey];
     const guardImg = SPRITES[u.kind + '_guard'];
     const gwImg = SPRITES[u.kind + '_guardWalk'];
@@ -735,7 +755,7 @@ const Render = {
     const baseH = stillImg ? stillImg.height : (walkImg ? walkImg.height : 0);
     const scale = baseH ? H / baseH : 1;
 
-    let img = stillImg, sx = 0, sw = 0, sh = 0;
+    let img = stillImg, sx = 0, sw = 0, sh = 0, padPx = 0;
     let bobY = 0, tilt = 0, roll = 0;   // 시트 없을 때 대체 모션
     if (u.dodgeT > 0 && u.team === 'player' && dodgeStat(u, 'type') === 'leap') {
       const k = clamp(1 - u.dodgeT / (u.dodgeDur || CFG.DODGE.dur), 0, 1);
@@ -755,7 +775,13 @@ const Render = {
     // 구르기 시트는 구르기류 회피기일 때만 (돌파·철벽·회피 베기는 대체 모션)
     const rollSheet = anims.dodge && dodgeImg && u.dodgeT > 0 && (!isP || dodgeStat(u, 'type') === 'roll' || !u.loadout);
     const spawnImg = SPRITES[u.kind + '_spawn'];
-    if (anims.spawn && spawnImg && u.spawnT > 0) {                       // 솟아나기 (토템 등)
+    if (u.dive && (u.dive.ph === 'down' || u.dive.ph === 'up') && anims.dive) {   // 암살자 잠수·튀어나오기
+      const a = u.dive.ph === 'down' ? anims.dive : anims.emerge, im = SPRITES[u.kind + (u.dive.ph === 'down' ? '_dive' : '_emerge')];
+      if (im) {
+        const S = u.data.assassin.dive, k = clamp(u.dive.t / (u.dive.ph === 'down' ? S.down : S.up), 0, 0.999);
+        img = im; sw = im.width / a.frames; sh = im.height; sx = Math.floor(k * a.frames) * sw; padPx = a.pad || 0;
+      }
+    } else if (anims.spawn && spawnImg && u.spawnT > 0) {                       // 솟아나기 (토템 등)
       const a = anims.spawn;
       img = spawnImg; sw = spawnImg.width / a.frames; sh = spawnImg.height;
       sx = Math.min(a.frames - 1, Math.floor((1 - u.spawnT / u.data.spawnDur) * a.frames)) * sw;
@@ -773,7 +799,7 @@ const Render = {
       img = atkImg; sw = atkImg.width / a.frames; sh = atkImg.height;
       const k = clamp(1 - u.atkAnimT / a.dur, 0, 0.999);
       const w0 = a.windup || 0;
-      sx = (w0 + Math.floor(k * (a.frames - w0))) * sw;
+      sx = (w0 + Math.floor(k * (a.frames - w0))) * sw; padPx = a.pad || 0;
     } else if (anims.guardWalk && gwImg && u.blocking && u.moving && (u.blockT || 0) > (anims.guard ? anims.guard.raiseDur : 0)) {
       const a = anims.guardWalk;   // 방패 든 채로 걷기 (막기 속도가 느려서 걷기보다 느린 fps)
       img = gwImg; sw = gwImg.width / a.frames; sh = gwImg.height;
@@ -788,11 +814,11 @@ const Render = {
     } else if (anims[atkKey] && atkImg && anims[atkKey].windup && u.windupT > 0) {
       const a = anims[atkKey];      // 적 공격 예고: 앞 windup 프레임 유지
       img = atkImg; sw = atkImg.width / a.frames; sh = atkImg.height;
-      sx = Math.min(a.windup - 1, Math.floor((1 - u.windupT / u.windupMax) * a.windup)) * sw;
+      sx = Math.min(a.windup - 1, Math.floor((1 - u.windupT / u.windupMax) * a.windup)) * sw; padPx = a.pad || 0;
     } else if (anims.walk && walkImg && (u.moving || !stillImg)) {
       const a = anims.walk;
       img = walkImg; sw = walkImg.width / a.frames; sh = walkImg.height;
-      sx = u.moving ? (Math.floor(G.time * a.fps) % a.frames) * sw : 0;
+      sx = u.moving ? (Math.floor(G.time * a.fps) % a.frames) * sw : 0; padPx = a.pad || 0;
     } else if (anims.idle && SPRITES[u.kind + '_idle']) {
       const a = anims.idle, im = SPRITES[u.kind + '_idle'];
       img = im; sw = im.width / a.frames; sh = im.height;
@@ -819,7 +845,7 @@ const Render = {
       else if (u.chill > 0) ctx.filter = `saturate(${(1 - 0.06 * u.chill).toFixed(2)}) brightness(${(1 + 0.045 * u.chill).toFixed(2)})`;   // 한기: 많이 쌓일수록 하얗게
       else if (u.kind === 'royal_guard' || u.kind === 'hob_guard' || u.kind === 'royal_shaman') ctx.filter = 'sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15)';   // 근위병: 금색
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
-      ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h, w, h);
+      ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h + padPx * scale, w, h);
       ctx.imageSmoothingEnabled = true;
       ctx.filter = 'none'; ctx.shadowBlur = 0;
     } else {

@@ -291,6 +291,19 @@ const ENEMIES = {
     summon: [{ at: 0.5, type: 'goblin', n: 2 }, { at: 0.5, type: 'goblin_archer', n: 1 }],
     drop: ['hob_axe', 'hob_skull', 'hob_loincloth', 'hob_horn'],
   },
+  // 25층 보스: 리자드맨 암살자 — 쌍검 회전 베기 · 돌진 베기 · 물속 잠수 후 발밑에서 튀어나오기 (ai.js updateDive)
+  lizard_assassin: {
+    name: '리자드맨 암살자', icon: '암', color: '#3a5a4a', size: 1.5, boss: true,
+    hp: 900, atk: 26, def: 16, spd: 2.6, atkSpd: 0.6, range: 1.8, windup: 0.6,
+    exp: 500, attackType: 'melee',
+    attacks: { spin: { windup: 0.6, dist: 0, r: 2.0, arc: 360, mult: 1.2, kb: 0.8 } },   // 쌍검 회전 베기: 내 주변 원
+    assassin: {
+      dash: { first: 1.0, cd: 5, cd2: 3.5, windup: 0.7, min: 2.2, max: 6, dist: 5, dur: 0.3, w: 0.6, mult: 1.5 },   // 돌진 베기: 긴 띠 예고 → 실제로 5칸 달리며 경로 모두 타격
+      dive: { first: 6, cd: 14, cd2: 10, down: 1.1, under: 2.2, under2: 1.5, chase: 4.5, warn: 0.75, up: 1.0, hitAt: 0.38, r: 1.4, mult: 1.7, kb: 1.0 },   // 잠수 → 물결이 쫓아옴 → 발밑 원 → 튀어나오며 베기
+    },
+    summon: [{ at: 0.5, type: 'lizard_spear', n: 2 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
+    summonText: '늪의 형제들이여!',
+  },
   // 20층 최종 보스: 고블린 킹 — 왕좌에 앉아 움직이지 않음. 마법·부하로 싸움 (ai.js updateKing)
   goblin_king: {
     name: '고블린 킹', icon: '왕', color: '#c9a23a', size: 2.2, boss: true, fixed: true,

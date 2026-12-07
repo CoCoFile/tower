@@ -15,6 +15,7 @@ function applyHit(src, tgt, mult, opt) {
   opt = opt || {};
   const baseMult = mult;
   if (!tgt || tgt.dead) return;
+  if (tgt.submerged) return 0;                         // 물속 (암살자 잠수)
   if (tgt.invulnT > 0) { addText(tgt, '회피', '#8fd3ff'); return; }
   if (tgt.prisonT > 0) { prisonReflect(tgt, src, calcDamage(src, tgt, mult, opt).dmg); return 0; }   // 얼음 감옥: 받은 피해 전부 반사
   if (tgt.shielded) { if (!(tgt.shieldTxtT > G.time)) { addText(tgt, '보호막', '#ffd23f'); tgt.shieldTxtT = G.time + 0.4; } return 0; }

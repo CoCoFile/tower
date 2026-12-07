@@ -13,7 +13,7 @@ function findThreat(p) {
     }
   }
   for (const e of G.enemies) {                         // 창병 돌진 예고: 경로 안이면 근접처럼
-    if (e.dead || !(e.windupT > 0) || e.data.attackType !== 'lunge') continue;
+    if (e.dead || !(e.windupT > 0) || !(e.data.attackType === 'lunge' || e.curAtk === 'dash')) continue;
     if (inLungePath(e, p, 0.3) && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
   }
   for (const h of G.hazards || []) {                   // 바닥 장판 (고블린 킹 저주 낙인)
@@ -40,7 +40,7 @@ function findThreat(p) {
 }
 
 function chooseTarget(p, mode) {
-  let alive = G.enemies.filter(e => !e.dead);
+  let alive = G.enemies.filter(e => !e.dead && !e.submerged);
   if (alive.some(e => !e.shielded)) alive = alive.filter(e => !e.shielded);
   if (!alive.length) return null;
   if (mode === 'atk') {
@@ -224,6 +224,7 @@ function updateEnemy(e, dt) {
   if (updateChill(e, dt)) return;                     // 빙결 중엔 아무것도 못 함 (풀리면 깨짐)
   if (e.data.totem) { updateTotem(e, dt); return; }
   if (e.data.kingAI) { updateKing(e, dt); return; }
+  if (e.dive) { updateDive(e, dt); return; }          // 암살자 잠수 중 (기절·밀침 무시)
   if (e.kbT > 0) {
     e.kbT -= dt; e.x += e.kbVx * dt; e.y += e.kbVy * dt; clampToMap(e);
   }
@@ -253,13 +254,14 @@ function updateEnemy(e, dt) {
 
   if (e.windupT > 0) {
     e.windupT -= dt * chillWindMul(e);               // 한기: 예고가 길어짐
-    if (!(hidden && foe === p) && !(e.data.lunge && e.windupT < e.windupMax * 0.6)) e.aim = { x: foe.x, y: foe.y };   // 창병: 예고 후반엔 방향 고정(옆으로 피할 수 있게)
+    if (!(hidden && foe === p) && !((e.data.lunge || e.curAtk === 'dash') && e.windupT < e.windupMax * 0.6)) e.aim = { x: foe.x, y: foe.y };   // 창병: 예고 후반엔 방향 고정(옆으로 피할 수 있게)
     e.face = faceFrom(e.aim.x - e.x, e.aim.y - e.y);
     if (e.windupT <= 0) releaseEnemyAttack(e);
     return;
   }
 
   const d = dist(e, T);
+  if (e.data.assassin && assassinPick(e, T, foe, d, dt)) return;   // 암살자: 잠수·돌진 베기
   if (e.data.bomb) e.bombT = (e.bombT === undefined ? e.data.bomb.first : e.bombT) - dt;
   if (d <= e.range && e.atkCd <= 0) {
     e.aim = { x: T.x, y: T.y }; e.atkFoe = foe;
@@ -272,6 +274,7 @@ function updateEnemy(e, dt) {
       const q = e.data.attacks.quake;
       if (q && e.quakeT === undefined) e.quakeT = q.first;
       if (q && e.quakeT <= 0) { e.curAtk = 'quake'; e.quakeT = q.cd; setMotion(e, 'charge', q.windup); SFX.play('charge'); addText(e, '!!', '#ff3a3a', true, -70); }
+      else if (e.data.attacks.spin) e.curAtk = 'spin';
       else e.curAtk = d < 1.6 && Math.random() < 0.5 ? 'sweep' : 'slam';
       e.windupMax = e.data.attacks[e.curAtk].windup;
     }
@@ -316,6 +319,14 @@ function releaseEnemyAttack(e) {
   startAttackAnim(e);
   const at = e.data.attackType;
   const A = e.aim || p;                               // 노린 곳 (은신 중이면 추측 지점)
+  if (e.curAtk === 'dash') {                          // 암살자 돌진 베기: 창병 돌진과 같은 방식 (경로 모두 타격)
+    const L = e.data.assassin.dash, d = norm(A.x - e.x, A.y - e.y);
+    e.lungeCfg = L; e.lungeT = L.dur; e.lungeV = { x: d.x * L.dist / L.dur, y: d.y * L.dist / L.dur }; e.lungeHit = new Set();
+    e.atkAnimT = SPRITE_ANIMS.lizard_assassin.attack2.dur;
+    SFX.play('swing'); SFX.play('roll', 0.6); hitStop(0.03);
+    spawnParticles(e.x, e.y, { n: 12, color: ['#c8c8c0', '#9aa8a0', '#8ff0e0'], speed: 2, up: 1 });
+    return;
+  }
   if (at === 'melee' && e.curAtk && e.data.attacks) { bossMelee(e, A); return; }
   if (e.curAtk === 'bomb') { throwPoisonBomb(e, A); e.curAtk = null; return; }
   if (at === 'dart') {                                 // 독침: 빠른 직선 침, 맞으면 중독
@@ -392,7 +403,7 @@ function poisonPlayer(p, src, P) {
 
 // 창병 돌진: 지나가는 길에 닿은 모두(플레이어·망자)를 한 번씩 맞힘
 function updateLunge(e, dt) {
-  const L = e.data.lunge, st = Math.min(dt, e.lungeT);
+  const L = e.lungeCfg || e.data.lunge, st = Math.min(dt, e.lungeT);
   e.lungeT -= dt;
   const ox = e.x, oy = e.y;
   e.x += e.lungeV.x * st; e.y += e.lungeV.y * st; clampToMap(e); resolveObstacles(e, 0.35);
@@ -402,12 +413,13 @@ function updateLunge(e, dt) {
   const touch = u => { const t = segT(ox, oy, e.x, e.y, u.x, u.y); return Math.hypot(u.x - (ox + (e.x - ox) * t), u.y - (oy + (e.y - oy) * t)) <= r; };
   if (!p.dead && !e.lungeHit.has(p) && touch(p)) { e.lungeHit.add(p); applyHit(e, p, L.mult); addEffect({ type: 'slash', x: p.x, y: p.y, max: 0.18, color: '#ff8a8a', r: 0.6 }); }
   for (const m of p.minions || []) if (!m.dead && !e.lungeHit.has(m) && touch(m)) { e.lungeHit.add(m); applyHit(e, m, L.mult); }
-  if (e.lungeT <= 0 || e.stunT > 0) { e.lungeT = 0; e.lungeHit = null; }   // 완벽 막기로 기절하면 멈춤
+  if (e.lungeT <= 0 || e.stunT > 0) { e.lungeT = 0; e.lungeHit = null; e.lungeCfg = null; }   // 완벽 막기로 기절하면 멈춤
 }
 function segT(ax, ay, bx, by, px, py) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy; return l ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0; }
 // 창병 예고 경로 안에 있는지 (오토 회피·막기용)
+function lungeCfgOf(e) { return e.curAtk === 'dash' && e.data.assassin ? e.data.assassin.dash : e.data.lunge; }
 function inLungePath(e, u, pad) {
-  const L = e.data.lunge, A = e.aim || u, d = norm(A.x - e.x, A.y - e.y);
+  const L = lungeCfgOf(e), A = e.aim || u, d = norm(A.x - e.x, A.y - e.y);
   const t = segT(e.x, e.y, e.x + d.x * L.dist, e.y + d.y * L.dist, u.x, u.y);
   return Math.hypot(u.x - (e.x + d.x * L.dist * t), u.y - (e.y + d.y * L.dist * t)) <= L.w + 0.3 + (pad || 0);
 }
@@ -503,7 +515,7 @@ function bossLogic(e, dt) {
   b.summon.forEach((s, i) => {
     if (!e.summoned[i] && e.hp / e.maxHp <= s.at) {
       e.summoned[i] = true;
-      addText(e, '나와라, 고블린들!', '#ff9f43', true, -40);
+      addText(e, b.summonText || '나와라, 고블린들!', '#ff9f43', true, -40);
       for (let k = 0; k < s.n; k++) {
         const m = createEnemy(s.type, G.floor);
         m.x = e.x + rand(-1.5, 1.5); m.y = e.y + rand(-1.5, 1.5);
@@ -613,5 +625,82 @@ function kingRelease(e) {
       if (!(p.invulnT > 0) && !p.blocking) { const v = norm(p.x - e.x, p.y - e.y); p.x += v.x * M.kb * kbMul(p); p.y += v.y * M.kb * kbMul(p); clampToMap(p); resolveObstacles(p, 0.35); }
     }
     hitMinionsIn(e, m => dist(m, e) <= M.r + 0.2, M.mult);
+  }
+}
+
+// ---------------- 25층 보스: 리자드맨 암살자 ----------------
+// 패턴 고르기: 잠수(쿨마다) → 돌진 베기(떨어져 있을 때) → 붙으면 회전 베기(기본 공격 흐름)
+function assassinPick(e, T, foe, d, dt) {
+  const S = e.data.assassin, p = G.player, enr = e.hp / e.maxHp <= 0.5;
+  if (e.diveCd === undefined) e.diveCd = S.dive.first;
+  if (e.dashCd === undefined) e.dashCd = S.dash.first;
+  e.diveCd -= dt; e.dashCd -= dt;
+  if (e.atkCd > 0.2) return false;
+  if (e.diveCd <= 0 && foe === p && !p.dead) { startDive(e); e.diveCd = enr ? S.dive.cd2 : S.dive.cd; return true; }
+  if (e.dashCd <= 0 && d >= S.dash.min && d <= S.dash.max) {
+    e.curAtk = 'dash'; e.aim = { x: T.x, y: T.y }; e.atkFoe = foe;
+    e.windupMax = e.windupT = S.dash.windup; e.atkSeq = (e.atkSeq || 0) + 1;
+    e.atkCd = 1 / e.atkSpd + e.windupMax; e.dashCd = enr ? S.dash.cd2 : S.dash.cd;
+    addText(e, '!', '#ff3a3a', true, -60);
+    return true;
+  }
+  if (e.dashCd <= 0 && d < S.dash.min) { moveAway(e, T, dt); clampToMap(e); return true; }   // 너무 붙어 있으면 뒤로 빠졌다가 돌진
+  return false;
+}
+// 화면 가로 px(시트 기준) → 맵 좌표 이동 (잠수·튀어나오기 시트는 물보라 기준이라 시작·끝에 위치를 옮겨 맞춤)
+function shiftByPx(e, px) {
+  const sc = SPRITE_H[e.kind] / (SPRITES[e.kind] ? SPRITES[e.kind].height : 235);
+  const a = px * sc * e.face / (CFG.TILE_W / 2);
+  e.x += a / 2; e.y -= a / 2; clampToMap(e);
+}
+function startDive(e) {
+  const S = e.data.assassin.dive, p = G.player;
+  e.face = faceFrom(p.x - e.x, p.y - e.y);
+  e.dive = { ph: 'down', t: 0 }; e.windupT = 0; e.curAtk = null;
+  shiftByPx(e, SPRITE_ANIMS.lizard_assassin.dive.shift);   // 물보라 자리 = 실제 위치
+  SFX.play('roll');
+  addText(e, '잠수', '#8ff0ff', true, -60);
+}
+function updateDive(e, dt) {
+  const S = e.data.assassin.dive, p = G.player, D = e.dive, enr = e.hp / e.maxHp <= 0.5;
+  D.t += dt; e.stunT = 0; e.kbT = 0; e.lungeT = 0;
+  if (D.ph === 'down') {
+    if (D.t > S.down * 0.45 && !e.submerged) {
+      e.submerged = true;
+      spawnParticles(e.x, e.y, { n: 22, color: ['#bff6ff', '#6fd6ee', '#ffffff'], speed: 3, up: 4, life: 0.7 });
+      SFX.play('ice', 0.5);
+    }
+    if (D.t >= S.down) { D.ph = 'under'; D.t = 0; }
+  } else if (D.ph === 'under') {
+    if (p.target === e) p.target = null;
+    if (!p.dead) moveToward(e, p.x, p.y, dt * S.chase / Math.max(0.1, e.spd), 0);   // 물결이 쫓아옴
+    if (Math.random() < 0.25) spawnParticles(e.x, e.y, { n: 1, color: ['#bff6ff'], speed: 0.4, up: 0.8, life: 0.4 });
+    if (D.t >= (enr ? S.under2 : S.under)) {
+      D.ph = 'warn'; D.t = 0; D.x = p.x; D.y = p.y;
+      D.hz = { x: D.x, y: D.y, r: S.r, until: G.time + S.warn, dur: S.warn, splash: true }; G.hazards.push(D.hz);
+      SFX.play('charge', 0.6);
+    }
+  } else if (D.ph === 'warn') {
+    e.x += (D.x - e.x) * Math.min(1, dt * 10); e.y += (D.y - e.y) * Math.min(1, dt * 10);
+    if (D.t >= S.warn) { e.x = D.x; e.y = D.y; D.ph = 'up'; D.t = 0; D.hit = false; G.hazards = G.hazards.filter(h => h !== D.hz); }
+  } else if (D.ph === 'up') {
+    if (!D.hit && D.t >= S.hitAt) {                   // 튀어나오며 베기
+      D.hit = true; e.submerged = false;
+      addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.45, color: '#bff6ff', r: S.r });
+      addEffect({ type: 'whirl', x: e.x, y: e.y, max: 0.3, color: '#8ff0e0', r: S.r });
+      spawnParticles(e.x, e.y, { n: 36, color: ['#bff6ff', '#6fd6ee', '#ffffff', '#3aa8c8'], speed: 4.5, up: 6, size: 4, life: 0.9 });
+      G.shake = Math.max(G.shake || 0, 0.35); hitStop(0.06); SFX.play('swing'); SFX.play('boom', 0.4);
+      if (!p.dead && dist(p, e) <= S.r + 0.2) {
+        applyHit(e, p, S.mult);
+        const v = norm(p.x - e.x, p.y - e.y);
+        if (!(p.invulnT > 0) && !p.blocking) { p.x += v.x * S.kb * kbMul(p); p.y += v.y * S.kb * kbMul(p); clampToMap(p); }
+      }
+      hitMinionsIn(e, m => dist(m, e) <= S.r + 0.2, S.mult);
+    }
+    if (D.t >= S.up) {
+      shiftByPx(e, SPRITE_ANIMS.lizard_assassin.emerge.shift);   // 끝 자세(몸) 자리로
+      e.dive = null; e.submerged = false; e.atkCd = 0.5;
+      if (enr) e.dashCd = 0;                          // 2페이즈: 튀어나오자마자 돌진 베기
+    }
   }
 }
