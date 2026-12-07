@@ -568,12 +568,12 @@ function igniteTarget(p, t, depth, power, chained) {
 }
 
 // 점화 폭발 연출: 스택이 많을수록 크고 세게
-function blastFx(x, y, R, st, depth) {
+function blastFx(x, y, R, st, depth, sun) {   // sun: 태양검 (노란 태양색)
   SFX.play('boom', Math.min(1, 0.6 + (st || 0) * 0.05));
   const pw = Math.min(1, st / 10);                                         // 0~1
-  addEffect({ type: 'fireblast', x, y, max: 0.55 + 0.25 * pw, r: R, power: pw, seed: Math.random() * 6 });
+  addEffect({ type: 'fireblast', x, y, max: 0.55 + 0.25 * pw, r: R, power: pw, seed: Math.random() * 6, sun: !!sun });
   G.decals.push({ x, y, r: R * 0.75, t: 2.5, max: 2.5 });               // 그을린 자국
-  spawnParticles(x, y, { n: 14 + st * 2, color: ['#fff6c0', '#ffd23f', '#ff7a3d', '#ff4a2a'], speed: 4 + 3 * pw, up: 4 + 3 * pw, size: 3, life: 0.6 });   // 불티
+  spawnParticles(x, y, { n: 14 + st * 2, color: sun ? ['#ffffff', '#fff3a0', '#ffe14d', '#ffd23f'] : ['#fff6c0', '#ffd23f', '#ff7a3d', '#ff4a2a'], speed: 4 + 3 * pw, up: 4 + 3 * pw, size: 3, life: 0.6 });   // 불티
   spawnParticles(x, y, { n: 6 + st, color: ['#2a201a', '#4a3a2a', '#1a1410'], speed: 3 + 2 * pw, up: 5 + 2 * pw, size: 4, life: 0.9 });               // 파편
   spawnParticles(x, y, { n: 6, color: ['#5a5048', '#3a342e'], speed: 0.8, up: 1.5, grav: -1.5, size: 6, life: 1.1, z: 0.6 });                     // 연기
   G.shake = Math.max(G.shake || 0, Math.min(0.35, 0.12 + st * 0.018) * (depth ? 0.7 : 1));
@@ -603,8 +603,8 @@ function sunSwordSlash(p, lv, power) {
   G.delayed.push({ t: 0.375, fn: () => {                // 칼이 꽂히는 순간
     const x = t.dead ? fx.x : t.x, y = t.dead ? fx.y : t.y;
     fx.follow = null; fx.x = x; fx.y = y;                 // 꽂힌 자리에 남음
-    blastFx(x, y, R, big ? 6 : 3);                        // 불꽃 폭발 (소리·흔들림·히트스톱 포함)
-    spawnParticles(x, y, { n: big ? 26 : 14, color: ['#ffd23f', '#ff7a3d', '#fff'], speed: 4, up: 3, size: 4 });
+    blastFx(x, y, R, big ? 8 : 4, 0, true);              // 점화처럼 폭발 — 노란 태양색 (소리·흔들림·히트스톱 포함)
+    spawnParticles(x, y, { n: big ? 26 : 14, color: ['#ffffff', '#fff3a0', '#ffd23f'], speed: 4, up: 3, size: 4 });
     const m = (1.7 + 0.4 * (lv - 1)) * power;
     for (const e of G.enemies) if (!e.dead && dist(e, { x, y }) <= R) {
       applyHit(p, e, e === t ? m : m * 0.7, { fx: true, fire: true });

@@ -182,7 +182,7 @@ function drawVfxEffect(ctx, e, k, s) {
       // 바닥 충격파 (두 겹)
       for (const [d, w] of [[0, 5], [0.12, 3]]) {
         const q = clamp((k - d) / (1 - d), 0, 1); if (q <= 0) continue;
-        ctx.globalAlpha = (1 - q) * 0.9; ctx.strokeStyle = d ? '#ffd23f' : '#ff7a3d'; ctx.lineWidth = w * (1 - q) + 1;
+        ctx.globalAlpha = (1 - q) * 0.9; ctx.strokeStyle = e.sun ? (d ? '#ffffff' : '#ffe14d') : (d ? '#ffd23f' : '#ff7a3d'); ctx.lineWidth = w * (1 - q) + 1;
         ctx.beginPath(); ctx.ellipse(s.x, s.y, R * (0.3 + 1.15 * q), R * 0.5 * (0.3 + 1.15 * q), 0, 0, Math.PI * 2); ctx.stroke();
       }
       // 바닥에서 솟는 반구 (점점 커짐 → 마지막에 흐려짐)
@@ -192,7 +192,8 @@ function drawVfxEffect(ctx, e, k, s) {
       const dome = () => { ctx.beginPath(); ctx.ellipse(s.x, s.y, rx, h, 0, Math.PI, Math.PI * 2); ctx.ellipse(s.x, s.y, rx, ry, 0, 0, Math.PI); ctx.closePath(); };
       ctx.globalAlpha = 0.92 * fade;
       const grd = ctx.createRadialGradient(s.x, s.y - h * 0.35, rx * 0.05, s.x, s.y - h * 0.2, rx * 1.05);
-      grd.addColorStop(0, '#fff6c0'); grd.addColorStop(0.35, '#ffd23f'); grd.addColorStop(0.7, '#ff7a3d'); grd.addColorStop(1, 'rgba(200,40,10,0.75)');
+      if (e.sun) { grd.addColorStop(0, '#ffffff'); grd.addColorStop(0.35, '#fff3a0'); grd.addColorStop(0.7, '#ffd23f'); grd.addColorStop(1, 'rgba(230,150,20,0.7)'); }   // 태양검: 노란 태양
+      else { grd.addColorStop(0, '#fff6c0'); grd.addColorStop(0.35, '#ffd23f'); grd.addColorStop(0.7, '#ff7a3d'); grd.addColorStop(1, 'rgba(200,40,10,0.75)'); }
       ctx.fillStyle = grd; dome(); ctx.fill();
       ctx.globalAlpha = fade; ctx.strokeStyle = '#fff1a0'; ctx.lineWidth = 2;       // 반구 테두리
       ctx.beginPath(); ctx.ellipse(s.x, s.y, rx, h, 0, Math.PI, Math.PI * 2); ctx.stroke();
@@ -223,24 +224,29 @@ function drawVfxEffect(ctx, e, k, s) {
       else if (k < hk) { const q = (k - 0.25) / (hk - 0.25); tipY = c.y - 150 * sc + (150 * sc - 8) * q * q; }   // 쾅
       else { tipY = c.y - 8; a = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1; }                                // 꽂힘
       const baseY = tipY - L, x = c.x;
-      ctx.globalAlpha = a; ctx.shadowColor = '#ff7a3d'; ctx.shadowBlur = 24;
+      ctx.globalAlpha = a; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 28;
       // 칼날 (아래를 향함)
-      ctx.fillStyle = '#ff9a3d';
+      ctx.fillStyle = '#ffd84a';
       ctx.beginPath(); ctx.moveTo(x - W, baseY); ctx.lineTo(x + W, baseY); ctx.lineTo(x + W * 0.8, tipY - L * 0.14); ctx.lineTo(x, tipY); ctx.lineTo(x - W * 0.8, tipY - L * 0.14); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#fff6c0';
+      ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.moveTo(x - W * 0.35, baseY); ctx.lineTo(x + W * 0.35, baseY); ctx.lineTo(x, tipY - L * 0.1); ctx.closePath(); ctx.fill();
       // 가드 + 손잡이 + 끝 장식
-      ctx.fillStyle = '#b8541a'; ctx.fillRect(x - W * 2.4, baseY - 6 * sc, W * 4.8, 7 * sc);
-      ctx.fillStyle = '#7a3412'; ctx.fillRect(x - W * 0.45, baseY - 30 * sc, W * 0.9, 24 * sc);
-      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, baseY - 33 * sc, 5 * sc, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d9a520'; ctx.fillRect(x - W * 2.4, baseY - 6 * sc, W * 4.8, 7 * sc);
+      ctx.fillStyle = '#8a5a12'; ctx.fillRect(x - W * 0.45, baseY - 30 * sc, W * 0.9, 24 * sc);
+      ctx.fillStyle = '#fff6c0'; ctx.beginPath(); ctx.arc(x, baseY - 33 * sc, 5 * sc, 0, Math.PI * 2); ctx.fill();
       // 나타날 때 머리 위 빛 고리
-      if (k < hk) { ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, c.y - 150 * sc - L * 0.5, 26 * sc, 9 * sc, 0, 0, Math.PI * 2); ctx.stroke(); }
+      if (k < hk) {                                    // 나타날 때 칼 뒤에 작은 태양 (빛살 회전)
+        const hy = tipY - L * 0.55, rr = 22 * sc, rot = k * 6;
+        ctx.globalAlpha = 0.55 * a; ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3;
+        for (let i = 0; i < 12; i++) { const an = rot + i / 12 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * rr * 1.2, hy + Math.sin(an) * rr * 1.2); ctx.lineTo(x + Math.cos(an) * rr * 1.9, hy + Math.sin(an) * rr * 1.9); ctx.stroke(); }
+        ctx.globalAlpha = 0.35 * a; ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.arc(x, hy, rr, 0, Math.PI * 2); ctx.fill();
+      }
       // 꽂힌 뒤: 바닥에 불꽃 고리 + 칼에서 불티
       if (k >= hk) {
         const q = (k - hk) / (1 - hk);
-        ctx.globalAlpha = 0.5 * (1 - q); ctx.fillStyle = '#ff7a3d';
+        ctx.globalAlpha = 0.5 * (1 - q); ctx.fillStyle = '#ffe14d';
         ctx.beginPath(); ctx.ellipse(x, c.y, 34 * sc * (0.6 + q), 15 * sc * (0.6 + q), 0, 0, Math.PI * 2); ctx.fill();
-        if (Math.random() < 0.5) spawnParticles(u.x, u.y, { n: 1, color: ['#ffd23f', '#ff7a3d'], speed: 0.4, up: 3, z: 1.2 * sc, life: 0.5 });
+        if (Math.random() < 0.5) spawnParticles(u.x, u.y, { n: 1, color: ['#fff3a0', '#ffd23f'], speed: 0.4, up: 3, z: 1.2 * sc, life: 0.5 });
       }
       ctx.shadowBlur = 0;
       return true;
