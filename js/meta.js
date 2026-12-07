@@ -166,6 +166,7 @@ const EquipUI = {
       ['👟', '이동 속도', p.spd.toFixed(2)],
     ];
     const extra = [
+      [fireAtk(p) > 0, '화염 속성', `${fireAtk(p)}<small> (화염 피해 +${fireAtk(p)}%)</small>`],
       [p.skillDmg > 0, '스킬 피해', '+' + pct(p.skillDmg)],
       [p.cdRed > 0, '스킬 쿨타임', '-' + pct(p.cdRed)],
       [p.lifesteal > 0, '흡혈', pct(p.lifesteal)],

@@ -63,7 +63,7 @@ function addAccessory(p, id) {
   if (s.crit) p.crit += s.crit;
   if (s.atkSpd) p.atkSpd *= 1 + s.atkSpd;
   if (s.spd) p.spd *= 1 + s.spd;
-  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen']) if (s[k]) p[k] = (p[k] || 0) + s[k];
+  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk']) if (s[k]) p[k] = (p[k] || 0) + s[k];
   gs.forEach((g, i) => {
   const after = comboTier(p, g), E = comboDef(g);
   if (after > before[i]) {
@@ -94,7 +94,7 @@ function removeAccessory(p, id) {
   if (s.crit) p.crit -= s.crit;
   if (s.atkSpd) p.atkSpd /= 1 + s.atkSpd;
   if (s.spd) p.spd /= 1 + s.spd;
-  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen']) if (s[k]) p[k] = (p[k] || 0) - s[k];
+  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk']) if (s[k]) p[k] = (p[k] || 0) - s[k];
 }
 // 자동 교체: 가진 것 중 가장 덜 중요한 것 (null = 새 것을 버림)
 function accValue(p, id, extra) {
@@ -524,7 +524,9 @@ function updateBurn(e, dt) {
   return false;
 }
 // 화염 피해 배율 (열기 부적)
-function fireMul(p) { return (1 + 0.3 * fxLv(p, 'heat')) * (comboTier(p, 'blade') >= 2 ? 1.2 : 1); }   // 칼날 4개
+// 화염 속성: 1당 모든 화염 피해 +1% (장신구 stat.fireAtk + 불꽃 칼날 4개 +20)
+function fireAtk(p) { return (p.fireAtk || 0) + (comboTier(p, 'blade') >= 2 ? 20 : 0); }
+function fireMul(p) { return 1 + fireAtk(p) / 100; }
 // (예비) 화염 피해 직접 주기
 function dealFire(p, t, amount) {
   if (!t || t.dead) return;

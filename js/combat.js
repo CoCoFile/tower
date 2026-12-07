@@ -33,7 +33,7 @@ function applyHit(src, tgt, mult, opt) {
     }
   }
   if (src && src.team === 'player' && tgt.team === 'enemy') {
-    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.4 : 1) : 1);
+    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.3 : 1) : 1);
     if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 });   // 그을린 손잡이
   }
   if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);

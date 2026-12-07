@@ -419,8 +419,8 @@ const ACCESSORIES = [
     desc: '적중 시 화상 1중첩 (평타·스킬 공통)' },
   { id: 'flame_edge',   el: 'fire', line: 'blade', rarity: 'common', name: '화염 날',       stat: { crit: 0.04 }, fx: 'edge',
     desc: '적중 시 화염 추가타 ATK 25% (0.3초마다 한 번)' },
-  { id: 'heat_charm',   el: 'fire', line: 'blade', rarity: 'common', name: '열기 부적',     stat: { atk: 1 },  fx: 'heat',
-    desc: '모든 화염 피해 +30% (화상·점화·용암·태양검 포함)' },
+  { id: 'heat_charm',   el: 'fire', line: 'blade', rarity: 'common', name: '열기 부적',     stat: { atk: 1, fireAtk: 30 },
+    desc: '화염 속성 +30 (화염 속성 1당 모든 화염 피해 +1%: 화상·점화·용암·태양검 포함)' },
   { id: 'scorch_grip',  el: 'fire', line: 'blade', rarity: 'common', name: '그을린 손잡이', stat: { atk: 1 },  fx: 'scorchCrit',
     desc: '화상 상태의 적에게 치명타 확률 +12%' },
   { id: 'ember_spray',  el: 'fire', line: 'blade', rarity: 'rare',   name: '불씨 흩뿌리개', stat: { atk: 2 },  fx: 'emberSplash',
@@ -430,9 +430,9 @@ const ACCESSORIES = [
   { id: 'flame_ward',   el: 'fire', line: 'blade', rarity: 'rare',   name: '화염 방패',     stat: { def: 4 },  fx: 'flameAura',
     desc: '피격 시 공격한 근접 적에게 화상 3중첩 (0.5초마다 한 번)' },
   { id: 'hell_brand',   el: 'fire', line: 'blade', rarity: 'epic',   name: '업화의 낙인',   stat: { atk: 3 },  fx: 'brand',
-    desc: '스킬 적중 시 대상에게 5초 낙인: 받는 화염 피해 +30%, 화상 최대 중첩 +5' },
+    desc: '스킬 적중 시 대상에게 5초 낙인: 화염 저항 -30 (받는 화염 피해 +30%), 화상 최대 중첩 +5' },
   { id: 'sun_sword',    el: 'fire', line: 'blade', rarity: 'sig',    name: '태양검',        stat: { atk: 3 },  fx: 'sunSword', sig: true,
-    desc: '공격(평타·스킬 사용) 5회마다 거대한 화염 검으로 주변 2.3칸 범위 공격 (ATK 170% 화염 + 화상 2중첩)' },
+    desc: '공격(평타·스킬 사용) 5회마다 지금 공격하는 적의 머리 위에 태양검이 내리꽂힘: 대상 ATK 170% 화염 + 주변 1.5칸 70% + 화상 2중첩' },
   // ② 점화·폭발: 화상을 쌓고 터뜨림
   { id: 'ignite_stone', el: 'fire', line: 'ignite', rarity: 'common', name: '점화석',       stat: { crit: 0.04 }, fx: 'ignite',
     desc: '점화 가능 + 점화 조건 3 → 2중첩, 점화 피해 +20% (점화: 화상 중첩을 모두 소모해 주변 1.5칸에 중첩당 ATK 40%)' },
@@ -498,7 +498,7 @@ const RARITY = {
 const FIRE_LINES = {
   blade:  { name: '불꽃 칼날', color: '#ffd23f', icon: '🗡',
     tiers: [ { n: 2, desc: '적중 시 화상 1중첩' },
-             { n: 4, desc: '화상 지속 4초 → 6초, 모든 화염 피해 +20%' },
+             { n: 4, desc: '화상 지속 4초 → 6초, 화염 속성 +20' },
              { n: 6, desc: '적중 시 화상 중첩 +1' },
              { n: 8, desc: '8회 공격마다 화염 범위 베기 (태양검의 절반 위력)' } ] },
   ignite: { name: '점화·폭발', color: '#ff7a3d', icon: '💥',
@@ -515,7 +515,7 @@ const FIRE_LINES = {
 const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 
 const ACC_STAT_TEXT = {
-  atk: v => `공격 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,
+  atk: v => `공격 +${v}`, fireAtk: v => `화염 속성 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,
   atkSpd: v => `공속 +${Math.round(v * 100)}%`, spd: v => `이동 +${Math.round(v * 100)}%`, skillDmg: v => `스킬 피해 +${Math.round(v * 100)}%`,
   cdRed: v => `쿨타임 -${Math.round(v * 100)}%`, lifesteal: v => `흡혈 ${Math.round(v * 100)}%`, regen: v => `초당 HP ${(v * 100).toFixed(1)}% 회복`,
 };
