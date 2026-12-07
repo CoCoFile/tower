@@ -114,7 +114,7 @@ function autoControl(p, dt) {
 
   p.retargetT -= dt;
   if (!p.target || p.target.dead || p.retargetT <= 0) {
-    p.target = chooseTarget(p, mode);
+    p.target = lockOf(p) || chooseTarget(p, mode);   // 누른 적이 있으면 그 적부터
     p.retargetT = 1.0;
   }
   const t = p.target;

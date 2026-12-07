@@ -637,15 +637,22 @@ function manualAct(p, dt) {
   }
 
   if (p.target && p.target.dead) p.target = null;
+  const lk = lockOf(p);
 
-  // WASD 이동: 클릭 이동/타겟 취소하고 직접 이동
+  // WASD·조이스틱 이동: 클릭 이동/추적은 취소하고 직접 이동 (고정 타겟은 유지)
+  // 이동 중 평타: 고정 타겟(없으면 가장 가까운 적)이 사거리 안이면 걸으면서 휘두름, 휘두르는 동안은 조금 느려짐
   const md = Input.moveDir();
   if (md) {
     p.moveTarget = null; p.target = null; p.pendingSkill = null;
-    const sp = p.spd * (p.blocking ? CFG.BLOCK.moveMul : 1) * poolMul(p) * dt;
+    const slow = p.atkAnimT > 0 ? CFG.MOVE_ATK_SLOW : 1;
+    const sp = p.spd * (p.blocking ? CFG.BLOCK.moveMul : 1) * poolMul(p) * slow * dt;
     p.x += md.x * sp; p.y += md.y * sp;
-    if (!p.blocking) p.face = faceFrom(md.x, md.y);
     clampToMap(p);
+    if (!p.blocking && !(p.castT > 0) && !(p.skillLockT > 0)) {
+      const at = lk && dist(p, lk) <= p.range + 0.05 ? lk : nearestEnemy(p, p.range);
+      if (at) tryBasicAttack(p, at);
+    }
+    if (!p.blocking && !(p.atkAnimT > 0)) p.face = faceFrom(md.x, md.y);
     return;
   }
 
@@ -655,7 +662,7 @@ function manualAct(p, dt) {
   }
   // 자동 평타: 직접 움직이지 않고 서 있을 때 주변(사거리 + 1칸) 적이 있으면 알아서 붙어서 때림
   if (!p.target && !p.moveTarget && !(p.castT > 0)) {
-    const near = nearestEnemy(p, p.range + CFG.AUTO_BASIC_R);
+    const near = lk && dist(p, lk) <= p.range + CFG.AUTO_BASIC_R ? lk : nearestEnemy(p, p.range + CFG.AUTO_BASIC_R);
     if (near) { p.target = near; p.autoTgt = near; }
   }
   // 자동으로 잡은 적이 멀어지면(궁수가 물러남 등) 쫓아가지 않고 놓음 — 직접 찍은 적은 계속 쫓음
@@ -673,7 +680,7 @@ function manualSkill(p, slot) {
   const sk = playerSkill(p, slot);
   if (!skillReady(p, slot)) { addText(p, '재사용 대기', '#aaa', false, -40); return; }
   if (sk.mpCost && p.mp < sk.mpCost) { addText(p, 'MP 부족', '#6fb6ff', false, -40); return; }
-  let t = Input.hoverEnemy || p.target;
+  let t = Input.hoverEnemy || lockOf(p) || p.target;
   if (sk.self) t = nearestEnemy(p, sk.range) || t;      // 내 주변 범위 스킬
   if (!t || t.dead) t = nearestEnemy(p, sk.range);
   if (!t) t = nearestEnemy(p, 99);
@@ -683,6 +690,12 @@ function manualSkill(p, slot) {
   else if (r === 'busy') p.pendingSkill = { t, slot };   // 스킬·구르기 끝나면 이어서 씀
 }
 
+// 고정 타겟 (적을 누르면 생김): 죽거나 물속이거나 너무 멀어지면(10칸) 풀림
+function lockOf(p) {
+  const l = p.lock;
+  if (l && (l.dead || l.submerged || dist(p, l) > 10)) p.lock = null;
+  return p.lock || null;
+}
 function nearestEnemy(p, maxR) {
   let best = null, bd = maxR;
   for (const e of G.enemies) {

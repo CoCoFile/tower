@@ -171,7 +171,7 @@ const Input = {
     if (G.state !== 'play') return;
     const p = G.player;
     const e = this.pickEnemy();
-    if (e) { p.target = e; p.moveTarget = null; p.pendingSkill = null; }
+    if (e) { p.target = e; p.lock = e; p.moveTarget = null; p.pendingSkill = null; }   // 누른 적 = 고정 타겟 (평타·스킬이 먼저 노림)
     else { p.target = null; p.pendingSkill = null; this.setMove(); }
   },
 

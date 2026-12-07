@@ -771,7 +771,32 @@ const Render = {
   },
 
   // 바닥 표시: 타겟 링, 이동 지점, 공격 예고
+  // 수동 조작 보조: 평타 사거리 원(내 발밑, 적이 들어오면 밝아짐) + 고정 타겟 표시(빙빙 도는 붉은 조준 테)
+  drawAimHelp() {
+    const ctx = this.ctx, p = G.player;
+    if (!p || p.dead) return;
+    const manual = G.mode === 'manual' || G.manualT > 0;
+    if (manual) {
+      const inR = G.enemies.some(e => !e.dead && !e.submerged && dist(p, e) <= p.range + 0.05);
+      ctx.save(); ctx.setLineDash([6, 6]); ctx.lineDashOffset = -G.time * 12;
+      isoEllipse(ctx, p.x, p.y, p.range, inR ? 'rgba(255,220,120,0.07)' : null, inR ? 'rgba(255,220,120,0.7)' : 'rgba(255,255,255,0.42)', 2);
+      ctx.restore();
+    }
+    const l = p.lock;
+    if (l && !l.dead && !l.submerged) {
+      const s = ISO.toScreen(l.x, l.y), r = 0.75 * (l.data.size || 1), rx = r * CFG.TILE_W / Math.SQRT2, ry = r * CFG.TILE_H / Math.SQRT2;
+      ctx.save(); ctx.strokeStyle = 'rgba(255,80,70,0.9)'; ctx.lineWidth = 2.5;
+      for (let k = 0; k < 4; k++) {                          // 4조각 호가 천천히 돔
+        const a = G.time * 1.6 + k * Math.PI / 2;
+        ctx.beginPath(); ctx.ellipse(s.x, s.y, rx, ry, 0, a, a + 0.9); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,80,70,0.9)';
+      ctx.beginPath(); ctx.moveTo(s.x, s.y - ry - 4); ctx.lineTo(s.x - 4, s.y - ry - 11); ctx.lineTo(s.x + 4, s.y - ry - 11); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  },
   drawGround() {
+    this.drawAimHelp();
     const ctx = this.ctx, p = G.player;
     for (const e of G.enemies) {
       if (e.dead || e.windupT <= 0) continue;

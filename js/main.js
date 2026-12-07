@@ -36,7 +36,7 @@ const Game = {
     G.map = genFloorMap(n);                            // 층마다 다른 배치 + 장애물
     const sp = G.map.spawn || { x: CFG.MAP_W - 2, y: CFG.MAP_H - 2 };
     Object.assign(p, {
-      x: sp.x, y: sp.y, target: null, moveTarget: null, pendingSkill: null,
+      x: sp.x, y: sp.y, target: null, lock: null, moveTarget: null, pendingSkill: null,
       atkCd: 0, dodgeCd: 0, trapCd: 0, dodgeCharges: undefined, dodgeRecharge: 0, dodgeT: 0, castT: 0, stunT: 0, invulnT: 1.0, blocking: false, dead: false,
     });
     for (const st of p.skills) st.cd = 0;
