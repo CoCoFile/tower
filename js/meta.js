@@ -176,6 +176,9 @@ const EquipUI = {
     ];
     const extra = [
       [fireAtk(p) > 0, '화염 속성', `${fireAtk(p)}<small> (화염 피해 +${fireAtk(p)}%)</small>`],
+      [iceAtk(p) > 0, '냉기 속성', `${iceAtk(p)}<small> (냉기 피해 +${iceAtk(p)}%)</small>`],
+      [crystalMax(p) > 0, '얼음 결정', `${crystalCount(p)}/${crystalMax(p)}<small> (하나 = HP ${Math.round(crystalSize(p))})</small>`],
+      [minionCap(p) > 0, '망자', `${(p.minions || []).filter(m => !m.dead).length}/${minionCap(p)}`],
       [p.skillDmg > 0, '스킬 피해', '+' + pct(p.skillDmg)],
       [p.cdRed > 0, '스킬 쿨타임', '-' + pct(p.cdRed)],
       [p.lifesteal > 0, '흡혈', pct(p.lifesteal)],

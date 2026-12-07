@@ -16,6 +16,7 @@ function applyHit(src, tgt, mult, opt) {
   const baseMult = mult;
   if (!tgt || tgt.dead) return;
   if (tgt.invulnT > 0) { addText(tgt, '회피', '#8fd3ff'); return; }
+  if (tgt.prisonT > 0) { prisonReflect(tgt, src, calcDamage(src, tgt, mult, opt).dmg); return 0; }   // 얼음 감옥: 받은 피해 전부 반사
   if (tgt.shielded) { if (!(tgt.shieldTxtT > G.time)) { addText(tgt, '보호막', '#ffd23f'); tgt.shieldTxtT = G.time + 0.4; } return 0; }
   if (tgt.stealthT > 0) breakStealth(tgt);
   const sc = src && src.cls && CLASSES[src.cls];
@@ -33,7 +34,7 @@ function applyHit(src, tgt, mult, opt) {
     }
   }
   if (src && src.team === 'player' && tgt.team === 'enemy') {
-    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.3 : 1) : 1);
+    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.3 : 1) : 1) * (opt.ice ? iceMul(src) : 1);
     if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 });   // 그을린 손잡이
   }
   if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);
@@ -75,12 +76,16 @@ function applyHit(src, tgt, mult, opt) {
     tgt.hitFlash = 0.08;
     if (dmg <= 0) return;
   }
+  // 빙정 갑주: 얼음 결정(임시 체력)이 먼저 받고 반사
+  if (tgt.team === 'player' && tgt.crystHp > 0) { dmg = crystalAbsorb(tgt, src, dmg); if (dmg <= 0) { tgt.hitFlash = 0.08; return 0; } }
+  if (tgt.team === 'enemy' && tgt.chill > 0) storeChillDmg(tgt, dmg, opt);   // 절대영도: 한기 동안 받은 피해 저장
   tgt.hp -= dmg;
   tgt.hitFlash = 0.12;
   if (tgt.team === 'player') { if (!blocked) SFX.play('hurt'); }
   else if (opt.fx && opt.fire) SFX.play('fire');
+  else if (opt.ice) SFX.play('ice', opt.fx ? 0.6 : 1);
   else SFX.play(crit ? 'crit' : 'hit', opt.fx ? 0.6 : 1);
-  const col = tgt.team === 'player' ? '#ff6b6b' : DMG_COLOR[(opt.fire ? 'fire' : 'normal') + (crit ? 'Crit' : '')];
+  const col = tgt.team === 'player' ? '#ff6b6b' : tgt.team === 'minion' ? '#9fb8cc' : DMG_COLOR[(opt.fire ? 'fire' : opt.ice ? 'ice' : 'normal') + (crit ? 'Crit' : '')];
   addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : col, crit);
   if (opt.stun) {
     const st = opt.stun * (tgt.data && tgt.data.boss ? CFG.BOSS_STUN_MUL : 1);
@@ -101,6 +106,7 @@ function applyHit(src, tgt, mult, opt) {
     if (ls > 0) src.hp = Math.min(src.maxHp, src.hp + dmg * ls);
   }
   if (tgt.team === 'player' && src && src.team === 'enemy') accOnHurt(tgt, src);
+  if (tgt.hp > 0 && opt.ice && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? 1 : opt.chill);   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
   if (tgt.hp <= 0) { tgt.hp = 0; onDeath(tgt, src); }
   else if (src && src.team === 'player' && !opt.fx) {
     accOnHit(src, tgt, baseMult);
@@ -110,9 +116,10 @@ function applyHit(src, tgt, mult, opt) {
   return dmg;
 }
 
-function onDeath(u) {
+function onDeath(u, src) {
   if (u.team === 'player' && (tryPhoenix(u) || tryMetaRevive(u))) return;
   u.dead = true;
+  if (u.team === 'minion') { minionDied(G.player, u); return; }
   if (u.team === 'enemy') {
     if (G.run && !u.data.totem) { G.run.kills++; if (u.data.boss) { G.run.bosses++; Meta.bossRefill(G.player); } }
     SFX.play(u.data.boss ? 'bossDie' : 'kill');
@@ -126,7 +133,7 @@ function onDeath(u) {
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
     else if (!u.data.kingAI) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
     gainExp(G.player, u.exp);
-    accOnKill(G.player, u);
+    accOnKill(G.player, u, src);
     if (u.data.drop) dropBossItem(u);
   } else {
     SFX.play('dead'); BGM.stop();
@@ -159,13 +166,14 @@ function updateProjectiles(dt) {
       continue;
     }
     let hitUnit = null;
-    if (p.team === 'player') {
+    if (p.team !== 'enemy') {                          // 플레이어·망자 투사체 → 적
       for (const e of G.enemies) {
         if (!e.dead && dist(p, e) < 0.45 * (e.data.size || 1)) { hitUnit = e; break; }
       }
     } else {
       const pl = G.player;
       if (!pl.dead && dist(p, pl) < 0.45) hitUnit = pl;
+      else for (const m of (pl.minions || [])) if (!m.dead && dist(p, m) < 0.45 * (m.data.size || 1)) { hitUnit = m; break; }   // 망자도 맞음
     }
     if (hitUnit) { projectileImpact(p, hitUnit); continue; }
     keep.push(p);
@@ -176,7 +184,7 @@ function updateProjectiles(dt) {
 function projectileImpact(p, unit) {
   if (p.aoe) {
     addEffect({ type: 'explosion', x: p.x, y: p.y, max: 0.4, color: p.color, r: p.aoe });
-    const targets = p.team === 'player' ? G.enemies : [G.player];
+    const targets = p.team !== 'enemy' ? G.enemies : [G.player].concat(G.player.minions || []);
     for (const t of targets) {
       if (!t.dead && dist(p, t) <= p.aoe) applyHit(p.src, t, p.mult, Object.assign({ critBonus: p.critBonus }, p.hitOpt));
     }
@@ -189,7 +197,7 @@ function projectileImpact(p, unit) {
 // ---------------- 이펙트 / 텍스트 ----------------
 function addEffect(e) { e.t = 0; G.effects.push(e); }
 // 피해 숫자 색: 일반 흰색 / 치명 레몬색(크게 + !) / 화염 주황 / 화염 치명 진한 주황(크게 + !)
-const DMG_COLOR = { normal: '#ffffff', normalCrit: '#fff04d', fire: '#ff9a3d', fireCrit: '#ff6a1a' };
+const DMG_COLOR = { normal: '#ffffff', normalCrit: '#fff04d', fire: '#ff9a3d', fireCrit: '#ff6a1a', ice: '#8fdcff', iceCrit: '#4ab4ff' };   // 냉기 하늘색 / 냉기 치명 진한 하늘색
 function addText(u, str, color, big, dy) {
   G.texts.push({ x: u.x, y: u.y, str, color: color || '#fff', big: !!big, t: 0, max: 0.9, dy: dy || 0, jx: rand(-8, 8) });
 }

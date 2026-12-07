@@ -16,6 +16,19 @@ const SHORT = {
   boiling_blood: '용암 위 적 둔화·받는 피해 증가', lava_core: '용암 위에서 공격력·방어 증가', crater: '처치 시 그 자리에 용암',
   magma_armor: '용암 위에서 HP 재생', lava_wave: '용암 소멸 시 폭발 피해', volcano: '용암 중첩 시 화산 분출',
   phoenix_feather: '사망 시 1회 부활 + 폭발',
+  // ----- 장신구: 절대영도 -----
+  frost_ring: '공격 시 냉기 추가 피해', ice_crystal: '모든 냉기 피해 강화', chill_charm: '공격 시 한기 부여',
+  freeze_stone: '한기 최대 중첩 감소 (깨짐 조건 완화)', icicle_pouch: '스킬 사용 시 고드름 3발', frost_mist: '한기 많은 적 주변에 한기 전이',
+  ice_mail: '피격 시 공격자에게 한기 · 받는 피해 감소', winter_king_ring: '깨짐 피해·빙결 시간 증가', absolute_zero: '깨짐 활성화 · 받은 피해 저장 후 폭발',
+  // ----- 장신구: 서리 군주 -----
+  frost_tomb: '망자 HP +30%', cold_crystal: '모든 냉기 피해 강화', dead_chain: '망자 공격력 +30%',
+  cold_soul: '얼음 해골 소환 간격 감소', ice_banner: '망자 최대 수 +1', soul_harvest: '망자 처치 시 망자·내 HP 회복',
+  frost_grip: '스킬 사용 시 쓰러진 적을 망자로', winter_scepter: '망자 공속·이속 증가 · 주변 한기', frost_crown: '망자 +2 · 쓰러진 망자 부활',
+  // ----- 장신구: 빙정 갑주 -----
+  frost_gem: '얼음 결정 최대 +1', quick_freeze: '얼음 결정 재생 빠르게', thick_ice: '얼음 결정 임시 체력 증가',
+  cold_breath: '모든 냉기 피해 강화', crystal_absorb: '결정이 깨질 때 HP 회복', sharp_crystal: '반사 피해가 주변에도',
+  firm_frost: '결정 3개 이상 시 방어 증가', eternal_winter: '결정 가득 시 반사 2배 · 생성 시 한기', ice_prison: '결정이 모두 깨지면 얼음 감옥',
+  frost_horn: '[F] 맵 전체 한파 (냉기 피해 + 한기)',
   // ----- 보스 장신구 -----
   hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가 (중첩)', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',
   hob_horn: 'HP 50% 이하 시 함성 (기절·공격력 증가)', shaman_charm: '[T] 10초 동안 HP 지속 회복', fang_necklace: '처치 시 공속·이속 증가',
@@ -33,6 +46,9 @@ const SHORT_TIER = {
   blade:  ['공격 시 화상', '화상 지속 · 화염 속성 +20', '화상 중첩 +1', '화염 범위 베기'],
   ignite: ['화상·점화 활성화', '점화 피해 증가', '자동 점화', '점화 범위 증가·연쇄'],
   lava:   ['주기적 용암 생성', '용암 지속·취약 부여', '용암 범위 증가·화상 2중첩', '주기적 화산 분출'],
+  zero:    ['공격 시 한기', '냉기 속성 +20 · 예고 지연', '최대 한기 적 피해 증가', '깨짐 (빙결 후 폭발·연쇄)'],
+  lord:    ['망자 소환 (최대 2)', '망자 최대 3 · 강화', '망자 최대 4 · 사망 시 폭발', '보스 망자 부활'],
+  crystal: ['얼음 결정 2개 · 반사', '결정 최대 4 · 재생 빠르게', '반사 60% · 반사에 한기', '결정 최대 6 · 깨질 때 파편'],
 };
 function shortOf(id, fallback) { return SHORT[id] || fallback || ''; }
 

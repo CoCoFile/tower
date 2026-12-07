@@ -274,6 +274,46 @@ function drawVfxEffect(ctx, e, k, s) {
       ctx.shadowBlur = 0;
       return true;
     }
+    case 'shatter': {                                 // 깨짐: 바닥 서리 원 + 사방으로 튀는 얼음 조각
+      const R = e.r * CFG.TILE_W / Math.SQRT2, sd = e.seed || 0;
+      ctx.globalAlpha = 0.5 * (1 - k);
+      ctx.fillStyle = '#dff4ff';
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, R * (0.4 + 0.6 * Math.min(1, k * 3)), R * 0.5 * (0.4 + 0.6 * Math.min(1, k * 3)), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, R * (0.3 + k), R * 0.5 * (0.3 + k), 0, 0, Math.PI * 2); ctx.stroke();
+      for (let i = 0; i < 10; i++) {                  // 얼음 조각
+        const a = sd + i * 0.63, d = R * (0.2 + 0.9 * k) * (0.6 + (i % 3) * 0.2);
+        const x = s.x + Math.cos(a) * d, y = s.y - 20 + Math.sin(a) * d * 0.5 - Math.sin(k * Math.PI) * (16 + (i % 4) * 6);
+        ctx.fillStyle = i % 2 ? '#ffffff' : '#9fdcff';
+        ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 3, y); ctx.lineTo(x, y + 4); ctx.lineTo(x - 3, y); ctx.closePath(); ctx.fill();
+      }
+      return true;
+    }
+    case 'raise': {                                   // 망자 일어남: 바닥 서리 문양 + 솟는 냉기
+      ctx.globalAlpha = Math.sin(k * Math.PI) * 0.8;
+      ctx.strokeStyle = '#9fdcff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, 26, 13, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, 16, 8, k * 2, 0, Math.PI * 2); ctx.stroke();
+      const g = ctx.createLinearGradient(s.x, s.y, s.x, s.y - 70);
+      g.addColorStop(0, 'rgba(191,232,255,0.7)'); g.addColorStop(1, 'rgba(191,232,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(s.x - 14, s.y - 70 * k, 28, 70 * k);
+      return true;
+    }
+    case 'frostwave': {                               // 한파: 화면이 하얗게 얼어붙고 서리 고리가 퍼짐
+      const W = ctx.canvas.width, Hh = ctx.canvas.height;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = Math.max(0, (k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85)) * 0.55;
+      const g = ctx.createRadialGradient(W / 2, Hh / 2, Hh * 0.2, W / 2, Hh / 2, Hh * 0.9);
+      g.addColorStop(0, 'rgba(235,248,255,0.35)'); g.addColorStop(1, 'rgba(220,242,255,1)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh);
+      ctx.restore();
+      ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+      const R = 40 + 900 * k;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, R, R * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#9fdcff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, R * 0.85, R * 0.425, 0, 0, Math.PI * 2); ctx.stroke();
+      return true;
+    }
     case 'flash': {                                   // 타격 섬광
       ctx.globalAlpha = 1 - k;
       ctx.fillStyle = e.color;

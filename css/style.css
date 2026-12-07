@@ -120,6 +120,7 @@ body.touch #snd-btns button { padding: 9px 13px; font-size: 14px; }
 body.touch #codex-body, body.touch #codex-body * { touch-action: pan-y; }
 .cx-group-h { margin: 12px 2px 6px; font-size: 16px; font-weight: bold; }
 .cx-group-h span { display: block; font-size: 11px; font-weight: normal; color: #aaa; line-height: 1.5; margin-top: 2px; }
+.cx-group-h span.l { display: none; } body.detail .cx-group-h span.l { display: block; } body.detail .cx-group-h span.s { display: none; }   /* 간단히/자세히 둘 중 하나만 */
 .cx-group-h span i { font-style: normal; color: #ddd; display: inline-block; min-width: 26px; }
 .cx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .cx-grid.mobs { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
@@ -216,6 +217,8 @@ body.touch #meta-body, body.touch #meta-body * { touch-action: pan-y; }
 .slot.potion.empty { opacity: .45; }
 body.touch .slot.potion { padding-top: 20px; } body.touch .slot.potion .pi { font-size: 30px; line-height: 34px; }
 body.touch #slot-potion { position: absolute; left: -118px; bottom: 100px; }
+.slot.horn { border-color: #8fdcff; }
+body.touch #slot-horn { position: absolute; left: -236px; bottom: 0; }
 #start-floor { margin: 4px 0 8px; font-size: 14px; color: #ccc; }
 #start-floor button { margin-left: 6px; padding: 5px 12px; }
 #start-floor button.on { background: #3a5f8f; border-color: #6fa0d8; color: #fff; }

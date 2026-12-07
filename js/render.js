@@ -323,6 +323,7 @@ const Render = {
     const list = [];
     for (const e of G.enemies) if (!e.dead) list.push(e);
     for (const a of G.allies) if (!a.dead) list.push(a);
+    for (const m of G.player.minions || []) if (!m.dead) list.push(m);   // 망자
     if (!G.player.dead) list.push(G.player);
     if (G.map) for (const o of G.map.obstacles) list.push(o);
     list.sort((a, b) => (a.x + a.y) - (b.x + b.y));
@@ -365,7 +366,8 @@ const Render = {
     const ps = ISO.toScreen(p.x, p.y); hole(ps.x, ps.y - 30, 290, 1);
     for (const t of G.map.torches) { const q = ISO.toScreen(t.x, t.y); hole(q.x, q.y - 60, 150, 0.8); }
     for (const f of G.firePatches) { const q = ISO.toScreen(f.x, f.y); hole(q.x, q.y, 90 * f.r, 0.7); }   // 용암도 빛남
-    for (const e of G.effects) if (e.type === 'fireblast' || e.type === 'sunsword') { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 20, 160, 0.9); }
+    for (const m of p.minions || []) if (!m.dead) { const q = ISO.toScreen(m.x, m.y); hole(q.x, q.y - 20, 70, 0.5); }   // 망자는 은은히 빛남
+    for (const e of G.effects) if (e.type === 'fireblast' || e.type === 'sunsword' || e.type === 'frostwave') { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 20, 160, 0.9); }
     if (G.stairs) { const q = ISO.toScreen(G.stairs.x, G.stairs.y); hole(q.x, q.y - 20, 110, 0.8); }
     ctx.drawImage(this.darkCv, 0, 0);
   },
@@ -530,7 +532,7 @@ const Render = {
 
   drawUnit(u) {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
-    const isP = u.team === 'player';
+    const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
     const size = isP ? 1 : info.size;
 
@@ -638,11 +640,17 @@ const Render = {
       if (mt.glow) { ctx.shadowColor = mt.glow; ctx.shadowBlur = 16; }
       if (roll) { ctx.translate(0, -h / 2); ctx.rotate(roll); ctx.translate(0, h / 2); }
       if (u.hitFlash > 0) ctx.filter = 'brightness(3)';
+      else if (isM) {                                     // 망자: 반투명 하늘색 얼음 + 흰 서리 테두리
+        ctx.filter = 'grayscale(0.85) sepia(0.35) hue-rotate(165deg) saturate(2.4) brightness(1.4)';
+        ctx.globalAlpha *= 0.82; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 7;
+      }
+      else if (u.frozenT > 0) ctx.filter = 'grayscale(0.6) sepia(0.3) hue-rotate(170deg) saturate(2) brightness(1.5)';   // 빙결
+      else if (u.chill > 0) ctx.filter = `saturate(${(1 - 0.06 * u.chill).toFixed(2)}) brightness(${(1 + 0.045 * u.chill).toFixed(2)})`;   // 한기: 많이 쌓일수록 하얗게
       else if (u.kind === 'royal_guard' || u.kind === 'hob_guard') ctx.filter = 'sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15)';   // 근위병: 금색
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
       ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h, w, h);
       ctx.imageSmoothingEnabled = true;
-      ctx.filter = 'none';
+      ctx.filter = 'none'; ctx.shadowBlur = 0;
     } else {
       ctx.translate(s.x + lunge + mt.dx * u.face, s.y + bobY + mt.dy);
       if (mt.rot) { ctx.translate(0, -H / 2); ctx.rotate(mt.rot * u.face); ctx.translate(0, H / 2); }
@@ -652,6 +660,26 @@ const Render = {
     }
     ctx.restore();
 
+    if (u.frozenT > 0) {                                  // 빙결: 얼음 덩어리
+      ctx.save(); ctx.globalAlpha = 0.45; ctx.fillStyle = '#cfefff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+      const w = H * 0.62 * (info.size > 1.3 ? 0.8 : 1), hh = H * 0.95;
+      ctx.beginPath(); ctx.moveTo(s.x - w / 2, s.y + 2); ctx.lineTo(s.x - w / 2 - 4, s.y - hh * 0.6); ctx.lineTo(s.x - w * 0.15, s.y - hh); ctx.lineTo(s.x + w / 2, s.y - hh * 0.8); ctx.lineTo(s.x + w / 2 + 3, s.y + 2); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    if (isP && u.prisonT > 0) {                           // 얼음 감옥
+      ctx.save(); ctx.globalAlpha = 0.5 + 0.1 * Math.sin(G.time * 8); ctx.fillStyle = '#cfefff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(s.x - 26, s.y + 4); ctx.lineTo(s.x - 30, s.y - H * 0.7); ctx.lineTo(s.x - 6, s.y - H * 1.08); ctx.lineTo(s.x + 26, s.y - H * 0.85); ctx.lineTo(s.x + 28, s.y + 4); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    if (isP && u.crystHp > 0) {                           // 얼음 결정: 몸 둘레를 도는 작은 결정
+      const n = crystalCount(u);
+      for (let i = 0; i < n; i++) {
+        const a = G.time * 1.6 + i / n * Math.PI * 2, cx = s.x + Math.cos(a) * 22, cy = s.y - H * 0.45 + Math.sin(a) * 9;
+        ctx.save(); ctx.globalAlpha = Math.sin(a) < 0 ? 0.55 : 0.95; ctx.fillStyle = '#dff4ff'; ctx.strokeStyle = '#6ab8e8'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(cx, cy - 7); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy + 6); ctx.lineTo(cx - 4, cy); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+    }
+    if (isM) isoEllipse(ctx, u.x, u.y, 0.42 * (info.size || 1), 'rgba(143,220,255,0.18)', 'rgba(191,232,255,0.8)', 2);   // 망자 발밑 냉기
     if (u.shielded) {                                     // 고블린 킹 보호막 (근위병이 살아 있는 동안)
       ctx.save(); ctx.globalAlpha = 0.22 + 0.08 * Math.sin(G.time * 4);
       ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 3;
@@ -663,7 +691,7 @@ const Render = {
         ctx.beginPath(); ctx.moveTo(s.x, s.y - H * 0.4); ctx.lineTo(q.x, q.y - 30); ctx.stroke(); ctx.restore();
       }
     }
-    if (u.kind === 'royal_guard' || u.kind === 'hob_guard') isoEllipse(ctx, u.x, u.y, u.kind === 'hob_guard' ? 0.9 : 0.5, null, 'rgba(255,210,63,0.7)', 2);
+    if (!isM && (u.kind === 'royal_guard' || u.kind === 'hob_guard')) isoEllipse(ctx, u.x, u.y, u.kind === 'hob_guard' ? 0.9 : 0.5, null, 'rgba(255,210,63,0.7)', 2);
     if (u.shieldOn && u.mp > 0) {
       ctx.save(); ctx.globalAlpha = 0.25 + 0.1 * Math.sin(G.time * 5);
       ctx.fillStyle = '#6fb6ff'; ctx.strokeStyle = '#bfe0ff'; ctx.lineWidth = 2;
@@ -694,6 +722,7 @@ const Render = {
     if (!isP && u.slowT > 0) isoEllipse(ctx, u.x, u.y, 0.45, 'rgba(150,220,255,0.25)', '#9fe8ff', 2);   // 둔화
     if (!isP && u.dotT > 0) { ctx.fillStyle = '#8ee07a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('☠', s.x + 14, headY + 2); }
     if (!isP && u.burnStacks > 0) { ctx.fillStyle = '#ffb03d'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔥' + u.burnStacks, s.x - 16, headY + 2); }
+    if (!isP && u.chill > 0) { ctx.fillStyle = '#bfe8ff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('❄' + u.chill, s.x + 18, headY + 2); }
     if (!isP && u.rootT > 0) {
       isoEllipse(ctx, u.x, u.y, 0.5, null, '#d9b26a', 3);   // 덫에 묶임
     }
@@ -706,11 +735,11 @@ const Render = {
       ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(s.x, s.y - H / 2, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); ctx.stroke();
     }
-    if (!isP && G.player.stealthT > 0 && u.windupT <= 0) {
+    if (u.team === 'enemy' && G.player.stealthT > 0 && u.windupT <= 0) {
       ctx.fillStyle = '#c9a6ff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('?', s.x, headY - 12);
     }
-    if (!isP && u.windupT > 0) {
+    if (u.team === 'enemy' && u.windupT > 0) {
       ctx.fillStyle = '#ff4d4d'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('!', s.x, headY - 12);
     }
@@ -719,8 +748,9 @@ const Render = {
     if (!(info.boss) || G.enemies.filter(e => e.data.boss && !e.dead).length > 1) {   // 보스가 여럿이면 머리 위 HP도 표시
       const bw = isP ? 44 : 34;
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(s.x - bw / 2 - 1, headY - 1, bw + 2, 6);
-      ctx.fillStyle = isP ? '#4cd964' : u.team === 'ally' ? '#6dff8a' : '#e74c3c';
+      ctx.fillStyle = isP ? '#4cd964' : u.team === 'ally' ? '#6dff8a' : isM ? '#8fdcff' : '#e74c3c';
       ctx.fillRect(s.x - bw / 2, headY, bw * (u.hp / u.maxHp), 4);
+      if (isP && u.crystHp > 0) { ctx.fillStyle = 'rgba(207,239,255,0.9)'; ctx.fillRect(s.x - bw / 2, headY - 3, bw * Math.min(1, u.crystHp / u.maxHp), 2); }   // 얼음 결정 임시 체력
     }
   },
 
@@ -734,6 +764,9 @@ const Render = {
     if (img) {
       const w = p.size * 5;
       ctx.drawImage(img, -w / 2, -w / 2, w, w);
+    } else if (p.kind === 'icicle') {                    // 고드름
+      ctx.fillStyle = '#e8f8ff'; ctx.strokeStyle = '#6ab8e8'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-8, -3.5); ctx.lineTo(-10, 0); ctx.lineTo(-8, 3.5); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (p.kind === 'arrow' || p.kind === 'knife') {
       ctx.strokeStyle = p.color; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(8, 0); ctx.stroke();

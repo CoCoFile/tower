@@ -71,6 +71,7 @@ const HUD = {
     $('slot-skill2').onclick = () => { if (G.state === 'play') manualSkill(G.player, 1); };
     $('slot-active').onclick = () => { if (G.state === 'play') useActive(G.player); };
     $('slot-potion').onclick = () => { if (G.state === 'play') usePotion(G.player); };
+    $('slot-horn').onclick = () => { if (G.state === 'play') useFrostHorn(G.player); };
   },
 
   // ---------- 시작 기술 선택 ----------
@@ -165,7 +166,7 @@ const HUD = {
   },
   // 콤보 그림: 묶음 아이콘 + 8칸 막대(가진 개수 채움, 이번에 늘어날 칸 반짝) + 단계 눈금 + 다음 단계 이름
   comboBadge(p, a) {
-    if (a.allFire) return this.allFireBadge(p, +1);
+    if (allLines(a)) return this.allFireBadge(p, +1, null, a);
     const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
     if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
     const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
@@ -231,11 +232,11 @@ const HUD = {
       <div class="sw-confirm"><div class="swc-body"><div class="sw-same">교체할 ${kind}를 누르면 세트 효과 변화가 여기에 나와요</div></div></div>
       <div class="btns"><button class="swap-ok" disabled>교체</button><button class="swap-skip">획득 안 함</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
   },
-  // 불사조 깃털 같은 '모든 화염 세트 +1' 장신구: 세트 셋을 한 줄씩 n → n±1
-  allFireBadge(p, d, A) {
-    const E = comboDef('fire');
-    const rows = Object.keys(FIRE_LINES).map(g => {
-      const L = FIRE_LINES[g], n = comboCount(p, g), m = n + d + (d < 0 && A && countsFor(A, g) ? 1 : 0);
+  // 불사조 깃털·혹한의 뿔피리 같은 '모든 ○○ 세트 +1' 장신구: 세트 셋을 한 줄씩 n → n±1
+  allFireBadge(p, d, A, it) {
+    const LS = allLines(it), E = comboDef(it.el);
+    const rows = Object.keys(LS).map(g => {
+      const L = LS[g], n = comboCount(p, g), m = n + d + (d < 0 && A && countsFor(A, g) ? 1 : 0);
       const t = L.tiers.findIndex(t => d > 0 ? (n < t.n && m >= t.n) : (n >= t.n && m < t.n));
       const tag = t < 0 ? '' : d > 0 ? ` <b class="up">▶ ${L.tiers[t].n}개 활성화</b>` : ` <b class="lose">▼ ${L.tiers[t].n}개 비활성화</b>`;
       return `<div class="af-row"><span style="color:${L.color}">${L.icon} ${L.name}</span> ${n} → ${m}${tag}</div>`;
@@ -244,7 +245,7 @@ const HUD = {
   },
   // 가진 장신구 줄의 세트 그림: 버리면 그 세트가 n → n-1 (빠질 칸 빨갛게 깜빡), 꺼지는 단계 표시
   lossBadge(p, a, A) {
-    if (a.allFire) return this.allFireBadge(p, -1, A);
+    if (allLines(a)) return this.allFireBadge(p, -1, A, a);
     const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
     if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
     const after = n - 1 + (countsFor(A, g) ? 1 : 0), max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
@@ -358,7 +359,7 @@ const HUD = {
     document.querySelectorAll('#mode-btns button').forEach(b => b.classList.toggle('on', b.dataset.mode === G.mode));
     document.body.classList.toggle('automode', G.mode !== 'manual');
     $('help').textContent = G.mode === 'manual'
-      ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''} · Tab: 모드`
+      ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''}${G.player && hornItem(G.player) ? ' · F: 한파' : ''} · Tab: 모드`
       : '오토 진행 중 · 이동·막기·회피를 누르는 동안은 직접 조작, 떼면 다시 오토 · Tab: 모드';
   },
 
@@ -368,7 +369,7 @@ const HUD = {
     const c = CLASSES[p.cls];
     $('p-name').textContent = `${c.name}  Lv.${p.lv}`;
     $('p-hp').style.width = (p.hp / p.maxHp * 100) + '%';
-    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}` + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '');
     this.show('p-mp-bar', !!p.maxMp);
     if (p.maxMp) {
       $('p-mp').style.width = (p.mp / p.maxMp * 100) + '%';
@@ -427,6 +428,8 @@ const HUD = {
       if ($('slot-active-icon').getAttribute('src') !== act.icon) { $('slot-active-icon').src = act.icon; $('slot-active').title = act.name + '\n' + act.udesc; }
       slotCd('slot-active', p.activeCd || 0, act.cd);
     }
+    this.show('slot-horn', !!hornItem(p));
+    if (hornItem(p)) slotCd('slot-horn', p.fhornCd || 0, FROST_HORN.cd);
     this.show('slot-potion', (p.maxPotions || 0) > 0);
     if (p.maxPotions) { $('slot-potion-n').textContent = `${p.potions}/${p.maxPotions}`; $('slot-potion').classList.toggle('empty', !(p.potions > 0)); }
     const accKey = (p.accs || []).join();

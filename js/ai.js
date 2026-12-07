@@ -7,6 +7,7 @@ function findThreat(p) {
   let best = null;
   for (const e of G.enemies) {
     if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee') continue;
+    if (e.atkFoe && e.atkFoe.team === 'minion' && !e.data.attacks) continue;   // 망자를 노리는 공격은 무시
     if (dist(e, p) <= e.range + 0.6) {
       if (!best || e.windupT < best.eta) best = { kind: 'melee', src: e, eta: e.windupT };
     }
@@ -103,6 +104,7 @@ function autoControl(p, dt) {
   const t = p.target;
   const threat = findThreat(p);
   if (activeItem(p) && !(p.activeCd > 0) && alive.some(e => dist(e, p) < 4)) useActive(p);
+  if (hornItem(p) && !(p.fhornCd > 0) && (alive.filter(e => dist(e, p) < 5).length >= 3 || alive.some(e => e.data.boss && !e.shielded))) useFrostHorn(p);   // 혹한의 뿔피리
   if (p.potions > 0 && p.hp < p.maxHp * 0.35) usePotion(p);          // 회복 물약
   const ranged = CLASSES[p.cls].attackType !== 'melee';
 
@@ -201,7 +203,7 @@ function autoControl(p, dt) {
 // ---------------- 적 AI ----------------
 function updateEnemy(e, dt) {
   if (e.dead) return;
-  e.atkCd -= dt; e.stunT -= dt; e.hitFlash -= dt; e.swingT -= dt;
+  e.atkCd -= dt * chillMul(e); e.stunT -= dt; e.hitFlash -= dt; e.swingT -= dt;   // 한기: 공격 속도 둔화
   if (e.atkAnimT > 0) e.atkAnimT -= dt;
   if (e.slowT > 0) e.slowT -= dt;
   if (e.dotT > 0) {                                   // 독: 0.5초마다 피해 (방어 무시)
@@ -214,6 +216,7 @@ function updateEnemy(e, dt) {
     }
   }
   if (updateBurn(e, dt)) return;
+  if (updateChill(e, dt)) return;                     // 빙결 중엔 아무것도 못 함 (풀리면 깨짐)
   if (e.data.totem) { updateTotem(e, dt); return; }
   if (e.data.kingAI) { updateKing(e, dt); return; }
   if (e.kbT > 0) {
@@ -238,12 +241,13 @@ function updateEnemy(e, dt) {
       e.guessT = rand(1.5, 2.5);
     }
   } else e.guess = null;
-  const T = hidden ? e.guess : p;                    // 노리는 곳
+  const foe = e.windupT > 0 && e.atkFoe && !e.atkFoe.dead ? e.atkFoe : enemyFoe(e, dt);   // 플레이어 또는 더 가까운 망자
+  const T = hidden && foe === p ? e.guess : foe;     // 노리는 곳
   turnLook(e, (e.windupT > 0 && e.aim) ? e.aim : T, dt);
 
   if (e.windupT > 0) {
-    e.windupT -= dt;
-    if (!hidden) e.aim = { x: p.x, y: p.y };
+    e.windupT -= dt * chillWindMul(e);               // 한기: 예고가 길어짐
+    if (!(hidden && foe === p)) e.aim = { x: foe.x, y: foe.y };
     e.face = faceFrom(e.aim.x - e.x, e.aim.y - e.y);
     if (e.windupT <= 0) releaseEnemyAttack(e);
     return;
@@ -251,7 +255,7 @@ function updateEnemy(e, dt) {
 
   const d = dist(e, T);
   if (d <= e.range && e.atkCd <= 0) {
-    e.aim = { x: T.x, y: T.y };
+    e.aim = { x: T.x, y: T.y }; e.atkFoe = foe;
     if (e.data.attacks) {                               // 보스 공격 패턴: 가까우면 반반 확률로 휘두르기, 아니면 내려찍기
       const q = e.data.attacks.quake;
       if (q && e.quakeT === undefined) e.quakeT = q.first;
@@ -304,8 +308,9 @@ function releaseEnemyAttack(e) {
   if (at === 'melee') {
     addEffect({ type: 'slash', x: e.x + (A.x - e.x) * 0.6, y: e.y + (A.y - e.y) * 0.6, max: 0.18, color: '#ff8a8a', r: 0.6 });
     // 은신 중이면 노린 곳 근처(1칸)에 있어야 맞음
-    const inReach = dist(e, p) <= e.range + 0.4 && (!(p.stealthT > 0) || dist(p, A) <= 1.0);
-    if (inReach) applyHit(e, p, 1);
+    const F = e.atkFoe && e.atkFoe.team === 'minion' && !e.atkFoe.dead ? e.atkFoe : p;   // 망자를 노렸으면 망자를 때림
+    const inReach = dist(e, F) <= e.range + 0.4 && (F !== p || !(p.stealthT > 0) || dist(p, A) <= 1.0);
+    if (inReach) applyHit(e, F, 1);
   } else {
     const d = norm(A.x - e.x, A.y - e.y);
     const sp = e.data.projSpeed;
@@ -329,6 +334,7 @@ function bossMelee(e, A) {
     G.shake = 0.6; hitStop(0.08); SFX.play('quake');
     addText(e, '지진!', '#ffb070', true, -70);
     if (!hidden && dist(p, c) <= at.r + 0.2) applyHit(e, p, at.mult);
+    hitMinionsIn(e, m => dist(m, c) <= at.r + 0.2, at.mult);
     for (let i = 0; i < at.rocks; i++) {                // 맵 곳곳 무작위 낙석 (떨어질 자리에 그림자 원 먼저)
       const x = rand(0.8, CFG.MAP_W - 0.8), y = rand(0.8, CFG.MAP_H - 0.8), delay = 0.15 + Math.random() * at.rockSpread;
       G.delayed.push({ t: delay, fn: () => {
@@ -348,6 +354,7 @@ function bossMelee(e, A) {
     spawnParticles(c.x, c.y, { n: 22, color: ['#6a5436', '#8a7050', '#3a2a18'], speed: 3, up: 4, size: 4 });
     G.shake = Math.max(G.shake || 0, 0.25); SFX.play('rock');
     if (!hidden && dist(p, c) <= at.r + 0.2) applyHit(e, p, at.mult);
+    hitMinionsIn(e, m => dist(m, c) <= at.r + 0.2, at.mult);
   } else {
     const ang = Math.atan2(d.y, d.x);
     addEffect({ type: 'cone', x: e.x, y: e.y, ang, spread: at.arc * Math.PI / 180, r: at.r, max: 0.3, color: 'rgba(255,240,220,0.8)' });
@@ -356,8 +363,9 @@ function bossMelee(e, A) {
     const inArc = v.x * d.x + v.y * d.y >= Math.cos(at.arc / 2 * Math.PI / 180);
     if (!hidden && dist(p, e) <= at.r && inArc) {
       applyHit(e, p, at.mult);
-      if (!(p.invulnT > 0) && !p.blocking) { p.x += v.x * at.kb; p.y += v.y * at.kb; clampToMap(p); }   // 밀려남 (막으면 버팀)
+      if (!(p.invulnT > 0) && !p.blocking) { p.x += v.x * at.kb * kbMul(p); p.y += v.y * at.kb * kbMul(p); clampToMap(p); }   // 밀려남 (막으면 버팀, 굳건한 서리면 절반)
     }
+    hitMinionsIn(e, m => { const w = norm(m.x - e.x, m.y - e.y); return dist(m, e) <= at.r && w.x * d.x + w.y * d.y >= Math.cos(at.arc / 2 * Math.PI / 180); }, at.mult);
   }
 }
 
@@ -505,7 +513,8 @@ function kingRelease(e) {
     G.shake = Math.max(G.shake || 0, 0.4); hitStop(0.06); SFX.play('quake');
     if (dist(p, e) <= M.r + 0.2) {
       applyHit(e, p, M.mult);
-      if (!(p.invulnT > 0) && !p.blocking) { const v = norm(p.x - e.x, p.y - e.y); p.x += v.x * M.kb; p.y += v.y * M.kb; clampToMap(p); resolveObstacles(p, 0.35); }
+      if (!(p.invulnT > 0) && !p.blocking) { const v = norm(p.x - e.x, p.y - e.y); p.x += v.x * M.kb * kbMul(p); p.y += v.y * M.kb * kbMul(p); clampToMap(p); resolveObstacles(p, 0.35); }
     }
+    hitMinionsIn(e, m => dist(m, e) <= M.r + 0.2, M.mult);
   }
 }

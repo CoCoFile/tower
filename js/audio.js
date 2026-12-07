@@ -55,7 +55,7 @@ const SFX = {
   on: localStorage.getItem('tower.sfx') !== '0',
   last: {},
   // 같은 소리가 한꺼번에 여러 번 나면(광역기·연쇄) 시끄러우니 최소 간격
-  GAP: { hit: 0.045, crit: 0.06, hurt: 0.08, block: 0.06, kill: 0.05, arrow: 0.05, magic: 0.06, rock: 0.07, boom: 0.06, swing: 0.05, fire: 0.08 },
+  GAP: { hit: 0.045, crit: 0.06, hurt: 0.08, block: 0.06, kill: 0.05, arrow: 0.05, magic: 0.06, rock: 0.07, boom: 0.06, swing: 0.05, fire: 0.08, ice: 0.07, shatter: 0.08, freeze: 0.1 },
   setOn(v) { this.on = v; localStorage.setItem('tower.sfx', v ? '1' : '0'); if (AUDIO.sfxBus) AUDIO.sfxBus.gain.value = v ? 1 : 0; },
   play(name, k = 1) {
     if (!this.on) return;
@@ -121,6 +121,24 @@ const SFX = {
       _noise(b, t + 0.05, { dur: 0.35, vol: 0.08 * k, type: 'highpass', f: 5000 });
     },
     fire: (b, t) => { _noise(b, t, { dur: 0.18, vol: 0.07, f: 2400, f2: 1200, q: 0.7 }); },
+    // 냉기 적중: 짧고 맑은 쨍
+    ice: (b, t, k) => { _tone(b, t, { type: 'triangle', f: 2200, f2: 1500, dur: 0.12, vol: 0.05 * k }); _noise(b, t, { dur: 0.08, vol: 0.06 * k, type: 'highpass', f: 4500 }); },
+    // 빙결: 얼어붙는 소리
+    freeze: (b, t) => { _noise(b, t, { dur: 0.35, vol: 0.09, f: 6000, f2: 2500, q: 2, att: 0.05 }); _tone(b, t, { type: 'sine', f: 1800, f2: 2600, dur: 0.3, vol: 0.04, curve: 'lin' }); },
+    // 깨짐: 유리 깨지는 소리
+    shatter: (b, t, k) => {
+      _noise(b, t, { dur: 0.3, vol: 0.22 * k, type: 'highpass', f: 3500, att: 0.002 });
+      [0, 0.03, 0.07, 0.11].forEach((d, i) => _tone(b, t + d, { type: 'triangle', f: 2600 + i * 700, f2: 1800 + i * 500, dur: 0.12, vol: 0.05 * k }));
+      _tone(b, t, { type: 'sine', f: 160, f2: 60, dur: 0.2, vol: 0.15 * k });
+    },
+    // 망자 일어남: 낮게 울리는 바람
+    raise: (b, t) => { _noise(b, t, { dur: 0.6, vol: 0.08, f: 500, f2: 1400, q: 2, att: 0.15 }); _tone(b, t, { type: 'sine', f: 220, f2: 330, dur: 0.5, vol: 0.05, att: 0.1, curve: 'lin' }); },
+    // 혹한의 뿔피리: 낮은 뿔 소리 + 눈보라
+    horn: (b, t) => {
+      _tone(b, t, { type: 'sawtooth', f: 110, f2: 104, dur: 1.1, vol: 0.12, att: 0.08, curve: 'lin' });
+      _tone(b, t, { type: 'sawtooth', f: 165, f2: 156, dur: 1.1, vol: 0.07, att: 0.08, curve: 'lin' });
+      _noise(b, t + 0.2, { dur: 1.2, vol: 0.12, f: 3000, f2: 900, q: 0.8, att: 0.2 });
+    },
     // 지진(홉고블린 기 모아 내려찍기): 깊은 굉음
     quake: (b, t) => {
       _tone(b, t, { type: 'sine', f: 70, f2: 28, dur: 1.1, vol: 0.6 });

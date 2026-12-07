@@ -41,7 +41,7 @@ function playerTakenMul(p, src) {
   let m = 1 - 0.05 * archCount(p, 'w_shield');
   if (p.markT > 0 && p.markTarget === src) m *= 1 - SUPPORTS.duel.dmgDown;
   if (p.dashGuardT > 0) m *= 1 - (dodgeStat(p, 'guard') || 0);
-  return m * accTakenMul(p);
+  return m * accTakenMul(p, src);
 }
 // 보조기 사용 (buff·mark: 눌러서 사용)
 function useSupport(p) {
@@ -73,7 +73,7 @@ function skillReady(p, slot) { return p.skills[slot || 0].cd <= 0; }
 function moveToward(u, tx, ty, dt, stopDist) {
   const d = norm(tx - u.x, ty - u.y);
   if (d.l <= (stopDist || 0.05)) return true;
-  const sp = u.spd * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' && blazeOn(u) ? 1.1 : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * dt;
+  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' && blazeOn(u) ? 1.1 : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * dt;
   const step = Math.min(sp, d.l - (stopDist || 0));
   const m = steerAround(u, d.x, d.y);                 // 앞에 장애물이 있으면 옆으로 비켜 감
   u.x += m.x * step; u.y += m.y * step;
@@ -112,7 +112,8 @@ function moveAway(u, from, dt) {
   if (ny < 1 || ny > CFG.MAP_H - 1) dy = 0;
   if (dx === 0 && dy === 0) { dx = -d.y; dy = d.x; }
   const n = norm(dx, dy);
-  u.x += n.x * u.spd * dt; u.y += n.y * u.spd * dt;
+  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1);
+  u.x += n.x * sp * dt; u.y += n.y * sp * dt;
   clampToMap(u);
 }
 
