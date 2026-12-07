@@ -154,21 +154,30 @@ const Render = {
       for (let a = 0; a <= 40; a++) { const t = a / 40 * Math.PI * 2, w = 1 + 0.08 * Math.sin(t * 3 + p.seed) + 0.05 * Math.sin(t * 5 + p.seed * 2);
         const lx = Math.cos(t) * p.rx * k * w, ly = Math.sin(t) * p.ry * k * w, x = p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), y = p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a), s = P(x, y);
         a ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); } g.closePath(); };
+    // 겹친 웅덩이는 하나로 이어지게: 테두리 → 물가 선 → 물 → 깊은 곳 순서로 전부 그린 뒤 장식
     for (const p of M.pools) { poolPath(p, 1.12); g.fillStyle = '#4a4128'; g.fill(); }
+    for (const p of M.pools) { poolPath(p, 1.0); g.strokeStyle = 'rgba(150,190,150,0.45)'; g.lineWidth = 4; g.stroke(); }
+    for (const p of M.pools) { poolPath(p, 0.985); g.fillStyle = '#2f4a3c'; g.fill(); }
     for (const p of M.pools) {
-      poolPath(p, 1.0); g.fillStyle = '#2f4a3c'; g.fill();
-      poolPath(p, 0.7); g.fillStyle = '#223a30'; g.fill();
-      poolPath(p, 1.0); g.strokeStyle = 'rgba(150,190,150,0.35)'; g.lineWidth = 2; g.stroke();
-      const n = Math.round(p.rx * p.ry * 10);
+      if (p.full) {                                                          // 맵 전체 늪: 깊은 곳 얼룩 여러 개
+        for (let k = 0; k < 9; k++) { const s = P(1 + rnd() * (W - 2), 1 + rnd() * (H - 2)), r = 30 + rnd() * 50; g.fillStyle = 'rgba(20,40,32,0.55)'; g.beginPath(); g.ellipse(s.x, s.y, r, r * 0.5, 0, 0, Math.PI * 2); g.fill(); }
+      } else { poolPath(p, 0.7); g.fillStyle = 'rgba(28,50,40,0.75)'; g.fill(); }
+    }
+    for (const p of M.pools) {
+      const inPool = (x, y) => M.poolAt(x, y) === p;
+      const n = Math.round(Math.min(p.rx * p.ry, W * H) * 10);
       for (let k = 0; k < n; k++) {                                         // 물풀 점
         const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.85, lx = Math.cos(a) * p.rx * r, ly = Math.sin(a) * p.ry * r;
-        const s = P(p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a));
+        const x = p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), y = p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a), s = P(x, y);
+        if (!inPool(x, y)) continue;
         g.fillStyle = rnd() < 0.5 ? 'rgba(110,150,70,0.5)' : 'rgba(80,120,60,0.4)'; g.fillRect(s.x, s.y, 2 + rnd() * 3, 1.5);
       }
-      const lp = 1 + Math.floor(rnd() * 3);
+      const lp = p.full ? 22 : Math.max(1, Math.round(p.rx * p.ry * 0.8)) + Math.floor(rnd() * 2);
       for (let k = 0; k < lp; k++) {                                        // 연잎 (가끔 분홍 꽃)
         const a = rnd() * Math.PI * 2, r = 0.3 + rnd() * 0.5, lx = Math.cos(a) * p.rx * r, ly = Math.sin(a) * p.ry * r;
-        const s = P(p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a)), rr = 7 + rnd() * 4, cut = rnd() * 6;
+        const wx = p.full ? 0.5 + rnd() * (W - 1) : p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), wy = p.full ? 0.5 + rnd() * (H - 1) : p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a);
+        if (!inPool(wx, wy)) continue;
+        const s = P(wx, wy), rr = 7 + rnd() * 4, cut = rnd() * 6;
         g.fillStyle = '#4f8a3a'; g.beginPath(); g.ellipse(s.x, s.y, rr, rr * 0.5, 0, cut + 0.35, cut + Math.PI * 2 - 0.35); g.lineTo(s.x, s.y); g.fill();
         g.fillStyle = '#67a24a'; g.beginPath(); g.ellipse(s.x - 1, s.y - 1, rr * 0.5, rr * 0.25, 0, 0, Math.PI * 2); g.fill();
         if (rnd() < 0.35) { g.fillStyle = '#f0a8c8'; g.beginPath(); g.arc(s.x + 2, s.y - 3, 3, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffe080'; g.fillRect(s.x + 1, s.y - 4, 2, 2); }
@@ -179,7 +188,10 @@ const Render = {
       g.fillStyle = '#3a3420'; g.beginPath(); g.ellipse(s.x, s.y + 2, rx + 3, ry + 2, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#4e4a2e'; g.beginPath(); g.ellipse(s.x, s.y, rx, ry, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#4a6538'; g.beginPath(); g.ellipse(s.x - rx * 0.2, s.y - ry * 0.2, rx * 0.6, ry * 0.55, 0, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#5e7a3a'; g.lineWidth = 1.2; for (let k = 0; k < 8; k++) { const x = s.x + (rnd() - 0.5) * rx, y = s.y + (rnd() - 0.5) * ry; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 1, y - 6); g.moveTo(x, y); g.lineTo(x + 2, y - 5); g.stroke(); }
+      g.fillStyle = 'rgba(150,190,150,0.3)'; g.beginPath(); g.ellipse(s.x, s.y + 1, rx + 1, ry + 1, 0, 0, Math.PI); g.fill();   // 물가 거품 테
+      g.fillStyle = '#4e4a2e'; g.beginPath(); g.ellipse(s.x, s.y, rx, ry, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#4a6538'; g.beginPath(); g.ellipse(s.x - rx * 0.15, s.y - ry * 0.15, rx * 0.7, ry * 0.65, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#5e7a3a'; g.lineWidth = 1.2; for (let k = 0; k < 8 + i.r * 14; k++) { const x = s.x + (rnd() - 0.5) * rx, y = s.y + (rnd() - 0.5) * ry; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 1, y - 6); g.moveTo(x, y); g.lineTo(x + 2, y - 5); g.stroke(); }
     }
     // 길이 물웅덩이를 지나는 곳엔 나무 판자 다리
     let lastB = null;
@@ -226,17 +238,25 @@ const Render = {
   drawSwampWater() {
     const ctx = this.ctx, t = G.time;
     for (const p of G.map.pools) {
-      for (let k = 0; k < 2; k++) {
-        const ph = (t * 0.35 + p.seed + k * 0.5) % 1, a = p.seed * 3 + k * 2.1, r = 0.45;
-        const s = ISO.toScreen(p.x + Math.cos(a) * p.rx * r * Math.cos(p.a), p.y + Math.sin(a) * p.ry * r);
+      const nr = p.full ? 14 : Math.min(6, 1 + Math.round(p.rx * p.ry / 1.5));
+      for (let k = 0; k < nr; k++) {
+        const ph = (t * 0.35 + p.seed + k * 0.37) % 1, a = p.seed * 3 + k * 2.1, r = 0.2 + ((k * 0.618) % 0.6);
+        const wx = p.full ? 0.8 + ((p.seed * 7 + k * 3.71) % (CFG.MAP_W - 1.6)) : p.x + Math.cos(a) * p.rx * r * Math.cos(p.a);
+        const wy = p.full ? 0.8 + ((p.seed * 3 + k * 5.13) % (CFG.MAP_H - 1.6)) : p.y + Math.sin(a) * p.ry * r;
+        if (G.map.poolAt(wx, wy) !== p) continue;
+        const s = ISO.toScreen(wx, wy);
         ctx.strokeStyle = `rgba(190,230,200,${(1 - ph) * 0.35})`; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.ellipse(s.x, s.y, 4 + ph * 16, 2 + ph * 7, 0, 0, Math.PI * 2); ctx.stroke();
       }
-      const bph = (t * 0.6 + p.seed * 1.7) % 2;                              // 거품: 부풀다가 톡
-      if (bph < 1) {
-        const a = p.seed * 5 + Math.floor(t * 0.3 + p.seed), s = ISO.toScreen(p.x + Math.cos(a) * p.rx * 0.4, p.y + Math.sin(a) * p.ry * 0.4);
+      for (let b = 0; b < (p.full ? 6 : 1); b++) {
+      const bph = (t * 0.6 + p.seed * 1.7 + b * 0.53) % 2;                   // 거품: 부풀다가 톡
+      const a = p.seed * 5 + b * 2.3 + Math.floor(t * 0.3 + p.seed + b * 0.4);
+      const bx = p.full ? 1 + Math.abs(Math.sin(a * 1.7)) * (CFG.MAP_W - 2) : p.x + Math.cos(a) * p.rx * 0.4, by = p.full ? 1 + Math.abs(Math.cos(a * 2.3)) * (CFG.MAP_H - 2) : p.y + Math.sin(a) * p.ry * 0.4;
+      if (bph < 1 && G.map.poolAt(bx, by) === p) {
+        const s = ISO.toScreen(bx, by);
         ctx.fillStyle = `rgba(170,200,150,${0.5 * (1 - bph)})`; ctx.beginPath(); ctx.arc(s.x, s.y - 1, 1.5 + bph * 3, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(s.x - 1, s.y - 2 - bph * 2, 1, 1);
+      }
       }
     }
   },
