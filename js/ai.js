@@ -82,6 +82,18 @@ function bestAoeTarget(p, sk) {
   return best;
 }
 
+// 오토가 공격을 알아챘는지: 공격(위협) 하나당 한 번 판정 + 알아챈 뒤 반응 시간이 지나야 막기·구르기·피하기
+// 확률: 막기(근접·투사체) · 장판 피하기 · 구르기(직업·회피기 react). 못 알아채면 그 공격은 그대로 맞음 (수동보다 너무 좋던 문제)
+function threatAware(p, th, mode, dt) {
+  if (!th) return null;
+  const A = CFG.AUTO_AWARE, key = th.kind === 'melee' ? th.src.id + '_' + th.src.atkSeq : th.src;
+  if (p.awKey !== key) {
+    p.awKey = key; p.awAge = 0;
+    let ch = th.kind === 'aoe' ? A.aoe : (mode === 'def' && canHoldBlock(p)) ? (th.kind === 'proj' ? A.blockProj : A.block) : dodgeStat(p, 'react');
+    p.awSeen = Math.random() < Math.min(0.95, ch + (p.autoSkill || 0));
+  } else p.awAge += dt;
+  return p.awSeen && p.awAge >= A.delay ? th : null;
+}
 function autoControl(p, dt) {
   const mode = G.mode;
   p.blocking = false;
@@ -106,7 +118,7 @@ function autoControl(p, dt) {
     p.retargetT = 1.0;
   }
   const t = p.target;
-  const threat = findThreat(p);
+  const threat = threatAware(p, findThreat(p), mode, dt);   // 오토도 공격을 놓칠 수 있음 (알아챌 확률 + 반응 시간)
   if (activeItem(p) && !(p.activeCd > 0) && alive.some(e => dist(e, p) < 4)) useActive(p);
   if (drumItem(p) && !(p.drumCd > 0) && (alive.filter(e => dist(e, p) < 5).length >= 3 || alive.some(e => e.data.boss && !e.shielded && dist(e, p) < 6))) useDrum(p);   // 뇌신의 북
   if (hornItem(p) && !(p.fhornCd > 0) && (alive.filter(e => dist(e, p) < 5).length >= 3 || alive.some(e => e.data.boss && !e.shielded))) useFrostHorn(p);   // 혹한의 뿔피리
@@ -156,18 +168,12 @@ function autoControl(p, dt) {
   // 회피 모드: 맞기 직전에 구르기
   // 회피 모드 (도적은 방어 모드에서도 은신이 쿨이면 구르기)
   if ((mode === 'eva' || (mode === 'def' && !canHoldBlock(p))) && threat) {
-    // 공격 하나당 한 번만 "알아챘는지" 판정 (react 확률)
-    const key = threat.kind === 'melee' ? threat.src.id + '_' + threat.src.atkSeq : threat.src;
-    if (p.threatSrc !== key) {
-      p.threatSrc = key;
-      p.threatSeen = Math.random() < dodgeStat(p, 'react');
-    }
     const tm = dodgeStat(p, 'timing');
     const timing = threat.kind === 'melee' ? tm.melee : tm.proj;
     // 텔레포트 직업은 MP를 실드용으로 25 남겨둘 때만 사용
     const tele = dodgeStat(p, 'type') === 'teleport';
     const mpOk = !tele || p.mp >= (dodgeStat(p, 'mpCost') || 0) + 25;
-    if (p.threatSeen && mpOk && threat.eta <= timing && p.dodgeCd <= 0) {
+    if (mpOk && threat.eta <= timing && p.dodgeCd <= 0) {
       const d = bestDodgeDir(p, threat);
       doDodge(p, d.x, d.y);
       return;
