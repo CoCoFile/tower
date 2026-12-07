@@ -184,6 +184,10 @@ const SONGS = {
   boss: { bpm: 148, lead: 'square', leadVol: 0.04, bassType: 'sawtooth', drums: 'full', pad: 0.012, bassPulse: true,
     chords: ['D2 F2 A2', 'Bb2 D3 F3', 'C3 E3 G3', 'A2 C#3 E3', 'D2 F2 A2', 'Bb2 D3 F3', 'C3 E3 G3', 'A2 C#3 E3'],
     mel: 'D5 . D5 F5 A5 . G5 F5 | F5 . D5 Bb4 D5 . F5 . | E5 . C5 E5 G5 . F5 E5 | E5 . C#5 A4 C#5 E5 A5 . | A5 . F5 A5 D6 . C6 A5 | Bb5 . F5 D5 F5 . Bb5 . | G5 . E5 C5 E5 G5 C6 . | A5 - C#6 . E6 - - .' },
+  // 늪지: 축축하고 느린 E단조, 물방울 드럼 + 울림 (반음 내려가는 베이스로 끈적하게)
+  swamp: { bpm: 84, lead: 'triangle', leadVol: 0.055, bassType: 'sine', drums: 'drip', pad: 0.024, echo: 0.36,
+    chords: ['E2 G2 B2', 'C3 E3 G3', 'A2 C3 E3', 'B2 D#3 F#3', 'E2 G2 B2', 'D3 F#3 A3', 'C3 E3 G3', 'B2 D#3 F#3'],
+    mel: 'B4 - - . G4 - E4 . | E5 - - . C5 - - . | A4 - C5 . E5 - D5 . | D#5 - - - B4 - - . | G5 - F#5 . E5 - B4 . | A4 - - . F#4 - A4 . | G4 - E4 . C5 - B4 . | F#4 - - - D#4 - B3 .' },
   // 타이틀: 초원 곡을 느리고 조용하게
   title: { bpm: 90, lead: 'triangle', leadVol: 0.05, bassType: 'triangle', drums: 'none', pad: 0.02, echo: 0.25,
     chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3', 'C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],

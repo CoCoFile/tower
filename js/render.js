@@ -107,6 +107,152 @@ const Render = {
     }
   },
 
+  // ---------- 늪지 정원 (21~40층) ----------
+  // 질척한 이끼 땅 + 진흙 길(나무 판자 다리) + 탁한 물웅덩이(연잎·물풀) + 갈대·이끼 덤불
+  buildSwampFloor(c) {
+    const g = c.getContext('2d'), TW = CFG.TILE_W, TH = CFG.TILE_H, W = CFG.MAP_W, H = CFG.MAP_H, M = G.map;
+    let seed = M.seed;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const P = (x, y) => ISO.toScreen(x, y);
+    const cl = M.clearing;
+    const inClear = (x, y, pad) => cl && Math.hypot(x - cl.x, y - cl.y) < cl.r + (pad || 0);
+    // 단면: 젖은 진흙 + 물이 스민 줄
+    const L = P(0, H), B = P(W, H), Rr = P(W, 0), thick = 26;
+    const face = (a, b, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(b.x, b.y + thick); g.lineTo(a.x, a.y + thick); g.fill(); };
+    face(L, B, '#3e3a26'); face(B, Rr, '#302d1c');
+    g.fillStyle = 'rgba(80,120,90,0.25)';
+    for (let k = 0; k < 40; k++) { const q = rnd(), side = rnd() < 0.5; const a = side ? L : B, b = side ? B : Rr;
+      g.fillRect(a.x + (b.x - a.x) * q, a.y + (b.y - a.y) * q + 3, 2, 6 + rnd() * 16); }
+    g.strokeStyle = '#3c5a2e'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(L.x, L.y + 1); g.lineTo(B.x, B.y + 1); g.lineTo(Rr.x, Rr.y + 1); g.stroke();
+    // 타일: 이끼 낀 땅 (군데군데 진흙)
+    const moss = ['#3f5a32', '#44603a', '#3a542e', '#4a6538', '#41583a'];
+    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) {
+      const top = P(i, j), cx = i + 0.5, cy = j + 0.5;
+      let col = moss[Math.floor(rnd() * moss.length)];
+      if (rnd() < 0.18) col = ['#4e4a30', '#55502f'][Math.floor(rnd() * 2)];
+      if (inClear(cx, cy) && !cl.lake) col = ['#5a5236', '#625a3a', '#544c32'][Math.floor(rnd() * 3)];
+      else if (M.pathDist(cx, cy) < 1.0) col = ['#4c4630', '#524b33'][Math.floor(rnd() * 2)];
+      g.beginPath(); g.moveTo(top.x, top.y); g.lineTo(top.x + TW / 2, top.y + TH / 2); g.lineTo(top.x, top.y + TH); g.lineTo(top.x - TW / 2, top.y + TH / 2); g.closePath();
+      g.fillStyle = col; g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.06)'; g.lineWidth = 1; g.stroke();
+    }
+    g.save();
+    { const c0 = P(0, 0), c1 = P(W, 0), c2 = P(W, H), c3 = P(0, H);
+      g.beginPath(); g.moveTo(c0.x, c0.y); g.lineTo(c1.x, c1.y); g.lineTo(c2.x, c2.y); g.lineTo(c3.x, c3.y); g.closePath(); g.clip(); }
+    for (let k = 0; k < 30; k++) {                                            // 진흙·그늘 얼룩
+      const s = P(rnd() * W, rnd() * H), r = 18 + rnd() * 46;
+      g.fillStyle = rnd() < 0.5 ? 'rgba(70,60,30,0.16)' : 'rgba(0,25,10,0.12)';
+      g.beginPath(); g.ellipse(s.x, s.y, r, r * 0.5, 0, 0, Math.PI * 2); g.fill();
+    }
+    // 진흙 길 (가운데가 더 질척)
+    const line = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath(); M.path.forEach((p, i) => { const s = P(p.x, p.y); i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); }); g.stroke(); };
+    line(30, 'rgba(70,60,36,0.55)'); line(18, 'rgba(92,78,46,0.6)');
+    // 물웅덩이: 진흙 테두리 → 탁한 물 → 안쪽 어두움 → 물풀 점 → 연잎
+    const poolPath = (p, k) => { g.beginPath();
+      for (let a = 0; a <= 40; a++) { const t = a / 40 * Math.PI * 2, w = 1 + 0.08 * Math.sin(t * 3 + p.seed) + 0.05 * Math.sin(t * 5 + p.seed * 2);
+        const lx = Math.cos(t) * p.rx * k * w, ly = Math.sin(t) * p.ry * k * w, x = p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), y = p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a), s = P(x, y);
+        a ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y); } g.closePath(); };
+    for (const p of M.pools) { poolPath(p, 1.12); g.fillStyle = '#4a4128'; g.fill(); }
+    for (const p of M.pools) {
+      poolPath(p, 1.0); g.fillStyle = '#2f4a3c'; g.fill();
+      poolPath(p, 0.7); g.fillStyle = '#223a30'; g.fill();
+      poolPath(p, 1.0); g.strokeStyle = 'rgba(150,190,150,0.35)'; g.lineWidth = 2; g.stroke();
+      const n = Math.round(p.rx * p.ry * 10);
+      for (let k = 0; k < n; k++) {                                         // 물풀 점
+        const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.85, lx = Math.cos(a) * p.rx * r, ly = Math.sin(a) * p.ry * r;
+        const s = P(p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a));
+        g.fillStyle = rnd() < 0.5 ? 'rgba(110,150,70,0.5)' : 'rgba(80,120,60,0.4)'; g.fillRect(s.x, s.y, 2 + rnd() * 3, 1.5);
+      }
+      const lp = 1 + Math.floor(rnd() * 3);
+      for (let k = 0; k < lp; k++) {                                        // 연잎 (가끔 분홍 꽃)
+        const a = rnd() * Math.PI * 2, r = 0.3 + rnd() * 0.5, lx = Math.cos(a) * p.rx * r, ly = Math.sin(a) * p.ry * r;
+        const s = P(p.x + lx * Math.cos(p.a) - ly * Math.sin(p.a), p.y + lx * Math.sin(p.a) + ly * Math.cos(p.a)), rr = 7 + rnd() * 4, cut = rnd() * 6;
+        g.fillStyle = '#4f8a3a'; g.beginPath(); g.ellipse(s.x, s.y, rr, rr * 0.5, 0, cut + 0.35, cut + Math.PI * 2 - 0.35); g.lineTo(s.x, s.y); g.fill();
+        g.fillStyle = '#67a24a'; g.beginPath(); g.ellipse(s.x - 1, s.y - 1, rr * 0.5, rr * 0.25, 0, 0, Math.PI * 2); g.fill();
+        if (rnd() < 0.35) { g.fillStyle = '#f0a8c8'; g.beginPath(); g.arc(s.x + 2, s.y - 3, 3, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffe080'; g.fillRect(s.x + 1, s.y - 4, 2, 2); }
+      }
+    }
+    for (const p of M.pools) for (const i of p.islands || []) {             // 큰 늪 안 진흙 섬 (풀 조금)
+      const s = P(i.x, i.y), rx = i.r * TW / 1.45, ry = rx / 2;
+      g.fillStyle = '#3a3420'; g.beginPath(); g.ellipse(s.x, s.y + 2, rx + 3, ry + 2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#4e4a2e'; g.beginPath(); g.ellipse(s.x, s.y, rx, ry, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#4a6538'; g.beginPath(); g.ellipse(s.x - rx * 0.2, s.y - ry * 0.2, rx * 0.6, ry * 0.55, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#5e7a3a'; g.lineWidth = 1.2; for (let k = 0; k < 8; k++) { const x = s.x + (rnd() - 0.5) * rx, y = s.y + (rnd() - 0.5) * ry; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 1, y - 6); g.moveTo(x, y); g.lineTo(x + 2, y - 5); g.stroke(); }
+    }
+    // 길이 물웅덩이를 지나는 곳엔 나무 판자 다리
+    let lastB = null;
+    for (const p of M.path) if (M.poolAt(p.x, p.y) && (!lastB || Math.hypot(p.x - lastB.x, p.y - lastB.y) > 0.3)) {
+      lastB = p; const s = P(p.x, p.y);
+      g.fillStyle = '#3a2a18'; g.fillRect(s.x - 15, s.y - 1, 30, 4);
+      g.fillStyle = (Math.round(p.x * 3) % 2) ? '#7a5a34' : '#86643a'; g.fillRect(s.x - 14, s.y - 3, 28, 4);
+      g.fillStyle = '#2a1e10'; g.fillRect(s.x - 15, s.y - 2, 2, 7); g.fillRect(s.x + 13, s.y - 2, 2, 7);
+    }
+    // 보스 공터: 젖은 진흙 + 둘레 뼈 말뚝 + 바닥의 비늘 문양 (큰 늪이면 없음)
+    if (cl && !cl.lake) {
+      for (let k = 0; k < 12; k++) {
+        const a = k / 12 * Math.PI * 2, s = P(cl.x + Math.cos(a) * (cl.r + 0.3), cl.y + Math.sin(a) * (cl.r + 0.3));
+        g.fillStyle = '#4a3a24'; g.fillRect(s.x - 2, s.y - 14, 4, 14); g.fillStyle = '#d8d0b8'; g.beginPath(); g.arc(s.x, s.y - 16, 4, 0, Math.PI * 2); g.fill();
+      }
+      const s = P(cl.x, cl.y); g.strokeStyle = 'rgba(90,160,140,0.35)'; g.lineWidth = 2;
+      for (const r of [50, 34]) { g.beginPath(); g.ellipse(s.x, s.y, r, r / 2, 0, 0, Math.PI * 2); g.stroke(); }
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; g.beginPath(); g.arc(s.x + Math.cos(a) * 42, s.y + Math.sin(a) * 21, 5, Math.PI, 0); g.stroke(); }
+    }
+    // 풀·작은 갈대·버섯·자갈
+    for (let k = 0; k < 520; k++) {
+      const x = rnd() * W, y = rnd() * H, s = P(x, y), r = rnd();
+      if (M.poolAt(x, y)) continue;
+      if (M.pathDist(x, y) < 0.7 || inClear(x, y)) { if (r < 0.3) { g.fillStyle = r < 0.12 ? 'rgba(40,60,50,0.6)' : '#3e3622'; g.fillRect(s.x, s.y, 3, 2); } continue; }
+      if (r < 0.62) {
+        g.strokeStyle = rnd() < 0.5 ? '#2e4a24' : '#5e7a3a'; g.lineWidth = 1.2; const h = 4 + rnd() * 6;
+        g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x - 2, s.y - h); g.moveTo(s.x, s.y); g.lineTo(s.x + 1, s.y - h - 2); g.moveTo(s.x, s.y); g.lineTo(s.x + 3, s.y - h + 1); g.stroke();
+      } else if (r < 0.7) {
+        g.strokeStyle = '#6a6a3a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(s.x, s.y); g.lineTo(s.x + 1, s.y - 12); g.stroke();
+        g.fillStyle = '#5a3a1e'; g.fillRect(s.x - 1, s.y - 14, 3, 5);
+      } else if (r < 0.74) {
+        g.fillStyle = '#c8b890'; g.beginPath(); g.ellipse(s.x, s.y - 2, 3, 2, 0, Math.PI, Math.PI * 2); g.fill(); g.fillRect(s.x - 0.5, s.y - 2, 1, 2);
+      } else if (r < 0.82) {
+        g.fillStyle = '#5e6a52'; g.beginPath(); g.ellipse(s.x, s.y, 2 + rnd() * 2, 1.5 + rnd(), 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.restore();
+    for (const o of M.obstacles) {
+      const s = P(o.x, o.y), w = (o.type === 'deadtree' ? 24 : o.type === 'mossrock' ? 20 : 14) * o.s;
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(s.x + 4, s.y + 2, w, w * 0.45, 0, 0, Math.PI * 2); g.fill();
+    }
+  },
+  // 늪 물웅덩이 움직임: 물결 고리·거품 (매 프레임)
+  drawSwampWater() {
+    const ctx = this.ctx, t = G.time;
+    for (const p of G.map.pools) {
+      for (let k = 0; k < 2; k++) {
+        const ph = (t * 0.35 + p.seed + k * 0.5) % 1, a = p.seed * 3 + k * 2.1, r = 0.45;
+        const s = ISO.toScreen(p.x + Math.cos(a) * p.rx * r * Math.cos(p.a), p.y + Math.sin(a) * p.ry * r);
+        ctx.strokeStyle = `rgba(190,230,200,${(1 - ph) * 0.35})`; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(s.x, s.y, 4 + ph * 16, 2 + ph * 7, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      const bph = (t * 0.6 + p.seed * 1.7) % 2;                              // 거품: 부풀다가 톡
+      if (bph < 1) {
+        const a = p.seed * 5 + Math.floor(t * 0.3 + p.seed), s = ISO.toScreen(p.x + Math.cos(a) * p.rx * 0.4, p.y + Math.sin(a) * p.ry * 0.4);
+        ctx.fillStyle = `rgba(170,200,150,${0.5 * (1 - bph)})`; ctx.beginPath(); ctx.arc(s.x, s.y - 1, 1.5 + bph * 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(s.x - 1, s.y - 2 - bph * 2, 1, 1);
+      }
+    }
+  },
+  // 늪 안개: 천천히 흘러가는 옅은 안개 (유닛 위에)
+  drawSwampMist() {
+    const ctx = this.ctx, t = G.time;
+    ctx.save();
+    for (let k = 0; k < 7; k++) {
+      const x = ((k * 2.3 + t * 0.12) % (CFG.MAP_W + 4)) - 2, y = (k * 3.7) % CFG.MAP_H, s = ISO.toScreen(x, y);
+      const gr = ctx.createRadialGradient(s.x, s.y - 20, 4, s.x, s.y - 20, 120);
+      gr.addColorStop(0, 'rgba(200,225,205,0.07)'); gr.addColorStop(1, 'rgba(200,225,205,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(s.x, s.y - 20, 120, 50, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  },
+
   // ---------- 동굴 바닥 (6~10층) ----------
   buildCaveFloor(c) {
     const g = c.getContext('2d'), TW = CFG.TILE_W, TH = CFG.TILE_H, W = CFG.MAP_W, H = CFG.MAP_H, M = G.map;
@@ -311,7 +457,7 @@ const Render = {
     const ctx = this.ctx, s = ISO.toScreen(o.x, o.y), sc = o.s, p = G.player, M = G.map;
     const behind = p && !p.dead && (p.x + p.y) < (o.x + o.y) && Math.hypot(p.x - o.x, p.y - o.y) < 2.2;
     ctx.save();
-    if (behind && (o.type === 'tree' || o.type === 'pillar')) ctx.globalAlpha = 0.45;
+    if (behind && (o.type === 'tree' || o.type === 'pillar' || o.type === 'deadtree')) ctx.globalAlpha = 0.45;
     const dry = M && M.dry;
     if (o.type === 'tree') {
       const sway = Math.sin(G.time * 1.3 + o.v * 6) * 1.5;
@@ -386,6 +532,39 @@ const Render = {
       const tw = 0.5 + 0.5 * Math.sin(G.time * 2.5 + o.v * 9);
       ctx.fillStyle = `rgba(255,255,230,${tw})`; ctx.fillRect(s.x - 3 * sc, s.y - 16 * sc, 2, 2); ctx.fillRect(s.x + 7 * sc, s.y - 9 * sc, 2, 2);
       ctx.fillStyle = '#e04050'; ctx.fillRect(s.x - 9 * sc, s.y - 9 * sc, 3, 3);
+    } else if (o.type === 'deadtree') {                                     // 늪의 죽은 나무: 굽은 줄기 + 앙상한 가지 + 늘어진 이끼
+      const lean = (o.v - 0.5) * 10, sway = Math.sin(G.time * 0.9 + o.v * 6) * 1.2;
+      ctx.fillStyle = '#4a4034'; ctx.beginPath(); ctx.moveTo(s.x - 7 * sc, s.y); ctx.quadraticCurveTo(s.x - 4 * sc, s.y - 30 * sc, s.x + lean * sc - 3 * sc, s.y - 62 * sc);
+      ctx.lineTo(s.x + lean * sc + 3 * sc, s.y - 62 * sc); ctx.quadraticCurveTo(s.x + 5 * sc, s.y - 30 * sc, s.x + 7 * sc, s.y); ctx.fill();
+      ctx.fillStyle = '#5e5446'; ctx.fillRect(s.x - 5 * sc, s.y - 40 * sc, 3 * sc, 38 * sc);
+      ctx.fillStyle = '#3a3028'; for (const dx of [-12, -4, 6, 12]) ctx.fillRect(s.x + dx * sc, s.y - 3, 6 * sc, 3);   // 뿌리
+      ctx.strokeStyle = '#4a4034'; ctx.lineCap = 'round';
+      const tip = { x: s.x + lean * sc, y: s.y - 62 * sc };
+      for (const [dx, dy, w] of [[-20, -16, 3], [18, -12, 3], [-10, -26, 2], [12, -24, 2], [-26, -6, 2], [24, -2, 2]]) {
+        ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(tip.x, tip.y + 10); ctx.lineTo(tip.x + (dx + sway) * sc, tip.y + dy * sc); ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(120,150,90,0.85)'; ctx.lineWidth = 2;              // 늘어진 이끼
+      for (const [dx, dy, l] of [[-18, -14, 16], [16, -10, 20], [-8, -22, 12], [22, -2, 14]]) {
+        ctx.beginPath(); ctx.moveTo(tip.x + dx * sc, tip.y + dy * sc); ctx.quadraticCurveTo(tip.x + (dx + sway * 2) * sc, tip.y + (dy + l / 2) * sc, tip.x + (dx + sway) * sc, tip.y + (dy + l) * sc); ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    } else if (o.type === 'reeds') {                                        // 갈대: 흔들리는 줄기 + 부들 이삭
+      const sway = Math.sin(G.time * 1.6 + o.v * 6) * 2.5;
+      for (let k = 0; k < 9; k++) {
+        const dx = (k - 4) * 3.2 * sc + Math.sin(k * 7 + o.v * 9) * 2, h = (26 + ((k * 37 + o.v * 50) % 18)) * sc, bend = sway * (0.6 + (k % 3) * 0.2);
+        ctx.strokeStyle = k % 2 ? '#5a7a3a' : '#7a8a44'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(s.x + dx, s.y); ctx.quadraticCurveTo(s.x + dx, s.y - h * 0.6, s.x + dx + bend, s.y - h); ctx.stroke();
+        if (k % 3 === 1) { ctx.fillStyle = '#6a4424'; ctx.fillRect(s.x + dx + bend - 2, s.y - h - 2, 4, 9 * sc); }
+      }
+      ctx.strokeStyle = '#4a6a30'; ctx.lineWidth = 2;
+      for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(s.x + k * 4, s.y); ctx.quadraticCurveTo(s.x + k * 12 * sc, s.y - 8 * sc, s.x + k * 16 * sc, s.y - 4 * sc); ctx.stroke(); }   // 누운 잎
+    } else if (o.type === 'mossrock') {                                     // 이끼 덮인 바위
+      const k = 1.25 * sc;
+      ctx.fillStyle = '#545a4e'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 8 * k, 16 * k, 11 * k, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6a7062'; ctx.beginPath(); ctx.ellipse(s.x + 5 * k, s.y - 7 * k, 8 * k, 6 * k, 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4e7a36'; ctx.beginPath(); ctx.ellipse(s.x - 3 * k, s.y - 14 * k, 13 * k, 6 * k, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6a9a46'; ctx.beginPath(); ctx.ellipse(s.x - 6 * k, s.y - 16 * k, 6 * k, 2.5 * k, -0.15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4e7a36'; for (const dx of [-10, -2, 6]) ctx.fillRect(s.x + dx * k, s.y - 12 * k, 2, (4 + (dx & 3)) * k);   // 흘러내린 이끼
     } else if (o.type === 'stump') {
       ctx.fillStyle = '#5a3c24'; ctx.fillRect(s.x - 10 * sc, s.y - 12 * sc, 20 * sc, 12 * sc);
       ctx.fillStyle = '#c8a070'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 12 * sc, 10 * sc, 5 * sc, 0, 0, Math.PI * 2); ctx.fill();
@@ -402,6 +581,7 @@ const Render = {
     if (FLOOR_THEME(G.floor) === 'grass') { this.buildGrassFloor(c); this.floorCache = c; return; }
     if (G.map && G.map.layout === 'throne') { this.buildThroneFloor(c); this.floorCache = c; return; }
     if (FLOOR_THEME(G.floor) === 'cave') { this.buildCaveFloor(c); this.floorCache = c; return; }
+    if (FLOOR_THEME(G.floor) === 'swamp') { this.buildSwampFloor(c); this.floorCache = c; return; }
     const tint = ['#3b3f36', '#363a31', '#3f3a33', '#34382f', '#3d3d38'][(G.floor - 1) % 5];
 
     // 바닥 두께(앞면)
@@ -438,13 +618,14 @@ const Render = {
   frame() {
     const ctx = this.ctx;
     const TH_ = FLOOR_THEME(G.floor);
-    ctx.fillStyle = TH_ === 'grass' ? '#142016' : TH_ === 'cave' ? '#0a0908' : '#121212';   // 초원: 짙은 숲 / 동굴: 거의 검정
+    ctx.fillStyle = TH_ === 'grass' ? '#142016' : TH_ === 'cave' ? '#0a0908' : TH_ === 'swamp' ? '#0e1612' : '#121212';   // 늪: 짙은 녹색   // 초원: 짙은 숲 / 동굴: 거의 검정
     ctx.fillRect(0, 0, this.W, this.H);
     ctx.save();
     if (G.shake > 0) ctx.translate(rand(-4, 4) * G.shake / 0.18, rand(-3, 3) * G.shake / 0.18);
     if (!this.floorCache) this.buildFloor();
     ctx.drawImage(this.floorCache, 0, 0);
 
+    if (TH_ === 'swamp' && G.map && G.map.pools) this.drawSwampWater();
     if (G.stairs) this.drawStairs(G.stairs);
     for (const d of G.decals) isoEllipse(this.ctx, d.x, d.y, d.r, `rgba(20,12,8,${0.5 * Math.min(1, d.t / d.max * 1.5)})`, null, 0);   // 그을린 자국
     for (const t of G.traps) this.drawTrap(t);
@@ -468,6 +649,7 @@ const Render = {
     drawParticles(ctx);
     this.drawTorches();
     if (TH_ === 'cave') this.drawDarkness();
+    if (TH_ === 'swamp') this.drawSwampMist();
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
   },
@@ -607,7 +789,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor >= FLOORS.length ? '탈출' : G.floor === 5 ? '동굴로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor >= FLOORS.length ? '탈출' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임

@@ -3,6 +3,7 @@
 // ============================================================
 
 const CFG = {
+  POOL_SLOW: 0.7,                      // 늪 물웅덩이 안 이동 속도 (리자드맨 빼고)
   AUTO_BASIC_R: 1.0,          // 수동 조작: 서 있을 때 사거리 + 이 거리 안 적을 자동으로 평타
   // 쿼터뷰 타일 크기 (화면 픽셀)
   TILE_W: 64,
@@ -256,7 +257,7 @@ const ENEMIES = {
   // 21~40층 리자드맨 창병 (아직 층에 안 나옴): 창을 겨눴다가 앞으로 돌진하며 찌름 — 지나가는 길의 모두를 맞힘
   lizard_spear: {
     name: '리자드맨 창병', icon: '창', color: '#5a8a4a', size: 0.9,
-    hp: 80, atk: 12, def: 8, spd: 2.0, atkSpd: 0.4, range: 2.8, windup: 0.85,
+    hp: 75, atk: 10, def: 8, spd: 2.0, atkSpd: 0.4, range: 2.8, windup: 0.85,
     exp: 32, attackType: 'lunge',
     lunge: { dist: 3.2, dur: 0.25, w: 0.5, mult: 1.3 },   // 겨눈 방향으로 3.2칸을 0.25초에 돌진, 경로 폭 ±0.5칸, ATK 130%
   },
@@ -265,7 +266,7 @@ const ENEMIES = {
     name: '리자드맨 독침병', icon: '독', color: '#6a8a3a', size: 0.9,
     hp: 55, atk: 11, def: 4, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.8, keepDist: 4,
     exp: 30, attackType: 'dart', projSpeed: 10,
-    poison: { dur: 3, pct: 0.2 },                                   // 중독: 3초 동안 초당 ATK 20% (방어 무시, 0.5초마다, 새로 맞으면 갱신)
+    poison: { dur: 3, pct: 0.16 },                                  // 중독: 3초 동안 초당 ATK 16% (방어 무시, 0.5초마다, 새로 맞으면 갱신)
     bomb: { first: 4, cd: 8, windup: 0.9, flight: 0.9, r: 1.3, mult: 0.8, cloud: 3.5, cloudR: 1.3 },   // 독 폭탄: 플레이어 자리로 던짐 → 터지며 ATK 80% + 3.5초 독 안개(안에 있으면 계속 중독)
   },
   goblin_shaman: {
@@ -344,7 +345,7 @@ ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
 // 층 구성
 // ------------------------------------------------------------
 // 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
-const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : 'stone';
+const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : 'stone';   // 21~40층 리자드맨의 늪지 정원
 const FLOORS = [
   { n: 1, spawns: [['goblin', 4]] },
   { n: 2, spawns: [['goblin', 3], ['goblin_archer', 1]] },
@@ -367,7 +368,13 @@ const FLOORS = [
   { n: 17, spawns: [['goblin', 8], ['goblin_archer', 4]] },
   { n: 18, spawns: [['goblin', 8], ['goblin_archer', 5]] },
   { n: 19, spawns: [['goblin', 9], ['goblin_archer', 5]] },
-  { n: 20, boss: true, spawns: [['goblin_king', 1], ['goblin', 3], ['goblin_archer', 2]] },   // 최종 보스: 고블린 킹
+  { n: 20, boss: true, spawns: [['goblin_king', 1], ['goblin', 3], ['goblin_archer', 2]] },   // 고블린 구역 마지막 보스: 고블린 킹
+  // 21~25층: 리자드맨의 늪지 정원 (창병·독침병, 25층 보스 리자드맨 암살자)
+  { n: 21, spawns: [['lizard_spear', 3], ['lizard_dart', 2]] },
+  { n: 22, spawns: [['lizard_spear', 4], ['lizard_dart', 2]] },
+  { n: 23, spawns: [['lizard_spear', 4], ['lizard_dart', 3]] },
+  { n: 24, spawns: [['lizard_spear', 5], ['lizard_dart', 3]] },
+  { n: 25, boss: true, spawns: [['lizard_assassin', 1], ['lizard_spear', 2], ['lizard_dart', 1]] },
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)
@@ -381,7 +388,7 @@ const META = {
   BASE_SLOTS: 8,                        // 장신구 칸 (레벨업 장신구만 셈)
   EQUIP_SLOTS: 3,                       // 장비 칸 (보스 드랍 = 장비, 장신구와 따로 쌓임)
   REVIVE_HP: 0.5,                       // 부활 강화: HP 50%로 일어남
-  GOLD: { kill: 1, boss: 20, floor: 10, clear: 150 },   // 처치 1 · 보스 처치 20 · 오른 층마다 10 · 20층 돌파 +150
+  GOLD: { kill: 1, boss: 20, floor: 10, clear: 150 },   // 처치 1 · 보스 처치 20 · 오른 층마다 10 · 끝 층 돌파 +150
   RETRY: false,                         // 죽으면 그 층 다시 도전 (false = 판 끝)
 };
 const META_UPGRADES = [

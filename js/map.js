@@ -5,15 +5,19 @@
 
 // 층별 배치 종류
 // 층별 흙길 모양: diag 대각선 / right·left 옆으로 크게 휨 / cross 사거리 / fork 갈림길(막다른 샛길) / ring 가운데를 도는 두 갈래 / boss 공터 경유
-const PATH_SHAPE = { 1: 'diag', 2: 'right', 3: 'cross', 4: 'left', 5: 'boss', 6: 'fork', 7: 'ring', 8: 'cross', 9: 'right', 10: 'boss' };
+const PATH_SHAPE = { 1: 'diag', 2: 'right', 3: 'cross', 4: 'left', 5: 'boss', 6: 'fork', 7: 'ring', 8: 'cross', 9: 'right', 10: 'boss',
+                     21: 'diag', 22: 'right', 23: 'ring', 24: 'left', 25: 'boss' };   // 21~25층 늪지
 const GRASS_LAYOUT = { 1: 'meadow', 2: 'grove', 3: 'rocky', 4: 'stream', 5: 'boss',            // 초원
-                       6: 'tunnel', 7: 'mushroom', 8: 'crystal', 9: 'river', 10: 'lair' };       // 동굴
+                       6: 'tunnel', 7: 'mushroom', 8: 'crystal', 9: 'river', 10: 'lair',         // 동굴
+                       21: 'marsh', 22: 'reeds', 23: 'deadwood', 24: 'bog', 25: 'swamplair' };   // 늪지 정원
 const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 언덕', stream: '시냇가', boss: '고블린 제단',
-                      tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴', throne: '고블린 킹의 알현실' };
+                      tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴', throne: '고블린 킹의 알현실',
+                      marsh: '늪지 정원 — 물가', reeds: '갈대밭', deadwood: '죽은 나무 숲', bog: '깊은 수렁', swamplair: '암살자의 물웅덩이' };
 // 장애물 종류: r = 부딪힘 반경(칸)
 const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
                stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 },
-               pillar: { r: 0.42 }, brazier: { r: 0.32 }, treasure: { r: 0.34 } };   // 알현실(20층)
+               pillar: { r: 0.42 }, brazier: { r: 0.32 }, treasure: { r: 0.34 },     // 알현실(20층)
+               deadtree: { r: 0.4 }, reeds: { r: 0.3 }, mossrock: { r: 0.4 } };      // 늪지(21~25층)
 
 // 20층: 고블린 킹의 알현실 — 킹은 왼쪽 뒤 벽(x=0) 가운데 왕좌에서 오른쪽 아래(+x, 그림이 바라보는 쪽)를 봄.
 //  플레이어는 맞은편(오른쪽 앞)에서 들어와 붉은 융단을 따라 왕좌로. 융단 양옆에 금장 기둥, 왕좌 양옆에 화로, 뒤 구석에 보물 더미
@@ -37,11 +41,11 @@ function genFloorMap(n) {
   const W = CFG.MAP_W, H = CFG.MAP_H;
   let seed = 7919 + n * 104729;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-  const layout = GRASS_LAYOUT[n] || (n > 10 ? ['tunnel', 'mushroom', 'crystal', 'river', 'lair'][(n - 11) % 5] : 'meadow');   // 11층~: 동굴 배치 반복
-  const boss = layout === 'boss' || layout === 'lair', theme = FLOOR_THEME(n);
+  const layout = GRASS_LAYOUT[n] || (n > 20 ? ['marsh', 'reeds', 'deadwood', 'bog', 'swamplair'][(n - 21) % 5] : n > 10 ? ['tunnel', 'mushroom', 'crystal', 'river', 'lair'][(n - 11) % 5] : 'meadow');   // 11층~: 동굴 배치 반복
+  const boss = layout === 'boss' || layout === 'lair' || layout === 'swamplair', theme = FLOOR_THEME(n);
   const spawn = { x: W - 2, y: H - 2 };
   const stairs = { x: 1.5, y: 1.5 };
-  const clearing = boss ? { x: 5, y: 5, r: 2.6 } : null;
+  const clearing = boss ? { x: 5, y: 5, r: layout === 'swamplair' ? 1.8 : 2.6, lake: layout === 'swamplair' } : null;
 
   // 흙길: 층마다 모양이 다름 (PATH_SHAPE). 곡선(2차 베지어) + 살짝 구불구불
   const path = [];
@@ -77,6 +81,28 @@ function genFloorMap(n) {
       if (y >= 0.2 && y <= H - 0.2) stream.push({ x, y });
     }
   }
+  // 늪 물웅덩이: 걸어 들어갈 수 있지만 느려짐 (리자드맨은 그대로). 시작점·계단·길(나무 다리)·보스 공터는 피함
+  const pools = [];
+  if (theme === 'swamp') {
+    // 25층(보스): 맵 가운데를 덮는 큰 늪 — 암살자가 그 안에서 싸우고 잠수함. 덜 느려짐(0.85), 진흙 섬 2개
+    if (layout === 'swamplair') pools.push({ x: clearing.x + 0.4, y: clearing.y + 0.4, rx: 4.6, ry: 3.6, a: -0.785, seed: rnd() * 100, big: true, slow: 0.85,
+      islands: [{ x: clearing.x - 1.6, y: clearing.y + 1.4, r: 0.8 }, { x: clearing.x + 1.9, y: clearing.y - 1.2, r: 0.65 }] });
+    const want = { marsh: 4, reeds: 3, deadwood: 3, bog: 7, swamplair: 3 }[layout] || 3;
+    let tries = 0;
+    while (pools.length < want && tries++ < 300) {
+      let x, y;
+      x = 1.5 + rnd() * (W - 3); y = 1.5 + rnd() * (H - 3);
+      const rx = 0.9 + rnd() * (layout === 'bog' ? 1.3 : 1.0), ry = rx * (0.6 + rnd() * 0.5);
+      const R = Math.max(rx, ry);
+      if (Math.hypot(x - spawn.x, y - spawn.y) < 2.6 + R || Math.hypot(x - stairs.x, y - stairs.y) < 2.3 + R) continue;
+      if (clearing && Math.hypot(x - clearing.x, y - clearing.y) < (layout === 'swamplair' ? 5.6 : clearing.r) + R * 0.6) continue;
+      if (pools.some(p => Math.hypot(p.x - x, p.y - y) < Math.max(p.rx, p.ry) + R + 0.4)) continue;
+      pools.push({ x, y, rx, ry, a: rnd() * Math.PI, seed: rnd() * 100 });
+    }
+  }
+  // 그 자리의 물웅덩이 (없으면 null). 큰 늪 안 진흙 섬은 물 아님
+  const poolAt = (x, y) => pools.find(p => { const c = Math.cos(-p.a), s = Math.sin(-p.a), dx = x - p.x, dy = y - p.y, u = dx * c - dy * s, v = dx * s + dy * c;
+    return (u * u) / (p.rx * p.rx) + (v * v) / (p.ry * p.ry) < 1 && !(p.islands && p.islands.some(i => Math.hypot(x - i.x, y - i.y) < i.r)); }) || null;
   const streamDist = (x, y) => { if (!stream) return 99; let m = 99; for (const p of stream) m = Math.min(m, Math.hypot(p.x - x, p.y - y)); return m; };
 
   // 꽃밭 무리 (장식)
@@ -92,11 +118,13 @@ function genFloorMap(n) {
     if (pathDist(x, y) < 1.25 + r) return false;
     if (clearing && Math.hypot(x - clearing.x, y - clearing.y) < clearing.r + 0.4 + r) return false;
     if (streamDist(x, y) < 0.7 + r) return false;
+    if (poolAt(x, y) && !(swampEdgeOk && poolType === 'reeds')) return false;
     for (const o of obstacles) if (Math.hypot(o.x - x, o.y - y) < o.r + r + 0.55) return false;
     return true;
   };
+  let swampEdgeOk = false, poolType = null;
   const place = (type, x, y) => {
-    const r = OBST[type].r;
+    const r = OBST[type].r; poolType = type; swampEdgeOk = true;
     if (!free(x, y, r)) return false;
     obstacles.push({ obst: true, type, x, y, r, s: 0.85 + rnd() * 0.35, v: rnd() });
     return true;
@@ -123,6 +151,17 @@ function genFloorMap(n) {
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + rnd() * 0.3; place(rnd() < 0.6 ? 'stalagmite' : 'bones', clearing.x + Math.cos(a) * 4.0, clearing.y + Math.sin(a) * 4.0); }
     scatter('mushroom', 2);
   }
+  else if (layout === 'marsh') { scatter('deadtree', 2); scatter('reeds', 4); scatter('mossrock', 2); scatter('stump', 1); }
+  else if (layout === 'reeds') {                                            // 갈대밭: 갈대 무리
+    for (let g = 0; g < 4; g++) { const cx = 2 + rnd() * (W - 4), cy = 2 + rnd() * (H - 4); cluster('reeds', 4, cx, cy, 3.2); }
+    scatter('deadtree', 1); scatter('mossrock', 1);
+  } else if (layout === 'deadwood') { scatter('deadtree', 6); scatter('stump', 3); scatter('reeds', 2); scatter('bones', 1); }
+  else if (layout === 'bog') { scatter('reeds', 5); scatter('mossrock', 3); scatter('deadtree', 2); }
+  else if (layout === 'swamplair') {                                       // 암살자의 물웅덩이: 공터 둘레 죽은 나무·갈대
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + rnd() * 0.3, rr = 5.0 + rnd() * 0.8; place(rnd() < 0.45 ? 'deadtree' : 'reeds', clearing.x + 0.4 + Math.cos(a) * rr, clearing.y + 0.4 + Math.sin(a) * rr); }   // 늪 둘레
+    for (let k = 0; k < 5; k++) { const a = rnd() * Math.PI * 2, rr = 2.6 + rnd() * 1.2; place('reeds', clearing.x + 0.4 + Math.cos(a) * rr, clearing.y + 0.4 + Math.sin(a) * rr); }   // 늪 안 갈대
+    scatter('mossrock', 2); scatter('bones', 1);
+  }
   else if (layout === 'boss') {
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + rnd() * 0.3; place(rnd() < 0.7 ? 'tree' : 'bigrock', clearing.x + Math.cos(a) * 4.0, clearing.y + Math.sin(a) * 4.0); }
     scatter('bush', 2);
@@ -131,7 +170,7 @@ function genFloorMap(n) {
   const dry = 0;
   // 동굴 횃불 위치 (뒤쪽 벽을 따라)
   const torches = theme === 'cave' ? [0.2, 0.45, 0.7, 0.92].flatMap(q => [{ x: q * W, y: -0.15 }, { x: -0.15, y: q * H }]) : [];
-  return { layout, shape, theme, torches, stairs, name: LAYOUT_NAME[layout], path, pathDist, stream, streamDist, flowerPatches, obstacles, clearing, dry, seed: 1234 + n * 977 };
+  return { layout, shape, theme, torches, stairs, name: LAYOUT_NAME[layout], path, pathDist, stream, streamDist, flowerPatches, obstacles, clearing, dry, pools, poolAt, seed: 1234 + n * 977 };
 }
 
 // 장애물 밀어내기: 원 바깥으로 (미끄러지듯 돌아감)

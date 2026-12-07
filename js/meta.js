@@ -69,7 +69,7 @@ const Meta = {
     const floors = Math.max(0, (clear ? FLOORS.length + 1 : G.floor) - (r.startFloor || 1));   // 이번 판에 직접 오른 층만
     const g = META.GOLD;
     const parts = [['처치', r.kills, r.kills * g.kill], ['보스', r.bosses, r.bosses * g.boss], ['오른 층', floors, floors * g.floor]];
-    if (clear) parts.push(['20층 돌파', 1, g.clear]);
+    if (clear) parts.push([FLOORS.length + '층 돌파', 1, g.clear]);
     let sum = parts.reduce((s, x) => s + x[2], 0);
     const gu = this.val('goldUp');
     if (gu) { const b = Math.round(sum * gu); parts.push(['골드 강화', `+${Math.round(gu * 100)}%`, b]); sum += b; }

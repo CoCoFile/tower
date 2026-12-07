@@ -70,10 +70,17 @@ function skillCdOf(p, slot) {
 }
 function skillReady(p, slot) { return p.skills[slot || 0].cd <= 0; }
 
+// 늪 물웅덩이: 들어가면 느려짐 (리자드맨은 물에 익숙해서 그대로)
+function poolMul(u) {
+  if (!G.map || !G.map.poolAt || (u.kind && u.kind.startsWith('lizard'))) return 1;
+  const pl = G.map.poolAt(u.x, u.y);
+  if (pl && u.team === 'player' && Math.random() < 0.06) spawnParticles(u.x, u.y, { n: 1, color: ['#a8d8c8', '#e8fff8'], speed: 0.6, up: 1.2, life: 0.35 });
+  return pl ? (pl.slow || CFG.POOL_SLOW) : 1;
+}
 function moveToward(u, tx, ty, dt, stopDist) {
   const d = norm(tx - u.x, ty - u.y);
   if (d.l <= (stopDist || 0.05)) return true;
-  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.team === 'player' ? voltSpdMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' && blazeOn(u) ? 1.1 : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * dt;
+  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.team === 'player' ? voltSpdMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' && blazeOn(u) ? 1.1 : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * poolMul(u) * dt;
   const step = Math.min(sp, d.l - (stopDist || 0));
   const m = steerAround(u, d.x, d.y);                 // 앞에 장애물이 있으면 옆으로 비켜 감
   u.x += m.x * step; u.y += m.y * step;
@@ -112,7 +119,7 @@ function moveAway(u, from, dt) {
   if (ny < 1 || ny > CFG.MAP_H - 1) dy = 0;
   if (dx === 0 && dy === 0) { dx = -d.y; dy = d.x; }
   const n = norm(dx, dy);
-  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1);
+  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * poolMul(u);
   u.x += n.x * sp * dt; u.y += n.y * sp * dt;
   clampToMap(u);
 }
@@ -635,7 +642,7 @@ function manualAct(p, dt) {
   const md = Input.moveDir();
   if (md) {
     p.moveTarget = null; p.target = null; p.pendingSkill = null;
-    const sp = p.spd * (p.blocking ? CFG.BLOCK.moveMul : 1) * dt;
+    const sp = p.spd * (p.blocking ? CFG.BLOCK.moveMul : 1) * poolMul(p) * dt;
     p.x += md.x * sp; p.y += md.y * sp;
     if (!p.blocking) p.face = faceFrom(md.x, md.y);
     clampToMap(p);

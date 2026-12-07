@@ -636,7 +636,12 @@ function assassinPick(e, T, foe, d, dt) {
   if (e.dashCd === undefined) e.dashCd = S.dash.first;
   e.diveCd -= dt; e.dashCd -= dt;
   if (e.atkCd > 0.2) return false;
-  if (e.diveCd <= 0 && foe === p && !p.dead) { startDive(e); e.diveCd = enr ? S.dive.cd2 : S.dive.cd; return true; }
+  if (e.diveCd <= 0 && foe === p && !p.dead) {         // 잠수는 물에서만: 물 위면 바로, 아니면 가까운 물로 걸어감
+    const face = faceFrom(p.x - e.x, p.y - e.y), sp = shiftedPos(e, SPRITE_ANIMS.lizard_assassin.dive.shift, face);
+    if (!hasWater() || (isWater(e.x, e.y) && isWater(sp.x, sp.y))) { startDive(e); e.diveCd = enr ? S.dive.cd2 : S.dive.cd; return true; }
+    const w = nearestWater(e.x, e.y, 0.9);
+    if (w && dist(e, w) < 7) { moveToward(e, w.x, w.y, dt, 0.05); return true; }
+  }
   if (e.dashCd <= 0 && d >= S.dash.min && d <= S.dash.max) {
     e.curAtk = 'dash'; e.aim = { x: T.x, y: T.y }; e.atkFoe = foe;
     e.windupMax = e.windupT = S.dash.windup; e.atkSeq = (e.atkSeq || 0) + 1;
@@ -648,10 +653,25 @@ function assassinPick(e, T, foe, d, dt) {
   return false;
 }
 // 화면 가로 px(시트 기준) → 맵 좌표 이동 (잠수·튀어나오기 시트는 물보라 기준이라 시작·끝에 위치를 옮겨 맞춤)
-function shiftByPx(e, px) {
+function shiftedPos(e, px, face) {
   const sc = SPRITE_H[e.kind] / (SPRITES[e.kind] ? SPRITES[e.kind].height : 235);
-  const a = px * sc * e.face / (CFG.TILE_W / 2);
-  e.x += a / 2; e.y -= a / 2; clampToMap(e);
+  const a = px * sc * (face || e.face) / (CFG.TILE_W / 2), q = { x: e.x + a / 2, y: e.y - a / 2 };
+  clampToMap(q); return q;
+}
+function shiftByPx(e, px) { const q = shiftedPos(e, px); e.x = q.x; e.y = q.y; }
+// 늪 물 (25층 큰 늪 등): 암살자는 물에서만 잠수하고, 물속으로만 다니며, 물에서 튀어나옴
+function hasWater() { return !!(G.map && G.map.pools && G.map.pools.length); }
+function isWater(x, y) { return !!(G.map && G.map.poolAt && G.map.poolAt(x, y)); }
+function nearestWater(x, y, inset) {                  // inset: 물가에서 이만큼 안쪽 (칸 단위로 대충)
+  if (!hasWater()) return { x, y };
+  const M = G.map;
+  if (!M.waterPts) { M.waterPts = []; for (let i = 0.25; i < CFG.MAP_W; i += 0.25) for (let j = 0.25; j < CFG.MAP_H; j += 0.25) if (M.poolAt(i, j)) M.waterPts.push({ x: i, y: j }); }
+  let best = null, bd = 1e9;
+  for (const q of M.waterPts) {
+    if (inset && !(M.poolAt(q.x + inset, q.y) && M.poolAt(q.x - inset, q.y) && M.poolAt(q.x, q.y + inset) && M.poolAt(q.x, q.y - inset))) continue;
+    const d = (q.x - x) ** 2 + (q.y - y) ** 2; if (d < bd) { bd = d; best = q; }
+  }
+  return best || (inset ? nearestWater(x, y, 0) : null);
 }
 function startDive(e) {
   const S = e.data.assassin.dive, p = G.player;
@@ -673,10 +693,12 @@ function updateDive(e, dt) {
     if (D.t >= S.down) { D.ph = 'under'; D.t = 0; }
   } else if (D.ph === 'under') {
     if (p.target === e) p.target = null;
-    if (!p.dead) moveToward(e, p.x, p.y, dt * S.chase / Math.max(0.1, e.spd), 0);   // 물결이 쫓아옴
+    const goal = hasWater() ? nearestWater(p.x, p.y, 0.5) : p;   // 물속으로만: 플레이어에게 가장 가까운 물
+    if (!p.dead && goal) { const d = norm(goal.x - e.x, goal.y - e.y), st = Math.min(d.l, S.chase * dt); e.x += d.x * st; e.y += d.y * st; }   // 물결이 쫓아옴 (장애물 무시)
     if (Math.random() < 0.25) spawnParticles(e.x, e.y, { n: 1, color: ['#bff6ff'], speed: 0.4, up: 0.8, life: 0.4 });
     if (D.t >= (enr ? S.under2 : S.under)) {
-      D.ph = 'warn'; D.t = 0; D.x = p.x; D.y = p.y;
+      const w = hasWater() ? nearestWater(p.x, p.y, 0.5) : p;
+      D.ph = 'warn'; D.t = 0; D.x = w.x; D.y = w.y;
       D.hz = { x: D.x, y: D.y, r: S.r, until: G.time + S.warn, dur: S.warn, splash: true }; G.hazards.push(D.hz);
       SFX.play('charge', 0.6);
     }
