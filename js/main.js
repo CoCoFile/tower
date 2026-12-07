@@ -193,6 +193,7 @@ const Game = {
       for (const e of G.enemies) updateEnemy(e, dt);
       updateProjectiles(dt);
       updatePoison(dt);
+      updateCaveFall(dt);                              // 동굴: 떨어지는 종유석
       updateTraps(dt);
       resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem && !e.data.fixed) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
       updateAccessory(p, dt);

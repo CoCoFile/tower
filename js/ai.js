@@ -726,3 +726,48 @@ function updateDive(e, dt) {
     }
   }
 }
+
+// ---------------- 고블린 동굴 기믹: 떨어지는 종유석 (6~19층, 알현실 빼고) ----------------
+// 몇 초마다 1~3개: 대부분 플레이어 근처, 나머지는 맵 아무 곳. 그림자 원이 진해지며 종유석이 떨어짐 → 원 안 모두(적·망자 포함) 피해
+function updateCaveFall(dt) {
+  const C = CFG.CAVE_FALL, n = G.floor, p = G.player;
+  if (FLOOR_THEME(n) !== 'cave' || !G.map || G.map.layout === 'throne' || G.state !== 'play' || p.dead) return;
+  if (!G.enemies.some(e => !e.dead && !e.data.totem)) return;      // 다 잡으면 멈춤
+  const t = clamp((n - 6) / 13, 0, 1);
+  if (G.caveFallT === undefined || G.caveFallFloor !== n) { G.caveFallT = C.first; G.caveFallFloor = n; G.caveRock = null; }
+  G.caveFallT -= dt;
+  if (G.caveFallT > 0) return;
+  G.caveFallT = (C.cdA + (C.cdB - C.cdA) * t) * rand(0.8, 1.2);
+  if (!G.caveRock) { const g = createEnemy('goblin', n); G.caveRock = { team: 'enemy', kind: 'stalactite', atk: g.atk, crit: 0, data: {} }; }
+  const cnt = 1 + Math.floor((n - 6) / 5), warn = C.warnA + (C.warnB - C.warnA) * t;
+  for (let k = 0; k < cnt; k++) {
+    let x, y;
+    if (k === 0 || Math.random() < C.near) { x = p.x + rand(-1.6, 1.6); y = p.y + rand(-1.6, 1.6); if (Math.random() < 0.35) { x = p.x; y = p.y; } }
+    else { x = rand(1, CFG.MAP_W - 1); y = rand(1, CFG.MAP_H - 1); }
+    x = clamp(x, 0.6, CFG.MAP_W - 0.6); y = clamp(y, 0.6, CFG.MAP_H - 0.6);
+    const delay = k * 0.25;
+    G.delayed.push({ t: delay, fn: () => {
+      addEffect({ type: 'rockfall', x, y, max: warn, r: C.r, seed: Math.random() * 6, spike: true });
+      const hz = { x, y, r: C.r, until: G.time + warn }; G.hazards.push(hz);
+      SFX.play('rock', 0.25);
+      G.delayed.push({ t: warn, fn: () => {
+        G.hazards = G.hazards.filter(h => h !== hz);
+        if (G.floor !== n) return;
+        G.shake = Math.max(G.shake || 0, 0.14); SFX.play('rock', 0.7);
+        addEffect({ type: 'crack', x, y, max: 0.7, color: 'rgba(30,20,10,0.8)', lines: makeCrack(6, C.r) });
+        spawnParticles(x, y, { n: 16, color: ['#7a7268', '#5a534b', '#a89c8c', '#cfc6b0'], speed: 2.6, up: 3.5, size: 4 });
+        G.decals.push({ x, y, r: C.r * 0.8, t: 2.5, max: 2.5 });
+        const pl = G.player, R = C.r + 0.2;
+        if (!pl.dead && dist(pl, { x, y }) <= R) applyHit(G.caveRock, pl, C.mult);
+        for (const m of pl.minions || []) if (!m.dead && dist(m, { x, y }) <= R) applyHit(G.caveRock, m, C.mult);
+        for (const e of G.enemies) {                    // 적도 맞음 (최대 HP 비율, 보스는 조금)
+          if (e.dead || e.submerged || e.data.totem || dist(e, { x, y }) > R + 0.1 * e.data.size) continue;
+          const d = Math.max(1, Math.round(e.maxHp * (e.data.boss ? C.bossPct : C.enemyPct)));
+          e.hp -= d; e.hitFlash = 0.12; addText(e, String(d), '#d8cfc0');
+          if (!e.data.boss) e.stunT = Math.max(e.stunT || 0, 0.5);
+          if (e.hp <= 0) { e.hp = 0; onDeath(e, pl); }
+        }
+      } });
+    } });
+  }
+}

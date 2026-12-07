@@ -169,6 +169,13 @@ function drawVfxEffect(ctx, e, k, s) {
       ctx.beginPath(); ctx.ellipse(s.x, s.y, R, R * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
       const fall = Math.pow(k, 2), y = s.y - 420 * (1 - fall), sz = 14 + 6 * k;   // 가속하며 떨어짐
       ctx.globalAlpha = Math.min(1, k * 3);
+      if (e.spike) {                                  // 종유석: 끝이 아래로 뾰족한 돌기둥
+        const L = 34 + 6 * Math.sin(e.seed * 5), W = 9;
+        ctx.fillStyle = '#5a534b'; ctx.beginPath(); ctx.moveTo(s.x - W, y - L - 6); ctx.lineTo(s.x + W, y - L - 6); ctx.lineTo(s.x + 2, y); ctx.lineTo(s.x - 1, y - 2); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#7a7268'; ctx.beginPath(); ctx.moveTo(s.x - W + 2, y - L - 6); ctx.lineTo(s.x - 2, y - L - 6); ctx.lineTo(s.x - 1, y - 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(150,200,220,0.6)'; ctx.fillRect(s.x - 1, y - 8, 2, 4);    // 물기
+        return true;
+      }
       ctx.save(); ctx.translate(s.x, y - sz); ctx.rotate(e.seed + k * 4);
       ctx.fillStyle = '#5a534b'; ctx.beginPath();
       for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, rr = sz * (0.75 + 0.25 * Math.sin(e.seed * 3 + i * 2)); i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
