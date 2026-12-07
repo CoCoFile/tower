@@ -456,14 +456,20 @@ function updateKing(e, dt) {
   // 2페이즈: 근위병 소환 + 근위병이 살아 있는 동안 보호막
   if (!e.phase2 && e.hp / e.maxHp <= K.phase2.at) {
     e.phase2 = true; e.guards = [];
-    addText(e, '근위대장! 나를 지켜라!', '#ffd23f', true, -110);
+    addText(e, '근위대! 나를 지켜라!', '#ffd23f', true, -110);
     G.shake = Math.max(G.shake || 0, 0.3); SFX.play('warcry');
-    for (let k = 0; k < K.phase2.guards; k++) {
-      const g = createEnemy(K.phase2.guard, G.floor);
-      g.x = e.x + (k ? 1.6 : 1.3); g.y = e.y + (k ? 0.4 : 1.3); clampToMap(g);
-      G.enemies.push(g); e.guards.push(g);
-      addEffect({ type: 'puff', x: g.x, y: g.y, max: 0.5, color: '#ffd23f', r: 0.9 });
-    }
+    const put = (type, dx, dy) => {                       // 킹 앞(+x, 그림이 바라보는 쪽)에 금빛 연기와 함께 등장
+      const g = createEnemy(type, G.floor);
+      g.x = e.x + dx; g.y = e.y + dy; clampToMap(g); resolveObstacles(g, 0.35);
+      G.enemies.push(g);
+      addEffect({ type: 'puff', x: g.x, y: g.y, max: 0.5, color: '#ffd23f', r: type === 'hob_guard' ? 1.1 : 0.8 });
+      spawnParticles(g.x, g.y, { n: 10, color: ['#ffd23f', '#fff2b0', '#c9a23a'], speed: 1.8, up: 3 });
+      return g;
+    };
+    for (let k = 0; k < K.phase2.guards; k++) e.guards.push(put(K.phase2.guard, 2.0 + k * 0.6, k * 0.8));   // 근위대장: 살아 있는 동안 보호막
+    const spots = [[1.6, -1.6], [1.6, 1.6], [0.9, -2.6], [0.9, 2.6], [3.0, 0]];
+    let si = 0;
+    for (const [type, cnt] of K.phase2.escort || []) for (let k = 0; k < cnt; k++) { const [dx, dy] = spots[si++ % spots.length]; put(type, dx, dy); }
   }
   const sh = !!(e.guards && e.guards.some(g => !g.dead));
   if (e.shielded && !sh) { addText(e, '보호막이 깨졌다!', '#ffd23f', true, -110); addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.5, color: '#ffd23f', r: 2 }); }
@@ -504,7 +510,8 @@ function kingRelease(e) {
     G.shake = Math.max(G.shake || 0, 0.2); SFX.play('warcry');
     for (const [type, cnt] of K.summon.list) for (let k = 0; k < cnt; k++) {
       const m = createEnemy(type, G.floor);
-      if (Math.random() < 0.5) { m.x = rand(1, CFG.MAP_W - 1); m.y = 0.8; } else { m.x = 0.8; m.y = rand(1, CFG.MAP_H - 1); }
+      if (G.map && G.map.throne) { m.x = rand(3, CFG.MAP_W - 2); m.y = Math.random() < 0.5 ? 0.8 : CFG.MAP_H - 0.8; }   // 알현실: 양옆 벽에서
+      else if (Math.random() < 0.5) { m.x = rand(1, CFG.MAP_W - 1); m.y = 0.8; } else { m.x = 0.8; m.y = rand(1, CFG.MAP_H - 1); }
       G.enemies.push(m);
       addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#ff9f43', r: 0.8 });
     }

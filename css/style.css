@@ -437,3 +437,5 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 /* 보스 장비 교체 창: 맨 아래 세트 효과 변화 칸은 뺌 (각 줄에 n→n 표시가 이미 있음) */
 #loot-swap .sw-confirm { display: none; }
 .af-row { font-size: 13px; color: #ccc; line-height: 1.5; } .af-row b.up { color: #ffe14d; } .af-row b.lose { color: #ff6a5a; }
+
+.cx-mob.gold, .accd-mob.gold { filter: sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15); }   /* 킹의 근위대: 금색 */

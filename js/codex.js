@@ -39,11 +39,15 @@ const CODEX_MOBS = [
   { kind: 'heal_totem', lore: '샤먼이 땅에 박아 깨우는 뒤틀린 나무. 가지에 매달린 해골은 탑에서 쓰러진 고블린들의 것이고, 그들의 남은 기운으로 동료의 상처를 메운다. 샤먼의 주문이 끊기면 그대로 말라 부서진다.', short: '주변 고블린 회복', desc: '샤먼이 세우는 나무 토템. 솟아난 뒤 1초마다 주변 4칸 고블린의 HP를 채운다. 샤먼이 쓰러지면 같이 부서진다' },
   { kind: 'goblin_king', lore: '탑의 꼭대기 왕좌에 앉은 고블린의 왕. 탑 깊은 곳에 잠든 힘을 손에 넣어 평범한 고블린에서 왕이 되었고, 그 뒤로 왕좌에서 한 번도 일어나지 않았다고 한다. 지팡이 하나로 저주를 내리고, 호령 한 마디로 탑 전체의 고블린을 부린다.', short: '왕좌 고정 · 낙인·호령·위엄', desc: '20층 최종 보스. 왕좌에서 움직이지 않는다. 지팡이를 들면 저주 낙인(플레이어 자리에 보라 원이 차례로 터짐)·왕의 호령(맵 뒤쪽에서 부하 입장)을 쓰고, 가까이 붙으면 왕좌의 위엄(금색 큰 원 → 충격파·밀쳐냄). HP 50%에서 홉고블린 근위대장을 부르고 근위대장이 살아 있는 동안 무적 보호막' },
   { kind: 'hob_guard', lore: '고블린 킹이 가장 아끼는 호위. 족장 가운데 가장 강한 자를 골라 금빛 갑주를 입히고 왕좌 곁에 세웠다. 왕이 위험해질 때만 모습을 드러내며, 숨이 붙어 있는 한 왕에게 어떤 칼날도 닿지 못하게 한다.', short: '킹의 보호막 · 홉고블린 패턴', desc: '고블린 킹이 HP 50%에서 부르는 금빛 홉고블린. 찍기·휘두르기·지진·함성을 그대로 쓰고, 살아 있는 동안 킹은 피해를 받지 않는다. 먼저 쓰러뜨리자' },
+  { kind: 'royal_guard', lore: '킹이 무리에서 가려 뽑아 금빛 갑옷을 입힌 고블린들. 평소엔 알현실 문 앞을 지키다가 왕이 부르면 왕좌 앞으로 달려 나온다. 금을 두른 만큼 보통 고블린보다 단단하다.', short: '근위대 · 단단한 고블린', desc: '고블린 킹이 HP 50%에서 근위대장과 함께 부르는 금빛 고블린. 고블린처럼 몽둥이로 때리지만 더 단단하다' },
+  { kind: 'royal_shaman', lore: '왕관을 씌운 샤먼들 가운데 킹 곁에 남은 자. 금빛 로브를 걸치고 왕좌 옆에서 왕의 적에게 저주의 불꽃을 쏜다. 토템을 깎을 줄 알지만 알현실 바닥에는 박지 않는다.', short: '근위대 · 마법탄', desc: '고블린 킹이 HP 50%에서 근위대장과 함께 부르는 금빛 샤먼. 멀리서 마법탄만 쏜다 (토템·소환 없음)' },
   { kind: 'hobgoblin', lore: '고블린보다 두 배는 큰 홉고블린 무리의 우두머리. 동굴 깊은 곳에서 큰 도끼 한 자루로 무리를 휘어잡았다. 함성 한 번이면 겁먹은 고블린도 눈이 뒤집혀 달려든다. 땅을 내려찍으면 동굴 천장이 무너질 만큼 힘이 세다.', short: '찍기·휘두르기·지진·함성', desc: '내려찍기(앞쪽 원)·휘두르기(가까우면 넓은 부채꼴, 밀쳐냄)·기 모아 내려찍기(붉게 빛나며 "!!" → 지진과 맵 곳곳 낙석)·전투 함성(주변 고블린 격노). HP 50%에 졸개를 부른다' },
 ];
+const KING_CALL = ['hob_guard', 'royal_guard', 'royal_shaman'];
+const GOLD_MOBS = KING_CALL;
 function mobFloors(kind) {
   const f = FLOORS.filter(F => F.spawns.some(s => s[0] === kind)).map(F => F.n);
-  if (!f.length) return kind === 'heal_totem' ? '샤먼이 소환' : kind === 'hob_guard' ? '20층 (킹이 부름)' : '';
+  if (!f.length) return kind === 'heal_totem' ? '샤먼이 소환' : KING_CALL.includes(kind) ? '20층 (킹이 부름)' : '';
   if (f.length > 4) return `${f[0]}~${f[f.length - 1]}층`;
   return f.map(n => n + '층').join('·');
 }
@@ -90,7 +94,7 @@ const CodexUI = {
         ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과</div><div class="accd-tiers">${tiers}</div>` : ''}`;
     } else if (type === 'mob') {
       const m = CODEX_MOBS.find(x => x.kind === id), e = ENEMIES[id], r = d.mobs[id] || {};
-      html = `<div class="accd-top"><img class="accd-mob" src="${SPRITE_FILES[id] || 'assets/' + id + '.png'}" alt="" onerror="this.remove()"><div>
+      html = `<div class="accd-top"><img class="accd-mob${GOLD_MOBS.includes(id) ? ' gold' : ''}" src="${SPRITE_FILES[id] || 'assets/' + id + '.png'}" alt="" onerror="this.remove()"><div>
           <div class="nm">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div><div class="rar" style="color:#aaa">${mobFloors(id)} · 쓰러뜨림 ${r.kill || 0}</div>
           <div class="st">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''}</div><div class="rar" style="color:#777">1층 기준, 층마다 +12%</div></div></div>
         ${m.lore ? `<div class="accd-h">배경</div><div class="accd-lore">${m.lore}</div>` : ''}
@@ -149,9 +153,9 @@ const CodexUI = {
   body_mobs(d) {
     return `<div class="cx-grid mobs">${CODEX_MOBS.map(m => {
       const e = ENEMIES[m.kind], r = d.mobs[m.kind];
-      if (!r || !r.meet) return `<div class="cx-card mob locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-desc">${m.kind === 'heal_totem' ? '샤먼과 싸우면 만날 수 있다' : m.kind === 'hob_guard' ? '20층 킹이 부른다' : mobFloors(m.kind) + '에서 만날 수 있다'}</div></div>`;
+      if (!r || !r.meet) return `<div class="cx-card mob locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-desc">${m.kind === 'heal_totem' ? '샤먼과 싸우면 만날 수 있다' : KING_CALL.includes(m.kind) ? '20층 킹이 부른다' : mobFloors(m.kind) + '에서 만날 수 있다'}</div></div>`;
       return `<div class="cx-card mob ${e.boss ? 'boss' : ''}" data-k="mob:${m.kind}">
-        <img class="cx-mob" src="${SPRITE_FILES[m.kind] || 'assets/' + m.kind + '.png'}" alt="" onerror="this.remove()">
+        <img class="cx-mob${GOLD_MOBS.includes(m.kind) ? ' gold' : ''}" src="${SPRITE_FILES[m.kind] || 'assets/' + m.kind + '.png'}" alt="" onerror="this.remove()">
         <div class="cx-name">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div>
         <div class="cx-sub">${mobFloors(m.kind)} · 쓰러뜨림 ${r.kill}</div>
         <div class="cx-stat">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''} <span class="dim">(1층 기준, 층마다 +12%)</span></div>

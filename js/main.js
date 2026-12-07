@@ -33,8 +33,10 @@ const Game = {
     G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.corpses = [];
     G.stairs = null;
     const p = G.player;
+    G.map = genFloorMap(n);                            // 층마다 다른 배치 + 장애물
+    const sp = G.map.spawn || { x: CFG.MAP_W - 2, y: CFG.MAP_H - 2 };
     Object.assign(p, {
-      x: CFG.MAP_W - 2, y: CFG.MAP_H - 2, target: null, moveTarget: null, pendingSkill: null,
+      x: sp.x, y: sp.y, target: null, moveTarget: null, pendingSkill: null,
       atkCd: 0, dodgeCd: 0, trapCd: 0, dodgeCharges: undefined, dodgeRecharge: 0, dodgeT: 0, castT: 0, stunT: 0, invulnT: 1.0, blocking: false, dead: false,
     });
     for (const st of p.skills) st.cd = 0;
@@ -43,22 +45,20 @@ const Game = {
     G.snapshot = snapshotPlayer(p);
 
     // 적은 맵 위쪽(먼 쪽)에 배치, 보스는 중앙 뒤
-    G.map = genFloorMap(n);                            // 층마다 다른 배치 + 장애물
     for (const [type, cnt] of f.spawns) {
       for (let i = 0; i < cnt; i++) {
         const e = createEnemy(type, n);
-        if (e.data.kingAI) {                               // 고블린 킹: 맵 뒤쪽 가운데 왕좌. 왕좌 자리는 부딪힘, 계단(탈출)은 옆으로
-          e.x = 4.3; e.y = 4.3;
-          G.map.obstacles = G.map.obstacles.filter(o => dist(o, e) > 2.6);
+        if (e.data.kingAI) {                               // 고블린 킹: 알현실 왼쪽 뒤 벽 가운데 왕좌 (그림처럼 오른쪽 아래를 봄). 왕좌 자리는 부딪힘
+          const T = G.map.throne || { x: 2.3, y: CFG.MAP_H / 2 };
+          e.x = T.x; e.y = T.y;
           G.map.obstacles.push({ obst: true, throne: true, x: e.x, y: e.y, r: 0.75, type: 'throne' });
-          G.map.stairs = { x: 1.6, y: 8.6 };
-          G.map.obstacles = G.map.obstacles.filter(o => o.throne || dist(o, G.map.stairs) > 2);
           G.enemies.push(e); continue;
         }
         if (e.data.boss) {                                 // 보스: 공터 가운데, 여러 마리면 둘레로 벌려 세움
           const c = G.map.clearing || { x: 4, y: 4 }, k = G.enemies.filter(o => o.data.boss).length;
           e.x = c.x + (k ? Math.cos(k * 2.1) * 2.6 : 0); e.y = c.y + (k ? Math.sin(k * 2.1) * 2.6 : 0);
         }
+        else if (G.map.throne) { e.x = rand(4.5, 9.5); e.y = rand(3.5, CFG.MAP_H - 3.5); }   // 알현실: 홀 가운데
         else { e.x = rand(2, 8); e.y = rand(2, 8); }
         for (let k = 0; k < 3; k++) resolveObstacles(e, 0.35);
         clampToMap(e);
@@ -193,7 +193,7 @@ const Game = {
       for (const e of G.enemies) updateEnemy(e, dt);
       updateProjectiles(dt);
       updateTraps(dt);
-      resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
+      resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem && !e.data.fixed) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
       updateAccessory(p, dt);
       updateAllies(dt);
       updateDrops(dt);

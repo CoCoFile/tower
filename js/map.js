@@ -9,12 +9,31 @@ const PATH_SHAPE = { 1: 'diag', 2: 'right', 3: 'cross', 4: 'left', 5: 'boss', 6:
 const GRASS_LAYOUT = { 1: 'meadow', 2: 'grove', 3: 'rocky', 4: 'stream', 5: 'boss',            // 초원
                        6: 'tunnel', 7: 'mushroom', 8: 'crystal', 9: 'river', 10: 'lair' };       // 동굴
 const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 언덕', stream: '시냇가', boss: '고블린 제단',
-                      tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴' };
+                      tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴', throne: '고블린 킹의 알현실' };
 // 장애물 종류: r = 부딪힘 반경(칸)
 const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
-               stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 } };
+               stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 },
+               pillar: { r: 0.42 }, brazier: { r: 0.32 }, treasure: { r: 0.34 } };   // 알현실(20층)
+
+// 20층: 고블린 킹의 알현실 — 킹은 왼쪽 뒤 벽(x=0) 가운데 왕좌에서 오른쪽 아래(+x, 그림이 바라보는 쪽)를 봄.
+//  플레이어는 맞은편(오른쪽 앞)에서 들어와 붉은 융단을 따라 왕좌로. 융단 양옆에 금장 기둥, 왕좌 양옆에 화로, 뒤 구석에 보물 더미
+function genThroneMap(n) {
+  const W = CFG.MAP_W, H = CFG.MAP_H, cy = H / 2;
+  const throne = { x: 2.3, y: cy }, spawn = { x: W - 1.8, y: cy }, stairs = { x: 1.5, y: 1.5 };
+  const path = []; for (let k = 0; k <= 40; k++) path.push({ x: spawn.x + (throne.x + 0.8 - spawn.x) * k / 40, y: cy });
+  const pathDist = (x, y) => { let m = 99; for (const p of path) m = Math.min(m, Math.hypot(p.x - x, p.y - y)); return m; };
+  const obstacles = [], O = (type, x, y, s) => obstacles.push({ obst: true, type, x, y, r: OBST[type].r, s: s || 1, v: (x * 7.3 + y * 3.1) % 1 });
+  for (const x of [5.5, 9.5]) { O('pillar', x, cy - 3.6); O('pillar', x, cy + 3.6); }
+  O('brazier', 1.7, cy - 2.5); O('brazier', 1.7, cy + 2.5);
+  O('treasure', 1.0, cy - 3.2, 1.1); O('treasure', 1.1, cy + 3.3); O('treasure', 1.0, H - 1.3, 0.9);
+  // 횃불: 킹 뒤(왼쪽 벽 가운데)는 깃발 자리라 비움
+  const torches = [0.15, 0.32, 0.68, 0.85].map(q => ({ x: -0.15, y: q * H })).concat([0.2, 0.45, 0.7, 0.92].map(q => ({ x: q * W, y: -0.15 })));
+  return { layout: 'throne', shape: 'throne', theme: 'cave', torches, stairs, spawn, throne, name: LAYOUT_NAME.throne, path, pathDist, stream: null, streamDist: () => 99,
+           flowerPatches: [], obstacles, clearing: null, dry: 0, seed: 1234 + n * 977 };
+}
 
 function genFloorMap(n) {
+  if (n === 20) return genThroneMap(n);
   const W = CFG.MAP_W, H = CFG.MAP_H;
   let seed = 7919 + n * 104729;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };

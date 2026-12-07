@@ -285,12 +285,12 @@ const ENEMIES = {
       curse:   { first: 2.5, cd: 4.5, windup: 0.9, marks: 3, marks2: 5, gap: 0.35, warn: 0.8, r: 1.1, mult: 1.2 },   // 저주 낙인: 플레이어 자리에 차례로 원 → 터짐
       summon:  { first: 9, cd: 18, windup: 1.0, list: [['goblin', 2], ['goblin_archer', 1]] },                   // 왕의 호령: 맵 뒤쪽 가장자리에서 부하 입장
       majesty: { near: 2.8, cd: 6, windup: 1.0, r: 3.0, mult: 1.5, kb: 2.2 },                                    // 왕좌의 위엄: 붙어 있으면 큰 원 → 충격파 + 밀쳐냄
-      phase2:  { at: 0.5, guards: 1, guard: 'hob_guard', cdMul: 0.7 },                                           // HP 50%: 홉고블린 근위대장 + 살아 있는 동안 무적 보호막
+      phase2:  { at: 0.5, guards: 1, guard: 'hob_guard', escort: [['royal_guard', 2], ['royal_shaman', 1]], cdMul: 0.7 },   // HP 50%: 근위대 — 홉고블린 근위대장(살아 있는 동안 킹 무적) + 황금 고블린 2 + 황금 고블린 샤먼 1
     },
   },
-  royal_guard: {
-    name: '왕실 근위병', icon: '근', color: '#d9b04a', size: 0.95,
-    hp: 160, atk: 14, def: 18, spd: 2.0, atkSpd: 0.55, range: 1.2, windup: 0.55,
+  royal_guard: {                             // 황금 고블린: 킹의 근위대 (고블린 그림 + 금색)
+    name: '황금 고블린', icon: '금', color: '#d9b04a', size: 0.95,
+    hp: 100, atk: 12, def: 12, spd: 2.1, atkSpd: 0.55, range: 1.2, windup: 0.5,
     exp: 40, attackType: 'melee',
   },
   heal_totem: {
@@ -301,6 +301,11 @@ const ENEMIES = {
     healRadius: 4, healTick: 1, healPct: 0.012, bossHealMul: 0.5,   // 1초마다 4칸 안 아군 최대HP 1.2% (보스는 절반)
   },
 };
+// 황금 고블린 샤먼: 킹의 근위대 (샤먼 그림 + 금색, 마법탄만 — 토템·소환·드랍 없음)
+ENEMIES.royal_shaman = Object.assign({}, ENEMIES.goblin_shaman, {
+  name: '황금 고블린 샤먼', icon: '샤', color: '#d9b04a', size: 1.25, boss: false,
+  hp: 150, atk: 14, def: 8, exp: 60, drop: null, summon: [], totemCd: 0,
+});
 // 킹의 근위대장: 홉고블린을 금빛으로 (패턴은 그대로, HP 낮춤, 소환·드랍 없음)
 ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
   name: '홉고블린 근위대장', icon: '대', color: '#d9b04a', hp: 400, exp: 150, summon: [], drop: null,

@@ -18,6 +18,7 @@ const SPRITE_FILES = {
   hobgoblin: 'assets/hobgoblin.png',
   goblin_king: 'assets/goblin_king.png',
   royal_guard: 'assets/goblin.png',
+  royal_shaman: 'assets/goblin_shaman.png',
   hob_guard: 'assets/hobgoblin.png',        // 홉고블린 그림 + 금색          // 고블린 그림 + 금색으로 물들여 그림
   item_hob_axe: 'assets/item_hob_axe.png', item_hob_skull: 'assets/item_hob_skull.png', item_hob_loincloth: 'assets/item_hob_loincloth.png', item_hob_horn: 'assets/item_hob_horn.png',
   item_fang_necklace: 'assets/item_fang_necklace.png',
@@ -77,7 +78,7 @@ const SPRITE_ANIMS = {
     walk: { file: 'assets/goblin_archer_walk.png', frames: 30, fps: 14 },
     attack: { file: 'assets/goblin_archer_attack.png', frames: 12, windup: 8, dur: 0.35 },   // 앞 8장 = 화살 꺼내 시위 당기기(예고 0.6초), 뒤 4장 = 쏜 뒤 활 내리기
   },
-};SPRITE_ANIMS.royal_guard = SPRITE_ANIMS.goblin; SPRITE_ANIMS.hob_guard = SPRITE_ANIMS.hobgoblin;   // 근위병은 고블린 시트를 그대로 씀
+};SPRITE_ANIMS.royal_guard = SPRITE_ANIMS.goblin; SPRITE_ANIMS.hob_guard = SPRITE_ANIMS.hobgoblin; SPRITE_ANIMS.royal_shaman = SPRITE_ANIMS.goblin_shaman;   // 근위병은 고블린 시트를 그대로 씀
 
 // 도트를 또렷하게(보간 없이) 그릴 캐릭터
 const SPRITE_PIXEL = {};   // 예) goblin: true
@@ -89,7 +90,7 @@ const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
   warrior: 84, archer: 72, mage: 72, rogue: 72,
-  goblin: 56, goblin_archer: 56, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145,
+  goblin: 56, goblin_archer: 56, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
 };
 
 const SPRITES = {};

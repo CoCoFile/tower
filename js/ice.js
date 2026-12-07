@@ -189,7 +189,7 @@ function makeMinion(p, kind, base, kindOf) {
     spd: D.spd || 2, atkSpd: D.atkSpd || 0.5, range: Math.max(1, D.range || 1.1),
     x: p.x, y: p.y, face: 1, atkCd: 0.6, windupT: 0, windupMax: 1, hitFlash: 0, invulnT: 0, stunT: 0, swingT: 0, dead: false,
   };
-  if (kind === 'goblin_shaman') m.range = 5;
+  if (kind === 'goblin_shaman' || kind === 'royal_shaman') m.range = 5;
   if (kind === 'goblin_archer') m.range = 5;
   minionStats(p, m);
   m.hp = m.maxHp;
