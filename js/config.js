@@ -594,8 +594,8 @@ const ICE_LINES = {
              { n: 8, desc: '얼음 결정 최대 6개, 결정이 깨질 때 얼음 파편 (주변 1.5칸 ATK 50% 냉기)' } ] },
 };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩, 4초 (쌓을 때마다 갱신)
-//  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 3초 동안 한기 안 쌓임
-const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 3, raiseAt: 5 };
+//  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
+const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5 };
 // 망자: 원래 적보다 약하게 (사용자: 체력·딜 둘 다). 세트·장신구 보정은 배율에 곱해 더함, 원래 적의 90% 상한
 const MINION = { ratio: 0.5, skel: 0.4, boss: 0.3, def: 0.5, cap: 0.9, skelCd: 15, skelMax: 2, floorHeal: 0.3, revive: 10, gripCd: 3 };
 // 얼음 결정: 하나 = 최대 HP 8% 임시 체력

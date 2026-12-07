@@ -100,8 +100,8 @@ function shatter(p, e) {
   SFX.play('shatter'); G.shake = Math.max(G.shake || 0, 0.15); hitStop(0.03);
   const hit = G.enemies.filter(o => !o.dead && dist(o, { x, y }) <= R);
   for (const o of hit) {
-    applyHit(p, o, o === e ? mult : mult * 0.8, { fx: true, ice: true, chill: 0, stored: true });
-    if (stored > 0) dealIce(p, o, stored * (o === e ? 1 : 0.4), { noMul: true });
+    applyHit(p, o, o === e ? mult : mult * 0.5, { fx: true, ice: true, chill: 0, stored: true });   // 주변은 절반
+    if (stored > 0) dealIce(p, o, stored * (o === e ? 1 : 0.25), { noMul: true });
   }
   if (!e.dead) { e.chill = 0; e.chillStore = 0; }
   for (const o of hit) if (o !== e && !o.dead) addChill(p, o, chillN);   // 주변 한기 → 쌓이면 다시 깨짐 (연쇄)
