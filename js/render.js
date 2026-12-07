@@ -960,7 +960,7 @@ const Render = {
     if (e.type === 'lob') {                              // 날아가는 독 폭탄 (포물선 + 빙글빙글)
       const a = ISO.toScreen(e.x0, e.y0), b = ISO.toScreen(e.x1, e.y1), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - 40 - Math.sin(k * Math.PI) * 90 + 40 * k;
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
-      const im = SPRITES.lizard_bomb;
+      const im = SPRITES.poison_bomb;
       ctx.translate(x, y); ctx.rotate(k * 9);
       if (im) ctx.drawImage(im, -13, -16, 26, 32); else { ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore(); return;

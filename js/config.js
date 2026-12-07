@@ -254,7 +254,7 @@ const ENEMIES = {
     exp: 28, attackType: 'arrow', projSpeed: 8,
   },
   // 21~40층 리자드맨 창병 (아직 층에 안 나옴): 창을 겨눴다가 앞으로 돌진하며 찌름 — 지나가는 길의 모두를 맞힘
-  lizardman: {
+  lizard_spear: {
     name: '리자드맨 창병', icon: '창', color: '#5a8a4a', size: 0.9,
     hp: 80, atk: 12, def: 8, spd: 2.0, atkSpd: 0.4, range: 2.8, windup: 0.85,
     exp: 32, attackType: 'lunge',
@@ -685,29 +685,29 @@ const ACC_STAT_TEXT = {
 // ============================================================
 const BOSS_ITEMS = [
   // 10층 홉고블린 족장 드랍 (대지 속성)
-  { id: 'hob_axe', el: 'earth', name: '족장의 도끼', icon: 'assets/item_hob_axe.png', boss: true, weight: 10, rarity: 'sig',
+  { id: 'hob_axe', el: 'earth', name: '족장의 도끼', icon: 'assets/items/hob_axe.png', boss: true, weight: 10, rarity: 'sig',
     stat: { atk: 4 }, unique: 'axe', axe: { r: 2.2, mult: 1.5, stun: 0.6 },
     udesc: 'Q를 쓸 때마다 도끼 충격파: 주변 2.2칸 ATK 150% + 0.6초 기절' },
-  { id: 'hob_skull', el: 'earth', name: '족장의 해골', icon: 'assets/item_hob_skull.png', boss: true, weight: 30, rarity: 'epic',
+  { id: 'hob_skull', el: 'earth', name: '족장의 해골', icon: 'assets/items/hob_skull.png', boss: true, weight: 30, rarity: 'epic',
     stat: { atk: 2 }, unique: 'skull', skull: { per: 0.06, max: 5, dur: 4 },
     udesc: '적 처치 시 4초간 공격력 +6% (최대 5중첩)' },
-  { id: 'hob_loincloth', el: 'earth', name: '족장의 가죽 요포', icon: 'assets/item_hob_loincloth.png', boss: true, weight: 30, rarity: 'epic',
+  { id: 'hob_loincloth', el: 'earth', name: '족장의 가죽 요포', icon: 'assets/items/hob_loincloth.png', boss: true, weight: 30, rarity: 'epic',
     stat: { hp: 60 }, unique: 'loincloth', loincloth: { reduce: 0.1 },
     udesc: '최대 HP +60, 받는 피해 -10%' },
-  { id: 'hob_horn', el: 'earth', name: '홉고블린의 뿔', icon: 'assets/item_hob_horn.png', boss: true, weight: 30, rarity: 'epic',
+  { id: 'hob_horn', el: 'earth', name: '홉고블린의 뿔', icon: 'assets/items/hob_horn.png', boss: true, weight: 30, rarity: 'epic',
     stat: { def: 4 }, unique: 'horn', horn: { at: 0.5, stun: 1, dur: 6, atk: 0.3, r: 3 },
     udesc: 'HP 50% 이하 시 전투 함성 (층마다 1회): 주변 3칸 적 1초 기절 + 6초간 공격력 +30%' },
-  { id: 'shaman_charm', el: 'nature', name: '샤먼의 토템 부적', icon: 'assets/item_shaman_charm.png', boss: true, weight: 10, rarity: 'sig',
+  { id: 'shaman_charm', el: 'nature', name: '샤먼의 토템 부적', icon: 'assets/items/shaman_charm.png', boss: true, weight: 10, rarity: 'sig',
     stat: { hp: 30 }, unique: 'charm', active: true,
     udesc: '[T] 토템의 가호 (쿨 25초): 10초 동안 1초마다 최대 HP 3% 회복',
     heal: { dur: 10, tick: 1, pct: 0.03 }, cd: 25 },
-  { id: 'fang_necklace', el: 'nature', name: '송곳니 목걸이', icon: 'assets/item_fang_necklace.png', boss: true, weight: 30, rarity: 'epic',
+  { id: 'fang_necklace', el: 'nature', name: '송곳니 목걸이', icon: 'assets/items/fang_necklace.png', boss: true, weight: 30, rarity: 'epic',
     stat: { atk: 2 }, unique: 'fang',
     udesc: '적 처치 시 4초간 공격 속도 +30%, 이동 속도 +10%', fang: { dur: 4, atkSpd: 0.3, spd: 0.1 } },
-  { id: 'shaman_robe', el: 'nature', name: '샤먼의 로브', icon: 'assets/item_shaman_robe.png', boss: true, weight: 30, rarity: 'epic',
+  { id: 'shaman_robe', el: 'nature', name: '샤먼의 로브', icon: 'assets/items/shaman_robe.png', boss: true, weight: 30, rarity: 'epic',
     stat: { def: 4 }, unique: 'robe',
     udesc: 'HP 40% 이하 시 보호막: 4초간 받는 피해 -50% (쿨 20초)', robe: { at: 0.4, dur: 4, reduce: 0.5, cd: 20 } },
-  { id: 'skull_staff', el: 'nature', name: '해골 지팡이', icon: 'assets/item_skull_staff.png', boss: true, weight: 30, rarity: 'epic',
+  { id: 'skull_staff', el: 'nature', name: '해골 지팡이', icon: 'assets/items/skull_staff.png', boss: true, weight: 30, rarity: 'epic',
     stat: { skillDmg: 0.05 }, unique: 'staff',
     udesc: 'Q·E 사용 시 초록 마법탄 3발이 주변 적에게 날아감 (각 ATK 50%)', staff: { n: 3, mult: 0.5, range: 6 } },
 ];

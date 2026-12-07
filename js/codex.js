@@ -94,7 +94,7 @@ const CodexUI = {
         ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과</div><div class="accd-tiers">${tiers}</div>` : ''}`;
     } else if (type === 'mob') {
       const m = CODEX_MOBS.find(x => x.kind === id), e = ENEMIES[id], r = d.mobs[id] || {};
-      html = `<div class="accd-top"><img class="accd-mob${GOLD_MOBS.includes(id) ? ' gold' : ''}" src="${SPRITE_FILES[id] || 'assets/' + id + '.png'}" alt="" onerror="this.remove()"><div>
+      html = `<div class="accd-top"><img class="accd-mob${GOLD_MOBS.includes(id) ? ' gold' : ''}" src="${SPRITE_FILES[id] || 'assets/units/' + id + '/base.png'}" alt="" onerror="this.remove()"><div>
           <div class="nm">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div><div class="rar" style="color:#aaa">${mobFloors(id)} · 쓰러뜨림 ${r.kill || 0}</div>
           <div class="st">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''}</div><div class="rar" style="color:#777">1층 기준, 층마다 +12%</div></div></div>
         ${m.lore ? `<div class="accd-h">배경</div><div class="accd-lore">${m.lore}</div>` : ''}
@@ -155,7 +155,7 @@ const CodexUI = {
       const e = ENEMIES[m.kind], r = d.mobs[m.kind];
       if (!r || !r.meet) return `<div class="cx-card mob locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-desc">${m.kind === 'heal_totem' ? '샤먼과 싸우면 만날 수 있다' : KING_CALL.includes(m.kind) ? '20층 킹이 부른다' : mobFloors(m.kind) + '에서 만날 수 있다'}</div></div>`;
       return `<div class="cx-card mob ${e.boss ? 'boss' : ''}" data-k="mob:${m.kind}">
-        <img class="cx-mob${GOLD_MOBS.includes(m.kind) ? ' gold' : ''}" src="${SPRITE_FILES[m.kind] || 'assets/' + m.kind + '.png'}" alt="" onerror="this.remove()">
+        <img class="cx-mob${GOLD_MOBS.includes(m.kind) ? ' gold' : ''}" src="${SPRITE_FILES[m.kind] || 'assets/units/' + m.kind + '/base.png'}" alt="" onerror="this.remove()">
         <div class="cx-name">${e.name}${e.boss ? ' <em class="b">보스</em>' : ''}</div>
         <div class="cx-sub">${mobFloors(m.kind)} · 쓰러뜨림 ${r.kill}</div>
         <div class="cx-stat">HP ${e.hp} · 공격 ${e.atk} · 방어 ${e.def}${e.range > 2 ? ' · 사거리 ' + e.range : ''} <span class="dim">(1층 기준, 층마다 +12%)</span></div>

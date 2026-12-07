@@ -5,19 +5,19 @@
 
 const ACC_BY_ID = {};
 for (const a of ACCESSORIES.concat(BOSS_ITEMS)) ACC_BY_ID[a.id] = a;
-// 장신구 아이콘 (assets/item_<id>.png, 원본 assets/불꽃_아이템_아이콘/)
+// 장신구 아이콘 (assets/items/<id>.png, 원본 art/items/fire/)
 const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip', 'ember_spray', 'blaze_will', 'flame_ward', 'hell_brand', 'sun_sword',
   'ignite_stone', 'flame_band', 'coal_heart', 'powder_pouch', 'chain_fuse', 'pyre_neck', 'overheat_core', 'flame_cycle', 'crimson_chain',
   'lava_boots', 'magma_gaunt', 'lava_flask', 'boiling_blood', 'lava_core', 'crater', 'magma_armor', 'lava_wave', 'volcano', 'phoenix_feather',
-  // 냉기 (원본 assets/얼음_아이템_아이콘/)
+  // 냉기 (원본 art/items/ice/)
   'frost_ring', 'ice_crystal', 'chill_charm', 'freeze_stone', 'icicle_pouch', 'frost_mist', 'ice_mail', 'winter_king_ring', 'absolute_zero',
   'frost_tomb', 'cold_crystal', 'dead_chain', 'cold_soul', 'ice_banner', 'soul_harvest', 'frost_grip', 'winter_scepter', 'frost_crown',
   'frost_gem', 'quick_freeze', 'thick_ice', 'cold_breath', 'crystal_absorb', 'sharp_crystal', 'firm_frost', 'eternal_winter', 'ice_prison', 'frost_horn',
-  // 뇌기 (원본 assets/뇌기_아이템_아이콘/)
+  // 뇌기 (원본 art/items/volt/)
   'volt_ring', 'thunder_crystal', 'capacitor', 'insul_glove', 'hv_coil', 'short_circuit', 'static_cloak', 'rampage_circuit', 'thunder_heart',
   'copper_neck', 'conductor_ring', 'thunder_charm', 'lightning_rod', 'fork_bolt', 'residual_current', 'discharge_band', 'storm_core', 'thunder_chain',
   'bolt_boots', 'gale_feather', 'static_shoes', 'wind_cloak', 'bolt_afterimage', 'counter_bolt', 'sprint_instinct', 'thunder_breach', 'bolt_step', 'thunder_drum'];
-for (const id of ACC_ICON_IDS) if (ACC_BY_ID[id] && !ACC_BY_ID[id].icon) ACC_BY_ID[id].icon = `assets/item_${id}.png`;
+for (const id of ACC_ICON_IDS) if (ACC_BY_ID[id] && !ACC_BY_ID[id].icon) ACC_BY_ID[id].icon = `assets/items/${id}.png`;
 // 고유 효과를 가진 보스 장신구 (없으면 null)
 function uniqueItem(p, key) {
   for (const id of p.accs || []) if (ACC_BY_ID[id].unique === key) return ACC_BY_ID[id];

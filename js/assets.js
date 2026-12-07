@@ -1,39 +1,40 @@
 // ============================================================
 // assets.js — 이미지 슬롯
-// assets/ 폴더에 아래 이름으로 PNG를 넣으면 자동으로 사용됩니다.
+// 게임이 읽는 그림은 assets/ 아래 (규칙은 assets/README.txt):
+//   units/<kind>/base.png(정지)·walk.png·attack.png… / items/<id>.png / skills/<id>.png / fx/<name>.png / app/
 // 파일이 없으면 도형(임시 그래픽)으로 그립니다.
 // ============================================================
 
 const SPRITE_FILES = {
   // 캐릭터 (권장 128×128, 투명 배경, 발이 이미지 아래쪽 가운데, 오른쪽을 바라보게)
-  warrior: 'assets/warrior.png',
-  archer: 'assets/archer.png',
-  mage: 'assets/mage.png',
-  rogue: 'assets/rogue.png',
-  goblin: 'assets/goblin.png',
-  lizardman: 'assets/lizardman.png',
-  lizard_dart: 'assets/lizard_dart.png',
-  lizard_bomb: 'assets/lizard_bomb.png',
-  goblin_archer: 'assets/goblin_archer.png',
-  goblin_shaman: 'assets/goblin_shaman.png',
-  heal_totem: 'assets/heal_totem.png',
-  item_shaman_charm: 'assets/item_shaman_charm.png',
-  hobgoblin: 'assets/hobgoblin.png',
-  goblin_king: 'assets/goblin_king.png',
-  royal_guard: 'assets/goblin.png',
-  royal_shaman: 'assets/goblin_shaman.png',
-  hob_guard: 'assets/hobgoblin.png',        // 홉고블린 그림 + 금색          // 고블린 그림 + 금색으로 물들여 그림
-  item_hob_axe: 'assets/item_hob_axe.png', item_hob_skull: 'assets/item_hob_skull.png', item_hob_loincloth: 'assets/item_hob_loincloth.png', item_hob_horn: 'assets/item_hob_horn.png',
-  item_fang_necklace: 'assets/item_fang_necklace.png',
-  item_shaman_robe: 'assets/item_shaman_robe.png',
-  item_skull_staff: 'assets/item_skull_staff.png',
+  warrior: 'assets/units/warrior/base.png',
+  archer: 'assets/units/archer/base.png',
+  mage: 'assets/units/mage/base.png',
+  rogue: 'assets/units/rogue/base.png',
+  goblin: 'assets/units/goblin/base.png',
+  lizard_spear: 'assets/units/lizard_spear/base.png',
+  lizard_dart: 'assets/units/lizard_dart/base.png',
+  poison_bomb: 'assets/fx/poison_bomb.png',
+  goblin_archer: 'assets/units/goblin_archer/base.png',
+  goblin_shaman: 'assets/units/goblin_shaman/base.png',
+  heal_totem: 'assets/units/heal_totem/base.png',
+  item_shaman_charm: 'assets/items/shaman_charm.png',
+  hobgoblin: 'assets/units/hobgoblin/base.png',
+  goblin_king: 'assets/units/goblin_king/base.png',
+  royal_guard: 'assets/units/goblin/base.png',
+  royal_shaman: 'assets/units/goblin_shaman/base.png',
+  hob_guard: 'assets/units/hobgoblin/base.png',        // 홉고블린 그림 + 금색          // 고블린 그림 + 금색으로 물들여 그림
+  item_hob_axe: 'assets/items/hob_axe.png', item_hob_skull: 'assets/items/hob_skull.png', item_hob_loincloth: 'assets/items/hob_loincloth.png', item_hob_horn: 'assets/items/hob_horn.png',
+  item_fang_necklace: 'assets/items/fang_necklace.png',
+  item_shaman_robe: 'assets/items/shaman_robe.png',
+  item_skull_staff: 'assets/items/skull_staff.png',
   // 맵 (바닥 타일: 128×64 마름모 윗면, 계단: 128×128)
-  tile: 'assets/tile.png',
-  stairs: 'assets/stairs.png',
+  tile: 'assets/map/tile.png',
+  stairs: 'assets/map/stairs.png',
   // 투사체 (오른쪽을 향하게, 64×64)
-  arrow: 'assets/arrow.png',
-  bolt: 'assets/bolt.png',
-  fireball: 'assets/fireball.png',
+  arrow: 'assets/fx/arrow.png',
+  bolt: 'assets/fx/bolt.png',
+  fireball: 'assets/fx/fireball.png',
 };
 
 // 애니메이션 시트 (가로로 프레임이 이어진 PNG 한 장)
@@ -48,52 +49,52 @@ const SPRITE_FILES = {
 //  시트가 없으면 정지 이미지로 대체 모션 (걷기: 통통 튀기 / 구르기: 한 바퀴 회전)
 const SPRITE_ANIMS = {
   warrior: {
-    walk: { file: 'assets/warrior_walk.png', frames: 30, fps: 12 },
-    attack: { file: 'assets/warrior_attack.png', frames: 18, dur: 0.55 },
-    dodge: { file: 'assets/warrior_dodge.png', frames: 10 },
-    guard: { file: 'assets/warrior_guard.png', frames: 18, raise: 6, raiseDur: 0.08, fps: 8 },
-    guardWalk: { file: 'assets/warrior_guardwalk.png', frames: 30, fps: 8 },
+    walk: { file: 'assets/units/warrior/walk.png', frames: 30, fps: 12 },
+    attack: { file: 'assets/units/warrior/attack.png', frames: 18, dur: 0.55 },
+    dodge: { file: 'assets/units/warrior/dodge.png', frames: 10 },
+    guard: { file: 'assets/units/warrior/guard.png', frames: 18, raise: 6, raiseDur: 0.08, fps: 8 },
+    guardWalk: { file: 'assets/units/warrior/guardwalk.png', frames: 30, fps: 8 },
   },
   goblin: {
-    walk: { file: 'assets/goblin_walk.png', frames: 30, fps: 14 },
-    attack: { file: 'assets/goblin_attack.png', frames: 16, windup: 6, dur: 0.4 },   // 앞 6장 = 몽둥이 들기(예고 0.5초 동안), 뒤 10장 = 내려치기
+    walk: { file: 'assets/units/goblin/walk.png', frames: 30, fps: 14 },
+    attack: { file: 'assets/units/goblin/attack.png', frames: 16, windup: 6, dur: 0.4 },   // 앞 6장 = 몽둥이 들기(예고 0.5초 동안), 뒤 10장 = 내려치기
   },
-  lizardman: {
-    walk: { file: 'assets/lizardman_walk.png', frames: 30, fps: 12 },
-    attack: { file: 'assets/lizardman_attack.png', frames: 27, windup: 10, dur: 0.7 },   // 앞 10장 = 찌르기 준비(서기 → 창 내리기 → 겨누기 → 웅크림, 예고 동안), 뒤 17장 = 돌진 찌르기·되돌아옴
+  lizard_spear: {
+    walk: { file: 'assets/units/lizard_spear/walk.png', frames: 30, fps: 12 },
+    attack: { file: 'assets/units/lizard_spear/attack.png', frames: 27, windup: 10, dur: 0.7 },   // 앞 10장 = 찌르기 준비(서기 → 창 내리기 → 겨누기 → 웅크림, 예고 동안), 뒤 17장 = 돌진 찌르기·되돌아옴
   },
   lizard_dart: {                             // 걷기 시트 없음 (정지 그림으로 통통 튀는 대체 모션)
-    attack: { file: 'assets/lizard_dart_attack.png', frames: 30, windup: 16, dur: 0.55 },    // 앞 16장 = 볼 부풀리기(예고), 뒤 14장 = 훅 불고 내리기
-    attack2: { file: 'assets/lizard_dart_attack2.png', frames: 30, windup: 14, dur: 0.6 },   // 독 폭탄: 앞 14장 = 불붙은 폭탄 들어 올리기, 뒤 16장 = 던지고 돌아오기
+    attack: { file: 'assets/units/lizard_dart/attack.png', frames: 30, windup: 16, dur: 0.55 },    // 앞 16장 = 볼 부풀리기(예고), 뒤 14장 = 훅 불고 내리기
+    attack2: { file: 'assets/units/lizard_dart/attack2.png', frames: 30, windup: 14, dur: 0.6 },   // 독 폭탄: 앞 14장 = 불붙은 폭탄 들어 올리기, 뒤 16장 = 던지고 돌아오기
   },
   goblin_shaman: {
-    walk: { file: 'assets/goblin_shaman_walk.png', frames: 30, fps: 12 },
-    attack: { file: 'assets/goblin_shaman_attack.png', frames: 14, windup: 8, dur: 0.5 },   // 앞 8장 = 지팡이 들어 올리기(예고 0.8초), 뒤 6장 = 마법탄 쏘고 내리기
+    walk: { file: 'assets/units/goblin_shaman/walk.png', frames: 30, fps: 12 },
+    attack: { file: 'assets/units/goblin_shaman/attack.png', frames: 14, windup: 8, dur: 0.5 },   // 앞 8장 = 지팡이 들어 올리기(예고 0.8초), 뒤 6장 = 마법탄 쏘고 내리기
   },
   hobgoblin: {
-    walk: { file: 'assets/hobgoblin_walk.png', frames: 30, fps: 12 },
-    attack: { file: 'assets/hobgoblin_attack.png', frames: 20, windup: 10, dur: 0.55 },     // 내려찍기: 앞 10장 도끼 들기(예고), 뒤 10장 찍기
-    attack2: { file: 'assets/hobgoblin_attack2.png', frames: 22, windup: 9, dur: 0.6 },     // 휘두르기: 앞 9장 뒤로 젖히기(예고), 뒤 13장 휘두르기
-    warcry: { file: 'assets/hobgoblin_warcry.png', frames: 30 },                             // 전투 함성 (1회 재생)
+    walk: { file: 'assets/units/hobgoblin/walk.png', frames: 30, fps: 12 },
+    attack: { file: 'assets/units/hobgoblin/attack.png', frames: 20, windup: 10, dur: 0.55 },     // 내려찍기: 앞 10장 도끼 들기(예고), 뒤 10장 찍기
+    attack2: { file: 'assets/units/hobgoblin/attack2.png', frames: 22, windup: 9, dur: 0.6 },     // 휘두르기: 앞 9장 뒤로 젖히기(예고), 뒤 13장 휘두르기
+    warcry: { file: 'assets/units/hobgoblin/warcry.png', frames: 30 },                             // 전투 함성 (1회 재생)
   },
   goblin_king: {
-    attack: { file: 'assets/goblin_king_attack.png', frames: 20, windup: 14, dur: 0.5 },   // 지팡이 들기 14장(시전 예고) + 내리기 6장
-    death: { file: 'assets/goblin_king_death.png', frames: 30, dur: 3.0 },                 // 쓰러짐: 고개 떨굼 + 왕관 굴러떨어짐 (끝 프레임 유지)
+    attack: { file: 'assets/units/goblin_king/attack.png', frames: 20, windup: 14, dur: 0.5 },   // 지팡이 들기 14장(시전 예고) + 내리기 6장
+    death: { file: 'assets/units/goblin_king/death.png', frames: 30, dur: 3.0 },                 // 쓰러짐: 고개 떨굼 + 왕관 굴러떨어짐 (끝 프레임 유지)
   },
   heal_totem: {
-    spawn: { file: 'assets/heal_totem_spawn.png', frames: 11 },              // 솟아나기 (spawnDur 동안 1회)
-    idle: { file: 'assets/heal_totem_idle.png', frames: 6, fps: 6 },         // 초록빛 맥동
-    break: { file: 'assets/heal_totem_break.png', frames: 9, dur: 0.75 },    // 부서지기 (죽을 때 이펙트로 1회)
+    spawn: { file: 'assets/units/heal_totem/spawn.png', frames: 11 },              // 솟아나기 (spawnDur 동안 1회)
+    idle: { file: 'assets/units/heal_totem/idle.png', frames: 6, fps: 6 },         // 초록빛 맥동
+    break: { file: 'assets/units/heal_totem/break.png', frames: 9, dur: 0.75 },    // 부서지기 (죽을 때 이펙트로 1회)
   },
   goblin_archer: {
-    walk: { file: 'assets/goblin_archer_walk.png', frames: 30, fps: 14 },
-    attack: { file: 'assets/goblin_archer_attack.png', frames: 12, windup: 8, dur: 0.35 },   // 앞 8장 = 화살 꺼내 시위 당기기(예고 0.6초), 뒤 4장 = 쏜 뒤 활 내리기
+    walk: { file: 'assets/units/goblin_archer/walk.png', frames: 30, fps: 14 },
+    attack: { file: 'assets/units/goblin_archer/attack.png', frames: 12, windup: 8, dur: 0.35 },   // 앞 8장 = 화살 꺼내 시위 당기기(예고 0.6초), 뒤 4장 = 쏜 뒤 활 내리기
   },
 };SPRITE_ANIMS.royal_guard = SPRITE_ANIMS.goblin; SPRITE_ANIMS.hob_guard = SPRITE_ANIMS.hobgoblin; SPRITE_ANIMS.royal_shaman = SPRITE_ANIMS.goblin_shaman;   // 근위병은 고블린 시트를 그대로 씀
 
 // 도트를 또렷하게(보간 없이) 그릴 캐릭터
 const SPRITE_PIXEL = {};   // 예) goblin: true
-// 직업 선택창 초상화: assets/portrait_<직업>.png 가 있으면 자동 표시
+// 직업 선택창 초상화: assets/units/<직업>/portrait.png 가 있으면 자동 표시
 
 // 화면에 그릴 캐릭터 높이(px)
 // 그림을 땅 쪽으로 내리는 비율(키 대비). 뿌리가 퍼진 그림은 줄기 밑동이 그림자에 닿게
@@ -101,7 +102,7 @@ const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
   warrior: 84, archer: 72, mage: 72, rogue: 72,
-  goblin: 56, goblin_archer: 56, lizardman: 74, lizard_dart: 74, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
+  goblin: 56, goblin_archer: 56, lizard_spear: 74, lizard_dart: 74, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
 };
 
 const SPRITES = {};

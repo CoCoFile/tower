@@ -191,7 +191,7 @@ function makeMinion(p, kind, base, kindOf) {
   };
   if (kind === 'goblin_shaman' || kind === 'royal_shaman') m.range = 5;
   if (kind === 'goblin_archer') m.range = 5;
-  if (kind === 'lizardman') m.range = 1.6;
+  if (kind === 'lizard_spear') m.range = 1.6;
   if (kind === 'lizard_dart') m.range = 5;
   minionStats(p, m);
   m.hp = m.maxHp;
