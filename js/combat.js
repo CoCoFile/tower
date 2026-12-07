@@ -49,13 +49,13 @@ function applyHit(src, tgt, mult, opt) {
   // 전사 완벽 막기: 막기 시작 직후에 맞으면 피해 0 + 근접 공격자 기절
   const pb = tgt.team === 'player' && perfectOf(tgt);
   const sup = tgt.team === 'player' && supportOf(tgt);
-  const meleeSrc = src && src.team === 'enemy' && src.data.attackType === 'melee' && dist(src, tgt) < 2.5;
+  const meleeSrc = src && src.team === 'enemy' && (src.data.attackType === 'melee' || src.data.attackType === 'lunge') && dist(src, tgt) < 2.5;
   if (pb && tgt.blocking && (tgt.blockT || 0) <= pb.window) {
     if (sup && sup.counter && meleeSrc) applyHit(tgt, src, sup.perfectCounter);   // 반격 막기: 완벽 반격
     addText(tgt, '완벽 막기!', '#9fe0ff', true, -40); SFX.play('parry');
     addEffect({ type: 'ring', x: tgt.x, y: tgt.y, max: 0.35, color: '#9fe0ff', r: 1.1 });
     G.shake = Math.max(G.shake || 0, 0.12);
-    if (src && src.team === 'enemy' && src.data.attackType === 'melee' && dist(src, tgt) < 2.5) {
+    if (src && src.team === 'enemy' && (src.data.attackType === 'melee' || src.data.attackType === 'lunge') && dist(src, tgt) < 2.5) {
       src.stunT = Math.max(src.stunT, pb.stun * (src.data.boss ? CFG.BOSS_STUN_MUL : 1)); src.windupT = 0;
     }
     return;

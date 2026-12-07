@@ -12,6 +12,10 @@ function findThreat(p) {
       if (!best || e.windupT < best.eta) best = { kind: 'melee', src: e, eta: e.windupT };
     }
   }
+  for (const e of G.enemies) {                         // 창병 돌진 예고: 경로 안이면 근접처럼
+    if (e.dead || !(e.windupT > 0) || e.data.attackType !== 'lunge') continue;
+    if (inLungePath(e, p, 0.3) && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
+  }
   for (const h of G.hazards || []) {                   // 바닥 장판 (고블린 킹 저주 낙인)
     if (dist(h, p) > h.r + 0.4) continue;
     const eta = h.until - G.time;
@@ -223,6 +227,7 @@ function updateEnemy(e, dt) {
   if (e.kbT > 0) {
     e.kbT -= dt; e.x += e.kbVx * dt; e.y += e.kbVy * dt; clampToMap(e);
   }
+  if (e.lungeT > 0) { updateLunge(e, dt); return; }   // 창병 돌진 중
   if (e.stunT > 0) return;
   if (e.rootT > 0) e.rootT -= dt;
   const p = G.player;
@@ -248,7 +253,7 @@ function updateEnemy(e, dt) {
 
   if (e.windupT > 0) {
     e.windupT -= dt * chillWindMul(e);               // 한기: 예고가 길어짐
-    if (!(hidden && foe === p)) e.aim = { x: foe.x, y: foe.y };
+    if (!(hidden && foe === p) && !(e.data.lunge && e.windupT < e.windupMax * 0.6)) e.aim = { x: foe.x, y: foe.y };   // 창병: 예고 후반엔 방향 고정(옆으로 피할 수 있게)
     e.face = faceFrom(e.aim.x - e.x, e.aim.y - e.y);
     if (e.windupT <= 0) releaseEnemyAttack(e);
     return;
@@ -306,6 +311,13 @@ function releaseEnemyAttack(e) {
   const at = e.data.attackType;
   const A = e.aim || p;                               // 노린 곳 (은신 중이면 추측 지점)
   if (at === 'melee' && e.curAtk && e.data.attacks) { bossMelee(e, A); return; }
+  if (at === 'lunge') {                               // 돌진 찌르기: 겨눈 방향으로 실제로 달려 나감
+    const L = e.data.lunge, d = norm(A.x - e.x, A.y - e.y);
+    e.lungeT = L.dur; e.lungeV = { x: d.x * L.dist / L.dur, y: d.y * L.dist / L.dur }; e.lungeHit = new Set();
+    SFX.play('swing'); hitStop(0.02);
+    spawnParticles(e.x, e.y, { n: 8, color: ['#c8b89a', '#a89878'], speed: 1.5, up: 1 });
+    return;
+  }
   if (at === 'melee') {
     addEffect({ type: 'slash', x: e.x + (A.x - e.x) * 0.6, y: e.y + (A.y - e.y) * 0.6, max: 0.18, color: '#ff8a8a', r: 0.6 });
     // 은신 중이면 노린 곳 근처(1칸)에 있어야 맞음
@@ -321,6 +333,28 @@ function releaseEnemyAttack(e) {
       color: at === 'arrow' ? '#d9c38a' : '#7dff6a', size: at === 'arrow' ? 6 : 8, life: 2.5,
     });
   }
+}
+
+// 창병 돌진: 지나가는 길에 닿은 모두(플레이어·망자)를 한 번씩 맞힘
+function updateLunge(e, dt) {
+  const L = e.data.lunge, st = Math.min(dt, e.lungeT);
+  e.lungeT -= dt;
+  const ox = e.x, oy = e.y;
+  e.x += e.lungeV.x * st; e.y += e.lungeV.y * st; clampToMap(e); resolveObstacles(e, 0.35);
+  if (Math.hypot(e.x - ox, e.y - oy) < e.lungeV.x * st * 0.2 && Math.hypot(e.lungeV.x, e.lungeV.y) * st > 0.01) e.lungeT = Math.min(e.lungeT, 0.02);   // 벽·장애물에 막히면 멈춤
+  if (Math.random() < 0.6) spawnParticles(e.x, e.y, { n: 1, color: ['#c8b89a'], speed: 0.5, up: 0.6, life: 0.4 });
+  const p = G.player, r = L.w + 0.3;
+  const touch = u => { const t = segT(ox, oy, e.x, e.y, u.x, u.y); return Math.hypot(u.x - (ox + (e.x - ox) * t), u.y - (oy + (e.y - oy) * t)) <= r; };
+  if (!p.dead && !e.lungeHit.has(p) && touch(p)) { e.lungeHit.add(p); applyHit(e, p, L.mult); addEffect({ type: 'slash', x: p.x, y: p.y, max: 0.18, color: '#ff8a8a', r: 0.6 }); }
+  for (const m of p.minions || []) if (!m.dead && !e.lungeHit.has(m) && touch(m)) { e.lungeHit.add(m); applyHit(e, m, L.mult); }
+  if (e.lungeT <= 0 || e.stunT > 0) { e.lungeT = 0; e.lungeHit = null; }   // 완벽 막기로 기절하면 멈춤
+}
+function segT(ax, ay, bx, by, px, py) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy; return l ? clamp(((px - ax) * dx + (py - ay) * dy) / l, 0, 1) : 0; }
+// 창병 예고 경로 안에 있는지 (오토 회피·막기용)
+function inLungePath(e, u, pad) {
+  const L = e.data.lunge, A = e.aim || u, d = norm(A.x - e.x, A.y - e.y);
+  const t = segT(e.x, e.y, e.x + d.x * L.dist, e.y + d.y * L.dist, u.x, u.y);
+  return Math.hypot(u.x - (e.x + d.x * L.dist * t), u.y - (e.y + d.y * L.dist * t)) <= L.w + 0.3 + (pad || 0);
 }
 
 // 보스 근접 패턴 판정 (홉고블린): 내려찍기 = 앞쪽 원 / 휘두르기 = 주변 부채꼴

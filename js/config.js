@@ -253,6 +253,13 @@ const ENEMIES = {
     hp: 40, atk: 11, def: 3, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.6, keepDist: 3.5,
     exp: 28, attackType: 'arrow', projSpeed: 8,
   },
+  // 21~40층 리자드맨 창병 (아직 층에 안 나옴): 창을 겨눴다가 앞으로 돌진하며 찌름 — 지나가는 길의 모두를 맞힘
+  lizardman: {
+    name: '리자드맨 창병', icon: '창', color: '#5a8a4a', size: 0.9,
+    hp: 80, atk: 12, def: 8, spd: 2.0, atkSpd: 0.4, range: 2.8, windup: 0.85,
+    exp: 32, attackType: 'lunge',
+    lunge: { dist: 3.2, dur: 0.25, w: 0.5, mult: 1.3 },   // 겨눈 방향으로 3.2칸을 0.25초에 돌진, 경로 폭 ±0.5칸, ATK 130%
+  },
   goblin_shaman: {
     name: '고블린 샤먼', icon: '샤', color: '#7a3a8f', size: 1.5, boss: true,
     hp: 450, atk: 15, def: 12, spd: 1.6, atkSpd: 0.5, range: 6.5, windup: 0.8, keepDist: 4,

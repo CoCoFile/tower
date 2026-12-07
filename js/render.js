@@ -538,6 +538,17 @@ const Render = {
           isoEllipse(ctx, cx, cy, at.r, `rgba(255,60,60,${e.curAtk === 'quake' ? 0.22 : 0.15})`, 'rgba(255,60,60,0.7)', e.curAtk === 'quake' ? 3 : 2);
           isoEllipse(ctx, cx, cy, at.r * k, 'rgba(255,60,60,0.25)');
         }
+      } else if (e.data.attackType === 'lunge') {                // 창병: 돌진할 길 (긴 띠) + 차오르는 안쪽
+        const L = e.data.lunge, A = e.aim || p, d = norm(A.x - e.x, A.y - e.y), w = L.w, n = { x: -d.y * w, y: d.x * w };
+        const band = (len, fill, stroke) => {
+          const q = [[e.x + n.x, e.y + n.y], [e.x + d.x * len + n.x, e.y + d.y * len + n.y], [e.x + d.x * len - n.x, e.y + d.y * len - n.y], [e.x - n.x, e.y - n.y]].map(([x, y]) => ISO.toScreen(x, y));
+          ctx.beginPath(); q.forEach((s, i) => i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y)); ctx.closePath();
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+        };
+        band(L.dist, 'rgba(255,60,60,0.15)', 'rgba(255,60,60,0.7)');
+        band(L.dist * k, 'rgba(255,60,60,0.28)');
+        const tip = ISO.toScreen(e.x + d.x * L.dist, e.y + d.y * L.dist);
+        ctx.fillStyle = 'rgba(255,90,90,0.8)'; ctx.beginPath(); ctx.arc(tip.x, tip.y, 3, 0, Math.PI * 2); ctx.fill();
       } else if (e.data.attackType === 'melee') {
         isoEllipse(ctx, e.x, e.y, e.range + 0.4, 'rgba(255,60,60,0.15)', 'rgba(255,60,60,0.6)');
         isoEllipse(ctx, e.x, e.y, (e.range + 0.4) * k, 'rgba(255,60,60,0.25)');
