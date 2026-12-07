@@ -73,7 +73,7 @@ function skillReady(p, slot) { return p.skills[slot || 0].cd <= 0; }
 function moveToward(u, tx, ty, dt, stopDist) {
   const d = norm(tx - u.x, ty - u.y);
   if (d.l <= (stopDist || 0.05)) return true;
-  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' && blazeOn(u) ? 1.1 : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * dt;
+  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.team === 'player' ? voltSpdMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' && blazeOn(u) ? 1.1 : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * dt;
   const step = Math.min(sp, d.l - (stopDist || 0));
   const m = steerAround(u, d.x, d.y);                 // 앞에 장애물이 있으면 옆으로 비켜 감
   u.x += m.x * step; u.y += m.y * step;
@@ -467,9 +467,14 @@ function finishCast(p) {
 
 // 직업별 회피 수치 (없으면 CFG.DODGE 기본값)
 function dodgeStat(p, key) {
+  const v = dodgeStatBase(p, key);
+  return p && p.accs && galeOn(p) ? galeStat(p, key, v) : v;   // 질풍: 구르기 → 번개 돌진
+}
+function dodgeStatBase(p, key) {
   const c = p.loadout && p.loadout.dodge ? DODGES[p.loadout.dodge] : CLASSES[p.cls].dodge;
   if (key === 'charges') return ((c && c.charges) || 1) + (p.bonusCharges || 0);   // 영구 강화: 구르기 충전 +N
   if (key === 'gap' && !(c && c.gap) && !CFG.DODGE.gap) return dodgeStat(p, 'dur') + 0.08;
+  if (key === 'name' && !(c && c.name) && !CFG.DODGE.name) return '회피';
   return c && c[key] !== undefined ? c[key] : CFG.DODGE[key];
 }
 
@@ -499,6 +504,7 @@ function doDodge(p, dx, dy) {
   // 회피기 종류별 추가 동작
   const dt_ = dodgeStat(p, 'type');
   p.dodgeType = dt_;
+  if (dt_ === 'bolt') voltDashStart(p);                                  // 질풍: 번개 돌진
   if (dt_ === 'fortress') { p.dodgeSpeed = 0; }                         // 제자리 무적
   if (dt_ === 'dash') { p.dashGuardT = p.dodgeDur + 0.2; p.dashHit = new Set(); }
   if (dt_ === 'slash') {

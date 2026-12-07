@@ -71,6 +71,7 @@ const HUD = {
     $('slot-skill2').onclick = () => { if (G.state === 'play') manualSkill(G.player, 1); };
     $('slot-active').onclick = () => { if (G.state === 'play') useActive(G.player); };
     $('slot-potion').onclick = () => { if (G.state === 'play') usePotion(G.player); };
+    $('slot-drum').onclick = () => { if (G.state === 'play') useDrum(G.player); };
     $('slot-horn').onclick = () => { if (G.state === 'play') useFrostHorn(G.player); };
   },
 
@@ -359,7 +360,7 @@ const HUD = {
     document.querySelectorAll('#mode-btns button').forEach(b => b.classList.toggle('on', b.dataset.mode === G.mode));
     document.body.classList.toggle('automode', G.mode !== 'manual');
     $('help').textContent = G.mode === 'manual'
-      ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''}${G.player && hornItem(G.player) ? ' · F: 한파' : ''} · Tab: 모드`
+      ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''}${G.player && hornItem(G.player) ? ' · F: 한파' : ''}${G.player && drumItem(G.player) ? ' · G: 폭풍' : ''} · Tab: 모드`
       : '오토 진행 중 · 이동·막기·회피를 누르는 동안은 직접 조작, 떼면 다시 오토 · Tab: 모드';
   },
 
@@ -369,7 +370,7 @@ const HUD = {
     const c = CLASSES[p.cls];
     $('p-name').textContent = `${c.name}  Lv.${p.lv}`;
     $('p-hp').style.width = (p.hp / p.maxHp * 100) + '%';
-    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}` + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '');
+    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}` + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '') + (p.overT > 0 ? '  ⚡과부하' : p.charge >= 1 ? `  ⚡${Math.floor(p.charge)}` : '');
     this.show('p-mp-bar', !!p.maxMp);
     if (p.maxMp) {
       $('p-mp').style.width = (p.mp / p.maxMp * 100) + '%';
@@ -428,6 +429,8 @@ const HUD = {
       if ($('slot-active-icon').getAttribute('src') !== act.icon) { $('slot-active-icon').src = act.icon; $('slot-active').title = act.name + '\n' + act.udesc; }
       slotCd('slot-active', p.activeCd || 0, act.cd);
     }
+    this.show('slot-drum', !!drumItem(p));
+    if (drumItem(p)) { slotCd('slot-drum', p.drumCd || 0, VOLT.drumCd); $('slot-drum').classList.toggle('active', p.drumT > 0); }
     this.show('slot-horn', !!hornItem(p));
     if (hornItem(p)) slotCd('slot-horn', p.fhornCd || 0, FROST_HORN.cd);
     this.show('slot-potion', (p.maxPotions || 0) > 0);

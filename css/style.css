@@ -219,6 +219,8 @@ body.touch .slot.potion { padding-top: 20px; } body.touch .slot.potion .pi { fon
 body.touch #slot-potion { position: absolute; left: -118px; bottom: 100px; }
 .slot.horn { border-color: #8fdcff; }
 body.touch #slot-horn { position: absolute; left: -236px; bottom: 0; }
+.slot.drum { border-color: #b49cff; } .slot.drum .pi { font-size: 22px; line-height: 26px; }
+body.touch #slot-drum { position: absolute; left: -236px; bottom: 100px; } body.touch .slot.drum .pi { font-size: 32px; line-height: 36px; }
 #start-floor { margin: 4px 0 8px; font-size: 14px; color: #ccc; }
 #start-floor button { margin-left: 6px; padding: 5px 12px; }
 #start-floor button.on { background: #3a5f8f; border-color: #6fa0d8; color: #fff; }

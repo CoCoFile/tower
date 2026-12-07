@@ -570,7 +570,7 @@ const Render = {
     if (u.dodgeT > 0 && u.team === 'player' && dodgeStat(u, 'type') === 'leap') {
       const k = clamp(1 - u.dodgeT / (u.dodgeDur || CFG.DODGE.dur), 0, 1);
       bobY = -Math.sin(k * Math.PI) * 26;                 // 도약: 포물선으로 뛰어오름
-    } else if (u.dodgeT > 0 && u.team === 'player' && ['evade', 'dash', 'slash'].includes(dodgeStat(u, 'type'))) {
+    } else if (u.dodgeT > 0 && u.team === 'player' && ['evade', 'dash', 'slash', 'bolt'].includes(dodgeStat(u, 'type'))) {
       tilt = 0.35;                                         // 몸을 앞으로 숙이고 빠짐
       if (Math.random() < 0.5) addEffect({ type: 'ghost', x: u.x, y: u.y, max: 0.18, color: (CLASSES[u.cls] || {}).color || '#fff', r: H });
     } else if (u.dodgeT > 0 && u.team === 'player' && dodgeStat(u, 'type') === 'fortress') {
@@ -640,6 +640,7 @@ const Render = {
       if (mt.glow) { ctx.shadowColor = mt.glow; ctx.shadowBlur = 16; }
       if (roll) { ctx.translate(0, -h / 2); ctx.rotate(roll); ctx.translate(0, h / 2); }
       if (u.hitFlash > 0) ctx.filter = 'brightness(3)';
+      else if (isP && u.overT > 0) { ctx.filter = 'brightness(1.9) saturate(0.3)'; ctx.shadowColor = '#d6c8ff'; ctx.shadowBlur = 18; }   // 과부하: 몸이 하얗게 빛남
       else if (isM) {                                     // 망자: 반투명 하늘색 얼음 + 흰 서리 테두리
         ctx.filter = 'grayscale(0.85) sepia(0.35) hue-rotate(165deg) saturate(2.4) brightness(1.4)';
         ctx.globalAlpha *= 0.82; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 7;

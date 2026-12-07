@@ -121,7 +121,7 @@ const CodexUI = {
       list.sort((a, b) => order[a.rarity] - order[b.rarity]);
       const head = setLine(g)
         ? `<div class="cx-group-h" style="color:${E.color}">${E.icon} ${E.name} <span class="s">${E.tiers.map((t, i) => `<i>${t.n}개</i> ${(SHORT_TIER[g] || [])[i] || ''}`).join(' · ')}</span><span class="l">${E.tiers.map(t => `<i>${t.n}개</i> ${t.desc}`).join('<br>')}</span></div>`
-        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>${E.allFire ? '모든 화염 세트(불꽃 칼날·점화·폭발·용암 장판) 개수 +1' : E.allIce ? '모든 냉기 세트(절대영도·서리 군주·빙정 갑주) 개수 +1' : '세트 효과 없음'}</span></div>`;
+        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>${E.allFire ? '모든 화염 세트(불꽃 칼날·점화·폭발·용암 장판) 개수 +1' : E.allIce ? '모든 냉기 세트(절대영도·서리 군주·빙정 갑주) 개수 +1' : E.allVolt ? '모든 뇌기 세트(과부하·연쇄 번개·질풍) 개수 +1' : '세트 효과 없음'}</span></div>`;
       return head + `<div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id])).join('')}</div>`;
     }).join('');
   },

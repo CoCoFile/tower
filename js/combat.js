@@ -34,7 +34,8 @@ function applyHit(src, tgt, mult, opt) {
     }
   }
   if (src && src.team === 'player' && tgt.team === 'enemy') {
-    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.3 : 1) : 1) * (opt.ice ? iceMul(src) : 1);
+    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.3 : 1) : 1) * (opt.ice ? iceMul(src) : 1) * (opt.volt ? voltMul(src) : 1);
+    const vc = voltCritBonus(src); if (vc) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + vc });   // 고전압 코일
     if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 });   // 그을린 손잡이
   }
   if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);
@@ -84,8 +85,9 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.team === 'player') { if (!blocked) SFX.play('hurt'); }
   else if (opt.fx && opt.fire) SFX.play('fire');
   else if (opt.ice) SFX.play('ice', opt.fx ? 0.6 : 1);
+  else if (opt.volt) SFX.play('zap', 0.4);
   else SFX.play(crit ? 'crit' : 'hit', opt.fx ? 0.6 : 1);
-  const col = tgt.team === 'player' ? '#ff6b6b' : tgt.team === 'minion' ? '#9fb8cc' : DMG_COLOR[(opt.fire ? 'fire' : opt.ice ? 'ice' : 'normal') + (crit ? 'Crit' : '')];
+  const col = tgt.team === 'player' ? '#ff6b6b' : tgt.team === 'minion' ? '#9fb8cc' : DMG_COLOR[(opt.fire ? 'fire' : opt.ice ? 'ice' : opt.volt ? 'volt' : 'normal') + (crit ? 'Crit' : '')];
   addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : col, crit);
   if (opt.stun) {
     const st = opt.stun * (tgt.data && tgt.data.boss ? CFG.BOSS_STUN_MUL : 1);
@@ -197,7 +199,7 @@ function projectileImpact(p, unit) {
 // ---------------- 이펙트 / 텍스트 ----------------
 function addEffect(e) { e.t = 0; G.effects.push(e); }
 // 피해 숫자 색: 일반 흰색 / 치명 레몬색(크게 + !) / 화염 주황 / 화염 치명 진한 주황(크게 + !)
-const DMG_COLOR = { normal: '#ffffff', normalCrit: '#fff04d', fire: '#ff9a3d', fireCrit: '#ff6a1a', ice: '#8fdcff', iceCrit: '#4ab4ff' };   // 냉기 하늘색 / 냉기 치명 진한 하늘색
+const DMG_COLOR = { normal: '#ffffff', normalCrit: '#fff04d', fire: '#ff9a3d', fireCrit: '#ff6a1a', ice: '#8fdcff', iceCrit: '#4ab4ff', volt: '#b49cff', voltCrit: '#8a5cff' };   // 뇌기 청보라 / 치명 진한 보라   // 냉기 하늘색 / 냉기 치명 진한 하늘색
 function addText(u, str, color, big, dy) {
   G.texts.push({ x: u.x, y: u.y, str, color: color || '#fff', big: !!big, t: 0, max: 0.9, dy: dy || 0, jx: rand(-8, 8) });
 }

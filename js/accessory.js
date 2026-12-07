@@ -32,10 +32,10 @@ function accLv(p, id) { return (p.accs || []).filter(x => x === id).length; }
 
 // 콤보 묶음: 화염·냉기는 세트(line)별, 다른 속성은 속성별
 function groupOf(a) { return a.line || a.el; }
-function setLine(g) { return FIRE_LINES[g] || ICE_LINES[g] || null; }
+function setLine(g) { return FIRE_LINES[g] || ICE_LINES[g] || VOLT_LINES[g] || null; }
 function comboDef(g) { return setLine(g) || ELEMENTS[g]; }
 // '모든 ○○ 세트 +1' 장신구 (불사조 깃털 = 화염, 혹한의 뿔피리 = 냉기) → 그 속성 세트 목록
-function allLines(a) { return a.allFire ? FIRE_LINES : a.allIce ? ICE_LINES : null; }
+function allLines(a) { return a.allFire ? FIRE_LINES : a.allIce ? ICE_LINES : a.allVolt ? VOLT_LINES : null; }
 // 이 장신구가 세트 g의 개수에 들어가나
 function countsFor(a, g) { const L = allLines(a); return groupOf(a) === g || (!!L && !!L[g]); }
 // 이 장신구가 바꾸는 세트들
@@ -70,7 +70,7 @@ function addAccessory(p, id) {
   if (s.crit) p.crit += s.crit;
   if (s.atkSpd) p.atkSpd *= 1 + s.atkSpd;
   if (s.spd) p.spd *= 1 + s.spd;
-  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk', 'iceAtk']) if (s[k]) p[k] = (p[k] || 0) + s[k];
+  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk', 'iceAtk', 'voltAtk']) if (s[k]) p[k] = (p[k] || 0) + s[k];
   gs.forEach((g, i) => {
   const after = comboTier(p, g), E = comboDef(g);
   if (after > before[i]) {
@@ -101,7 +101,7 @@ function removeAccessory(p, id) {
   if (s.crit) p.crit -= s.crit;
   if (s.atkSpd) p.atkSpd /= 1 + s.atkSpd;
   if (s.spd) p.spd /= 1 + s.spd;
-  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk', 'iceAtk']) if (s[k]) p[k] = (p[k] || 0) - s[k];
+  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk', 'iceAtk', 'voltAtk']) if (s[k]) p[k] = (p[k] || 0) - s[k];
 }
 // 자동 교체: 가진 것 중 가장 덜 중요한 것 (null = 새 것을 버림)
 function accValue(p, id, extra) {
@@ -167,6 +167,7 @@ function accDmgMul(p, tgt) {
   if (tgt && comboTier(p, 'lava') >= 2 && onLava(tgt)) m *= 1.15;
   if (tgt && hasFx(p, 'lavaSlow') && onLava(tgt)) m *= 1.1;                // 끓는 피          // 용암 묶음 4개
   if (hasFx(p, 'lavaStand') && onLava(p)) m *= 1 + 0.2 * fxLv(p, 'lavaStand');   // 용암 심장석
+  m *= voltDmgMul(p, tgt);
   if (tgt && comboTier(p, 'zero') >= 3 && ((tgt.chill || 0) >= chillMax(p) || tgt.frozenT > 0)) m *= 1.2;   // 절대영도 6개: 서리 균열
   return m;
 }
@@ -183,7 +184,7 @@ function accTotemAtk(p) {
 }
 function accAtkSpdMul(p) {
   const f = p.fangT > 0 && uniqueItem(p, 'fang');
-  return (elemTier(p, 'thunder') >= 1 ? 1.12 : 1) * (f ? 1 + f.fang.atkSpd : 1) * (blazeOn(p) ? 1.25 : 1);
+  return (elemTier(p, 'thunder') >= 1 ? 1.12 : 1) * (f ? 1 + f.fang.atkSpd : 1) * (blazeOn(p) ? 1.25 : 1) * voltAtkSpdMul(p);
 }
 function accLifesteal(p) { return (p.lifesteal || 0) + (elemTier(p, 'nature') >= 3 ? 0.05 : 0); }
 
@@ -236,7 +237,7 @@ function accOnSkill(p, t, slot) {
       G.delayed.push({ t: 0.08 * i, fn: () => { if (!t.dead) fireProjectile(p, { target: t, speed: 10, mult: staff.staff.mult, kind: 'bolt', color: '#7dff6a', size: 6 }); } });
     }
   }
-  iceOnSkill(p, t);
+  iceOnSkill(p, t); voltOnSkill(p, t);
   if (elemTier(p, 'thunder') >= 3) {
     const list = G.enemies.filter(e => !e.dead).sort(() => Math.random() - 0.5).slice(0, 3);
     list.forEach((e, i) => G.delayed.push({ t: 0.1 + i * 0.08, fn: () => {
@@ -269,7 +270,7 @@ function accOnHit(p, t, baseMult) {
     const o = G.enemies.filter(e => !e.dead && e !== t && dist(e, t) <= 2);
     if (o.length) { const e = o[Math.floor(Math.random() * o.length)]; addBurn(p, e, 2); addEffect({ type: 'bolt', x: t.x, y: t.y, x2: e.x, y2: e.y, max: 0.2, color: '#ffb03d', r: 0 }); }
   }
-  iceOnHit(p, t);
+  iceOnHit(p, t); voltOnHit(p, t);
 }
 // 공격 행동 (평타 한 번, 스킬 한 번) — 태양검 카운트
 function accOnAction(p) {
@@ -298,7 +299,7 @@ function accOnSkillHit(p, t) {
 }
 
 function accOnKill(p, victim, src) {
-  iceOnKill(p, victim, src);
+  iceOnKill(p, victim, src); voltOnKill(p, victim);
   const sk = uniqueItem(p, 'skull');
   if (sk && !p.dead) { p.skullStacks = Math.min(sk.skull.max, (p.skullT > 0 ? p.skullStacks || 0 : 0) + 1); p.skullT = sk.skull.dur; }
   const sp = fxLv(p, 'spread');
@@ -322,7 +323,7 @@ function accOnKill(p, victim, src) {
 function updateAccessory(p, dt) {
   if (p.skillWin > 0) p.skillWin -= dt;
   updateFirePatches(p, dt);
-  updateIce(p, dt);
+  updateIce(p, dt); updateVolt(p, dt);
   if (!p.accs || !p.accs.length || p.dead) return;
   if (hasFx(p, 'lavaHeal') && onLava(p)) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.015 * dt);   // 마그마 갑옷
   // 용암 장화: 회피 중 지나간 자리에 불길
@@ -728,6 +729,7 @@ function blazeOn(p) {
 // 맞았을 때 (화염 방패)
 function accOnHurt(p, src) {
   if (!src || src.dead || src.team !== 'enemy') return;
+  voltOnHurt(p, src);
   if (hasFx(p, 'iceMail') && dist(src, p) <= 7 && !(G.time < (p.mailNext || 0))) { p.mailNext = G.time + 0.5; addChill(p, src, 3); }   // 서리 흉갑
   if (!hasFx(p, 'flameAura')) return;
   if (dist(src, p) > 2.5 || G.time < (p.auraNext || 0)) return;

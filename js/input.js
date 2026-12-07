@@ -118,7 +118,7 @@ const Input = {
     blockBtn.addEventListener('touchend', blockUp, { passive: false });
     blockBtn.addEventListener('touchcancel', blockUp, { passive: false });
     // 스킬·T 칸은 터치 즉시 반응 (click 지연 없이)
-    [['slot-skill', () => manualSkill(G.player, 0)], ['slot-skill2', () => manualSkill(G.player, 1)], ['slot-active', () => useActive(G.player)], ['slot-potion', () => usePotion(G.player)], ['slot-horn', () => useFrostHorn(G.player)]].forEach(([id, fn]) => {
+    [['slot-skill', () => manualSkill(G.player, 0)], ['slot-skill2', () => manualSkill(G.player, 1)], ['slot-active', () => useActive(G.player)], ['slot-potion', () => usePotion(G.player)], ['slot-horn', () => useFrostHorn(G.player)], ['slot-drum', () => useDrum(G.player)]].forEach(([id, fn]) => {
       $(id).addEventListener('touchstart', e => { e.preventDefault(); if (G.state === 'play') fn(); }, { passive: false });
     });
     window.addEventListener('mouseup', e => {
@@ -143,6 +143,7 @@ const Input = {
       if (e.code === 'KeyT' || e.code === 'Digit3') { useActive(p); return; }
       if (e.code === 'KeyR' || e.code === 'Digit4') { usePotion(p); return; }
       if (e.code === 'KeyF' || e.code === 'Digit5') { useFrostHorn(p); return; }   // 혹한의 뿔피리
+      if (e.code === 'KeyG' || e.code === 'Digit6') { useDrum(p); return; }        // 뇌신의 북
       if (e.code === 'Space') {
         e.preventDefault(); G.manualT = 0.4;
         const md = this.moveDir();   // WASD 누르고 있으면 그 방향, 아니면 마우스 방향

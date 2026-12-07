@@ -396,6 +396,7 @@ const ELEMENTS = {
   fire:   { name: '화염', color: '#ff7a3d', icon: '🔥', tiers: [], allFire: true },   // 불사조 깃털: 모든 화염 세트 +1
   // 냉기: 세트(ICE_LINES)별. 세트 없는 공용 냉기템(혹한의 뿔피리)만 여기로 → 모든 냉기 세트 +1
   ice:    { name: '냉기', color: '#8fdcff', icon: '❄', tiers: [], allIce: true },
+  volt:   { name: '뇌기', color: '#b49cff', icon: '⚡', tiers: [], allVolt: true },   // 뇌신의 북: 모든 뇌기 세트 +1
   frost:  { name: '냉기(옛)', color: '#8fd8ff', icon: '❄',
     tiers: [ { n: 2, desc: '받는 피해 -10%' },
              { n: 4, desc: '평타에 냉기 속성: 2초간 30% 둔화' },
@@ -538,6 +539,36 @@ const ACCESSORIES = [
   // 냉기 (모든 냉기 세트 개수 +1)
   { id: 'frost_horn',   el: 'ice', rarity: 'epic', name: '혹한의 뿔피리', stat: {}, fx: 'frostHorn', allIce: true,
     desc: '모든 냉기 세트(절대영도·서리 군주·빙정 갑주) 개수 +1. [F] 한파 (쿨 35초, 적 처치마다 쿨 -1초): 맵의 모든 적에게 ATK 150% 냉기 피해 + 한기 5중첩' },
+  // ---- 뇌기 (2026-12-07): ① 과부하(기본 강화) ② 연쇄 번개(사냥) ③ 질풍(기동). 공통 상태 = 내 몸의 전하 (VOLT). 아이콘은 아직 없음
+  { id: 'volt_ring',       el: 'volt', line: 'over', rarity: 'common', name: '전기 반지',   stat: { crit: 0.04 }, fx: 'voltEdge', desc: '적중 시 뇌기 추가타 ATK 25% (0.3초마다 한 번)' },
+  { id: 'thunder_crystal', el: 'volt', line: 'over', rarity: 'common', name: '뇌기 결정',   stat: { atk: 1, voltAtk: 30 }, desc: '뇌기 속성 +30 (뇌기 속성 1당 뇌기 피해 +1%)' },
+  { id: 'capacitor',       el: 'volt', line: 'over', rarity: 'common', name: '축전기',      stat: { hp: 20 }, fx: 'capacitor', desc: '전하가 쌓이는 양 +50%' },
+  { id: 'insul_glove',     el: 'volt', line: 'over', rarity: 'common', name: '절연 장갑',   stat: { def: 3 }, fx: 'insulGlove', desc: '과부하 지속 시간 +2초' },
+  { id: 'hv_coil',         el: 'volt', line: 'over', rarity: 'rare',   name: '고전압 코일', stat: { atk: 2 }, fx: 'hvCoil', desc: '과부하 중 치명타 확률 +20%' },
+  { id: 'short_circuit',   el: 'volt', line: 'over', rarity: 'rare',   name: '누전',        stat: { atkSpd: 0.06 }, fx: 'shortCircuit', desc: '과부하 중 적중 시 주변 2칸 다른 적에게 스파크 (ATK 30% 뇌기, 0.3초마다)' },
+  { id: 'static_cloak',    el: 'volt', line: 'over', rarity: 'rare',   name: '정전기 망토', stat: { def: 4 }, fx: 'staticCloak', desc: '피격 시 전하 +2, 공격한 적에게 뇌기 반격 ATK 50% (0.5초마다)' },
+  { id: 'rampage_circuit', el: 'volt', line: 'over', rarity: 'epic',   name: '폭주 회로',   stat: { atk: 3 }, fx: 'rampage', desc: '과부하 중 주는 피해 +20% → +40%' },
+  { id: 'thunder_heart',   el: 'volt', line: 'over', rarity: 'sig',    name: '뇌신의 심장', stat: { atk: 3 }, fx: 'thunderHeart', sig: true, desc: '과부하 중 적 처치 시 과부하 1초 연장 (최대 +6초)' },
+  { id: 'copper_neck',     el: 'volt', line: 'chain', rarity: 'common', name: '구리 목걸이', stat: { hp: 20 }, fx: 'copperNeck', desc: '연쇄 번개가 튀는 횟수 +1' },
+  { id: 'conductor_ring',  el: 'volt', line: 'chain', rarity: 'common', name: '도체 반지',   stat: { def: 3 }, fx: 'conductor', desc: '연쇄 번개가 튀는 거리 +1칸' },
+  { id: 'thunder_charm',   el: 'volt', line: 'chain', rarity: 'common', name: '뇌기 부적',   stat: { atk: 1, voltAtk: 20 }, desc: '뇌기 속성 +20' },
+  { id: 'lightning_rod',   el: 'volt', line: 'chain', rarity: 'common', name: '피뢰침',      stat: { atk: 2 }, fx: 'lightningRod', desc: '연쇄 번개가 보스에게 먼저 튀고, 보스에게 주는 연쇄 피해 +20%' },
+  { id: 'fork_bolt',       el: 'volt', line: 'chain', rarity: 'rare',   name: '분기 번개',   stat: { atk: 2 }, fx: 'forkBolt', desc: '연쇄 번개가 두 갈래로 갈라져 튐 (두 번째 갈래는 절반 위력)' },
+  { id: 'residual_current', el: 'volt', line: 'chain', rarity: 'rare',  name: '잔류 전류',   stat: { hp: 25 }, fx: 'residual', desc: '연쇄 번개에 맞은 적은 2초 동안 초당 ATK 10% 피해' },
+  { id: 'discharge_band',  el: 'volt', line: 'chain', rarity: 'rare',   name: '방전 팔찌',   stat: { skillDmg: 0.08 }, fx: 'dischargeBand', desc: '스킬 사용 시 대상에서 연쇄 번개 즉시 2번' },
+  { id: 'storm_core',      el: 'volt', line: 'chain', rarity: 'epic',   name: '폭풍의 핵',   stat: { atk: 3 }, fx: 'stormCore', desc: '연쇄 번개 간격 0.8 → 0.65초' },
+  { id: 'thunder_chain',   el: 'volt', line: 'chain', rarity: 'sig',    name: '천둥의 사슬', stat: { atk: 3 }, fx: 'thunderChain', sig: true, desc: '연쇄 번개가 튈 때마다 피해 감소 대신 +10%, 마지막 적에게 낙뢰 (ATK 120%)' },
+  { id: 'bolt_boots',      el: 'volt', line: 'gale', rarity: 'common', name: '번개 장화',   stat: { spd: 0.08 }, fx: 'boltBoots', desc: '번개 돌진 거리 +0.5칸' },
+  { id: 'gale_feather',    el: 'volt', line: 'gale', rarity: 'common', name: '질풍 깃',     stat: { hp: 20 }, fx: 'galeFeather', desc: '회피 쿨타임 -0.4초' },
+  { id: 'static_shoes',    el: 'volt', line: 'gale', rarity: 'common', name: '정전기 신발', stat: { def: 3 }, fx: 'staticShoes', desc: '3칸 이동할 때마다 전하 1' },
+  { id: 'wind_cloak',      el: 'volt', line: 'gale', rarity: 'common', name: '바람 망토',   stat: { spd: 0.06 }, fx: 'windCloak', desc: '번개 돌진 무적 시간 +0.15초' },
+  { id: 'bolt_afterimage', el: 'volt', line: 'gale', rarity: 'rare',   name: '번개 잔상',   stat: { atk: 2 }, fx: 'afterimage', desc: '돌진을 시작한 자리에 잔상이 남아 1초 뒤 폭발 (주변 1.2칸 ATK 80% 뇌기)' },
+  { id: 'counter_bolt',    el: 'volt', line: 'gale', rarity: 'rare',   name: '역습의 뇌전', stat: { crit: 0.04 }, fx: 'counterBolt', desc: '돌진 직후 1.5초 안의 첫 평타에 뇌기 추가타 ATK 200%' },
+  { id: 'sprint_instinct', el: 'volt', line: 'gale', rarity: 'rare',   name: '질주 본능',   stat: { spd: 0.06 }, fx: 'sprint', desc: '이동 중 공격 속도 +15%' },
+  { id: 'thunder_breach',  el: 'volt', line: 'gale', rarity: 'epic',   name: '천둥 돌파',   stat: { def: 4 }, fx: 'breach', desc: '번개 돌진 거리 +1.5칸, 돌진에 맞은 적 0.5초 기절 (보스 절반)' },
+  { id: 'bolt_step',       el: 'volt', line: 'gale', rarity: 'sig',    name: '번개 걸음',   stat: { spd: 0.06 }, fx: 'boltStep', sig: true, desc: '돌진으로 적을 통과하면 회피 쿨타임 초기화 (최대 3연속)' },
+  { id: 'thunder_drum',    el: 'volt', rarity: 'epic', name: '뇌신의 북', stat: {}, fx: 'thunderDrum', allVolt: true,
+    desc: '모든 뇌기 세트(과부하·연쇄 번개·질풍) 개수 +1. [G] 폭풍 (쿨 40초): 8초 동안 공격·이동 속도 +30%, 스킬·회피 쿨타임 2배 빠르게, 전하 가득 유지' },
   { id: 'glacier_neck', el: 'frost',   name: '빙하 목걸이',   stat: { hp: 25 } },
   { id: 'snow_ear',     el: 'frost',   name: '눈송이 귀걸이', stat: { cdRed: 0.06 } },
   { id: 'spark_ring',   el: 'thunder', name: '전기 반지',     stat: { atkSpd: 0.06 } },
@@ -548,7 +579,7 @@ const ACCESSORIES = [
   { id: 'flower_neck',  el: 'nature',  name: '꽃 목걸이',     stat: { lifesteal: 0.03 } },
 ];
 // 레벨업 장신구로 나오는 속성 (화염·냉기. 다른 속성 켜려면 추가)
-const ACTIVE_ELEMENTS = ['fire', 'ice'];
+const ACTIVE_ELEMENTS = ['fire', 'ice', 'volt'];
 // 화상 공통 수치
 // 레어도: 등장 가중치(낮을수록 드묾)와 표시
 const RARITY = {
@@ -593,6 +624,26 @@ const ICE_LINES = {
              { n: 6, desc: '반사 30% → 60%, 반사 시 한기 2중첩' },
              { n: 8, desc: '얼음 결정 최대 6개, 결정이 깨질 때 얼음 파편 (주변 1.5칸 ATK 50% 냉기)' } ] },
 };
+// 뇌기 세트 (2026-12-07) — 공통 상태 = 내 몸의 전하
+const VOLT_LINES = {
+  over:  { name: '과부하', color: '#d6c8ff', icon: '💥',
+    tiers: [ { n: 2, desc: '전하 활성화: 적중 시 전하 1, 전하 10이면 6초 과부하 (몸이 하얗게 빛남, 주는 피해 +20%) → 끝나면 전하 0' },
+             { n: 4, desc: '뇌기 속성 +20, 과부하 중 공격 속도 +20%' },
+             { n: 6, desc: '과부하가 켜지는 순간 주변 2칸 번개 폭발 (ATK 120% + 0.5초 기절)' },
+             { n: 8, desc: '과부하가 끝날 때 방전 (주변 3칸 ATK 200%)' } ] },
+  chain: { name: '연쇄 번개', color: '#b49cff', icon: '⚡',
+    tiers: [ { n: 2, desc: '적중 시 연쇄 번개 (0.8초마다, 주변 2.5칸 안 2명에게 튐, ATK 25%, 튈 때마다 -20%, 최대 6번), 적중 시 전하 1' },
+             { n: 4, desc: '전하 3당 튀는 횟수 +1' },
+             { n: 6, desc: '연쇄가 끝나는 적 자리에서 작은 번개 폭발 (주변 1.2칸 ATK 30%)' },
+             { n: 8, desc: '튈 때 피해 감소 -20% → -10%' } ] },
+  gale:  { name: '질풍', color: '#9fd8ff', icon: '💨',
+    tiers: [ { n: 2, desc: '회피가 번개 돌진으로 바뀜 (앞으로 3칸, 0.2초): 지나간 적 ATK 60% 뇌기 + 전하 2' },
+             { n: 4, desc: '회피 쿨타임 -25%, 돌진 후 2초 이동 속도 +20%' },
+             { n: 6, desc: '회피 충전 +1 (연속 2번)' },
+             { n: 8, desc: '돌진이 끝나는 지점에 번개 착지 (주변 1.5칸 ATK 150% + 0.5초 기절)' } ] },
+};
+// 전하: 최대 10, 3초 동안 적중이 없으면 초당 2씩 빠짐. 과부하 6초 (끝나면 0)
+const VOLT = { max: 10, idle: 3, decay: 2, overDur: 6, overDmg: 0.2, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8 };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩, 4초 (쌓을 때마다 갱신)
 //  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
 const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5 };
@@ -604,7 +655,7 @@ const FROST_HORN = { cd: 35, mult: 1.5, chill: 5, killCd: 1 };
 const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 
 const ACC_STAT_TEXT = {
-  atk: v => `공격 +${v}`, fireAtk: v => `화염 속성 +${v}`, iceAtk: v => `냉기 속성 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,
+  atk: v => `공격 +${v}`, fireAtk: v => `화염 속성 +${v}`, iceAtk: v => `냉기 속성 +${v}`, voltAtk: v => `뇌기 속성 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,
   atkSpd: v => `공속 +${Math.round(v * 100)}%`, spd: v => `이동 +${Math.round(v * 100)}%`, skillDmg: v => `스킬 피해 +${Math.round(v * 100)}%`,
   cdRed: v => `쿨타임 -${Math.round(v * 100)}%`, lifesteal: v => `흡혈 ${Math.round(v * 100)}%`, regen: v => `초당 HP ${(v * 100).toFixed(1)}% 회복`,
 };

@@ -55,7 +55,7 @@ const SFX = {
   on: localStorage.getItem('tower.sfx') !== '0',
   last: {},
   // 같은 소리가 한꺼번에 여러 번 나면(광역기·연쇄) 시끄러우니 최소 간격
-  GAP: { hit: 0.045, crit: 0.06, hurt: 0.08, block: 0.06, kill: 0.05, arrow: 0.05, magic: 0.06, rock: 0.07, boom: 0.06, swing: 0.05, fire: 0.08, ice: 0.07, shatter: 0.08, freeze: 0.1 },
+  GAP: { hit: 0.045, crit: 0.06, hurt: 0.08, block: 0.06, kill: 0.05, arrow: 0.05, magic: 0.06, rock: 0.07, boom: 0.06, swing: 0.05, fire: 0.08, ice: 0.07, zap: 0.06, shatter: 0.08, freeze: 0.1 },
   setOn(v) { this.on = v; localStorage.setItem('tower.sfx', v ? '1' : '0'); if (AUDIO.sfxBus) AUDIO.sfxBus.gain.value = v ? 1 : 0; },
   play(name, k = 1) {
     if (!this.on) return;
@@ -123,6 +123,8 @@ const SFX = {
     fire: (b, t) => { _noise(b, t, { dur: 0.18, vol: 0.07, f: 2400, f2: 1200, q: 0.7 }); },
     // 냉기 적중: 짧고 맑은 쨍
     ice: (b, t, k) => { _tone(b, t, { type: 'triangle', f: 2200, f2: 1500, dur: 0.12, vol: 0.05 * k }); _noise(b, t, { dur: 0.08, vol: 0.06 * k, type: 'highpass', f: 4500 }); },
+    // 뇌기: 지직 (짧은 전기 소리)
+    zap: (b, t, k) => { _tone(b, t, { type: 'square', f: 1400, f2: 300, dur: 0.09, vol: 0.05 * k }); _noise(b, t, { dur: 0.1, vol: 0.09 * k, type: 'highpass', f: 3000 }); },
     // 빙결: 얼어붙는 소리
     freeze: (b, t) => { _noise(b, t, { dur: 0.35, vol: 0.09, f: 6000, f2: 2500, q: 2, att: 0.05 }); _tone(b, t, { type: 'sine', f: 1800, f2: 2600, dur: 0.3, vol: 0.04, curve: 'lin' }); },
     // 깨짐: 유리 깨지는 소리
