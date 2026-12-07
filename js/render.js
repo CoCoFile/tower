@@ -553,7 +553,14 @@ const Render = {
       ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 36 * sc, 11 * fl * sc, 15 * fl * sc, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffb040'; ctx.beginPath(); ctx.ellipse(s.x - 2, s.y - 34 * sc, 7 * sc, 10 * fl * sc, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 31 * sc, 3 * sc, 6 * fl * sc, 0, 0, Math.PI * 2); ctx.fill();
-    } else if (o.type === 'treasure') {                                     // 보물 더미: 금화 + 상자
+    } else if (o.type === 'treasure') {                                     // 보물 더미: 금화 + 상자 (금화 폭탄 직전엔 들썩이며 빛남)
+      if (o.shakeT > 0) {
+        o.shakeT -= 1 / 60;
+        const q = o.shakeT; ctx.translate(Math.sin(G.time * 60) * 2.5, -Math.abs(Math.sin(G.time * 30)) * 3);
+        const gl = ctx.createRadialGradient(s.x, s.y - 16, 2, s.x, s.y - 16, 75); gl.addColorStop(0, `rgba(255,230,110,${0.9 * Math.min(1, q * 3)})`); gl.addColorStop(1, 'rgba(255,200,60,0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(s.x, s.y - 16, 75, 0, Math.PI * 2); ctx.fill();
+        if (Math.random() < 0.4) spawnParticles(o.x, o.y, { n: 1, color: ['#ffd23f', '#fff6c8'], speed: 0.8, up: 2.5, life: 0.4 });
+      }
       ctx.fillStyle = '#5a3a1a'; ctx.fillRect(s.x - 4 * sc, s.y - 26 * sc, 22 * sc, 15 * sc);
       ctx.fillStyle = '#7a5226'; ctx.fillRect(s.x - 4 * sc, s.y - 30 * sc, 22 * sc, 6 * sc);
       ctx.fillStyle = '#c9a23a'; ctx.fillRect(s.x - 4 * sc, s.y - 21 * sc, 22 * sc, 2); ctx.fillRect(s.x + 5 * sc, s.y - 24 * sc, 4 * sc, 5 * sc);
@@ -714,6 +721,8 @@ const Render = {
     for (const t of G.map.torches) { const q = ISO.toScreen(t.x, t.y); hole(q.x, q.y - 60, 150, 0.8); }
     if (throneRoom) {                                                    // 알현실: 화로·왕좌 주변이 밝음
       for (const o of G.map.obstacles) if (o.type === 'brazier') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 35, 210, 0.85); }
+      for (const o of G.map.obstacles) if (o.type === 'treasure') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 15, o.shakeT > 0 ? 140 : 80, 0.6); }   // 보물 더미 (금화 폭탄 직전엔 환하게)
+      for (const h of G.hazards || []) if (h.coin) { const q = ISO.toScreen(h.x, h.y); hole(q.x, q.y, 90, 0.7); }
       const q = ISO.toScreen(G.map.throne.x, G.map.throne.y); hole(q.x, q.y - 70, 200, 0.6);
     }
     for (const f of G.firePatches) { const q = ISO.toScreen(f.x, f.y); hole(q.x, q.y, 90 * f.r, 0.7); }   // 용암도 빛남
@@ -779,6 +788,11 @@ const Render = {
       const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
       isoEllipse(ctx, h.x, h.y, h.r, 'rgba(255,60,60,0.15)', 'rgba(255,70,70,0.85)', 3);
       isoEllipse(ctx, h.x, h.y, h.r * k, 'rgba(255,60,60,0.28)');
+    }
+    for (const h of G.hazards || []) if (h.coin) {          // 금화 폭탄 떨어질 자리: 금색 원이 차오름
+      const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
+      isoEllipse(ctx, h.x, h.y, h.r, 'rgba(255,210,63,0.13)', 'rgba(255,200,40,0.9)', 2);
+      isoEllipse(ctx, h.x, h.y, h.r * k, 'rgba(255,190,40,0.3)');
     }
     for (const h of G.hazards || []) if (h.bomb) {          // 독 폭탄 떨어질 자리: 원이 차오름
       const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
@@ -1201,7 +1215,15 @@ const Render = {
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
       const im = SPRITES.poison_bomb;
       ctx.translate(x, y); ctx.rotate(k * 9);
-      if (im) ctx.drawImage(im, -13, -16, 26, 32); else { ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); }
+      if (e.coin) {                                       // 금화 주머니: 금 자루 + 반짝임, 금화 흘림
+        ctx.scale(1.5, 1.5);
+        ctx.fillStyle = '#8a5a24'; ctx.beginPath(); ctx.ellipse(0, 2, 11, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#a8742e'; ctx.beginPath(); ctx.ellipse(-3, 0, 6, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(0, -8, 8, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c9962a'; ctx.fillRect(-4, -6, 8, 3);
+        ctx.fillStyle = '#fff6c8'; ctx.fillRect(2, -10, 2, 2);
+        if (Math.random() < 0.5) spawnParticles(e.x0 + (e.x1 - e.x0) * k, e.y0 + (e.y1 - e.y0) * k, { n: 1, color: ['#ffd23f'], speed: 0.4, up: 2, life: 0.4 });
+      } else if (im) ctx.drawImage(im, -13, -16, 26, 32); else { ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore(); return;
     }
     if (e.type === 'sheet') {                            // 스프라이트 시트 1회 재생 (토템 부서짐 등)

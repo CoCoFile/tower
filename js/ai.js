@@ -771,3 +771,52 @@ function updateCaveFall(dt) {
     } });
   }
 }
+
+// ---------------- 20층 알현실 기믹: 보물 더미 금화 폭탄 ----------------
+// 보물 더미가 차례로 들썩이며 빛남(예고) → 금화 주머니가 포물선으로 날아감, 떨어질 자리에 금색 원 → 터지며 원 안 모두(킹 빼고) 피해
+function updateThroneTreasure(dt) {
+  const C = CFG.THRONE_COIN, p = G.player;
+  if (!G.map || G.map.layout !== 'throne' || G.state !== 'play' || p.dead) return;
+  const king = G.enemies.find(e => e.data.kingAI && !e.dead);
+  if (!king) return;
+  const piles = G.map.obstacles.filter(o => o.type === 'treasure');
+  if (!piles.length) return;
+  if (G.coinT === undefined || G.coinFloor !== G.floor) { G.coinT = C.first; G.coinFloor = G.floor; G.coinPile = 0; G.coinSrc = null; }
+  G.coinT -= dt;
+  if (G.coinT > 0) return;
+  const enr = king.hp / king.maxHp <= 0.5;
+  G.coinT = (enr ? C.cd2 : C.cd) * rand(0.85, 1.15);
+  if (!G.coinSrc) { const g = createEnemy('goblin', G.floor); G.coinSrc = { team: 'enemy', kind: 'coin', atk: g.atk, crit: 0, data: {} }; }
+  const pile = piles[G.coinPile++ % piles.length];
+  pile.shakeT = C.shake;                                 // 들썩이며 빛남
+  SFX.play('loot', 0.35);
+  const n = enr ? C.n2 : C.n;
+  for (let k = 0; k < n; k++) {
+    G.delayed.push({ t: C.shake + k * C.gap, fn: () => {
+      if (G.floor !== 20 || G.state === 'victory') return;
+      const near = k === 0 || Math.random() < C.near;
+      const x = clamp(near ? p.x + rand(-1.4, 1.4) : rand(1.5, CFG.MAP_W - 1.5), 0.8, CFG.MAP_W - 0.8), y = clamp(near ? p.y + rand(-1.4, 1.4) : rand(1.5, CFG.MAP_H - 1.5), 0.8, CFG.MAP_H - 0.8);
+      addEffect({ type: 'lob', coin: true, x, y, x0: pile.x, y0: pile.y, x1: x, y1: y, max: C.flight });
+      const hz = { x, y, r: C.r, until: G.time + C.flight, dur: C.flight, coin: true }; G.hazards.push(hz);
+      spawnParticles(pile.x, pile.y, { n: 6, color: ['#ffd23f', '#ffe9a0', '#c9962a'], speed: 1.5, up: 3, life: 0.5 });
+      SFX.play('swing', 0.4);
+      G.delayed.push({ t: C.flight, fn: () => {
+        G.hazards = G.hazards.filter(h => h !== hz);
+        if (G.floor !== 20) return;
+        addEffect({ type: 'ring', x, y, max: 0.35, color: '#ffd23f', r: C.r });
+        addEffect({ type: 'explosion', x, y, max: 0.35, color: '#ffd23f', r: C.r });
+        spawnParticles(x, y, { n: 22, color: ['#ffd23f', '#ffe9a0', '#c9962a', '#fff6c8'], speed: 3, up: 4.5, size: 4, life: 0.9 });
+        G.shake = Math.max(G.shake || 0, 0.12); SFX.play('boom', 0.35); SFX.play('loot', 0.25);
+        const R = C.r + 0.2, pl = G.player;
+        if (!pl.dead && dist(pl, { x, y }) <= R) applyHit(G.coinSrc, pl, C.mult);
+        for (const m of pl.minions || []) if (!m.dead && dist(m, { x, y }) <= R) applyHit(G.coinSrc, m, C.mult);
+        for (const e of G.enemies) {                      // 부하도 맞음 (킹은 자기 보물이라 안 맞음)
+          if (e.dead || e.data.kingAI || e.data.totem || dist(e, { x, y }) > R + 0.1 * e.data.size) continue;
+          const d = Math.max(1, Math.round(e.maxHp * C.enemyPct * (e.data.boss ? 0.3 : 1)));
+          e.hp -= d; e.hitFlash = 0.12; addText(e, String(d), '#ffd23f');
+          if (e.hp <= 0) { e.hp = 0; onDeath(e, pl); }
+        }
+      } });
+    } });
+  }
+}
