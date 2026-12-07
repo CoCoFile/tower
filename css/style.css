@@ -429,3 +429,5 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 .accd-src { font-size: 14px; color: #9ab; margin-top: 8px; }
 .accd-lore { color: #c9c2b4; line-height: 1.6; font-size: 16px; margin-bottom: 4px; padding: 8px 12px; border-left: 3px solid #6a5a3a; background: rgba(255,240,200,.04); border-radius: 0 6px 6px 0; }
 .cx-lore { margin-top: 6px; color: #a9a294; font-size: 11px; line-height: 1.5; border-left: 2px solid #5a4d33; padding-left: 6px; }
+/* 보스 장비 교체 창: 맨 아래 세트 효과 변화 칸은 뺌 (각 줄에 n→n 표시가 이미 있음) */
+#loot-swap .sw-confirm { display: none; }
