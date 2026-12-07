@@ -29,7 +29,11 @@ function accLv(p, id) { return (p.accs || []).filter(x => x === id).length; }
 // 콤보 묶음: 화염은 묶음(line)별, 다른 속성은 속성별
 function groupOf(a) { return a.line || a.el; }
 function comboDef(g) { return FIRE_LINES[g] || ELEMENTS[g]; }
-function comboCount(p, g) { return (p.accs || []).filter(id => groupOf(ACC_BY_ID[id]) === g).length; }
+// 이 장신구가 세트 g의 개수에 들어가나 (불사조 깃털 = 모든 화염 세트 +1)
+function countsFor(a, g) { return groupOf(a) === g || (!!a.allFire && !!FIRE_LINES[g]); }
+// 이 장신구가 바꾸는 세트들
+function groupsOf(a) { return a.allFire ? Object.keys(FIRE_LINES) : [groupOf(a)]; }
+function comboCount(p, g) { return (p.accs || []).filter(id => countsFor(ACC_BY_ID[id], g)).length; }
 function comboTier(p, g) { const n = comboCount(p, g); return comboDef(g).tiers.filter(t => n >= t.n).length; }
 
 function elemCount(p, el) {
@@ -49,7 +53,7 @@ function accStatText(a) {
 
 // 장신구 획득: 기본 능력치 + 콤보 단계가 막 열렸으면 알림
 function addAccessory(p, id) {
-  const a = ACC_BY_ID[id], g = groupOf(a), before = comboTier(p, g);
+  const a = ACC_BY_ID[id], gs = groupsOf(a).filter(g => comboDef(g) && comboDef(g).tiers), before = gs.map(g => comboTier(p, g));
   if (p === G.player) Codex.getItem(id);
   p.accs = (p.accs || []).concat(id);
   const s = a.stat;
@@ -60,13 +64,15 @@ function addAccessory(p, id) {
   if (s.atkSpd) p.atkSpd *= 1 + s.atkSpd;
   if (s.spd) p.spd *= 1 + s.spd;
   for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen']) if (s[k]) p[k] = (p[k] || 0) + s[k];
+  gs.forEach((g, i) => {
   const after = comboTier(p, g), E = comboDef(g);
-  if (after > before) {
+  if (after > before[i]) {
     if (a.el === 'nature' && after === 1) { const add = Math.round(p.maxHp * 0.12); p.maxHp += add; p.hp += add; }
     addText(p, `${E.name} 세트 효과 ${after}단계`, E.color, true, -50);
     addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.7, color: E.color, r: 1.6 });
     spawnParticles(p.x, p.y, { n: 18, color: E.color, speed: 2.5, up: 3, life: 0.7 });
   }
+  });
 }
 
 // ---------------- 칸 제한 (영구 강화) ----------------
@@ -94,7 +100,7 @@ function removeAccessory(p, id) {
 function accValue(p, id, extra) {
   const a = ACC_BY_ID[id];
   const rk = { common: 0, rare: 1.5, epic: 3, sig: 5 }[a.rarity] || 0;
-  return (isEquip(id) ? 0 : comboCount(p, groupOf(a)) * 2 + (extra || 0)) + rk;
+  return (isEquip(id) ? 0 : Math.max(...groupsOf(a).map(g => comboCount(p, g))) * 2 + (extra || 0)) + rk;
 }
 function autoSwapOut(p, newId) {
   const list = isEquip(newId) ? equipList(p) : accList(p);
@@ -132,7 +138,8 @@ function rollAccChoices(p) {
 function autoPickAcc(p, choices) {
   let best = choices[0], bs = -1;
   for (const a of choices) {
-    const n = comboCount(p, groupOf(a)), next = comboDef(groupOf(a)).tiers.find(t => t.n > n);
+    const g = groupsOf(a).map(g => [g, comboCount(p, g)]).sort((x, y) => y[1] - x[1])[0][0];
+    const n = comboCount(p, g), next = (comboDef(g).tiers || []).find(t => t.n > n);
     const rk = { common: 0, rare: 1.5, epic: 3, sig: 5 }[a.rarity] || 0;
     const s = n * 2 + (next && next.n - n === 1 ? 3 : 0) + rk + Math.random() * 3;
     if (s > bs) { bs = s; best = a; }
@@ -509,7 +516,7 @@ function updateBurn(e, dt) {
     e.burnTick = BURN.tick;
     const p = e.burnSrc || G.player;
     const d = Math.max(1, Math.round(p.atk * BURN.dps * BURN.tick * e.burnStacks * fireMul(p) * (e.brandT > 0 ? 1.3 : 1) * (hasFx(p, 'overheat') ? 1.25 : 1) * CFG.DEF_K / (CFG.DEF_K + e.def)));
-    e.hp -= d; addText(e, String(d), '#ff9a3d', false, -6);
+    e.hp -= d; addText(e, String(d), DMG_COLOR.fire, false, -6);
     if (e.hp <= 0) { e.hp = 0; onDeath(e, p); return true; }
   }
   if (e.burnT <= 0) e.burnStacks = 0;
@@ -522,7 +529,7 @@ function dealFire(p, t, amount) {
   if (!t || t.dead) return;
   const d = Math.max(1, Math.round(amount * fireMul(p) * playerDmgMul(p, t)));
   t.hp -= d; t.hitFlash = 0.08;
-  addText(t, String(d), '#ff9a3d', false, -8);
+  addText(t, String(d), DMG_COLOR.fire, false, -8);
   if (t.hp <= 0) { t.hp = 0; onDeath(t, p); }
 }
 

@@ -165,6 +165,7 @@ const HUD = {
   },
   // 콤보 그림: 묶음 아이콘 + 8칸 막대(가진 개수 채움, 이번에 늘어날 칸 반짝) + 단계 눈금 + 다음 단계 이름
   comboBadge(p, a) {
+    if (a.allFire) return this.allFireBadge(p, +1);
     const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
     if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
     const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
@@ -197,9 +198,9 @@ const HUD = {
     const gN = groupOf(A);
     // 이 장신구를 버리고 새 것을 넣으면 콤보가 어떻게 바뀌나 → 확인 칸에 보여 줌
     const comboDiff = out => {
-      const gO = groupOf(ACC_BY_ID[out]), rows = []; let down = false;
-      const cnt = g => comboCount(p, g) - (g === gO ? 1 : 0) + (g === gN ? 1 : 0);
-      for (const g of new Set([gO, gN])) {
+      const O = ACC_BY_ID[out], rows = []; let down = false;
+      const cnt = g => comboCount(p, g) - (countsFor(O, g) ? 1 : 0) + (countsFor(A, g) ? 1 : 0);
+      for (const g of new Set([...groupsOf(O), ...groupsOf(A)])) {
         const E = comboDef(g); if (!E || !E.tiers) continue;
         const b = comboCount(p, g), a = cnt(g);
         const lines = [];
@@ -217,7 +218,7 @@ const HUD = {
     const row = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, df = comboDiff(id);
       this._swapDiff[id] = { html: df.html, name: a.name, color: R.color, nn: A.name, nc: (RARITY[A.rarity] || RARITY.common).color };
       return `<div class="pick-card pick-row sw-row" data-id="${id}" style="border-color:${R.color}">
-        <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.lossBadge(p, a, gN)}</div>
+        <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.lossBadge(p, a, A)}</div>
         <div class="pr-body"><div class="nm" style="color:${R.color}">${a.name}</div><div class="st">${accStatText(a)}</div>
           <div class="fx">${shortOf(id, a.udesc || a.desc || '')}</div></div></div>`; };
     const RN = RARITY[A.rarity] || RARITY.common;
@@ -230,16 +231,28 @@ const HUD = {
       <div class="sw-confirm"><div class="swc-body"><div class="sw-same">교체할 ${kind}를 누르면 세트 효과 변화가 여기에 나와요</div></div></div>
       <div class="btns"><button class="swap-ok" disabled>교체</button><button class="swap-skip">획득 안 함</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
   },
+  // 불사조 깃털 같은 '모든 화염 세트 +1' 장신구: 세트 셋을 한 줄씩 n → n±1
+  allFireBadge(p, d, A) {
+    const E = comboDef('fire');
+    const rows = Object.keys(FIRE_LINES).map(g => {
+      const L = FIRE_LINES[g], n = comboCount(p, g), m = n + d + (d < 0 && A && countsFor(A, g) ? 1 : 0);
+      const t = L.tiers.findIndex(t => d > 0 ? (n < t.n && m >= t.n) : (n >= t.n && m < t.n));
+      const tag = t < 0 ? '' : d > 0 ? ` <b class="up">▶ ${L.tiers[t].n}개 활성화</b>` : ` <b class="lose">▼ ${L.tiers[t].n}개 비활성화</b>`;
+      return `<div class="af-row"><span style="color:${L.color}">${L.icon} ${L.name}</span> ${n} → ${m}${tag}</div>`;
+    }).join('');
+    return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">모든 화염 세트 ${d > 0 ? '+1' : '-1'}</span></div>${rows}</div>`;
+  },
   // 가진 장신구 줄의 세트 그림: 버리면 그 세트가 n → n-1 (빠질 칸 빨갛게 깜빡), 꺼지는 단계 표시
-  lossBadge(p, a, gN) {
+  lossBadge(p, a, A) {
+    if (a.allFire) return this.allFireBadge(p, -1, A);
     const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
     if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
-    const after = n - 1 + (g === gN ? 1 : 0), max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
+    const after = n - 1 + (countsFor(A, g) ? 1 : 0), max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
     let pips = '';
     for (let k = 1; k <= max; k++) pips += `<i class="${k <= after ? 'on' : k <= n ? 'lose' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
     const names = SHORT_TIER[g] || [], lost = E.tiers.map((t, i) => [t, i]).filter(([t]) => n >= t.n && after < t.n);
     const txt = lost.length ? `<b class="lose">▼ ${lost[0][0].n}개 비활성화</b> ${names[lost[0][1]] || lost[0][0].desc}`
-      : g === gN ? '같은 세트끼리 교체 · 변화 없음' : '세트 효과 변화 없음';
+      : countsFor(A, g) ? '같은 세트끼리 교체 · 변화 없음' : '세트 효과 변화 없음';
     return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n} → ${after}</span></div>
       <div class="cb-pips">${pips}</div><div class="cb-next${lost.length ? ' lost' : ''}">${txt}</div></div>`;
   },

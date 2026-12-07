@@ -393,7 +393,7 @@ const ELEMENTS = {
              { n: 4, desc: '평타에 대지 속성: 15% 확률로 0.7초 기절' },
              { n: 6, desc: '7초마다 적 주변에 땅기둥이 솟았다 폭발 (ATK 120% + 기절)' } ] },
   // 화염: 콤보는 묶음(FIRE_LINES)별. 묶음 없는 공용 화염템(불사조 깃털)만 여기로 → 콤보 없음
-  fire:   { name: '화염 공용', color: '#ff7a3d', icon: '🔥', tiers: [] },
+  fire:   { name: '화염', color: '#ff7a3d', icon: '🔥', tiers: [], allFire: true },   // 불사조 깃털: 모든 화염 세트 +1
   frost:  { name: '냉기', color: '#8fd8ff', icon: '❄',
     tiers: [ { n: 2, desc: '받는 피해 -10%' },
              { n: 4, desc: '평타에 냉기 속성: 2초간 30% 둔화' },
@@ -471,9 +471,9 @@ const ACCESSORIES = [
     desc: '용암 소멸 시 폭발: 주변에 ATK 60% 화염 피해 (적마다 0.3초마다 1회)' },
   { id: 'volcano',      el: 'fire', line: 'lava', rarity: 'sig',    name: '화산의 핵',     stat: { hp: 20 },  fx: 'volcano', sig: true,
     desc: '용암 2개 이상 중첩 지점에서 화산 분출: 용암탄 8발 (발당 ATK 120% 화염 + 작은 용암, 쿨타임 6초)' },
-  // 공용 (묶음 없음, 콤보 없음)
-  { id: 'phoenix_feather', el: 'fire', rarity: 'epic', name: '불사조 깃털', stat: {}, fx: 'phoenix',
-    desc: '사망 시 1회 HP 40%로 부활 + 주변 3칸 화염 폭발 (ATK 200% + 화상 5중첩)' },
+  // 화염 (모든 화염 세트 개수 +1)
+  { id: 'phoenix_feather', el: 'fire', rarity: 'epic', name: '불사조 깃털', stat: {}, fx: 'phoenix', allFire: true,
+    desc: '모든 화염 세트(불꽃 칼날·점화·폭발·용암 장판) 개수 +1. 사망 시 1회 HP 40%로 부활 + 주변 3칸 화염 폭발 (ATK 200% + 화상 5중첩)' },
   { id: 'frost_ring',   el: 'frost',   name: '서리 반지',     stat: { def: 3 } },
   { id: 'glacier_neck', el: 'frost',   name: '빙하 목걸이',   stat: { hp: 25 } },
   { id: 'snow_ear',     el: 'frost',   name: '눈송이 귀걸이', stat: { cdRed: 0.06 } },

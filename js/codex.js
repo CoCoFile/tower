@@ -82,7 +82,7 @@ const CodexUI = {
         const [kind, e] = Object.entries(ENEMIES).find(([, e]) => e.drop && e.drop.includes(id)) || [];
         if (e) { const tot = e.drop.reduce((s, i) => s + (ACC_BY_ID[i].weight || 0), 0); src = `<div class="accd-src">${e.name} 처치 시 드랍 · 확률 ${Math.round(a.weight / tot * 100)}% · ${mobFloors(kind)}</div>`; }
       }
-      const tiers = E && E.tiers ? E.tiers.map((t, i) => `<div class="done"><b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('') : '';
+      const tiers = a.allFire ? Object.values(FIRE_LINES).map(L => `<div class="done"><b style="color:${L.color}">${L.icon} ${L.name}</b> 개수 +1</div>`).join('') : E && E.tiers ? E.tiers.map((t, i) => `<div class="done"><b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('') : '';
       html = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
           <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}${d.items[id] === 1 ? ' · 아직 못 얻음' : ''}</div>
           <div class="st">${statText(a.stat)}</div></div></div>${src}
@@ -121,7 +121,7 @@ const CodexUI = {
       list.sort((a, b) => order[a.rarity] - order[b.rarity]);
       const head = FIRE_LINES[g]
         ? `<div class="cx-group-h" style="color:${E.color}">${E.icon} ${E.name} <span class="s">${E.tiers.map((t, i) => `<i>${t.n}개</i> ${(SHORT_TIER[g] || [])[i] || ''}`).join(' · ')}</span><span class="l">${E.tiers.map(t => `<i>${t.n}개</i> ${t.desc}`).join('<br>')}</span></div>`
-        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>세트 효과 없음</span></div>`;
+        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>${E.allFire ? '모든 화염 세트(불꽃 칼날·점화·폭발·용암 장판) 개수 +1' : '세트 효과 없음'}</span></div>`;
       return head + `<div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id])).join('')}</div>`;
     }).join('');
   },
