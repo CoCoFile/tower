@@ -1,6 +1,7 @@
 // ============================================================
 // cloud.js — 가계정(아이디 + 비밀번호) + 클라우드 저장 (Firebase Auth 이메일/비밀번호 + Firestore)
-//  아이디는 영문·숫자·_ 3~16자 → 내부적으로 '<아이디>@player.tower' 이메일로 바꿔 Firebase 이메일 로그인에 씀 (실제 메일은 안 감)
+//  아이디는 한글·영문·숫자·_ 2~12자 → 내부적으로 이메일로 바꿔 Firebase 이메일 로그인에 씀 (실제 메일은 안 감)
+//   영문 소문자·숫자·_ 만이면 '<아이디>@player.tower', 한글이 섞이면 'k.<UTF-8 base32>@player.tower' (이메일엔 한글을 못 넣어서)
 //  저장하는 것: 영구 강화(tower.meta) + 도감(tower.codex) → Firestore users/{uid}
 //  로그인 안 해도 지금처럼 브라우저에 저장. 로그인하면 기기끼리 이어짐
 //  index.html 을 파일로 열면(file://) 꺼짐 — 웹 주소(cocofile.github.io/tower)에서만 됨
@@ -23,13 +24,27 @@ const Cloud = {
     this.render();
   },
   form: false, msg: '',
-  idOk(id) { return /^[a-z0-9_]{3,16}$/.test(id); },
-  email(id) { return id + '@player.tower'; },
+  idOk(id) { return /^[a-z0-9_가-힣]{2,12}$/.test(id); },
+  // 한글 아이디는 이메일에 못 넣어서 UTF-8을 base32(소문자 a-z·2-7)로 바꿔 'k.<base32>@player.tower' (점은 아이디에 못 쓰니 영문 아이디와 안 겹침, 12자 = 60자 안)
+  email(id) {
+    if (/^[a-z0-9_]+$/.test(id)) return id + '@player.tower';
+    const A = 'abcdefghijklmnopqrstuvwxyz234567'; let bits = 0, v = 0, o = '';
+    for (const x of new TextEncoder().encode(id)) { v = (v << 8) | x; bits += 8; while (bits >= 5) { o += A[(v >>> (bits - 5)) & 31]; bits -= 5; } }
+    if (bits > 0) o += A[(v << (5 - bits)) & 31];
+    return 'k.' + o + '@player.tower';
+  },
+  idFromEmail(em) {
+    const l = (em || '').replace(/@player\.tower$/, '');
+    if (!l.startsWith('k.')) return l;
+    const A = 'abcdefghijklmnopqrstuvwxyz234567', out = []; let bits = 0, v = 0;
+    for (const c of l.slice(2)) { v = (v << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((v >>> (bits - 8)) & 255); bits -= 8; } }
+    try { return new TextDecoder().decode(new Uint8Array(out)); } catch (e) { return l; }
+  },
   // 로그인 / 새 계정 (mode = 'in' | 'new')
   async submit(mode) {
     if (!this.on) return;
     const id = (document.getElementById('acct-id').value || '').trim().toLowerCase(), pw = document.getElementById('acct-pw').value || '';
-    if (!this.idOk(id)) { this.msg = '아이디는 영문 소문자·숫자·_ 3~16자'; this.render(); return; }
+    if (!this.idOk(id)) { this.msg = '아이디는 한글·영문·숫자·_ 2~12자'; this.render(); return; }
     if (pw.length < 6) { this.msg = '비밀번호는 6자 이상'; this.render(); return; }
     const { A, auth } = this.fb;
     this.msg = mode === 'new' ? '만드는 중…' : '로그인 중…'; this.render(true);
@@ -97,7 +112,7 @@ const Cloud = {
     } catch (e) { console.warn('cloud save', e); this.status = '저장 실패 (다시 시도)'; if (!force) this._t = setTimeout(() => this.push(), 10000); }
     this.render();
   },
-  userId() { return this.user ? (this.user.email || '').replace(/@player\.tower$/, '') || '계정' : ''; },
+  userId() { return this.user ? this.idFromEmail(this.user.email) || '계정' : ''; },
   render(keepInputs) {
     const el = document.getElementById('acct');
     if (!el) return;
@@ -107,7 +122,7 @@ const Cloud = {
       const idv = document.getElementById('acct-id') ? document.getElementById('acct-id').value : (() => { try { return localStorage.getItem('tower.lastId') || ''; } catch (e) { return ''; } })();
       const pwv = document.getElementById('acct-pw') ? document.getElementById('acct-pw').value : '';
       el.innerHTML = `<div class="acct-form">
-          <input id="acct-id" placeholder="아이디 (영문·숫자 3~16자)" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false">
+          <input id="acct-id" placeholder="아이디 (한글·영문·숫자 2~12자)" maxlength="12" autocomplete="username" autocapitalize="off" spellcheck="false">
           <input id="acct-pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
           <div class="acct-btns"><button id="acct-in">로그인</button><button id="acct-new">새 계정 만들기</button><button id="acct-x">닫기</button></div>
           <div class="acct-msg">${this.msg || '아이디를 잊으면 찾을 수 없어요. 꼭 기억해 두세요'}</div></div>`;
