@@ -84,7 +84,7 @@ const CodexUI = {
       let src = '';
       if (a.boss) {
         const [kind, e] = Object.entries(ENEMIES).find(([, e]) => e.drop && e.drop.includes(id)) || [];
-        if (e) { const tot = e.drop.reduce((s, i) => s + (ACC_BY_ID[i].weight || 0), 0); src = `<div class="accd-src">${e.name} 처치 시 드랍 · 확률 ${Math.round(a.weight / tot * 100)}% · ${mobFloors(kind)}</div>`; }
+        if (e) src = `<div class="accd-src">${e.name} 처치 시 드랍 · 확률 ${a.weight}% · ${mobFloors(kind)}</div>`;
       }
       const tiers = allLines(a) ? Object.values(allLines(a)).map(L => `<div class="done"><b style="color:${L.color}">${L.icon} ${L.name}</b> 개수 +1</div>`).join('') : E && E.tiers ? E.tiers.map((t, i) => `<div class="done"><b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('') : '';
       html = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
@@ -145,8 +145,8 @@ const CodexUI = {
     return bosses.map(([kind, e]) => {
       const list = e.drop.map(id => ACC_BY_ID[id]);
       const tot = list.reduce((s, a) => s + (a.weight || 0), 0);
-      return `<div class="cx-group-h">${e.name} <span>${mobFloors(kind)} · 처치 시 아래 중 1개 드랍 (보유 중인 장비 제외)</span></div>
-        <div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id], true, Math.round(a.weight / tot * 100))).join('')}</div>`;
+      return `<div class="cx-group-h">${e.name} <span>${mobFloors(kind)} · 처치 시 ${tot}% 확률로 아래 중 1개 드랍 (가진 장비는 안 나옴)</span></div>
+        <div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id], true, a.weight)).join('')}</div>`;
     }).join('');
   },
   // 몬스터

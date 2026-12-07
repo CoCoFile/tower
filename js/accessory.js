@@ -502,8 +502,10 @@ function dropBossItem(e) {
   if (!e.data.drop) return;
   const p = G.player, pool = e.data.drop.filter(id => !(p.accs || []).includes(id));
   if (!pool.length) return;
-  let r = Math.random() * pool.reduce((s, id) => s + ACC_BY_ID[id].weight, 0), id = pool[0];
-  for (const k of pool) { r -= ACC_BY_ID[k].weight; if (r <= 0) { id = k; break; } }
+  // 확률 드랍: weight = 그 장비가 나올 확률(%). 0~100 한 번 굴려 어느 칸에도 안 걸리면 드랍 없음 (가진 장비 칸은 빈칸)
+  let r = Math.random() * 100, id = null;
+  for (const k of pool) { r -= ACC_BY_ID[k].weight; if (r < 0) { id = k; break; } }
+  if (!id) return;
   G.drops.push({ x: e.x, y: e.y, id, t: 0 });
   spawnParticles(e.x, e.y, { n: 20, color: ['#ffe14d', '#fff', '#6dff8a'], speed: 3, up: 4 });
 }
