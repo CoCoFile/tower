@@ -215,36 +215,32 @@ function drawVfxEffect(ctx, e, k, s) {
       }
       return true;
     }
-    case 'sunsword': {                                // 태양검: 머리 위 생성(0~0.3) → 한 바퀴 베기(0.3~0.8) → 사라짐
-      const u = e.follow || e, c = ISO.toScreen(u.x, u.y), Rpx = e.r;
-      ctx.shadowColor = '#ff7a3d'; ctx.shadowBlur = 22;
-      const blade = (bx, by, tx, ty, w, a) => {          // 밑동(bx,by) → 끝(tx,ty) 넓적한 칼날
-        const dx = tx - bx, dy = ty - by, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-        ctx.globalAlpha = a;
-        ctx.fillStyle = '#ff9a3d';
-        ctx.beginPath(); ctx.moveTo(bx + nx * w, by + ny * w); ctx.lineTo(tx - dx * 0.12 + nx * w * 0.8, ty - dy * 0.12 + ny * w * 0.8);
-        ctx.lineTo(tx, ty); ctx.lineTo(tx - dx * 0.12 - nx * w * 0.8, ty - dy * 0.12 - ny * w * 0.8); ctx.lineTo(bx - nx * w, by - ny * w); ctx.fill();
-        ctx.fillStyle = '#fff6c0';
-        ctx.beginPath(); ctx.moveTo(bx + nx * w * 0.35, by + ny * w * 0.35); ctx.lineTo(tx - dx * 0.1, ty - dy * 0.1); ctx.lineTo(bx - nx * w * 0.35, by - ny * w * 0.35); ctx.fill();
-        ctx.strokeStyle = '#b8541a'; ctx.lineWidth = 5;                                   // 손잡이 가드
-        ctx.beginPath(); ctx.moveTo(bx + nx * w * 2, by + ny * w * 2); ctx.lineTo(bx - nx * w * 2, by - ny * w * 2); ctx.stroke();
-      };
-      if (k < 0.3) {                                   // 머리 위에서 불꽃 검이 솟아남
-        const q = k / 0.3, top = c.y - 96 - 70 * q;
-        blade(c.x, c.y - 92, c.x, top, 6 + 3 * q, q);
-        spawnParticles(u.x, u.y, { n: 1, color: ['#ffd23f', '#ff7a3d'], speed: 0.5, up: 4, z: 2.5, life: 0.4 });
-      } else {
-        const q = clamp((k - 0.3) / 0.5, 0, 1), a = e.ang + q * Math.PI * 2, fade = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
-        // 지나간 자리 불꽃 궤적 (부채꼴)
-        ctx.globalAlpha = 0.35 * fade; ctx.fillStyle = '#ff7a3d';
-        ctx.beginPath(); ctx.moveTo(c.x, c.y - 18);
-        for (let i = 0; i <= 16; i++) {
-          const b = e.ang + (a - e.ang) * i / 16, pt = ISO.toScreen(u.x + Math.cos(b) * Rpx, u.y + Math.sin(b) * Rpx);
-          ctx.lineTo(pt.x, pt.y - 18);
-        }
-        ctx.closePath(); ctx.fill();
-        const tip = ISO.toScreen(u.x + Math.cos(a) * Rpx, u.y + Math.sin(a) * Rpx), base = ISO.toScreen(u.x + Math.cos(a) * 0.45, u.y + Math.sin(a) * 0.45);
-        blade(base.x, base.y - 18, tip.x, tip.y - 18, 9, fade);
+    case 'sunsword': {                                // 태양검: 적 머리 위에 생김(0~0.25) → 내리꽂힘(~0.3) → 꽂힌 채 타오름 → 사라짐
+      const u = e.follow || e, c = ISO.toScreen(u.x, u.y), big = e.big !== false, sc = big ? 1 : 0.7;
+      const L = 120 * sc, W = 11 * sc, hk = e.hitK || 0.3;
+      let tipY, a = 1;
+      if (k < 0.25) { const q = k / 0.25; tipY = c.y - 150 * sc - 20 * (1 - q); a = q; }          // 머리 위에서 나타나 빛남
+      else if (k < hk) { const q = (k - 0.25) / (hk - 0.25); tipY = c.y - 150 * sc + (150 * sc - 8) * q * q; }   // 쾅
+      else { tipY = c.y - 8; a = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1; }                                // 꽂힘
+      const baseY = tipY - L, x = c.x;
+      ctx.globalAlpha = a; ctx.shadowColor = '#ff7a3d'; ctx.shadowBlur = 24;
+      // 칼날 (아래를 향함)
+      ctx.fillStyle = '#ff9a3d';
+      ctx.beginPath(); ctx.moveTo(x - W, baseY); ctx.lineTo(x + W, baseY); ctx.lineTo(x + W * 0.8, tipY - L * 0.14); ctx.lineTo(x, tipY); ctx.lineTo(x - W * 0.8, tipY - L * 0.14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fff6c0';
+      ctx.beginPath(); ctx.moveTo(x - W * 0.35, baseY); ctx.lineTo(x + W * 0.35, baseY); ctx.lineTo(x, tipY - L * 0.1); ctx.closePath(); ctx.fill();
+      // 가드 + 손잡이 + 끝 장식
+      ctx.fillStyle = '#b8541a'; ctx.fillRect(x - W * 2.4, baseY - 6 * sc, W * 4.8, 7 * sc);
+      ctx.fillStyle = '#7a3412'; ctx.fillRect(x - W * 0.45, baseY - 30 * sc, W * 0.9, 24 * sc);
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, baseY - 33 * sc, 5 * sc, 0, Math.PI * 2); ctx.fill();
+      // 나타날 때 머리 위 빛 고리
+      if (k < hk) { ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, c.y - 150 * sc - L * 0.5, 26 * sc, 9 * sc, 0, 0, Math.PI * 2); ctx.stroke(); }
+      // 꽂힌 뒤: 바닥에 불꽃 고리 + 칼에서 불티
+      if (k >= hk) {
+        const q = (k - hk) / (1 - hk);
+        ctx.globalAlpha = 0.5 * (1 - q); ctx.fillStyle = '#ff7a3d';
+        ctx.beginPath(); ctx.ellipse(x, c.y, 34 * sc * (0.6 + q), 15 * sc * (0.6 + q), 0, 0, Math.PI * 2); ctx.fill();
+        if (Math.random() < 0.5) spawnParticles(u.x, u.y, { n: 1, color: ['#ffd23f', '#ff7a3d'], speed: 0.4, up: 3, z: 1.2 * sc, life: 0.5 });
       }
       ctx.shadowBlur = 0;
       return true;

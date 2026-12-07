@@ -241,6 +241,7 @@ function accOnSkill(p, t, slot) {
 // 적중 (평타·스킬 공통, 장신구 자체 피해는 제외) — 직업 상관없이 쓰는 화염 효과
 function accOnHit(p, t, baseMult) {
   if (!p.accs || !p.accs.length || t.dead) return;
+  p.recentHits = (p.recentHits || []).filter(h => G.time - h.t <= 1 && h.e !== t).concat({ e: t, t: G.time });   // 태양검 대상 고르기용
   if (hasFx(p, 'edge') && !t.dead && !(G.time < (p.edgeNext || 0))) {   // 화염 날: 0.3초마다
     p.edgeNext = G.time + 0.3;
     applyHit(p, t, 0.25 * fxLv(p, 'edge'), { fx: true, fire: true });
@@ -593,14 +594,34 @@ function onLava(u) { return G.firePatches.some(f => dist(u, f) <= f.r); }
 // 태양검: 머리 위에 큰 불꽃 검이 생겼다가 주위를 한 바퀴 벰
 function sunSwordSlash(p, lv, power) {
   lv = lv || 1; power = power || 1;
-  const R = 2.3 + 0.3 * (lv - 1), ang0 = p.face > 0 ? -Math.PI / 4 : Math.PI * 3 / 4;
-  addEffect({ type: 'sunsword', x: p.x, y: p.y, follow: p, max: 0.75, r: R, ang: ang0 });
-  addText(p, '태양검!', '#ffd23f', true, -60);
-  G.delayed.push({ t: 0.24, fn: () => {
-    G.shake = Math.max(G.shake || 0, 0.15); hitStop(0.05);
-    spawnParticles(p.x, p.y, { n: 24, color: ['#ffd23f', '#ff7a3d', '#fff'], speed: 4, up: 2.5, size: 4 });
-    for (const e of G.enemies) if (!e.dead && dist(e, p) <= R) { applyHit(p, e, (1.7 + 0.4 * (lv - 1)) * power, { fx: true, fire: true }); addBurn(p, e, 2); }
+  const t = sunSwordTarget(p);
+  if (!t) return;
+  const R = 1.5 + 0.2 * (lv - 1), big = power >= 1;
+  const fx = { type: 'sunsword', x: t.x, y: t.y, follow: t, max: 1.25, hitK: 0.3, big };
+  addEffect(fx);
+  addText(t, big ? '태양검!' : '불꽃 검', '#ffd23f', true, -78);
+  G.delayed.push({ t: 0.375, fn: () => {                // 칼이 꽂히는 순간
+    const x = t.dead ? fx.x : t.x, y = t.dead ? fx.y : t.y;
+    fx.follow = null; fx.x = x; fx.y = y;                 // 꽂힌 자리에 남음
+    blastFx(x, y, R, big ? 6 : 3);                        // 불꽃 폭발 (소리·흔들림·히트스톱 포함)
+    spawnParticles(x, y, { n: big ? 26 : 14, color: ['#ffd23f', '#ff7a3d', '#fff'], speed: 4, up: 3, size: 4 });
+    const m = (1.7 + 0.4 * (lv - 1)) * power;
+    for (const e of G.enemies) if (!e.dead && dist(e, { x, y }) <= R) {
+      applyHit(p, e, e === t ? m : m * 0.7, { fx: true, fire: true });
+      if (!e.dead) addBurn(p, e, 2);
+    }
   } });
+}
+// 태양검 대상: ① 지금 때리는 적 ② 없으면 최근에 때린 적들의 가운데에 가장 가까운 적 ③ 가까운 적
+function sunSwordTarget(p) {
+  const alive = e => e && !e.dead && !e.data.totem;
+  if (alive(p.target) && dist(p, p.target) <= 4) return p.target;
+  const rec = (p.recentHits || []).filter(h => G.time - h.t <= 1 && alive(h.e)).map(h => h.e);
+  if (rec.length) {
+    const cx = rec.reduce((s, e) => s + e.x, 0) / rec.length, cy = rec.reduce((s, e) => s + e.y, 0) / rec.length;
+    return rec.slice().sort((a, b) => dist(a, { x: cx, y: cy }) - dist(b, { x: cx, y: cy }))[0];
+  }
+  return G.enemies.filter(e => alive(e) && dist(e, p) <= 4).sort((a, b) => dist(a, p) - dist(b, p))[0] || null;
 }
 
 // 화산의 핵: 용암이 4겹 이상 모인 곳에서 분출 → 용암탄 6발
