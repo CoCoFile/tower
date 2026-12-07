@@ -30,8 +30,8 @@ function genThroneMap(n) {
   for (const x of [5.5, 9.5]) { O('pillar', x, cy - 3.6); O('pillar', x, cy + 3.6); }
   O('brazier', 3.1, cy - 2.5); O('brazier', 3.1, cy + 2.5);
   O('goldmound', 1.15, cy - 2.6, 1.3); O('goldmound', 1.15, cy + 2.6, 1.3);   // 왕좌 양옆 큰 금화산 (금화 폭탄을 더 자주 뿜음) + 바닥엔 킹을 중심으로 금화가 쫙 깔림 O('treasure', 1.0, H - 1.2, 1.5); O('treasure', W * 0.55, 0.9, 1.6);   // 보물 더미 4개 (금화 폭탄을 뿜음)
-  // 횃불: 킹 뒤(왼쪽 벽 가운데)는 깃발 자리라 비움
-  const torches = [0.15, 0.32, 0.68, 0.85].map(q => ({ x: -0.15, y: q * H })).concat([0.2, 0.45, 0.7, 0.92].map(q => ({ x: q * W, y: -0.15 })));
+  // 횃불: 킹 뒤(왼쪽 벽 가운데)는 깃발 자리라 비움. y≈4.5 횃불은 화면에서 킹 머리 바로 위로 겹쳐 보여서 뺌
+  const torches = [0.1, 0.62, 0.88].map(q => ({ x: -0.15, y: q * H })).concat([0.2, 0.45, 0.7, 0.92].map(q => ({ x: q * W, y: -0.15 })));
   return { layout: 'throne', shape: 'throne', theme: 'cave', torches, stairs, spawn, throne, name: LAYOUT_NAME.throne, path, pathDist, stream: null, streamDist: () => 99,
            flowerPatches: [], obstacles, clearing: null, dry: 0, seed: 1234 + n * 977 };
 }
