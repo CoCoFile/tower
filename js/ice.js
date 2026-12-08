@@ -292,7 +292,7 @@ function minionRelease(p, m) {
   startAttackAnim(m); m.swingT = 0.18;
   if (!t || t.dead) return;
   const at = m.data.attackType;
-  if (at === 'arrow' || at === 'bolt' || at === 'dart') {
+  if (at === 'arrow' || at === 'bolt' || at === 'dart' || at === 'vine' || at === 'orb') {
     fireProjectile(m, { target: t, speed: (m.data.projSpeed || 8) * 1.2, mult: 1, kind: at === 'arrow' ? 'arrow' : 'bolt', color: '#bfe8ff', size: at === 'arrow' ? 6 : 7, life: 2, hitOpt: { ice: true } });
     return;
   }

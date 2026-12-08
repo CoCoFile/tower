@@ -78,6 +78,7 @@ function poolMul(u) {
   return pl ? (pl.slow || CFG.POOL_SLOW) : 1;
 }
 function moveToward(u, tx, ty, dt, stopDist) {
+  if (u.team === 'player' && u.rootT > 0) return false;   // 덩굴에 묶임
   const d = norm(tx - u.x, ty - u.y);
   if (d.l <= (stopDist || 0.05)) return true;
   const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.team === 'player' ? voltSpdMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' && blazeOn(u) ? 1.1 : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * poolMul(u) * dt;
@@ -496,6 +497,7 @@ function doDodge(p, dx, dy) {
   p.dodgeDir = d;
   p.dodgeDur = dodgeStat(p, 'dur');
   p.dodgeSpeed = dodgeStat(p, 'dist') / p.dodgeDur;
+  p.rootT = 0;                                          // 구르면 묶임이 풀림
   p.dodgeT = p.dodgeDur;
   const ch = dodgeStat(p, 'charges') || 1;
   if (ch > 1) {
@@ -646,7 +648,7 @@ function manualAct(p, dt) {
     p.moveTarget = null; p.target = null; p.pendingSkill = null;
     const slow = p.atkAnimT > 0 ? CFG.MOVE_ATK_SLOW : 1;
     const sp = p.spd * (p.blocking ? CFG.BLOCK.moveMul : 1) * poolMul(p) * slow * dt;
-    p.x += md.x * sp; p.y += md.y * sp;
+    if (!(p.rootT > 0)) { p.x += md.x * sp; p.y += md.y * sp; }   // 묶이면 제자리 (공격은 됨)
     clampToMap(p);
     if (!p.blocking && !(p.castT > 0) && !(p.skillLockT > 0)) {
       const at = lk && dist(p, lk) <= p.range + 0.05 ? lk : nearestEnemy(p, p.range);

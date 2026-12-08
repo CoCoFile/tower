@@ -34,6 +34,7 @@ const CFG = {
   EXP_BASE: 50,          // 다음 레벨 필요 EXP = 50 × Lv^1.5
   LEVELUP_HEAL: 0.3,     // 레벨업 시 최대HP 30% 회복
   FLOOR_HEAL: 0.3,       // 층 이동 시 최대HP 30% 회복
+  EXP_MUL: 1.6,          // 층마다 적 수를 약 60%로 줄인 만큼 처치 경험치를 올림 (레벨 속도 유지, 2026-12-08)
   FLOOR_SCALE: 0.08,     // 층마다 적 능력치 ×1.08 (복리, 2026-12-08 — 전엔 1층 기준 +12%씩 더하기라 높은 층에선 거의 안 올랐음)
   ENEMY_HP_MUL: 1.6,     // 난이도: 모든 적 HP·공격력 배율 (2026-12-04 첫 판 5층 샤먼을 아슬아슬하게 깨는 정도로)
   ENEMY_ATK_MUL: 2.2,
@@ -296,7 +297,7 @@ const ENEMIES = {
                rocks: 14, rockR: 0.7, rockMult: 0.9, rockWarn: 0.9, rockSpread: 1.4 },
     },
     warcry: { cd: 14, first: 6, dur: 6, atk: 0.3, spd: 0.2, radius: 6, anim: 1.5 },
-    summon: [{ at: 0.5, type: 'goblin', n: 2 }, { at: 0.5, type: 'goblin_archer', n: 1 }],
+    summon: [{ at: 0.5, type: 'goblin', n: 1 }, { at: 0.5, type: 'goblin_archer', n: 1 }],
     drop: ['hob_axe', 'hob_skull', 'hob_loincloth', 'hob_horn'],
   },
   // 25층 보스: 리자드맨 암살자 — 쌍검 회전 베기 · 돌진 베기 · 물속 잠수 후 발밑에서 튀어나오기 (ai.js updateDive)
@@ -310,7 +311,7 @@ const ENEMIES = {
       dive: { first: 5, cd: 11, cd2: 7, down: 0.9, under: 1.6, under2: 1.0, chase: 6.5, warn: 0.5, up: 0.9, hitAt: 0.34, r: 2.5, mult: 1.7, kb: 1.4 },   // 잠수 → 물결이 쫓아옴 → 발밑 원 → 튀어나오며 베기
     },
     stealth: { first: 9, cd: 13, cd2: 9, fade: 0.6, hide: 1.3, appear: 0.3, spd: 2.0, windup: 0.3, r: 2.2, mult: 1.8, kb: 1.0, min: 0 },   // 은신: 연기로 사라짐 → 눈빛만 보이며 다가옴 → 등 뒤에서 나타나 베기
-    summon: [{ at: 0.5, type: 'lizard_spear', n: 2 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
+    summon: [{ at: 0.5, type: 'lizard_spear', n: 1 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
     summonText: '늪의 형제들이여!',
   },
   // 30층 보스: 리자드맨 사냥꾼 — 활 평타 · 멀어지면 기 모아 쏘기 · 붙으면 확률로 뒤로 도약 · 공중 폭격(플레이어 주변 장판에 화살비) (ai.js hunterPick)
@@ -323,8 +324,29 @@ const ENEMIES = {
       snipe: { first: 2, cd: 5, cd2: 3.5, min: 5, windup: 1.0, speed: 22, mult: 2.4, w: 0.45, len: 15 },  // 5칸 이상 멀면 기 모아 쏘기 (긴 띠 예고, 후반 방향 고정)
       rain:  { first: 5, cd: 9, cd2: 6.5, windup: 0.7, warn: 0.9, dur: 1.4, r: 2.2, tick: 0.25, mult: 0.45, n: 1, n2: 2 },   // 공중 폭격: 하늘로 쏜 뒤 플레이어 자리에 원 → 화살비
     },
-    summon: [{ at: 0.5, type: 'lizard_assassin', n: 2 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
+    summon: [{ at: 0.5, type: 'lizard_assassin', n: 1 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
     summonText: '사냥을 시작하지!',
+  },
+  // 31층~ 일반 몹: 리자드맨 드루이드 — 멀리서 덩굴 가시(발밑 원 → 가시 + 묶임) · 다친 동료 치유 (ai.js druidPick)
+  lizard_druid: {
+    name: '리자드맨 드루이드', icon: '드', color: '#4a7a3a', size: 1.0,
+    hp: 60, atk: 10, def: 7, spd: 2.2, atkSpd: 0.55, range: 6, windup: 0.6, keepDist: 4,
+    exp: 50, attackType: 'vine',
+    vine: { warn: 0.8, r: 0.9, mult: 0.9, root: 0.6 },                                   // 덩굴 가시: 노린 자리에 원 → 가시가 솟음, 맞으면 묶임
+    heal: { first: 4, cd: 8, windup: 0.8, r: 4.5, pct: 0.12, below: 0.85 },             // 치유: 4.5칸 안 다친 동료(보스 포함) HP 12%
+  },
+  // 35층 보스: 리자드맨 대드루이드 — 영혼 구슬(부채꼴) · 가시 덩굴밭(발밑 원 차례로 → 묶임) · 달빛 폭발(붙으면 큰 원 → 넉백) (ai.js druidBossPick)
+  lizard_druid_boss: {
+    name: '리자드맨 대드루이드', icon: '대', color: '#d8d0c0', size: 1.5, boss: true,
+    hp: 800, atk: 12, def: 22, spd: 2.6, atkSpd: 0.45, range: 7, windup: 0.5, keepDist: 4.5, projSpeed: 7,
+    exp: 750, attackType: 'orb',
+    druid: {
+      orb:    { n: 3, n2: 4, spread: 0.32, speed: 7, mult: 0.5 },                                                   // 평타: 영혼 구슬 부채꼴
+      thorns: { first: 3, cd: 7, cd2: 5, windup: 0.7, marks: 4, marks2: 6, gap: 0.3, warn: 0.8, r: 1.0, mult: 0.8, root: 0.7 },   // 가시 덩굴밭: 플레이어 자리에 차례로
+      nova:   { near: 3, first: 4, cd: 8, cd2: 6, windup: 1.0, r: 3.2, mult: 1.5, kb: 1.6 },                          // 달빛 폭발: 붙어 있으면 큰 원 → 넉백
+    },
+    summon: [{ at: 0.5, type: 'lizard_druid', n: 1 }, { at: 0.5, type: 'lizard_spear', n: 1 }],
+    summonText: '숲이여, 깨어나라!',
   },
   // 26층~ 일반 몹: 리자드맨 암살자 — 쌍낫 베기 + 은신 (연기로 사라졌다가 등 뒤에서 나타나 기습)
   lizard_assassin: {
@@ -340,7 +362,7 @@ const ENEMIES = {
     exp: 600, attackType: 'none',
     kingAI: {
       curse:   { first: 2.5, cd: 4.5, windup: 0.9, marks: 3, marks2: 5, gap: 0.35, warn: 0.8, r: 1.1, mult: 1.2 },   // 저주 낙인: 플레이어 자리에 차례로 원 → 터짐
-      summon:  { first: 9, cd: 18, windup: 1.0, list: [['goblin', 2], ['goblin_archer', 1]] },                   // 왕의 호령: 맵 뒤쪽 가장자리에서 부하 입장
+      summon:  { first: 9, cd: 18, windup: 1.0, list: [['goblin', 1], ['goblin_archer', 1]] },                   // 왕의 호령: 맵 뒤쪽 가장자리에서 부하 입장
       majesty: { near: 2.8, cd: 6, windup: 1.0, r: 3.0, mult: 1.5, kb: 2.2 },                                    // 왕좌의 위엄: 붙어 있으면 큰 원 → 충격파 + 밀쳐냄
       phase2:  { at: 0.5, guards: 1, guard: 'hob_guard', escort: [['royal_guard', 2], ['royal_shaman', 1]], cdMul: 0.7 },   // HP 50%: 근위대 — 홉고블린 근위대장(살아 있는 동안 킹 무적) + 황금 고블린 2 + 황금 고블린 샤먼 1
     },
@@ -375,40 +397,46 @@ ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
 // 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
 const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : 'stone';   // 21~40층 리자드맨의 늪지 정원
 const FLOORS = [
-  { n: 1, spawns: [['goblin', 4]] },
-  { n: 2, spawns: [['goblin', 3], ['goblin_archer', 1]] },
-  { n: 3, spawns: [['goblin', 3], ['goblin_archer', 2]] },
-  { n: 4, spawns: [['goblin', 4], ['goblin_archer', 2]] },
-  { n: 5, boss: true, spawns: [['goblin_shaman', 1], ['goblin', 3], ['goblin_archer', 1]] },
+  { n: 1, spawns: [['goblin', 3]] },
+  { n: 2, spawns: [['goblin', 2], ['goblin_archer', 1]] },
+  { n: 3, spawns: [['goblin', 2], ['goblin_archer', 1]] },
+  { n: 4, spawns: [['goblin', 3], ['goblin_archer', 1]] },
+  { n: 5, boss: true, spawns: [['goblin_shaman', 1], ['goblin', 2]] },
   // 6~10층: 고블린 반복 (임시, 나중에 새 테마로 교체). 능력치는 층마다 +12%씩 계속 오름
-  { n: 6, spawns: [['goblin', 4], ['goblin_archer', 2]] },
-  { n: 7, spawns: [['goblin', 5], ['goblin_archer', 2]] },
-  { n: 8, spawns: [['goblin', 5], ['goblin_archer', 3]] },
-  { n: 9, spawns: [['goblin', 6], ['goblin_archer', 3]] },
-  { n: 10, boss: true, spawns: [['hobgoblin', 1], ['goblin', 4], ['goblin_archer', 2]] },
+  { n: 6, spawns: [['goblin', 3], ['goblin_archer', 1]] },
+  { n: 7, spawns: [['goblin', 3], ['goblin_archer', 2]] },
+  { n: 8, spawns: [['goblin', 4], ['goblin_archer', 2]] },
+  { n: 9, spawns: [['goblin', 4], ['goblin_archer', 2]] },
+  { n: 10, boss: true, spawns: [['hobgoblin', 1], ['goblin', 2], ['goblin_archer', 1]] },
   // 11~20층: 고블린 동굴 깊은 곳 (임시, 고블린 반복). 15·20층은 보스 3마리
-  { n: 11, spawns: [['goblin', 6], ['goblin_archer', 3]] },
-  { n: 12, spawns: [['goblin', 6], ['goblin_archer', 4]] },
-  { n: 13, spawns: [['goblin', 7], ['goblin_archer', 3]] },
-  { n: 14, spawns: [['goblin', 7], ['goblin_archer', 4]] },
+  { n: 11, spawns: [['goblin', 4], ['goblin_archer', 2]] },
+  { n: 12, spawns: [['goblin', 4], ['goblin_archer', 2]] },
+  { n: 13, spawns: [['goblin', 5], ['goblin_archer', 2]] },
+  { n: 14, spawns: [['goblin', 5], ['goblin_archer', 2]] },
   { n: 15, boss: true, spawns: [['hobgoblin', 1], ['goblin_shaman', 2]] },
-  { n: 16, spawns: [['goblin', 7], ['goblin_archer', 4]] },
-  { n: 17, spawns: [['goblin', 8], ['goblin_archer', 4]] },
-  { n: 18, spawns: [['goblin', 8], ['goblin_archer', 5]] },
-  { n: 19, spawns: [['goblin', 9], ['goblin_archer', 5]] },
-  { n: 20, boss: true, spawns: [['goblin_king', 1], ['goblin', 3], ['goblin_archer', 2]] },   // 고블린 구역 마지막 보스: 고블린 킹
+  { n: 16, spawns: [['goblin', 5], ['goblin_archer', 2]] },
+  { n: 17, spawns: [['goblin', 5], ['goblin_archer', 3]] },
+  { n: 18, spawns: [['goblin', 6], ['goblin_archer', 3]] },
+  { n: 19, spawns: [['goblin', 6], ['goblin_archer', 3]] },
+  { n: 20, boss: true, spawns: [['goblin_king', 1], ['goblin', 2], ['goblin_archer', 1]] },   // 고블린 구역 마지막 보스: 고블린 킹
   // 21~25층: 리자드맨의 늪지 정원 (창병·독침병, 25층 보스 리자드맨 암살자)
-  { n: 21, spawns: [['lizard_spear', 3], ['lizard_dart', 2]] },
-  { n: 22, spawns: [['lizard_spear', 4], ['lizard_dart', 2]] },
-  { n: 23, spawns: [['lizard_spear', 4], ['lizard_dart', 3]] },
-  { n: 24, spawns: [['lizard_spear', 5], ['lizard_dart', 3]] },
-  { n: 25, boss: true, spawns: [['lizard_assassin_boss', 1], ['lizard_spear', 2], ['lizard_dart', 1]] },
+  { n: 21, spawns: [['lizard_spear', 2], ['lizard_dart', 1]] },
+  { n: 22, spawns: [['lizard_spear', 2], ['lizard_dart', 2]] },
+  { n: 23, spawns: [['lizard_spear', 3], ['lizard_dart', 2]] },
+  { n: 24, spawns: [['lizard_spear', 3], ['lizard_dart', 2]] },
+  { n: 25, boss: true, spawns: [['lizard_assassin_boss', 1], ['lizard_spear', 1], ['lizard_dart', 1]] },
   // 26~29층: 맵 전체가 늪 + 리자드맨 암살자(은신)가 창병·독침병과 함께
-  { n: 26, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 1]] },
-  { n: 27, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 2]] },
-  { n: 28, spawns: [['lizard_spear', 4], ['lizard_dart', 3], ['lizard_assassin', 2]] },
-  { n: 29, spawns: [['lizard_spear', 4], ['lizard_dart', 3], ['lizard_assassin', 3]] },
-  { n: 30, boss: true, spawns: [['lizard_hunter_boss', 1], ['lizard_spear', 2], ['lizard_dart', 1]] },   // 30층 보스: 리자드맨 사냥꾼
+  { n: 26, spawns: [['lizard_spear', 2], ['lizard_dart', 1], ['lizard_assassin', 1]] },
+  { n: 27, spawns: [['lizard_spear', 2], ['lizard_dart', 2], ['lizard_assassin', 1]] },
+  { n: 28, spawns: [['lizard_spear', 3], ['lizard_dart', 1], ['lizard_assassin', 2]] },
+  { n: 29, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 2]] },
+  { n: 30, boss: true, spawns: [['lizard_hunter_boss', 1], ['lizard_spear', 1], ['lizard_dart', 1]] },   // 30층 보스: 리자드맨 사냥꾼
+  // 31~35층: 리자드맨 드루이드(덩굴 가시·치유)가 함께
+  { n: 31, spawns: [['lizard_spear', 2], ['lizard_dart', 1], ['lizard_druid', 1]] },
+  { n: 32, spawns: [['lizard_spear', 2], ['lizard_assassin', 1], ['lizard_druid', 1]] },
+  { n: 33, spawns: [['lizard_spear', 2], ['lizard_dart', 1], ['lizard_assassin', 1], ['lizard_druid', 1]] },
+  { n: 34, spawns: [['lizard_spear', 3], ['lizard_dart', 1], ['lizard_assassin', 1], ['lizard_druid', 1]] },
+  { n: 35, boss: true, spawns: [['lizard_druid_boss', 1], ['lizard_druid', 1], ['lizard_spear', 1]] },   // 35층 보스: 리자드맨 대드루이드
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

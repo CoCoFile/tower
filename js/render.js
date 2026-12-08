@@ -798,6 +798,7 @@ const Render = {
   drawGround() {
     this.drawAimHelp();
     const ctx = this.ctx, p = G.player;
+    for (const e of G.enemies) if (e.data.boss && !e.dead && !e.submerged && !e.hidden && !e.data.totem) drawBossAura(ctx, e);   // 보스 발밑 기운
     for (const e of G.enemies) {
       if (e.dead || e.windupT <= 0) continue;
       const k = 1 - e.windupT / e.windupMax;
@@ -811,6 +812,13 @@ const Render = {
         }
         continue;
       }
+      if (e.curAtk === 'nova') {                                    // 대드루이드 달빛 폭발: 내 주변 큰 원 (분홍)
+        const r = e.data.druid.nova.r;
+        isoEllipse(ctx, e.x, e.y, r, 'rgba(255,120,190,0.16)', 'rgba(255,140,200,0.85)', 3);
+        isoEllipse(ctx, e.x, e.y, r * k, 'rgba(255,150,210,0.28)');
+        continue;
+      }
+      if (e.curAtk === 'heal') continue;
       if (e.curAtk === 'ambush') {                                  // 암살자 은신 기습: 내 주변 원
         const r = e.data.stealth.r;
         isoEllipse(ctx, e.x, e.y, r, 'rgba(255,60,60,0.18)', 'rgba(255,60,60,0.8)', 2);
@@ -875,6 +883,16 @@ const Render = {
         isoEllipse(ctx, h.x, h.y, h.r * k, 'rgba(255,120,40,0.28)');
       } else isoEllipse(ctx, h.x, h.y, h.r, 'rgba(255,60,40,0.22)', 'rgba(255,80,50,0.9)', 3);
     }
+    for (const h of G.hazards || []) if (h.thorn) {         // 덩굴 가시 솟을 자리: 초록 원이 차오름 + 가장자리 덩굴
+      const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
+      isoEllipse(ctx, h.x, h.y, h.r, 'rgba(90,200,70,0.14)', 'rgba(130,230,90,0.9)', 2);
+      isoEllipse(ctx, h.x, h.y, h.r * k, 'rgba(90,200,70,0.3)');
+      ctx.strokeStyle = 'rgba(70,130,40,0.9)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + h.x, q0 = ISO.toScreen(h.x + Math.cos(a) * h.r, h.y + Math.sin(a) * h.r), q1 = ISO.toScreen(h.x + Math.cos(a) * h.r * (1 - 0.45 * k), h.y + Math.sin(a) * h.r * (1 - 0.45 * k));
+        ctx.beginPath(); ctx.moveTo(q0.x, q0.y); ctx.quadraticCurveTo((q0.x + q1.x) / 2 + 4, (q0.y + q1.y) / 2 - 3, q1.x, q1.y); ctx.stroke();
+      }
+    }
     for (const h of G.hazards || []) if (h.bomb) {          // 독 폭탄 떨어질 자리: 원이 차오름
       const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
       isoEllipse(ctx, h.x, h.y, h.r, 'rgba(120,220,60,0.12)', 'rgba(150,240,80,0.8)', 2);
@@ -915,7 +933,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor >= FLOORS.length ? '탈출' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor >= FLOORS.length ? '탈출' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임
@@ -1067,7 +1085,7 @@ const Render = {
     const walkImg = SPRITES[u.kind + '_walk'];
     const dodgeImg = SPRITES[u.kind + '_dodge'];
     const ca = u.atkAnimT > 0 && u.lastAtk !== undefined ? u.lastAtk : u.curAtk;   // 쏜 뒤 동작이 끝날 때까지는 쏜 공격의 시트
-    const atkKey = ca === 'snipe' && (SPRITE_ANIMS[u.kind] || {}).attack3 ? 'attack3' : (ca === 'sweep' || ca === 'bomb' || ca === 'dash' || ca === 'rain') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
+    const atkKey = ca === 'snipe' && (SPRITE_ANIMS[u.kind] || {}).attack3 ? 'attack3' : (ca === 'sweep' || ca === 'bomb' || ca === 'dash' || ca === 'rain' || ca === 'nova') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
     const atkImg = SPRITES[u.kind + '_' + atkKey];
     const guardImg = SPRITES[u.kind + '_guard'];
     const gwImg = SPRITES[u.kind + '_guardWalk'];
@@ -1191,7 +1209,8 @@ const Render = {
       ctx.fill(); ctx.stroke(); ctx.restore();
     }
     if (isP && (u.crystHp > 0 || u.prisonT > 0)) drawIceEncase(ctx, u, s, H);   // 빙정 갑주: 얼음 결정에 갇힌 모습 (얼음 감옥은 더 두껍게)
-    if (isP && u.overT > 0) drawOverloadArcs(ctx, s, H);                             // 과부하: 몸 주위 번개
+    if (isP && u.overT > 0) drawOverloadArcs(ctx, s, H);
+    if (isP && u.rootT > 0) drawRootVines(ctx, s, H, u.rootT);                       // 덩굴 묶임                             // 과부하: 몸 주위 번개
     if (isM) isoEllipse(ctx, u.x, u.y, 0.42 * (info.size || 1), 'rgba(143,220,255,0.18)', 'rgba(191,232,255,0.8)', 2);   // 망자 발밑 냉기
     if (u.shielded) {                                     // 고블린 킹 보호막 (근위병이 살아 있는 동안)
       ctx.save(); ctx.globalAlpha = 0.22 + 0.08 * Math.sin(G.time * 4);
@@ -1582,6 +1601,56 @@ function drawOverloadArcs(ctx, s, H) {
     const a1 = rand(0, Math.PI * 2), a2 = a1 + rand(0.8, 1.8), rx = H * 0.45, ry = H * 0.55, cy = s.y - H * 0.5;
     ctx.globalAlpha = 0.9;
     strokeBolt(ctx, s.x + Math.cos(a1) * rx, cy + Math.sin(a1) * ry, s.x + Math.cos(a2) * rx, cy + Math.sin(a2) * ry, i ? '#b49cff' : '#ffffff', 0.55, 6);
+  }
+  ctx.restore();
+}
+
+// 덩굴 묶임: 발목을 감는 초록 덩굴 + 잎
+function drawRootVines(ctx, s, H, t) {
+  const a = Math.min(1, t / 0.2);
+  ctx.save(); ctx.globalAlpha = a; ctx.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const ang = i / 5 * Math.PI * 2 + 0.4, bx = s.x + Math.cos(ang) * 16, by = s.y + Math.sin(ang) * 7;
+    const h = H * (0.32 + 0.1 * Math.sin(i * 2.1));
+    ctx.strokeStyle = i % 2 ? '#3a7a2a' : '#5aa83a'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(bx, by);
+    ctx.bezierCurveTo(bx - Math.cos(ang) * 14, by - h * 0.35, s.x + Math.cos(ang + 1.6) * 12, s.y - h * 0.65, s.x + Math.cos(ang + 2.4) * 6, s.y - h);
+    ctx.stroke();
+    ctx.fillStyle = '#8ee07a'; ctx.beginPath(); ctx.ellipse(s.x + Math.cos(ang + 1.6) * 12, s.y - h * 0.62, 4, 2, ang, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// 보스 기운: 발밑에서 맥동하는 빛 + 천천히 도는 룬 고리 두 겹 + 위로 피어오르는 빛 알갱이 (보스마다 색)
+const BOSS_AURA = { goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
+  lizard_assassin_boss: '#a070ff', lizard_hunter_boss: '#ff9f43', lizard_druid_boss: '#bff6e8' };
+function drawBossAura(ctx, e) {
+  const col = BOSS_AURA[e.kind] || '#ff5a5a', s = ISO.toScreen(e.x, e.y), R = 0.85 * (e.data.size || 1.5) * CFG.TILE_W / Math.SQRT2, t = G.time;
+  const pulse = 0.75 + 0.25 * Math.sin(t * 2.5 + e.id), enr = e.hp / e.maxHp <= 0.5;
+  ctx.save();
+  // 바닥 빛
+  const g = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, R * 1.3);
+  g.addColorStop(0, col + 'aa'); g.addColorStop(0.55, col + '44'); g.addColorStop(1, col + '00');
+  ctx.globalAlpha = 0.55 * pulse; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(s.x, s.y, R * 1.3, R * 0.65, 0, 0, Math.PI * 2); ctx.fill();
+  // 룬 고리 두 겹 (반대로 돎)
+  ctx.globalAlpha = 0.75; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 10;
+  for (const [rr, sp, n] of [[1, 0.5, 12], [0.72, -0.8, 8]]) {
+    ctx.lineWidth = rr === 1 ? 2 : 1.5;
+    ctx.beginPath(); ctx.ellipse(s.x, s.y, R * rr, R * rr * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < n; i++) {                                    // 룬 눈금
+      const a = t * sp + i / n * Math.PI * 2, x = s.x + Math.cos(a) * R * rr, y = s.y + Math.sin(a) * R * rr * 0.5;
+      ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x, y - 4); ctx.lineTo(x + 3, y); ctx.lineTo(x, y + 2); ctx.closePath(); ctx.stroke();
+    }
+  }
+  // 피어오르는 빛 알갱이 (2페이즈면 더 많이·빨리)
+  ctx.shadowBlur = 8; ctx.fillStyle = col;
+  const N = enr ? 14 : 9, H = SPRITE_H[e.kind] || 120;
+  for (let i = 0; i < N; i++) {
+    const ph = (t * (enr ? 0.55 : 0.4) + i / N + e.id * 0.13) % 1, a = i * 2.4 + e.id;
+    const x = s.x + Math.cos(a) * R * (0.4 + 0.6 * ((i * 7) % 5) / 4) + Math.sin(t * 2 + i) * 4, y = s.y + Math.sin(a) * R * 0.4 - ph * H * 0.9;
+    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
+    ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3) * 0.7, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }

@@ -21,6 +21,10 @@ function findThreat(p) {
     const eta = h.until - G.time;
     if (!best || eta < best.eta) best = { kind: 'aoe', src: h, eta };
   }
+  for (const e of G.enemies) {                         // 대드루이드 달빛 폭발 (근접처럼 막기·구르기)
+    if (e.dead || !e.data.druid || !(e.windupT > 0) || e.curAtk !== 'nova') continue;
+    if (dist(e, p) <= e.data.druid.nova.r + 0.5 && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
+  }
   for (const e of G.enemies) {                         // 고블린 킹 위엄 (근접처럼 막기·구르기)
     if (e.dead || !e.data.kingAI || !(e.windupT > 0) || e.curAtk !== 'majesty') continue;
     if (dist(e, p) <= e.data.kingAI.majesty.r + 0.5 && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
@@ -285,6 +289,8 @@ function updateEnemy(e, dt) {
   const d = dist(e, T);
   if (e.data.stealth && stealthPick(e, T, foe, d, dt)) return;     // 암살자: 은신
   if (e.data.hunter && hunterPick(e, T, foe, d, dt)) return;       // 사냥꾼: 도약·기 모아 쏘기·공중 폭격
+  if (e.data.heal && druidPick(e, T, foe, d, dt)) return;          // 드루이드: 동료 치유
+  if (e.data.druid && druidBossPick(e, T, foe, d, dt)) return;     // 대드루이드: 가시 덩굴밭·달빛 폭발
   if (e.data.assassin && assassinPick(e, T, foe, d, dt)) return;   // 암살자: 잠수·돌진 베기
   if (e.data.bomb) e.bombT = (e.bombT === undefined ? e.data.bomb.first : e.bombT) - dt;
   if (d <= e.range && e.atkCd <= 0) {
@@ -355,6 +361,11 @@ function releaseEnemyAttack(e) {
   if (e.curAtk === 'ambush') { ambushStrike(e); return; }
   if (e.curAtk === 'snipe') { hunterSnipe(e, A); return; }
   if (e.curAtk === 'rain') { hunterRain(e); return; }
+  if (e.curAtk === 'heal') { druidHeal(e); return; }
+  if (e.curAtk === 'thorns') { druidThorns(e); return; }
+  if (e.curAtk === 'nova') { druidNova(e); return; }
+  if (at === 'vine') { thornMark(e, A.x, A.y, e.data.vine); return; }
+  if (at === 'orb') { druidOrbs(e, A); return; }
   if (at === 'melee' && e.curAtk && e.data.attacks) { bossMelee(e, A); return; }
   if (e.curAtk === 'bomb') { throwPoisonBomb(e, A); e.curAtk = null; return; }
   if (at === 'dart') {                                 // 독침: 빠른 직선 침, 맞으면 중독
@@ -412,6 +423,7 @@ function updatePoison(dt) {
   const p = G.player;
   G.clouds = (G.clouds || []).filter(c => (c.t += dt) < c.max);
   for (const c of G.clouds) if (!p.dead && dist(p, c) <= c.r && !(p.invulnT > 0)) poisonPlayer(p, c.src, c.poison);
+  if (p.rootT > 0) p.rootT -= dt;                    // 덩굴 묶임
   if (p.poisonT > 0 && !p.dead) {
     p.poisonT -= dt; p.poisonTick = (p.poisonTick || 0.5) - dt;
     if (p.poisonTick <= 0) {
@@ -832,6 +844,105 @@ function hunterRain(e) {
     } });
     G.delayed.push({ t: R.warn + R.dur, fn: () => { G.hazards = G.hazards.filter(h => h !== hz); } });
   }
+}
+
+// ---------------- 31층~ 리자드맨 드루이드 · 35층 보스 대드루이드 ----------------
+// 덩굴 가시: 노린 자리에 초록 원 → 가시가 솟아 원 안 모두(플레이어·망자) 피해 + 플레이어는 잠깐 묶임 (구르기로 풀림)
+function thornMark(e, x, y, V, grp) {
+  x = clamp(x, 0.5, CFG.MAP_W - 0.5); y = clamp(y, 0.5, CFG.MAP_H - 0.5);
+  const hz = { x, y, r: V.r, until: G.time + V.warn, dur: V.warn, thorn: true, grp }; G.hazards.push(hz);
+  SFX.play('magic', 0.4);
+  G.delayed.push({ t: V.warn, fn: () => {
+    G.hazards = G.hazards.filter(h => h !== hz);
+    if (e.dead && !e.data.boss) return;
+    addEffect({ type: 'thornburst', x, y, max: 0.6, r: V.r, seed: Math.random() * 6 });
+    spawnParticles(x, y, { n: 12, color: ['#6ad05a', '#3a8a2a', '#a8f07a', '#6a4a2a'], speed: 2.4, up: 3, size: 2 });
+    SFX.play('rock', 0.45);
+    const p = G.player;
+    if (!p.dead && dist(p, { x, y }) <= V.r + 0.15) {
+      const inv = p.invulnT > 0;
+      applyHit(e, p, V.mult);
+      if (!inv && !p.dead) rootPlayer(p, V.root * (p.blocking ? 0.5 : 1));
+    }
+    hitMinionsIn(e, m => dist(m, { x, y }) <= V.r + 0.15, V.mult);
+  } });
+}
+function rootPlayer(p, t) {
+  if (!(t > 0)) return;
+  if (!(p.rootT > 0)) addText(p, '묶임', '#8ee07a', false, -30);
+  p.rootT = Math.max(p.rootT || 0, t);
+}
+// 드루이드: 다친 동료가 있으면 치유 (지팡이 들기 → 발밑 마법진)
+function druidPick(e, T, foe, d, dt) {
+  const H = e.data.heal;
+  if (e.healCd === undefined) e.healCd = H.first;
+  e.healCd -= dt;
+  if (e.healCd > 0 || e.atkCd > 0.3) return false;
+  const hurt = G.enemies.some(o => !o.dead && !o.data.totem && !o.hidden && dist(o, e) <= H.r && o.hp < o.maxHp * H.below);
+  if (!hurt) { e.healCd = 0.8; return false; }
+  e.healCd = H.cd;
+  e.curAtk = 'heal'; e.windupT = e.windupMax = H.windup; e.aim = { x: e.x, y: e.y }; e.atkFoe = foe;
+  e.atkSeq = (e.atkSeq || 0) + 1; e.atkCd = 1 / e.atkSpd + H.windup;
+  addText(e, '치유', '#8ee07a', false, -60);
+  return true;
+}
+function druidHeal(e) {
+  const H = e.data.heal; e.curAtk = null;
+  addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.5, color: '#8ef07a', r: H.r });
+  SFX.play('magic', 0.6);
+  for (const o of G.enemies) if (!o.dead && !o.data.totem && dist(o, e) <= H.r && o.hp < o.maxHp) {
+    const v = Math.round(Math.min(o.maxHp - o.hp, o.maxHp * H.pct * (o.data.boss ? 0.5 : 1)));   // 보스는 절반
+    if (v <= 0) continue;
+    o.hp += v; addText(o, '+' + v, '#8ef07a', false, -40);
+    spawnParticles(o.x, o.y, { n: 8, color: ['#a8f07a', '#6ad05a', '#ffffff'], speed: 0.6, up: 2.4, grav: -0.5, life: 0.9, z: 0.4 });
+  }
+}
+// 대드루이드
+function druidBossPick(e, T, foe, d, dt) {
+  const D = e.data.druid, p = G.player, enr = e.hp / e.maxHp <= 0.5;
+  if (e.thornCd === undefined) { e.thornCd = D.thorns.first; e.novaCd = D.nova.first; }
+  e.thornCd -= dt; e.novaCd -= dt;
+  if (e.atkCd > 0.25 || foe !== p || p.dead) return false;
+  if (e.novaCd <= 0 && d <= D.nova.near) {              // 붙어 있으면 달빛 폭발
+    e.curAtk = 'nova'; e.windupT = e.windupMax = D.nova.windup; e.aim = { x: e.x, y: e.y }; e.atkFoe = p;
+    e.atkSeq = (e.atkSeq || 0) + 1; e.atkCd = 1 / e.atkSpd + D.nova.windup; e.novaCd = enr ? D.nova.cd2 : D.nova.cd;
+    addText(e, '!!', '#ff7ab0', true, -80); SFX.play('charge', 0.6); return true;
+  }
+  if (e.thornCd <= 0) {                                 // 가시 덩굴밭
+    e.curAtk = 'thorns'; e.windupT = e.windupMax = D.thorns.windup; e.aim = { x: p.x, y: p.y }; e.atkFoe = p;
+    e.atkSeq = (e.atkSeq || 0) + 1; e.atkCd = 1 / e.atkSpd + D.thorns.windup; e.thornCd = enr ? D.thorns.cd2 : D.thorns.cd;
+    addText(e, '!', '#8ef07a', true, -80); return true;
+  }
+  return false;
+}
+function druidThorns(e) {
+  const C = e.data.druid.thorns, n = e.hp / e.maxHp <= 0.5 ? C.marks2 : C.marks, grp = { curse: true };
+  e.curAtk = null;
+  for (let i = 0; i < n; i++) G.delayed.push({ t: i * C.gap, fn: () => {
+    if (e.dead) return;
+    const pl = G.player; thornMark(e, pl.x + rand(-0.3, 0.3), pl.y + rand(-0.3, 0.3), C, grp);
+  } });
+}
+function druidOrbs(e, A) {
+  const O = e.data.druid.orb, n = e.hp / e.maxHp <= 0.5 ? O.n2 : O.n, base = Math.atan2(A.y - e.y, A.x - e.x);
+  SFX.play('magic');
+  for (let i = 0; i < n; i++) {
+    const a = base + (i - (n - 1) / 2) * O.spread;
+    fireProjectile(e, { vx: Math.cos(a) * O.speed, vy: Math.sin(a) * O.speed, speed: O.speed, mult: O.mult, kind: 'bolt', color: '#9ff0d8', size: 9, life: 2.6 });
+  }
+}
+function druidNova(e) {
+  const N = e.data.druid.nova, p = G.player;
+  e.curAtk = null;
+  addEffect({ type: 'druidnova', x: e.x, y: e.y, max: 0.7, r: N.r, seed: Math.random() * 6 });
+  spawnParticles(e.x, e.y, { n: 26, color: ['#ffffff', '#ffd0e8', '#bff6e8'], speed: 5, up: 3, size: 2, life: 0.6 });
+  SFX.play('boom', 0.8); hitStop(0.04); G.shake = Math.max(G.shake || 0, 0.25);
+  if (!p.dead && dist(e, p) <= N.r + 0.2) {
+    applyHit(e, p, N.mult);
+    const v = norm(p.x - e.x, p.y - e.y);
+    if (!(p.invulnT > 0) && !p.blocking) { p.x += v.x * N.kb * kbMul(p); p.y += v.y * N.kb * kbMul(p); clampToMap(p); resolveObstacles(p, 0.35); }
+  }
+  hitMinionsIn(e, m => dist(m, e) <= N.r + 0.2, N.mult);
 }
 
 // ---------------- 리자드맨 암살자 은신 (일반 몹·보스 공용, data.stealth) ----------------

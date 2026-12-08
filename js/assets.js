@@ -16,6 +16,8 @@ const SPRITE_FILES = {
   lizard_assassin_boss: 'assets/units/lizard_assassin_boss/base.png',
   lizard_assassin: 'assets/units/lizard_assassin/base.png',
   lizard_hunter_boss: 'assets/units/lizard_hunter_boss/base.png',
+  lizard_druid: 'assets/units/lizard_druid/base.png',
+  lizard_druid_boss: 'assets/units/lizard_druid_boss/base.png',
   lizard_dart: 'assets/units/lizard_dart/base.png',
   poison_bomb: 'assets/fx/poison_bomb.png',
   goblin_archer: 'assets/units/goblin_archer/base.png',
@@ -77,6 +79,15 @@ const SPRITE_ANIMS = {
     attack3: { file: 'assets/units/lizard_hunter_boss/attack3.png', frames: 6, windup: 4, dur: 0.35, pad: 20 },   // 기 모아 쏘기: 시위 당기기 3장 + 청록 빛 모으기(사용자가 준 7번 그림) → 쏜 뒤 2장 (처리 /home/claude/hunt/charge.py)
     jump: { file: 'assets/units/lizard_hunter_boss/jump.png', frames: 6, pad: 20 },
   },
+  lizard_druid: {   // 31층~ 일반 몹 (원본 art/units/lizard_druid/ 6장 시트, 처리 /home/claude/druid/proc.py — attack 3번째 컷 뺌: 손이 바뀜)
+    walk: { file: 'assets/units/lizard_druid/walk.png', frames: 6, fps: 8, pad: 4 },
+    attack: { file: 'assets/units/lizard_druid/attack.png', frames: 5, windup: 3, dur: 0.4, pad: 18 },   // 지팡이 들기 3장(예고) → 발밑 마법진 → 내리기
+  },
+  lizard_druid_boss: {   // 35층 보스 (원본 art/units/lizard_druid_boss/, 처리 /home/claude/druid/proc.py — 걷기는 사용자 순서 1·5·6·2·4)
+    walk: { file: 'assets/units/lizard_druid_boss/walk.png', frames: 5, fps: 6, pad: 10 },
+    attack: { file: 'assets/units/lizard_druid_boss/attack.png', frames: 6, windup: 3, dur: 0.45, pad: 18 },    // 구슬 모으기 → 내뻗기 (영혼 구슬·가시 덩굴밭)
+    attack2: { file: 'assets/units/lizard_druid_boss/attack2.png', frames: 6, windup: 3, dur: 0.45, pad: 18 },  // 눈이 붉게 빛나며 별빛 섬광 (달빛 폭발)
+  },
   lizard_assassin: {   // 26층~ 일반 몹 (원본 art/units/lizard_assassin/ 6장 시트, 처리 /home/claude/asn2/proc.py — attack 3번째 프레임 뺌)
     walk: { file: 'assets/units/lizard_assassin/walk.png', frames: 6, fps: 9 },
     attack: { file: 'assets/units/lizard_assassin/attack.png', frames: 5, windup: 2, dur: 0.35 },
@@ -127,7 +138,7 @@ const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
   warrior: 84, archer: 72, mage: 72, rogue: 72,
-  goblin: 56, goblin_archer: 56, lizard_spear: 74, lizard_dart: 74, lizard_assassin_boss: 140, lizard_assassin: 76, lizard_hunter_boss: 140, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 175, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 146, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

@@ -40,7 +40,7 @@ function createEnemy(type, floor) {
     {
       team: 'enemy', kind: type, type, data: e,
       windupT: 0, windupMax: e.windup,
-      exp: Math.round(e.exp * (1 + CFG.FLOOR_EXP_SCALE * (floor - 1))),
+      exp: Math.round(e.exp * (CFG.EXP_MUL || 1) * (1 + CFG.FLOOR_EXP_SCALE * (floor - 1))),
       atkCd: rand(0.3, 1.2),           // 첫 공격 타이밍 분산
       healT: e.healCd || 0, summoned: [],
     });

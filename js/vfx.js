@@ -520,6 +520,38 @@ function drawIceVoltFx(ctx, e, k, s) {
       ctx.beginPath(); ctx.ellipse(s.x, s.y - 4, 46 * w * (0.4 + k), 20 * w * (0.4 + k), 0, 0, Math.PI * 2); ctx.stroke();
       return true;
     }
+    case 'thornburst': {                                             // 덩굴 가시: 땅에서 휘어진 가시 덩굴이 솟았다 가라앉음
+      const R = e.r * CFG.TILE_W / Math.SQRT2, sd = e.seed || 0, up = k < 0.2 ? 1 - Math.pow(1 - k / 0.2, 3) : k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
+      ctx.globalAlpha = 0.5 * (1 - k); ctx.fillStyle = '#3a6a2a'; ctx.beginPath(); ctx.ellipse(s.x, s.y, R, R * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      const list = [];
+      for (let i = 0; i < 9; i++) { const a = sd + i / 9 * Math.PI * 2, d = R * (0.2 + 0.7 * ((i * 5) % 9) / 8); list.push({ x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d * 0.5, h: (22 + 18 * ((i * 7) % 5) / 4) * e.r, lean: Math.cos(a) * 0.4 }); }
+      list.sort((a, b) => a.y - b.y);
+      ctx.globalAlpha = 1;
+      for (const t of list) {
+        const h = t.h * up, tx = t.x + t.lean * h, ty = t.y - h;
+        ctx.fillStyle = '#4a8a2a'; ctx.strokeStyle = '#2a4a1a'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(t.x - 5, t.y); ctx.quadraticCurveTo(t.x - 3 + t.lean * h * 0.3, t.y - h * 0.6, tx, ty); ctx.quadraticCurveTo(t.x + 3 + t.lean * h * 0.5, t.y - h * 0.5, t.x + 5, t.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#c8e890'; for (let j = 1; j <= 2; j++) { const q = j / 3, px = t.x + (tx - t.x) * q, py = t.y + (ty - t.y) * q; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 6, py - 2); ctx.lineTo(px + 1, py + 2); ctx.fill(); }   // 가시
+      }
+      return true;
+    }
+    case 'druidnova': {                                              // 달빛 폭발: 분홍·흰 별빛이 퍼짐
+      const R = e.r * CFG.TILE_W / Math.SQRT2, g = 1 - Math.pow(1 - Math.min(1, k / 0.35), 2), fade = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
+      ctx.globalAlpha = 0.5 * fade;
+      const gd = ctx.createRadialGradient(s.x, s.y - 20, 2, s.x, s.y - 10, R);
+      gd.addColorStop(0, 'rgba(255,255,255,0.95)'); gd.addColorStop(0.4, 'rgba(255,200,230,0.6)'); gd.addColorStop(1, 'rgba(180,255,230,0)');
+      ctx.fillStyle = gd; ctx.beginPath(); ctx.ellipse(s.x, s.y - 10, R * g, R * 0.6 * g, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = fade; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4 * (1 - k) + 1;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y, R * g, R * 0.5 * g, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ffa8d8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(s.x, s.y, R * g * 0.85, R * 0.42 * g, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.save(); ctx.shadowColor = '#ffd0ec'; ctx.shadowBlur = 16; ctx.fillStyle = '#ffffff';
+      const cy = s.y - 40, L = 30 + 40 * g;                          // 가운데 별
+      ctx.globalAlpha = fade;
+      ctx.beginPath(); ctx.moveTo(s.x, cy - L); ctx.lineTo(s.x + 5, cy); ctx.lineTo(s.x, cy + L); ctx.lineTo(s.x - 5, cy); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(s.x - L, cy); ctx.lineTo(s.x, cy + 5); ctx.lineTo(s.x + L, cy); ctx.lineTo(s.x, cy - 5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return true;
+    }
     case 'zaphit': {
       const cy = s.y - 28, rr = 16 * e.r;
       ctx.globalAlpha = 1 - k;
