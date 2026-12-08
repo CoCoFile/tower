@@ -264,14 +264,14 @@ const ENEMIES = {
   // 21~40층 리자드맨 창병 (아직 층에 안 나옴): 창을 겨눴다가 앞으로 돌진하며 찌름 — 지나가는 길의 모두를 맞힘
   lizard_spear: {
     name: '리자드맨 창병', icon: '창', color: '#5a8a4a', size: 0.9,
-    hp: 75, atk: 10, def: 8, spd: 2.0, atkSpd: 0.4, range: 2.8, windup: 0.85,
+    hp: 110, atk: 14, def: 12, spd: 2.0, atkSpd: 0.4, range: 2.8, windup: 0.85,
     exp: 32, attackType: 'lunge',
     lunge: { dist: 3.2, dur: 0.25, w: 0.5, mult: 1.3 },   // 겨눈 방향으로 3.2칸을 0.25초에 돌진, 경로 폭 ±0.5칸, ATK 130%
   },
   // 21~40층 리자드맨 독침병 (아직 층에 안 나옴): 대롱으로 독침(맞으면 중독) + 가끔 독 폭탄(떨어진 자리에 독 안개)
   lizard_dart: {
     name: '리자드맨 독침병', icon: '독', color: '#6a8a3a', size: 0.9,
-    hp: 55, atk: 11, def: 4, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.8, keepDist: 4,
+    hp: 80, atk: 14, def: 7, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.8, keepDist: 4,
     exp: 30, attackType: 'dart', projSpeed: 10,
     poison: { dur: 3, pct: 0.16 },                                  // 중독: 3초 동안 초당 ATK 16% (방어 무시, 0.5초마다, 새로 맞으면 갱신)
     bomb: { first: 4, cd: 8, windup: 0.9, flight: 0.9, r: 1.3, mult: 0.8, cloud: 3.5, cloudR: 1.3 },   // 독 폭탄: 플레이어 자리로 던짐 → 터지며 ATK 80% + 3.5초 독 안개(안에 있으면 계속 중독)
@@ -302,7 +302,7 @@ const ENEMIES = {
   // 25층 보스: 리자드맨 암살자 — 쌍검 회전 베기 · 돌진 베기 · 물속 잠수 후 발밑에서 튀어나오기 (ai.js updateDive)
   lizard_assassin_boss: {
     name: '리자드맨 암살자', icon: '암', color: '#3a5a4a', size: 1.5, boss: true,
-    hp: 900, atk: 22, def: 16, spd: 3.8, atkSpd: 1.1, range: 1.8, windup: 0.25,
+    hp: 1250, atk: 26, def: 22, spd: 3.8, atkSpd: 1.1, range: 1.8, windup: 0.25,
     exp: 500, attackType: 'melee',
     attacks: { spin: { windup: 0.25, dist: 0, r: 2.0, arc: 360, mult: 1.2, kb: 0.8 } },   // 쌍검 회전 베기: 내 주변 원
     assassin: {
@@ -316,7 +316,7 @@ const ENEMIES = {
   // 26층~ 일반 몹: 리자드맨 암살자 — 쌍낫 베기 + 은신 (연기로 사라졌다가 등 뒤에서 나타나 기습)
   lizard_assassin: {
     name: '리자드맨 암살자', icon: '암', color: '#4a6a3a', size: 1.0,
-    hp: 70, atk: 12, def: 6, spd: 3.0, atkSpd: 0.9, range: 1.3, windup: 0.45,
+    hp: 100, atk: 16, def: 9, spd: 3.0, atkSpd: 0.9, range: 1.3, windup: 0.45,
     exp: 45, attackType: 'melee',
     stealth: { first: 3, cd: 9, fade: 0.6, hide: 1.6, appear: 0.3, spd: 1.8, windup: 0.35, r: 1.5, mult: 1.6, kb: 0.5, min: 0 },
   },
@@ -390,6 +390,11 @@ const FLOORS = [
   { n: 23, spawns: [['lizard_spear', 4], ['lizard_dart', 3]] },
   { n: 24, spawns: [['lizard_spear', 5], ['lizard_dart', 3]] },
   { n: 25, boss: true, spawns: [['lizard_assassin_boss', 1], ['lizard_spear', 2], ['lizard_dart', 1]] },
+  // 26~29층: 맵 전체가 늪 + 리자드맨 암살자(은신)가 창병·독침병과 함께
+  { n: 26, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 1]] },
+  { n: 27, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 2]] },
+  { n: 28, spawns: [['lizard_spear', 4], ['lizard_dart', 3], ['lizard_assassin', 2]] },
+  { n: 29, spawns: [['lizard_spear', 4], ['lizard_dart', 3], ['lizard_assassin', 3]] },
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)
