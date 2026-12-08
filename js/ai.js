@@ -86,13 +86,16 @@ function bestAoeTarget(p, sk) {
 // 확률: 막기(근접·투사체) · 장판 피하기 · 구르기(직업·회피기 react). 못 알아채면 그 공격은 그대로 맞음 (수동보다 너무 좋던 문제)
 function threatAware(p, th, mode, dt) {
   if (!th) return null;
-  const A = CFG.AUTO_AWARE, key = th.kind === 'melee' ? th.src.id + '_' + th.src.atkSeq : th.src;
-  if (p.awKey !== key) {
-    p.awKey = key; p.awAge = 0;
-    let ch = th.kind === 'aoe' ? A.aoe : (mode === 'def' && canHoldBlock(p)) ? (th.kind === 'proj' ? A.blockProj : A.block) : dodgeStat(p, 'react');
-    p.awSeen = Math.random() < Math.min(0.95, ch + (p.autoSkill || 0));
-  } else p.awAge += dt;
-  return p.awSeen && p.awAge >= A.delay ? th : null;
+  const A = CFG.AUTO_AWARE, key = th.kind === 'melee' ? th.src.id + '_' + th.src.atkSeq : (th.src.grp || th.src);
+  // 위협마다 한 번만 굴림 — 다른 위협과 번갈아 잡혀도 다시 안 굴림
+  if (!p.aw || p.aw.size > 60) p.aw = new Map();
+  let r = p.aw.get(key);
+  if (!r) {
+    const ch = th.kind === 'aoe' ? (th.src.grp && th.src.grp.curse ? A.curse : A.aoe) : (mode === 'def' && canHoldBlock(p)) ? (th.kind === 'proj' ? A.blockProj : A.block) : dodgeStat(p, 'react');
+    r = { seen: Math.random() < Math.min(0.95, ch + (p.autoSkill || 0)), t0: G.time };
+    p.aw.set(key, r);
+  }
+  return r.seen && G.time - r.t0 >= A.delay ? th : null;
 }
 function autoControl(p, dt) {
   const mode = G.mode;
@@ -599,11 +602,12 @@ function kingRelease(e) {
   if (e.curAtk === 'curse') {                          // 저주 낙인: 그 순간 플레이어 자리에 차례로
     const C = K.curse, n = e.phase2 ? C.marks2 : C.marks;
     SFX.play('magic');
+    const grp = { curse: true };                        // 한 번 시전한 낙인들은 오토가 한 번에 알아챔(하나씩 따로 굴리면 거의 다 피함)
     for (let i = 0; i < n; i++) G.delayed.push({ t: i * C.gap, fn: () => {
       if (e.dead) return;
       const pl = G.player, x = clamp(pl.x + rand(-0.3, 0.3), 0.5, CFG.MAP_W - 0.5), y = clamp(pl.y + rand(-0.3, 0.3), 0.5, CFG.MAP_H - 0.5);
       addEffect({ type: 'curse', x, y, max: C.warn, r: C.r });
-      const hz = { x, y, r: C.r, until: G.time + C.warn }; G.hazards.push(hz);
+      const hz = { x, y, r: C.r, until: G.time + C.warn, grp }; G.hazards.push(hz);
       G.delayed.push({ t: C.warn, fn: () => {
         G.hazards = G.hazards.filter(h => h !== hz);
         addEffect({ type: 'explosion', x, y, max: 0.35, color: '#9a5aff', r: C.r });
