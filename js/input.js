@@ -185,7 +185,7 @@ const Input = {
   pickEnemy() {
     let best = null, bd = 1e9;
     for (const e of G.enemies) {
-      if (e.dead) continue;
+      if (e.dead || e.hidden) continue;
       const s = ISO.toScreen(e.x, e.y);
       const H = SPRITE_H[e.kind] || 56;
       const hw = 22 * e.data.size;

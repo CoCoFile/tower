@@ -40,7 +40,7 @@ function findThreat(p) {
 }
 
 function chooseTarget(p, mode) {
-  let alive = G.enemies.filter(e => !e.dead && !e.submerged);
+  let alive = G.enemies.filter(e => !e.dead && !e.submerged && !e.hidden);
   if (alive.some(e => !e.shielded)) alive = alive.filter(e => !e.shielded);
   if (!alive.length) return null;
   if (mode === 'atk') {
@@ -116,7 +116,7 @@ function autoControl(p, dt) {
   }
 
   p.retargetT -= dt;
-  if (!p.target || p.target.dead || p.retargetT <= 0) {
+  if (!p.target || p.target.dead || p.target.hidden || p.retargetT <= 0) {
     p.target = lockOf(p) || chooseTarget(p, mode);   // 누른 적이 있으면 그 적부터
     p.retargetT = 1.0;
   }
@@ -763,7 +763,7 @@ function updateStealth(e, dt) {
   const S = e.data.stealth, p = G.player, st = e.stl;
   st.t += dt; e.stunT = 0; e.kbT = 0; e.windupT = 0;
   if (st.ph === 'out') {
-    if (st.t > S.fade * 0.5) e.submerged = true;      // 반쯤 사라지면 안 맞음
+    if (st.t > S.fade * 0.5) e.hidden = true;         // 반쯤 사라지면 노려지지 않음 (맞기는 함)
     if (st.t >= S.fade) { st.ph = 'hide'; st.t = 0; }
   } else if (st.ph === 'hide') {
     if (p.target === e) p.target = null;
@@ -776,7 +776,7 @@ function updateStealth(e, dt) {
     if (st.t >= S.hide || (v.l < 0.15 && st.t > 0.5)) { st.ph = 'in'; st.t = 0; SFX.play('roll', 0.4); }
   } else if (st.ph === 'in') {
     if (st.t >= S.appear) {
-      e.stl = null; e.submerged = false;
+      e.stl = null; e.hidden = false;
       e.face = faceFrom(p.x - e.x, p.y - e.y);
       e.curAtk = 'ambush'; e.windupT = e.windupMax = S.windup; e.aim = { x: p.x, y: p.y }; e.atkFoe = p;
       e.atkSeq = (e.atkSeq || 0) + 1; e.atkCd = 1 / e.atkSpd + S.windup;

@@ -777,13 +777,13 @@ const Render = {
     if (!p || p.dead) return;
     const manual = G.mode === 'manual' || G.manualT > 0;
     if (manual) {
-      const inR = G.enemies.some(e => !e.dead && !e.submerged && dist(p, e) <= p.range + 0.05);
+      const inR = G.enemies.some(e => !e.dead && !e.submerged && !e.hidden && dist(p, e) <= p.range + 0.05);
       ctx.save(); ctx.setLineDash([6, 6]); ctx.lineDashOffset = -G.time * 12;
       isoEllipse(ctx, p.x, p.y, p.range, inR ? 'rgba(255,220,120,0.07)' : null, inR ? 'rgba(255,220,120,0.7)' : 'rgba(255,255,255,0.42)', 2);
       ctx.restore();
     }
     const l = p.lock;
-    if (l && !l.dead && !l.submerged) {
+    if (l && !l.dead && !l.submerged && !l.hidden) {
       const s = ISO.toScreen(l.x, l.y), r = 0.75 * (l.data.size || 1), rx = r * CFG.TILE_W / Math.SQRT2, ry = r * CFG.TILE_H / Math.SQRT2;
       ctx.save(); ctx.strokeStyle = 'rgba(255,80,70,0.9)'; ctx.lineWidth = 2.5;
       for (let k = 0; k < 4; k++) {                          // 4조각 호가 천천히 돔

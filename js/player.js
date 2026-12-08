@@ -693,13 +693,13 @@ function manualSkill(p, slot) {
 // 고정 타겟 (적을 누르면 생김): 죽거나 물속이거나 너무 멀어지면(10칸) 풀림
 function lockOf(p) {
   const l = p.lock;
-  if (l && (l.dead || l.submerged || dist(p, l) > 10)) p.lock = null;
+  if (l && (l.dead || l.submerged || l.hidden || dist(p, l) > 10)) p.lock = null;
   return p.lock || null;
 }
 function nearestEnemy(p, maxR) {
   let best = null, bd = maxR;
   for (const e of G.enemies) {
-    if (e.dead || e.submerged) continue;
+    if (e.dead || e.submerged || e.hidden) continue;
     const d = dist(p, e);
     if (d <= bd) { bd = d; best = e; }
   }
