@@ -24,14 +24,19 @@ function uniqueItem(p, key) {
   return null;
 }
 
-// 장신구 고유 효과(fx) 레벨 = 같은 장신구를 몇 개 가졌나 (중복 선택 시 강화, 최대 ACC_MAX_LV)
-const ACC_MAX_LV = 1;   // 같은 장신구는 한 번만 (레어도로 강함이 갈림)
-function fxLv(p, fx) {
+// 장신구 레벨 = 같은 장신구를 몇 번 골랐나 (p.accs에 같은 id가 그 수만큼, 최대 ACC_MAX_LV)
+//  고유 효과 위력 fxLv = 1 + 0.25×(레벨-1) → Lv1 ×1 · Lv5 ×2 (가진 게 없으면 0) / 기본 능력치는 레벨마다 +50%
+//  세트 개수·장신구 칸은 종류로만 셈 (레벨은 안 셈)
+const ACC_MAX_LV = 5, ACC_FX_STEP = 0.25, ACC_STAT_STEP = 0.5;
+function fxLvl(p, fx) {
   let n = 0;
   for (const id of p.accs || []) if (ACC_BY_ID[id].fx === fx) n++;
   return n;
 }
-function hasFx(p, fx) { return fxLv(p, fx) > 0; }
+function fxLv(p, fx) { const n = fxLvl(p, fx); return n ? 1 + ACC_FX_STEP * (n - 1) : 0; }
+function lvPow(n) { return n ? 1 + ACC_FX_STEP * (n - 1) : 0; }
+function hasFx(p, fx) { return fxLvl(p, fx) > 0; }
+function rndN(n) { const f = Math.floor(n); return f + (Math.random() < n - f ? 1 : 0); }   // 소수 중첩은 확률로 반올림
 function accLv(p, id) { return (p.accs || []).filter(x => x === id).length; }
 
 // 콤보 묶음: 화염·냉기는 세트(line)별, 다른 속성은 속성별
@@ -44,7 +49,7 @@ function allLines(a) { return a.allFire ? FIRE_LINES : a.allIce ? ICE_LINES : a.
 function countsFor(a, g) { const L = allLines(a); return groupOf(a) === g || (!!L && !!L[g]); }
 // 이 장신구가 바꾸는 세트들
 function groupsOf(a) { const L = allLines(a); return L ? Object.keys(L) : [groupOf(a)]; }
-function comboCount(p, g) { return (p.accs || []).filter(id => countsFor(ACC_BY_ID[id], g)).length; }
+function comboCount(p, g) { return [...new Set(p.accs || [])].filter(id => countsFor(ACC_BY_ID[id], g)).length; }   // 종류만 셈
 function comboTier(p, g) { const n = comboCount(p, g); return comboDef(g).tiers.filter(t => n >= t.n).length; }
 
 function elemCount(p, el) {
@@ -66,15 +71,13 @@ function accStatText(a) {
 function addAccessory(p, id) {
   const a = ACC_BY_ID[id], gs = groupsOf(a).filter(g => comboDef(g) && comboDef(g).tiers), before = gs.map(g => comboTier(p, g));
   if (p === G.player) Codex.getItem(id);
+  const lvBefore = accLv(p, id);
   p.accs = (p.accs || []).concat(id);
-  const s = a.stat;
-  if (s.atk) p.atk += s.atk;
-  if (s.def) p.def += s.def;
-  if (s.hp) { p.maxHp += s.hp; p.hp += s.hp; }
-  if (s.crit) p.crit += s.crit;
-  if (s.atkSpd) p.atkSpd *= 1 + s.atkSpd;
-  if (s.spd) p.spd *= 1 + s.spd;
-  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk', 'iceAtk', 'voltAtk']) if (s[k]) p[k] = (p[k] || 0) + s[k];
+  addAccStat(p, a.stat, lvBefore ? ACC_STAT_STEP : 1);       // 레벨업이면 기본 능력치 +50%
+  if (lvBefore) {
+    addText(p, `${a.name} Lv${lvBefore + 1}`, (RARITY[a.rarity] || RARITY.common).color || '#ffd23f', true, -50);
+    addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.5, color: '#ffd23f', r: 1.2 });
+  }
   gs.forEach((g, i) => {
   const after = comboTier(p, g), E = comboDef(g);
   if (after > before[i]) {
@@ -89,29 +92,44 @@ function addAccessory(p, id) {
 // ---------------- 칸 제한 (영구 강화) ----------------
 // 레벨업 장신구는 장신구 칸(p.accSlots), 보스 드랍은 장비 칸(META.EQUIP_SLOTS) — 따로 셈
 function isEquip(id) { return !!ACC_BY_ID[id].boss; }
-function accList(p) { return (p.accs || []).filter(id => !isEquip(id)); }
-function equipList(p) { return (p.accs || []).filter(isEquip); }
+// 이름 옆 레벨 표시: 고르는 중이면 'Lv2 → Lv3', 아니면 'Lv3' (Lv1·보스 장비는 표시 안 함)
+function accLvUp(p, a, choosing) {
+  if (a.boss) return '';
+  const n = accLv(p, a.id);
+  if (choosing === false) return n > 1 ? ` <span class="lvtag">Lv${n}</span>` : '';
+  return n ? ` <span class="lvtag up">Lv${n} → Lv${n + 1}</span>` : ` <span class="lvtag new">NEW</span>`;
+}
+function accLvLine(p, a) {
+  const n = accLv(p, a.id), k = x => `×${lvPow(x).toFixed(2).replace(/0$/, '')}`, s = x => `+${Math.round(ACC_STAT_STEP * (x - 1) * 100)}%`;
+  const cur = n ? `지금 Lv${n}/${ACC_MAX_LV} · 고유 효과 ${k(n)} · 능력치 ${s(n)}` : `Lv1/${ACC_MAX_LV}`;
+  return `${cur}<br><small>같은 장신구를 다시 고르면 레벨업 (최대 ${ACC_MAX_LV}) — 레벨마다 고유 효과 +25%, 능력치 +50% · 세트 개수·칸은 그대로</small>`;
+}
+function accList(p) { return [...new Set(p.accs || [])].filter(id => !isEquip(id)); }   // 종류 (레벨은 accLv)
+function equipList(p) { return [...new Set(p.accs || [])].filter(isEquip); }
 function slotsOf(p, equip) { return equip ? (p.equipSlots || META.EQUIP_SLOTS) : (p.accSlots || 99); }
 function slotsFull(p, equip) { return (equip ? equipList(p) : accList(p)).length >= slotsOf(p, equip); }
-// 장신구·장비 버리기: 기본 능력치 되돌림 (고유 효과는 보유 여부로 판정하므로 자동으로 꺼짐)
+function addAccStat(p, s, k) {
+  if (s.atk) p.atk += s.atk * k;
+  if (s.def) p.def += s.def * k;
+  if (s.hp) { p.maxHp += s.hp * k; if (k > 0) p.hp += s.hp * k; else p.hp = Math.max(1, Math.min(p.hp, p.maxHp)); }
+  if (s.crit) p.crit += s.crit * k;
+  if (s.atkSpd) p.atkSpd = k > 0 ? p.atkSpd * (1 + s.atkSpd * k) : p.atkSpd / (1 - s.atkSpd * k);
+  if (s.spd) p.spd = k > 0 ? p.spd * (1 + s.spd * k) : p.spd / (1 - s.spd * k);
+  for (const key of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk', 'iceAtk', 'voltAtk']) if (s[key]) p[key] = (p[key] || 0) + s[key] * k;
+}
+// 장신구·장비 버리기: 레벨째 통째로, 기본 능력치 되돌림 (고유 효과는 보유 여부로 판정하므로 자동으로 꺼짐)
 function removeAccessory(p, id) {
-  const i = (p.accs || []).indexOf(id);
-  if (i < 0) return;
-  p.accs = p.accs.slice(0, i).concat(p.accs.slice(i + 1));
+  const n = accLv(p, id);
+  if (!n) return;
+  p.accs = p.accs.filter(x => x !== id);
   const s = ACC_BY_ID[id].stat;
-  if (s.atk) p.atk -= s.atk;
-  if (s.def) p.def -= s.def;
-  if (s.hp) { p.maxHp -= s.hp; p.hp = Math.max(1, Math.min(p.hp, p.maxHp)); }
-  if (s.crit) p.crit -= s.crit;
-  if (s.atkSpd) p.atkSpd /= 1 + s.atkSpd;
-  if (s.spd) p.spd /= 1 + s.spd;
-  for (const k of ['skillDmg', 'cdRed', 'lifesteal', 'regen', 'fireAtk', 'iceAtk', 'voltAtk']) if (s[k]) p[k] = (p[k] || 0) - s[k];
+  for (let i = 0; i < n; i++) addAccStat(p, s, -(i ? ACC_STAT_STEP : 1));
 }
 // 자동 교체: 가진 것 중 가장 덜 중요한 것 (null = 새 것을 버림)
 function accValue(p, id, extra) {
   const a = ACC_BY_ID[id];
   const rk = { common: 0, rare: 1.5, epic: 3, sig: 5 }[a.rarity] || 0;
-  return (isEquip(id) ? 0 : Math.max(...groupsOf(a).map(g => comboCount(p, g))) * 2 + (extra || 0)) + rk;
+  return (isEquip(id) ? 0 : Math.max(...groupsOf(a).map(g => comboCount(p, g))) * 2 + (extra || 0) + (accLv(p, id) - 1) * 1.5) + rk;
 }
 function autoSwapOut(p, newId) {
   const list = isEquip(newId) ? equipList(p) : accList(p);
@@ -134,7 +152,7 @@ function rollAccChoices(p) {
   const out = [];
   const groups = [...new Set(pool.map(groupOf))];
   const counts = groups.map(g => [g, comboCount(p, g)]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
-  if (counts.length && Math.random() < 0.6) {
+  if (counts.length && Math.random() < (p.focus || 0)) {   // 세트 집중 (영구 강화, 20/40/60%)
     const fav = pool.filter(a => groupOf(a) === counts[0][0]);
     if (fav.length) out.push(pick(fav));
   }
@@ -152,7 +170,8 @@ function autoPickAcc(p, choices) {
     const g = groupsOf(a).map(g => [g, comboCount(p, g)]).sort((x, y) => y[1] - x[1])[0][0];
     const n = comboCount(p, g), next = (comboDef(g).tiers || []).find(t => t.n > n);
     const rk = { common: 0, rare: 1.5, epic: 3, sig: 5 }[a.rarity] || 0;
-    const s = n * 2 + (next && next.n - n === 1 ? 3 : 0) + rk + Math.random() * 3;
+    const own = accLv(p, a.id);                      // 가진 것 = 레벨업 (세트 개수는 안 늘어남)
+    const s = own ? n + rk + 2 - own * 0.5 + Math.random() * 3 : n * 2 + (next && next.n - n === 1 ? 3 : 0) + rk + Math.random() * 3;
     if (s > bs) { bs = s; best = a; }
   }
   return best;
@@ -169,7 +188,7 @@ function accDmgMul(p, tgt) {
   const cl = fxLv(p, 'coal'); if (st && cl) m *= 1 + 0.15 * cl;                    // 숯불 심장: 화상 걸린 적에게 +15%
   if (st >= 3 && comboTier(p, 'ignite') >= 2) m *= 1.15;                    // 점화 묶음 4개
   if (tgt && comboTier(p, 'lava') >= 2 && onLava(tgt)) m *= 1.15;
-  if (tgt && hasFx(p, 'lavaSlow') && onLava(tgt)) m *= 1.1;                // 끓는 피          // 용암 묶음 4개
+  if (tgt && hasFx(p, 'lavaSlow') && onLava(tgt)) m *= 1 + 0.1 * fxLv(p, 'lavaSlow');                // 끓는 피          // 용암 묶음 4개
   if (hasFx(p, 'lavaStand') && onLava(p)) m *= 1 + 0.2 * fxLv(p, 'lavaStand');   // 용암 심장석
   m *= voltDmgMul(p, tgt);
   if (tgt && comboTier(p, 'zero') >= 3 && ((tgt.chill || 0) >= chillMax(p) || tgt.frozenT > 0)) m *= 1.2;   // 절대영도 6개: 서리 균열
@@ -179,7 +198,7 @@ function accTakenMul(p, src) {
   const r = p.robeT > 0 && uniqueItem(p, 'robe');
   const lc = uniqueItem(p, 'loincloth');
   return (lc ? 1 - lc.loincloth.reduce : 1) * (elemTier(p, 'frost') >= 1 ? 0.9 : 1) * (r ? 1 - r.robe.reduce : 1) * (hasFx(p, 'lavaStand') && onLava(p) ? 1 - 0.1 * fxLv(p, 'lavaStand') : 1)
-    * (src && src.chill > 0 && hasFx(p, 'iceMail') ? 0.85 : 1);   // 서리 흉갑
+    * (src && src.chill > 0 && hasFx(p, 'iceMail') ? Math.max(0.6, 1 - 0.15 * fxLv(p, 'iceMail')) : 1);   // 서리 흉갑
 }
 // 토템 근처 공격력 (부적)
 function accTotemAtk(p) {
@@ -270,7 +289,7 @@ function accOnHit(p, t, baseMult) {
   const bt = comboTier(p, 'blade');
   const n = fxLv(p, 'emberBasic') + (bt >= 1 ? 1 : 0) + (bt >= 3 ? 1 : 0) + (comboTier(p, 'ignite') >= 1 ? 1 : 0);   // 점화 묶음 2개도 화상을 검
   if (n) addBurn(p, t, n);
-  if (hasFx(p, 'emberSplash') && Math.random() < 0.3) {                   // 불씨 흩뿌리개
+  if (hasFx(p, 'emberSplash') && Math.random() < 0.3 * fxLv(p, 'emberSplash')) {                   // 불씨 흩뿌리개
     const o = G.enemies.filter(e => !e.dead && e !== t && dist(e, t) <= 2);
     if (o.length) { const e = o[Math.floor(Math.random() * o.length)]; addBurn(p, e, 2); addEffect({ type: 'bolt', x: t.x, y: t.y, x2: e.x, y2: e.y, max: 0.2, color: '#ffb03d', r: 0 }); }
   }
@@ -285,7 +304,7 @@ function accOnAction(p) {
   const sl = fxLv(p, 'sunSword');
   if (!sl) return;
   p.sunCount = (p.sunCount || 0) + 1;
-  if (p.sunCount >= Math.max(3, 6 - sl)) { p.sunCount = 0; sunSwordSlash(p, sl); }   // 5/4/3번째
+  if (p.sunCount >= 5) { p.sunCount = 0; sunSwordSlash(p, sl); }   // 5번째, 레벨은 위력·범위
 }
 // 회피기 사용 (용암 장화: 순간이동은 출발·도착 지점)
 function accOnDodge(p, fromX, fromY, teleport) {
@@ -298,7 +317,7 @@ function accOnSkillHit(p, t) {
   if (hasFx(p, 'flameSkill') && !t.dead) addBurn(p, t, 2 * fxLv(p, 'flameSkill'));
   if (hasFx(p, 'brand') && !t.dead) {                                      // 업화의 낙인
     if (!(t.brandT > 0)) addText(t, '낙인', '#ff4a2a', false, -36);
-    t.brandT = 5;
+    t.brandT = 5 * fxLv(p, 'brand');
   }
 }
 
@@ -314,7 +333,7 @@ function accOnKill(p, victim, src) {
       addEffect({ type: 'bolt', x: victim.x, y: victim.y, x2: e.x, y2: e.y, max: 0.25, color: '#ff7a3d', r: 0 });
     }
   }
-  if (victim && victim.burnStacks > 0 && hasFx(p, 'killPool')) addLava(victim.x, victim.y, 0.8, 3);   // 분화구
+  if (victim && victim.burnStacks > 0 && hasFx(p, 'killPool')) addLava(victim.x, victim.y, 0.8, 3 * fxLv(p, 'killPool'));   // 분화구
   const f = uniqueItem(p, 'fang');
   if (f && !p.dead) { if (!(p.fangT > 0)) addText(p, '사냥 본능!', '#e8d8b0', false, -44); p.fangT = f.fang.dur; }
   if (elemTier(p, 'nature') >= 3 && !p.dead) {
@@ -329,7 +348,7 @@ function updateAccessory(p, dt) {
   updateFirePatches(p, dt);
   updateIce(p, dt); updateVolt(p, dt);
   if (!p.accs || !p.accs.length || p.dead) return;
-  if (hasFx(p, 'lavaHeal') && onLava(p)) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.015 * dt);   // 마그마 갑옷
+  if (hasFx(p, 'lavaHeal') && onLava(p)) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.015 * fxLv(p, 'lavaHeal') * dt);   // 마그마 갑옷
   // 용암 장화: 회피 중 지나간 자리에 불길
   if (p.dodgeT > 0 && hasFx(p, 'lavaTrail')) {
     p.lavaDropT = (p.lavaDropT || 0) - dt;
@@ -536,8 +555,8 @@ function pickBossItem(p, id) {
 // ============================================================
 function addBurn(p, t, n) {
   if (!t || t.dead) return;
-  const max = BURN.max + (hasFx(p, 'overheat') ? 5 : 0) + (t.brandT > 0 ? 5 : 0);
-  t.burnStacks = Math.min(max, (t.burnStacks || 0) + n);
+  const max = BURN.max + Math.round(5 * fxLv(p, 'overheat')) + (t.brandT > 0 ? 5 : 0);
+  t.burnStacks = Math.min(max, (t.burnStacks || 0) + rndN(n));
   t.burnT = comboTier(p, 'blade') >= 2 ? BURN.durTier : BURN.dur;
   t.burnSrc = p;
   if (!(t.burnTick > 0)) t.burnTick = BURN.tick;
@@ -551,7 +570,7 @@ function updateBurn(e, dt) {
   if (e.burnTick <= 0) {
     e.burnTick = BURN.tick;
     const p = e.burnSrc || G.player;
-    const d = Math.max(1, Math.round(p.atk * BURN.dps * BURN.tick * e.burnStacks * fireMul(p) * (e.brandT > 0 ? 1.3 : 1) * (hasFx(p, 'overheat') ? 1.25 : 1) * CFG.DEF_K / (CFG.DEF_K + e.def)));
+    const d = Math.max(1, Math.round(p.atk * BURN.dps * BURN.tick * e.burnStacks * fireMul(p) * (e.brandT > 0 ? 1.3 : 1) * (1 + 0.25 * fxLv(p, 'overheat')) * CFG.DEF_K / (CFG.DEF_K + e.def)));
     e.hp -= d; addText(e, String(d), DMG_COLOR.fire, false, -6);
     if (e.hp <= 0) { e.hp = 0; onDeath(e, p); return true; }
   }
@@ -581,18 +600,19 @@ function igniteTarget(p, t, depth, power, chained) {
   t.burnStacks = 0;
   chained = chained || new Set();
   chained.add(t);
-  const IR = BURN.igniteR + (hasFx(p, 'powder') ? 0.6 : 0) + (comboTier(p, 'ignite') >= 4 ? 0.5 : 0);
+  const IR = BURN.igniteR + 0.6 * fxLv(p, 'powder') + (comboTier(p, 'ignite') >= 4 ? 0.5 : 0);
   if (!depth && hasFx(p, 'recycle') && !(G.time < (p.recycleNext || 0))) {   // 불꽃 순환 (1초에 한 번)
     p.recycleNext = G.time + 1;
-    for (const sk of p.skills) sk.cd = Math.max(0, sk.cd - 0.5);
-    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01);
+    const rk = fxLv(p, 'recycle');
+    for (const sk of p.skills) sk.cd = Math.max(0, sk.cd - 0.5 * rk);
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01 * rk);
   }
-  const x = t.x, y = t.y, mult = (comboTier(p, 'ignite') >= 2 ? 1.25 : 1) * (hasFx(p, 'ignite') ? 1.2 : 1) * (hasFx(p, 'powder') ? 1.15 : 1) * (hasFx(p, 'overheat') ? 1.2 : 1) * BURN.igniteMult * st * Math.pow(fxLv(p, 'chain') ? 0.85 : 0.65, depth);
+  const x = t.x, y = t.y, mult = (comboTier(p, 'ignite') >= 2 ? 1.25 : 1) * (1 + 0.2 * fxLv(p, 'ignite')) * (1 + 0.15 * fxLv(p, 'powder')) * (1 + 0.2 * fxLv(p, 'overheat')) * BURN.igniteMult * st * Math.pow(fxLv(p, 'chain') ? 0.85 : 0.65, depth);
   addText(t, depth ? `연쇄! ×${depth + 1}` : `점화! ×${st}`, depth ? '#ff5a3d' : '#ffb03d', true, -44);
   blastFx(x, y, IR, st, depth);
   const hit = [];
   for (const e of G.enemies) if (!e.dead && dist(e, { x, y }) <= IR) { applyHit(p, e, mult, { fx: true, fire: true, knockback: e === t ? 0 : 0.5 }); hit.push(e); }
-  if (hasFx(p, 'fuse')) for (const e of hit) if (!e.dead && e !== t) addBurn(p, e, 3);   // 연쇄 신관
+  if (hasFx(p, 'fuse')) for (const e of hit) if (!e.dead && e !== t) addBurn(p, e, 3 * fxLv(p, 'fuse'));   // 연쇄 신관
   const ch = fxLv(p, 'chain'), ig8 = comboTier(p, 'ignite') >= 4 ? 1 : 0;   // 점화 묶음 8개: 연쇄 +1번
   if ((ch || ig8) && depth < (ch ? 2 + ch : 0) + ig8) {                     // 홍염 연쇄 3번(+1)
     const next = hit.filter(e => !e.dead && !chained.has(e));
@@ -700,13 +720,13 @@ function updateFirePatches(p, dt) {
     if (Math.random() < dt * 1.5) spawnParticles(f.x + rand(-f.r, f.r) * 0.6, f.y + rand(-f.r, f.r) * 0.6, { n: 3, color: ['#ff9a3d', '#ffd23f'], speed: 1.2, up: 3, life: 0.4, z: 0.05, size: 2 });
     for (const e of G.enemies) if (!e.dead && dist(e, f) < f.r + 0.15) {
       if (!(G.time < (e.lavaNext || 0))) { e.lavaNext = G.time + 0.5; addBurn(p, e, comboTier(p, 'lava') >= 3 ? 2 : 1); }   // 적마다 0.5초에 1스택 (용암 6개면 2)
-      if (hasFx(p, 'lavaSlow')) { e.slowT = Math.max(e.slowT || 0, 0.25); e.slowMul = 0.65; }   // 끓는 피
+      if (hasFx(p, 'lavaSlow')) { e.slowT = Math.max(e.slowT || 0, 0.25); e.slowMul = Math.max(0.3, 1 - 0.35 * fxLv(p, 'lavaSlow')); }   // 끓는 피
     }
   }
   if (hasFx(p, 'lavaPop')) for (const f of G.firePatches) if (f.t <= 0) {     // 용암 파도: 사라질 때 터짐
     const R2 = f.r + 0.3;
     addEffect({ type: 'explosion', x: f.x, y: f.y, max: 0.3, color: '#e0442a', r: R2 });
-    for (const e of G.enemies) if (!e.dead && dist(e, f) <= R2 && !(G.time < (e.popNext || 0))) { e.popNext = G.time + 0.3; applyHit(p, e, 0.6, { fx: true, fire: true }); }
+    for (const e of G.enemies) if (!e.dead && dist(e, f) <= R2 && !(G.time < (e.popNext || 0))) { e.popNext = G.time + 0.3; applyHit(p, e, 0.6 * fxLv(p, 'lavaPop'), { fx: true, fire: true }); }
   }
   G.firePatches = G.firePatches.filter(f => f.t > 0);
   if (p.volcanoCd > 0) p.volcanoCd -= dt;
@@ -714,9 +734,9 @@ function updateFirePatches(p, dt) {
 }
 // 불사조 깃털: 한 판에 한 번 부활
 function tryPhoenix(p) {
-  if ((p.phoenixUsed || 0) >= fxLv(p, 'phoenix')) return false;      // 깃털 개수만큼 부활
+  if (!hasFx(p, 'phoenix') || (p.phoenixUsed || 0) >= 1) return false;      // 한 판에 한 번 (레벨은 부활 HP 40→80%)
   p.phoenixUsed = (p.phoenixUsed || 0) + 1;
-  p.hp = Math.round(p.maxHp * 0.4); p.dead = false; p.invulnT = Math.max(p.invulnT, 1.5);
+  p.hp = Math.round(p.maxHp * 0.4 * fxLv(p, 'phoenix')); p.dead = false; p.invulnT = Math.max(p.invulnT, 1.5);
   addText(p, '불사조 부활!', '#ffb03d', true, -56);
   HUD.banner('불사조 부활!', '불사조 깃털이 타올랐다');
   blastFx(p.x, p.y, 3, 12, 0);
@@ -730,16 +750,16 @@ function blazeOn(p) {
   if (!hasFx(p, 'blazeBuff')) return false;
   let n = 0;
   for (const e of G.enemies) if (!e.dead && e.burnStacks > 0 && dist(e, p) <= 3) n++;
-  return n >= 3;
+  return n >= (fxLvl(p, 'blazeBuff') >= 3 ? 2 : 3);   // Lv3부터 2명
 }
 // 맞았을 때 (화염 방패)
 function accOnHurt(p, src) {
   if (!src || src.dead || src.team !== 'enemy') return;
   voltOnHurt(p, src);
-  if (hasFx(p, 'iceMail') && dist(src, p) <= 7 && !(G.time < (p.mailNext || 0))) { p.mailNext = G.time + 0.5; addChill(p, src, 3); }   // 서리 흉갑
+  if (hasFx(p, 'iceMail') && dist(src, p) <= 7 && !(G.time < (p.mailNext || 0))) { p.mailNext = G.time + 0.5; addChill(p, src, 3 * fxLv(p, 'iceMail')); }   // 서리 흉갑
   if (!hasFx(p, 'flameAura')) return;
   if (dist(src, p) > 2.5 || G.time < (p.auraNext || 0)) return;
   p.auraNext = G.time + 0.5;
-  addBurn(p, src, 3);
+  addBurn(p, src, 3 * fxLv(p, 'flameAura'));
   spawnParticles(p.x, p.y, { n: 8, color: ['#ff7a3d', '#ffd23f'], speed: 2, up: 1.5 });
 }

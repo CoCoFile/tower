@@ -37,7 +37,7 @@ function applyHit(src, tgt, mult, opt) {
   if (src && src.team === 'player' && tgt.team === 'enemy') {
     mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.3 : 1) : 1) * (opt.ice ? iceMul(src) : 1) * (opt.volt ? voltMul(src) : 1);
     const vc = voltCritBonus(src); if (vc) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + vc });   // 고전압 코일
-    if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 });   // 그을린 손잡이
+    if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 * fxLv(src, 'scorchCrit') });   // 그을린 손잡이
   }
   if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)

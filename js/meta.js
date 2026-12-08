@@ -39,6 +39,7 @@ const Meta = {
     p.rerolls = this.val('reroll');
     p.cardN = 3 + this.val('cards');
     p.luck = this.val('luck');
+    p.focus = this.val('focus');       // 세트 집중: 카드 1장을 가장 많이 모은 세트에서
     p.potions = p.maxPotions = this.val('potion');
     p.floorHeal = CFG.FLOOR_HEAL + this.val('floorHeal');
     p.expUp = this.val('exp');
@@ -197,7 +198,7 @@ const EquipUI = {
     // 장신구·장비: 아이콘 칸 그리드 (이름 + 한 줄). 누르면 자세히 창
     const tile = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, E = comboDef(groupOf(a));
       return `<button class="eq-tile" data-id="${id}" style="border-color:${R.color}">${a.icon ? `<img src="${a.icon}" alt="">` : `<span class="eq-el" style="color:${E.color}">${E.icon}</span>`}
-        <span class="t"><b style="color:${R.color}">${a.name}</b><small>${shortOf(id, a.udesc || a.desc || '')}</small></span></button>`; };
+        <span class="t"><b style="color:${R.color}">${a.name}${accLvUp(p, a, false)}</b><small>${shortOf(id, a.udesc || a.desc || '')}</small></span></button>`; };
     const accs = accList(p), eqs = equipList(p);
     const groups = [...new Set(accs.map(id => groupOf(ACC_BY_ID[id])))].filter(g => comboDef(g).tiers && comboDef(g).tiers.length);
     const combos = groups.map(g => { const E = comboDef(g), n = comboCount(p, g), names = SHORT_TIER[g] || [];

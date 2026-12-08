@@ -410,6 +410,7 @@ const META_UPGRADES = [
   { id: 'startAcc', cat: 'special', name: '시작 장신구', icon: '🎁', per: 1, max: 1, cost: () => 150, text: () => '1층 시작 때 장신구 1개 고르고 출발', base: () => '없음' },
   { id: 'reroll',   cat: 'special', name: '다시 뽑기', icon: '🔄', per: 1, max: 3, cost: lv => 80 + 60 * lv, text: v => `판마다 ${v}회 레벨업 카드 새로고침` + (v >= 3 ? ' · 보스 처치 시 다시 채움' : ''), base: () => '없음' },
   { id: 'cards',    cat: 'special', name: '레벨업 카드', icon: '🃏', per: 1, max: 1, cost: () => 400, text: v => `카드 ${3 + v}장 중 1개`, base: () => '카드 3장' },
+  { id: 'focus',    cat: 'special', name: '세트 집중', icon: '🎯', per: 0.2, max: 3, cost: lv => 150 + 100 * lv, text: v => `카드 1장은 ${Math.round(v * 100)}% 확률로 가장 많이 모은 세트`, base: () => '세트 몰아주기 없음' },
   { id: 'luck',     cat: 'special', name: '행운', icon: '🍀', per: 0.3, max: 3, cost: lv => 120 + 80 * lv, text: v => `레어·영웅·시그니처 등장 +${Math.round(v * 100)}%`, base: () => '기본 확률' },
   { id: 'potion',   cat: 'special', name: '회복 물약', icon: '🧪', per: 1, max: 3, cost: lv => 120 + 100 * lv, text: v => `판마다 ${v}개 (R키, HP 40% 회복)` + (v >= 3 ? ' · 보스 처치 시 다시 채움' : ''), base: () => '없음' },
   { id: 'floorHeal',cat: 'special', name: '층 이동 회복', icon: '⛺', per: 0.1, max: 2, cost: lv => [100, 200][lv], text: v => `층 이동 때 HP ${Math.round((CFG.FLOOR_HEAL + v) * 100)}% 회복`, base: () => `기본 ${Math.round(CFG.FLOOR_HEAL * 100)}%` },

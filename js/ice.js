@@ -10,7 +10,7 @@
 // 냉기 속성: 1당 내 냉기 피해 +1% (장신구 stat.iceAtk + 절대영도 4개 +20). 망자 피해에는 안 붙음
 function iceAtk(p) { return (p.iceAtk || 0) + (comboTier(p, 'zero') >= 2 ? 20 : 0); }
 function iceMul(p) { return 1 + iceAtk(p) / 100; }
-function chillMax(p) { return p && hasFx(p, 'freezeStone') ? 8 : CHILL.max; }
+function chillMax(p) { return p && hasFx(p, 'freezeStone') ? Math.round(CHILL.max - 2 * fxLv(p, 'freezeStone')) : CHILL.max; }   // 8 → Lv5 6
 function shatterOn(p) { return comboTier(p, 'zero') >= 4 || hasFx(p, 'absZero'); }
 // 한기 둔화 배율 (이동·공격 속도). 보스는 절반만
 function chillMul(e) {
@@ -31,7 +31,7 @@ function addChill(p, e, n) {
   if (e.frozenT > 0 || G.time < (e.chillImm || 0)) return;
   const mx = chillMax(p), before = e.chill || 0;
   if (!before) e.chillStore = 0;
-  e.chill = Math.min(mx, before + n); e.chillT = CHILL.dur;
+  e.chill = Math.min(mx, before + rndN(n)); e.chillT = CHILL.dur;
   if (Math.random() < 0.6) spawnParticles(e.x, e.y, { n: 1 + Math.min(3, n), color: ['#bfe8ff', '#ffffff', '#8fdcff'], speed: 0.8, up: 1.8, grav: 1.5, life: 0.5 });
   if (e.chill >= mx && before < mx) {
     if (shatterOn(p)) freezeEnemy(p, e);
@@ -39,7 +39,7 @@ function addChill(p, e, n) {
   }
 }
 function freezeEnemy(p, e) {
-  e.frozenT = CHILL.freeze * (hasFx(p, 'winterRing') ? 1.6 : 1) * (e.data.boss ? CHILL.bossMul : 1);
+  e.frozenT = CHILL.freeze * (hasFx(p, 'winterRing') ? 1 + 0.6 * fxLv(p, 'winterRing') : 1) * (e.data.boss ? CHILL.bossMul : 1);
   e.windupT = 0; e.kbT = 0;
   addText(e, '빙결', '#d8f4ff', true, -40);
   SFX.play('freeze');
@@ -49,7 +49,7 @@ function freezeEnemy(p, e) {
 function storeChillDmg(e, dmg, opt) {
   const p = G.player;
   if (!p || opt.stored || !hasFx(p, 'absZero')) return;
-  e.chillStore = Math.min((e.chillStore || 0) + dmg * 0.5, p.atk * 3);   // 상한: 내 공격력 3배
+  e.chillStore = Math.min((e.chillStore || 0) + dmg * 0.5 * fxLv(p, 'absZero'), p.atk * 3 * fxLv(p, 'absZero'));   // 상한: 내 공격력 3배
 }
 // 냉기 피해 직접 주기 (반사·저장 폭발 등 정해진 양)
 function dealIce(p, t, amount, opt) {
@@ -79,7 +79,7 @@ function updateChill(e, dt) {
     e.mistT = (e.mistT || 0) - dt;
     if (e.mistT <= 0) {
       e.mistT = 1;
-      for (const o of G.enemies) if (!o.dead && o !== e && dist(o, e) <= 2) addChill(p, o, 1);
+      for (const o of G.enemies) if (!o.dead && o !== e && dist(o, e) <= 2) addChill(p, o, fxLv(p, 'frostMist'));
       addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.5, color: 'rgba(200,236,255,0.6)', r: 2 });
     }
   }
@@ -90,7 +90,7 @@ function shatter(p, e) {
   if (!p || e.dead) return;
   const zero = hasFx(p, 'absZero');
   const R = zero ? 2.5 : CHILL.shatterR, chillN = zero ? 5 : CHILL.shatterChill;
-  const mult = CHILL.shatterMult * (hasFx(p, 'winterRing') ? 1.3 : 1);
+  const mult = CHILL.shatterMult * (1 + 0.3 * fxLv(p, 'winterRing'));
   const stored = zero ? (e.chillStore || 0) : 0;
   const x = e.x, y = e.y;
   e.chillImm = G.time + CHILL.imm;
@@ -112,7 +112,7 @@ function iceOnHit(p, t) {
   if (t.dead) return;
   if (hasFx(p, 'frostEdge') && !(G.time < (p.frostEdgeNext || 0))) {      // 서리 반지: 0.3초마다
     p.frostEdgeNext = G.time + 0.3;
-    applyHit(p, t, 0.25, { fx: true, ice: true });
+    applyHit(p, t, 0.25 * fxLv(p, 'frostEdge'), { fx: true, ice: true });
     addEffect({ type: 'slash', x: t.x, y: t.y, max: 0.2, color: '#bfe8ff', r: 0.5 });
   }
   const n = fxLv(p, 'chillBasic') + (comboTier(p, 'zero') >= 1 ? 1 : 0);
@@ -122,7 +122,7 @@ function iceOnHit(p, t) {
 function iceOnSkill(p, t) {
   if (hasFx(p, 'icicle')) {
     const near = G.enemies.filter(e => !e.dead && !e.data.totem && dist(e, p) <= 6).sort((a, b) => dist(a, p) - dist(b, p));
-    for (let i = 0; i < 3 && near.length; i++) {
+    for (let i = 0, ni = Math.round(3 * fxLv(p, 'icicle')); i < ni && near.length; i++) {
       const e = near[i % near.length];
       G.delayed.push({ t: 0.06 * i, fn: () => { if (!e.dead) fireProjectile(p, { target: e, speed: 12, mult: 0.4, kind: 'icicle', color: '#cfefff', size: 5, hitOpt: { fx: true, ice: true } }); } });
     }
@@ -143,8 +143,9 @@ function iceOnKill(p, v, src) {
   if (!v || v.data.totem) return;
   if (p.fhornCd > 0 && hasFx(p, 'frostHorn')) p.fhornCd = Math.max(0, p.fhornCd - FROST_HORN.killCd);
   if (src && src.team === 'minion' && !src.dead && hasFx(p, 'soulHarvest')) {   // 영혼 수확
-    src.hp = Math.min(src.maxHp, src.hp + src.maxHp * 0.2);
-    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02);
+    const sk = fxLv(p, 'soulHarvest');
+    src.hp = Math.min(src.maxHp, src.hp + src.maxHp * 0.2 * sk);
+    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02 * sk);
     spawnParticles(v.x, v.y, { n: 5, color: ['#9fdcff', '#ffffff'], speed: 0.6, up: 2, grav: 0, life: 0.6, toward: src });
   }
   if (!v.data.boss && !v.data.kingAI) {
@@ -162,13 +163,13 @@ function iceOnKill(p, v, src) {
 function minionCap(p) {
   const t = comboTier(p, 'lord');
   if (!t) return 0;
-  return [0, 2, 3, 4, 4][t] + (hasFx(p, 'iceBanner') ? 1 : 0) + (hasFx(p, 'frostCrown') ? 2 : 0);
+  return [0, 2, 3, 4, 4][t] + Math.round(fxLv(p, 'iceBanner')) + (hasFx(p, 'frostCrown') ? 1 + Math.round(fxLv(p, 'frostCrown')) : 0);   // Lv5면 +2 / +3
 }
 // 망자 능력치: 원래 적 × 배율(일반 50% · 해골 40% · 보스 30%) × (1 + 보정). 원래 적의 90% 상한
 function minionStats(p, m) {
   const up = comboTier(p, 'lord') >= 2 ? 0.5 : 0;
-  const hpK = Math.min(MINION.cap, m.ratio * (1 + up + (hasFx(p, 'tomb') ? 0.3 : 0)));
-  const atkK = Math.min(MINION.cap, m.ratio * (1 + up + (hasFx(p, 'deadChain') ? 0.3 : 0)));
+  const hpK = Math.min(MINION.cap, m.ratio * (1 + up + 0.3 * fxLv(p, 'tomb')));
+  const atkK = Math.min(MINION.cap, m.ratio * (1 + up + 0.3 * fxLv(p, 'deadChain')));
   const maxHp = Math.max(1, Math.round(m.baseHp * hpK));
   if (m.maxHp && m.maxHp !== maxHp) m.hp = m.hp / m.maxHp * maxHp;
   m.maxHp = maxHp; if (m.hp === undefined) m.hp = maxHp;
@@ -256,7 +257,7 @@ function updateMinion(p, m, i, dt) {
   if (m.hitFlash > 0) m.hitFlash -= dt;
   if (m.atkAnimT > 0) m.atkAnimT -= dt;
   m.swingT -= dt;
-  const sp = hasFx(p, 'scepter') ? 1.3 : 1;
+  const sp = 1 + 0.3 * fxLv(p, 'scepter');
   m.atkCd -= dt * sp;
   if (hasFx(p, 'scepter')) {                                    // 겨울 군주의 홀: 주변 적 한기
     m.auraT = (m.auraT || 0) - dt;
@@ -324,7 +325,7 @@ function updateMinions(p, dt) {
   if (fighting) {                                                // 기본 망자: 얼음 해골 (최대 2)
     p.skelT = (p.skelT === undefined ? 3 : p.skelT) - dt;
     if (p.skelT <= 0) {
-      p.skelT = hasFx(p, 'coldSoul') ? 10 : MINION.skelCd;
+      p.skelT = hasFx(p, 'coldSoul') ? Math.max(5, MINION.skelCd - 5 * fxLv(p, 'coldSoul')) : MINION.skelCd;
       if (p.minions.filter(m => m.mtype === 'skel').length < MINION.skelMax && p.minions.length < cap) spawnSkeleton(p);
     }
   }
@@ -386,9 +387,9 @@ function hitMinionsIn(src, test, mult) {
 function crystalMax(p) {
   const t = comboTier(p, 'crystal');
   if (!t) return 0;
-  return [0, 2, 4, 4, 6][t] + fxLv(p, 'frostGem');
+  return [0, 2, 4, 4, 6][t] + Math.round(fxLv(p, 'frostGem'));
 }
-function crystalSize(p) { return p.maxHp * (hasFx(p, 'thickIce') ? 0.11 : CRYSTAL.pct); }
+function crystalSize(p) { return p.maxHp * (CRYSTAL.pct + 0.03 * fxLv(p, 'thickIce')); }
 function crystalCount(p) { return p.crystHp > 0 ? Math.ceil(p.crystHp / crystalSize(p) - 1e-6) : 0; }
 // 피해를 결정이 먼저 받음 → 남은 피해 반환
 function crystalAbsorb(p, src, dmg) {
@@ -402,10 +403,10 @@ function crystalAbsorb(p, src, dmg) {
   // 반사: 막은 피해의 30% (6개 60% + 한기 2, 가득이면 영원한 겨울 2배)
   if (src && src.team === 'enemy' && !src.dead) {
     const t = comboTier(p, 'crystal');
-    const k = (t >= 3 ? 0.6 : CRYSTAL.reflect) * (full && hasFx(p, 'eternalWinter') ? 2 : 1);
+    const k = (t >= 3 ? 0.6 : CRYSTAL.reflect) * (full && hasFx(p, 'eternalWinter') ? 1 + fxLv(p, 'eternalWinter') : 1);
     const amt = take * k;
     addEffect({ type: 'bolt', x: p.x, y: p.y, x2: src.x, y2: src.y, max: 0.18, color: '#bfe6ff', r: 0 });
-    if (hasFx(p, 'sharpCryst')) for (const o of G.enemies) if (!o.dead && o !== src && dist(o, src) <= 1.5) dealIce(p, o, amt * 0.5, { chill: t >= 3 ? 2 : 0 });
+    if (hasFx(p, 'sharpCryst')) for (const o of G.enemies) if (!o.dead && o !== src && dist(o, src) <= 1.5) dealIce(p, o, amt * 0.5 * fxLv(p, 'sharpCryst'), { chill: t >= 3 ? 2 : 0 });
     dealIce(p, src, amt, { chill: t >= 3 ? 2 : 0 });
   }
   for (let i = after; i < before; i++) crystalBreak(p);
@@ -420,7 +421,7 @@ function crystalBreak(p) {
     if (comboTier(p, 'crystal') >= 4) applyHit(p, e, 0.5, { fx: true, ice: true, chill: CRYSTAL.breakChill });   // 8개: 얼음 파편
     else addChill(p, e, CRYSTAL.breakChill);
   }
-  if (hasFx(p, 'crystAbsorb')) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02);   // 결정 흡수
+  if (hasFx(p, 'crystAbsorb')) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02 * fxLv(p, 'crystAbsorb'));   // 결정 흡수
 }
 // 얼음 감옥 (시그): 결정이 모두 깨지면 2초 무적 + 받은 피해 전부 반사
 function tryPrison(p) {
@@ -438,7 +439,7 @@ function prisonEnd(p) {
   addEffect({ type: 'shatter', x: p.x, y: p.y, max: 0.7, r: 3, seed: Math.random() * 6 });
   spawnParticles(p.x, p.y, { n: 30, color: ['#ffffff', '#dff4ff', '#8fdcff'], speed: 4.5, up: 4, size: 4 });
   SFX.play('shatter'); G.shake = Math.max(G.shake || 0, 0.25);
-  for (const e of G.enemies) if (!e.dead && dist(e, p) <= 3) applyHit(p, e, 1.5, { fx: true, ice: true, chill: 5 });
+  for (const e of G.enemies) if (!e.dead && dist(e, p) <= 3) applyHit(p, e, 1.5 * fxLv(p, 'icePrison'), { fx: true, ice: true, chill: 5 });
 }
 function updateCrystals(p, dt) {
   if (p.prisonCd > 0) p.prisonCd -= dt;
@@ -454,11 +455,11 @@ function updateCrystals(p, dt) {
         p.crystT = Math.max(1.5, (t >= 2 ? 4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
         p.crystHp = Math.min(max * size, (crystalCount(p) + 1) * size);   // 깎인 결정까지 채우고 하나 더
         spawnParticles(p.x, p.y, { n: 6, color: ['#ffffff', '#bfe6ff'], speed: 1, up: 2.5, life: 0.5 });
-        if (hasFx(p, 'eternalWinter')) for (const e of G.enemies) if (!e.dead && dist(e, p) <= 2) addChill(p, e, 1);
+        if (hasFx(p, 'eternalWinter')) for (const e of G.enemies) if (!e.dead && dist(e, p) <= 2) addChill(p, e, fxLv(p, 'eternalWinter'));
       }
     } else p.crystT = Math.max(1.5, (comboTier(p, 'crystal') >= 2 ? 4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
   }
-  const want = hasFx(p, 'firmFrost') && crystalCount(p) >= 3 ? 15 : 0;   // 굳건한 서리: 방어 +15
+  const want = hasFx(p, 'firmFrost') && crystalCount(p) >= 3 ? Math.round(15 * fxLv(p, 'firmFrost')) : 0;   // 굳건한 서리: 방어 +15
   if ((p.firmDef || 0) !== want) { p.def += want - (p.firmDef || 0); p.firmDef = want; }
 }
 // 넉백 배율 (굳건한 서리)
@@ -478,7 +479,7 @@ function useFrostHorn(p) {
   G.enemies.filter(e => !e.dead).forEach((e, i) => G.delayed.push({ t: 0.15 + Math.min(0.4, dist(e, p) * 0.04), fn: () => {
     if (e.dead) return;
     spawnParticles(e.x, e.y, { n: 10, color: ['#ffffff', '#bfe8ff', '#8fdcff'], speed: 2, up: 2.5 });
-    applyHit(p, e, FROST_HORN.mult, { fx: true, ice: true, chill: FROST_HORN.chill });
+    applyHit(p, e, FROST_HORN.mult * fxLv(p, 'frostHorn'), { fx: true, ice: true, chill: FROST_HORN.chill });
   } }));
   return true;
 }

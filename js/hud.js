@@ -154,7 +154,7 @@ const HUD = {
       return `<div class="pick-card pick-row rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${R.color}">
         <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.comboBadge(p, a)}</div>
         <div class="pr-body">
-          <div class="nm" style="color:${R.color}">${a.name}</div>
+          <div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a)}</div>
           <div class="st">${accStatText(a)}</div>
           <div class="fx">${shortOf(a.id, a.desc)}</div>
         </div>
@@ -167,8 +167,17 @@ const HUD = {
   },
   // 콤보 그림: 묶음 아이콘 + 8칸 막대(가진 개수 채움, 이번에 늘어날 칸 반짝) + 단계 눈금 + 다음 단계 이름
   comboBadge(p, a) {
-    if (allLines(a)) return this.allFireBadge(p, +1, null, a);
+    const own = accLv(p, a.id) > 0;                     // 가진 장신구 = 레벨업 → 세트 개수는 그대로
+    if (allLines(a)) return this.allFireBadge(p, own ? 0 : +1, null, a);
     const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
+    if (own && E && E.tiers && E.tiers.length) {
+      const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
+      let pips = '';
+      for (let k = 1; k <= max; k++) pips += `<i class="${k <= n ? 'on' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
+      const lv = accLv(p, a.id);
+      return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n}개</span></div>
+        <div class="cb-pips">${pips}</div><div class="cb-next reach"><b>▲ 레벨업</b> Lv${lv} → Lv${lv + 1} (세트 개수 그대로)</div></div>`;
+    }
     if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
     const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
     let pips = '';
@@ -184,9 +193,10 @@ const HUD = {
     const p = G.player, R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
     const tiers = (E.tiers || []).map((t, i) => `<div class="${n >= t.n ? 'done' : n + 1 >= t.n ? 'next' : ''}">${n >= t.n ? '✔' : n + 1 >= t.n ? '▶' : '·'} <b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('');
     $('accd-card').innerHTML = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
-        <div class="nm" style="color:${R.color}">${a.name}</div>${a.boss ? `<div class="rar" style="color:${R.color}">보스 장비</div>` : ''}
+        <div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a, G.state === 'pick' && G.pickChoices && G.pickChoices.includes(a))}</div>${a.boss ? `<div class="rar" style="color:${R.color}">보스 장비</div>` : ''}
         <div class="st">${accStatText(a)}</div></div></div>
       <div class="accd-desc">${a.udesc || a.desc || ''}</div>
+      ${a.boss ? '' : `<div class="accd-lv">${accLvLine(p, a)}</div>`}
       ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과 (지금 ${n}개)</div><div class="accd-tiers">${tiers}</div>` : ''}`;
     G.detailOpen = true; G.detailAcc = a;
     $('accd-pick').classList.toggle('hidden', !(G.state === 'pick' && G.pickChoices && G.pickChoices.includes(a)));
@@ -221,7 +231,7 @@ const HUD = {
       this._swapDiff[id] = { html: df.html, name: a.name, color: R.color, nn: A.name, nc: (RARITY[A.rarity] || RARITY.common).color };
       return `<div class="pick-card pick-row sw-row" data-id="${id}" style="border-color:${R.color}">
         <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.lossBadge(p, a, A)}</div>
-        <div class="pr-body"><div class="nm" style="color:${R.color}">${a.name}</div><div class="st">${accStatText(a)}</div>
+        <div class="pr-body"><div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a, false)}</div><div class="st">${accStatText(a)}</div>
           <div class="fx">${shortOf(id, a.udesc || a.desc || '')}</div></div></div>`; };
     const RN = RARITY[A.rarity] || RARITY.common;
     const newRow = `<div class="sw-top-h">새 ${equip ? '장비' : '장신구'}</div><div class="pick-card pick-row sw-newrow" style="border-color:${RN.color}; box-shadow: 0 0 10px ${RN.color}">
@@ -328,7 +338,7 @@ const HUD = {
     SFX.play('pick');
     const p = G.player;
     if (G.state !== 'pick') return;
-    if (slotsFull(p)) {                               // 칸이 꽉 참 → 버릴 장신구 고르기
+    if (slotsFull(p) && !accLv(p, a.id)) {          // 칸이 꽉 참 → 버릴 장신구 고르기 (가진 것의 레벨업은 칸 안 씀)
       G.swapNew = a.id; G.pickT = 2;
       if (G.accAuto) return this.doSwap(autoSwapOut(p, a.id));
       $('pick-list').classList.add('hidden'); $('pick-sub').classList.add('hidden');   // 교체 중엔 안내 줄 숨김
@@ -443,7 +453,7 @@ const HUD = {
         const E = comboDef(g), n = comboCount(p, g);
         return `<span style="color:${E.color}" title="${E.tiers.map(t => t.n + '개: ' + t.desc).join('\n')}">${E.icon}${E.name} ${n} ${'★'.repeat(comboTier(p, g))}</span>`;
       }).join(' ') + `<div class="acc-list"><small>장신구 ${accList(p).length}/${slotsOf(p)}</small> ${accList(p).map(id => { const a = ACC_BY_ID[id];
-        return `<span title="${a.desc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>` +
+        return `<span title="${a.desc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}${accLv(p, id) > 1 ? `<sup>${accLv(p, id)}</sup>` : ''}</span>`; }).join(' · ')}</div>` +
         (equipList(p).length ? `<div class="acc-list"><small>장비 ${equipList(p).length}/${META.EQUIP_SLOTS}</small> ${equipList(p).map(id => { const a = ACC_BY_ID[id];
         return `<span title="${a.udesc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>` : '');
     }
