@@ -28,13 +28,19 @@ function uniqueItem(p, key) {
 //  고유 효과 위력 fxLv = 1 + 0.25×(레벨-1) → Lv1 ×1 · Lv5 ×2 (가진 게 없으면 0) / 기본 능력치는 레벨마다 +50%
 //  세트 개수·장신구 칸은 종류로만 셈 (레벨은 안 셈)
 const ACC_MAX_LV = 5, ACC_FX_STEP = 0.25, ACC_STAT_STEP = 0.5;
+// 레어도별 최대 레벨 (2026-12-08): 일반 5 · 레어 4 · 영웅 3 · 시그니처 2 — 최대 레벨이면 고유 효과 ×2, 능력치 ×3 (낮은 최대 레벨일수록 한 번에 많이 오름)
+const ACC_MAX_BY_RARITY = { common: 5, rare: 4, epic: 3, sig: 2 };
+function accMaxLv(a) { return a.boss ? 1 : (ACC_MAX_BY_RARITY[a.rarity] || ACC_MAX_LV); }
+function accFxStep(a) { const m = accMaxLv(a); return m > 1 ? 1 / (m - 1) : 0; }
+function accStatStep(a) { const m = accMaxLv(a); return m > 1 ? 2 / (m - 1) : 0; }
 function fxLvl(p, fx) {
   let n = 0;
   for (const id of p.accs || []) if (ACC_BY_ID[id].fx === fx) n++;
   return n;
 }
-function fxLv(p, fx) { const n = fxLvl(p, fx); return n ? 1 + ACC_FX_STEP * (n - 1) : 0; }
-function lvPow(n) { return n ? 1 + ACC_FX_STEP * (n - 1) : 0; }
+const FX_ACC = {}; for (const a of ACCESSORIES) if (a.fx && (!FX_ACC[a.fx] || ACTIVE_ELEMENTS.includes(a.el))) FX_ACC[a.fx] = a;
+function fxLv(p, fx) { const n = fxLvl(p, fx); return n ? 1 + (FX_ACC[fx] ? accFxStep(FX_ACC[fx]) : ACC_FX_STEP) * (n - 1) : 0; }
+function lvPow(n, a) { return n ? 1 + (a ? accFxStep(a) : ACC_FX_STEP) * (n - 1) : 0; }
 function hasFx(p, fx) { return fxLvl(p, fx) > 0; }
 function rndN(n) { const f = Math.floor(n); return f + (Math.random() < n - f ? 1 : 0); }   // 소수 중첩은 확률로 반올림
 function accLv(p, id) { return (p.accs || []).filter(x => x === id).length; }
@@ -73,7 +79,7 @@ function addAccessory(p, id) {
   if (p === G.player) Codex.getItem(id);
   const lvBefore = accLv(p, id);
   p.accs = (p.accs || []).concat(id);
-  addAccStat(p, a.stat, lvBefore ? ACC_STAT_STEP : 1);       // 레벨업이면 기본 능력치 +50%
+  addAccStat(p, a.stat, lvBefore ? accStatStep(a) : 1);       // 레벨업이면 기본 능력치 (최대 레벨에 ×3)
   if (lvBefore) {
     addText(p, `${a.name} Lv${lvBefore + 1}`, (RARITY[a.rarity] || RARITY.common).color || '#ffd23f', true, -50);
     addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.5, color: '#ffd23f', r: 1.2 });
@@ -97,12 +103,12 @@ function accLvUp(p, a, choosing) {
   if (a.boss) return '';
   const n = accLv(p, a.id);
   if (choosing === false) return n > 1 ? ` <span class="lvtag">Lv${n}</span>` : '';
-  return n ? ` <span class="lvtag up">Lv${n} → Lv${n + 1}</span>` : ` <span class="lvtag new">NEW</span>`;
+  return n ? ` <span class="lvtag up">Lv${n} → Lv${n + 1}${n + 1 >= accMaxLv(a) ? ' (최대)' : ''}</span>` : ` <span class="lvtag new">NEW</span>`;
 }
 function accLvLine(p, a) {
-  const n = accLv(p, a.id), k = x => `×${lvPow(x).toFixed(2).replace(/0$/, '')}`, s = x => `+${Math.round(ACC_STAT_STEP * (x - 1) * 100)}%`;
-  const cur = n ? `지금 Lv${n}/${ACC_MAX_LV} · 고유 효과 ${k(n)} · 능력치 ${s(n)}` : `Lv1/${ACC_MAX_LV}`;
-  return `${cur}<br><small>같은 장신구를 다시 고르면 레벨업 (최대 ${ACC_MAX_LV}) — 레벨마다 고유 효과 +25%, 능력치 +50% · 세트 개수·칸은 그대로</small>`;
+  const n = accLv(p, a.id), M = accMaxLv(a), k = x => `×${lvPow(x, a).toFixed(2).replace(/\.?0+$/, '')}`, s = x => `+${Math.round(accStatStep(a) * (x - 1) * 100)}%`;
+  const cur = n ? `지금 Lv${n}/${M} · 고유 효과 ${k(n)} · 능력치 ${s(n)}` : `Lv1/${M}`;
+  return `${cur}<br><small>같은 장신구를 다시 고르면 레벨업 (최대 Lv${M}: 일반 5 · 레어 4 · 영웅 3 · 시그니처 2) — 최대 레벨이면 고유 효과 ×2, 능력치 ×3 · 세트 개수·칸은 그대로</small>`;
 }
 function accList(p) { return [...new Set(p.accs || [])].filter(id => !isEquip(id)); }   // 종류 (레벨은 accLv)
 function equipList(p) { return [...new Set(p.accs || [])].filter(isEquip); }
@@ -123,7 +129,7 @@ function removeAccessory(p, id) {
   if (!n) return;
   p.accs = p.accs.filter(x => x !== id);
   const s = ACC_BY_ID[id].stat;
-  for (let i = 0; i < n; i++) addAccStat(p, s, -(i ? ACC_STAT_STEP : 1));
+  for (let i = 0; i < n; i++) addAccStat(p, s, -(i ? accStatStep(ACC_BY_ID[id]) : 1));
 }
 // 자동 교체: 가진 것 중 가장 덜 중요한 것 (null = 새 것을 버림)
 function accValue(p, id, extra) {
@@ -142,7 +148,7 @@ function autoSwapOut(p, newId) {
 //  가장 많이 모은 속성 하나는 우선 끼워 줌 (콤보 노리기 쉽게). 희귀·시그니처는 잘 안 나옴
 function rollAccChoices(p) {
   const owned = p.accs || [];
-  const pool = ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) && owned.filter(x => x === a.id).length < ACC_MAX_LV);
+  const pool = ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) && owned.filter(x => x === a.id).length < accMaxLv(a));
   const w = a => (RARITY[a.rarity] || RARITY.common).weight * (a.rarity && a.rarity !== 'common' ? 1 + (p.luck || 0) : 1);   // 행운 강화
   const pick = list => {
     let r = Math.random() * list.reduce((s, a) => s + w(a), 0);

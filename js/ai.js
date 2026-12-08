@@ -91,11 +91,13 @@ function threatAware(p, th, mode, dt) {
   if (!p.aw || p.aw.size > 60) p.aw = new Map();
   let r = p.aw.get(key);
   if (!r) {
-    const ch = th.kind === 'aoe' ? (th.src.grp && th.src.grp.curse ? A.curse : A.aoe) : (mode === 'def' && canHoldBlock(p)) ? (th.kind === 'proj' ? A.blockProj : A.block) : dodgeStat(p, 'react');
-    r = { seen: Math.random() < Math.min(0.95, ch + (p.autoSkill || 0)), t0: G.time };
+    // 막기·구르기 둘 다 되는 직업(전사)은 위협마다 랜덤으로 고름 / 막기가 없으면 구르기
+    const choice = th.kind === 'aoe' ? 'walk' : !canHoldBlock(p) ? 'dodge' : Math.random() < A.dodgeShare ? 'dodge' : 'block';
+    const ch = th.kind === 'aoe' ? (th.src.grp && th.src.grp.curse ? A.curse : A.aoe) : choice === 'block' ? (th.kind === 'proj' ? A.blockProj : A.block) : dodgeStat(p, 'react');
+    r = { seen: Math.random() < Math.min(0.95, ch + (p.autoSkill || 0)), t0: G.time, choice };
     p.aw.set(key, r);
   }
-  return r.seen && G.time - r.t0 >= A.delay ? th : null;
+  return r.seen && G.time - r.t0 >= A.delay ? Object.assign({}, th, { choice: r.choice }) : null;
 }
 function autoControl(p, dt) {
   const mode = G.mode;
@@ -162,15 +164,17 @@ function autoControl(p, dt) {
     }
   }
   // 방어 모드: 위협 오면 막기
-  if (mode === 'def' && threat && threat.kind === 'aoe' && threat.eta > 0.25) { moveAway(p, threat.src, dt); return; }   // 장판은 먼저 걸어서 빠지고, 늦으면 막기
-  if (mode === 'def' && threat && canHoldBlock(p)) {
+  if (threat && threat.kind === 'aoe' && threat.eta > 0.25) { moveAway(p, threat.src, dt); return; }   // 장판은 먼저 걸어서 빠지고, 늦으면 막기·구르기
+  // 구르기로 고른 위협인데 구르기가 쿨이면 막기로 (막기가 있을 때)
+  const wantDodge = threat && (threat.choice === 'dodge' || !canHoldBlock(p)) && !(p.dodgeCd > 0 && canHoldBlock(p));
+  if (threat && !wantDodge && canHoldBlock(p)) {
     p.blocking = true;
     p.face = faceFrom(threat.src.x - p.x, threat.src.y - p.y);
     return;
   }
   // 회피 모드: 맞기 직전에 구르기
   // 회피 모드 (도적은 방어 모드에서도 은신이 쿨이면 구르기)
-  if ((mode === 'eva' || (mode === 'def' && !canHoldBlock(p))) && threat) {
+  if (threat && wantDodge) {
     const tm = dodgeStat(p, 'timing');
     const timing = threat.kind === 'melee' ? tm.melee : tm.proj;
     // 텔레포트 직업은 MP를 실드용으로 25 남겨둘 때만 사용
@@ -200,7 +204,7 @@ function autoControl(p, dt) {
     const ch = dodgeStat(p, 'charges') || 1, left = ch > 1 ? (p.dodgeCharges === undefined ? ch : p.dodgeCharges) : 1;
     const calm = !G.enemies.some(e => !e.dead && e.windupT > 0 && dist(e, p) < 4);
     const d = dist(p, t), D = dodgeStat(p, 'dist');
-    if ((mode === 'def' || left >= 2 || calm) && d >= 0.6 && d <= D - 0.4) { doDodge(p, t.x - p.x, t.y - p.y); return; }
+    if ((left >= 2 || calm) && d >= 0.6 && d <= D - 0.4) { doDodge(p, t.x - p.x, t.y - p.y); return; }
   }
   // 스킬
   // 스킬 (Q → E 순서로 준비된 것 사용)
