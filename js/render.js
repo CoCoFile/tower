@@ -1247,6 +1247,13 @@ const Render = {
       ctx.fillStyle = '#c9a6ff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('?', s.x, headY - 12);
     }
+    if (isP && !u.dead) {                                // 남은 적이 모두 숨어 있으면(은신·잠수) 내 머리 위에 '?'
+      const alive = G.enemies.filter(e => !e.dead && !e.data.totem);
+      if (alive.length && alive.every(e => e.hidden || e.submerged)) {
+        ctx.fillStyle = '#ffe14d'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('?', s.x, headY - 12 + Math.sin(G.time * 6) * 2);
+      }
+    }
     if (u.team === 'enemy' && u.windupT > 0) {
       ctx.fillStyle = '#ff4d4d'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('!', s.x, headY - 12);
