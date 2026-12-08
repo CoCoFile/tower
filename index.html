@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/app/icon_192.png">
 <title>십이지 탑 (가제)</title>
-<link rel="stylesheet" href="css/style.css?v=20261208095609">
-<script>window.BUILD_VER = '20261208095609';</script>
+<link rel="stylesheet" href="css/style.css?v=20261208100425">
+<script>window.BUILD_VER = '20261208100425';</script>
 </head>
 <body class="booting">
 <div id="boot"><div class="bt">십이지 탑</div><div class="bs">불러오는 중</div><div class="bb"><i></i></div></div>
@@ -42,6 +42,7 @@
       <button id="speed-btn">x1</button>
       <button id="quit-btn" title="이번 등반을 끝내고 처음 화면으로">등반 중단</button>
       <button id="acc-auto-btn" title="레벨업 장신구를 직접 고를지, 자동으로 고를지 (조작 모드와 별개)">장신구: 수동</button>
+      <button id="autoset-btn" title="자동으로 고를 때 노릴 세트 3개와 우선순위">⚙ 오토 설정</button>
     </div>
     <div id="hud-bottom">
       <div class="slot" id="slot-skill"><img class="sicon" alt=""><div class="key">Q</div><div id="slot-skill-name">스킬</div><div class="cd"></div><div class="cdt"></div></div>
@@ -66,7 +67,7 @@
     <h1>십이지 탑 <small>(가제)</small></h1>
     <p class="sub">직업을 선택하세요 · 30층 보스를 처치하면 클리어</p>
     <div id="class-list"></div>
-    <div class="btns"><span id="start-floor" class="hidden"></span><button id="meta-btn">⚒ 강화 <span id="title-gold"></span></button><button id="codex-btn">📖 도감</button></div>
+    <div class="btns"><span id="start-floor" class="hidden"></span><button id="meta-btn">⚒ 강화 <span id="title-gold"></span></button><button id="codex-btn">📖 도감</button><button id="autoset-btn2">⚙ 오토 설정</button></div>
   </div>
 
   <!-- 영구 강화 -->
@@ -120,6 +121,12 @@
   </div>
 
   <!-- 장비·능력치 보기 -->
+  <div id="autoset" class="overlay hidden">
+    <h1>오토 설정 <small>장신구 자동 선택</small></h1>
+    <div id="autoset-body"></div>
+    <div class="btns"><button id="autoset-clear">초기화</button><button id="autoset-close">닫기</button></div>
+  </div>
+
   <div id="equip" class="overlay hidden">
     <h1>장비 · 능력치 <small id="equip-sub"></small></h1>
     <div id="equip-body"></div>
@@ -149,27 +156,27 @@
   <button id="fs-btn" class="hidden">⛶ 전체화면</button>
 </div>
 
-<script src="js/config.js?v=20261208095609"></script>
-<script src="js/short.js?v=20261208095609"></script>
-<script src="js/util.js?v=20261208095609"></script>
-<script src="js/audio.js?v=20261208095609"></script>
-<script src="js/map.js?v=20261208095609"></script>
-<script src="js/assets.js?v=20261208095609"></script>
-<script src="js/units.js?v=20261208095609"></script>
-<script src="js/combat.js?v=20261208095609"></script>
-<script src="js/vfx.js?v=20261208095609"></script>
-<script src="js/volt.js?v=20261208095609"></script>
-<script src="js/ice.js?v=20261208095609"></script>
-<script src="js/accessory.js?v=20261208095609"></script>
-<script src="js/codex.js?v=20261208095609"></script>
-<script src="js/firebase-config.js?v=20261208095609"></script>
-<script src="js/meta.js?v=20261208095609"></script>
-<script src="js/cloud.js?v=20261208095609"></script>
-<script src="js/player.js?v=20261208095609"></script>
-<script src="js/ai.js?v=20261208095609"></script>
-<script src="js/render.js?v=20261208095609"></script>
-<script src="js/input.js?v=20261208095609"></script>
-<script src="js/hud.js?v=20261208095609"></script>
-<script src="js/main.js?v=20261208095609"></script>
+<script src="js/config.js?v=20261208100425"></script>
+<script src="js/short.js?v=20261208100425"></script>
+<script src="js/util.js?v=20261208100425"></script>
+<script src="js/audio.js?v=20261208100425"></script>
+<script src="js/map.js?v=20261208100425"></script>
+<script src="js/assets.js?v=20261208100425"></script>
+<script src="js/units.js?v=20261208100425"></script>
+<script src="js/combat.js?v=20261208100425"></script>
+<script src="js/vfx.js?v=20261208100425"></script>
+<script src="js/volt.js?v=20261208100425"></script>
+<script src="js/ice.js?v=20261208100425"></script>
+<script src="js/accessory.js?v=20261208100425"></script>
+<script src="js/codex.js?v=20261208100425"></script>
+<script src="js/firebase-config.js?v=20261208100425"></script>
+<script src="js/meta.js?v=20261208100425"></script>
+<script src="js/cloud.js?v=20261208100425"></script>
+<script src="js/player.js?v=20261208100425"></script>
+<script src="js/ai.js?v=20261208100425"></script>
+<script src="js/render.js?v=20261208100425"></script>
+<script src="js/input.js?v=20261208100425"></script>
+<script src="js/hud.js?v=20261208100425"></script>
+<script src="js/main.js?v=20261208100425"></script>
 </body>
 </html>

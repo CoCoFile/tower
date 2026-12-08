@@ -1067,7 +1067,7 @@ const Render = {
     const walkImg = SPRITES[u.kind + '_walk'];
     const dodgeImg = SPRITES[u.kind + '_dodge'];
     const ca = u.atkAnimT > 0 && u.lastAtk !== undefined ? u.lastAtk : u.curAtk;   // 쏜 뒤 동작이 끝날 때까지는 쏜 공격의 시트
-    const atkKey = (ca === 'sweep' || ca === 'bomb' || ca === 'dash' || ca === 'rain') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
+    const atkKey = ca === 'snipe' && (SPRITE_ANIMS[u.kind] || {}).attack3 ? 'attack3' : (ca === 'sweep' || ca === 'bomb' || ca === 'dash' || ca === 'rain') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
     const atkImg = SPRITES[u.kind + '_' + atkKey];
     const guardImg = SPRITES[u.kind + '_guard'];
     const gwImg = SPRITES[u.kind + '_guardWalk'];

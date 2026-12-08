@@ -74,6 +74,7 @@ const SPRITE_ANIMS = {
     walk: { file: 'assets/units/lizard_hunter_boss/walk.png', frames: 6, fps: 8, pad: 20 },
     attack: { file: 'assets/units/lizard_hunter_boss/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 20 },     // 시위 당기기 3장(예고) → 쏘기
     attack2: { file: 'assets/units/lizard_hunter_boss/attack2.png', frames: 6, windup: 3, dur: 0.45, pad: 20 },   // 하늘로 쏘기 (공중 폭격)
+    attack3: { file: 'assets/units/lizard_hunter_boss/attack3.png', frames: 6, windup: 4, dur: 0.35, pad: 20 },   // 기 모아 쏘기: 시위 당기기 3장 + 청록 빛 모으기(사용자가 준 7번 그림) → 쏜 뒤 2장 (처리 /home/claude/hunt/charge.py)
     jump: { file: 'assets/units/lizard_hunter_boss/jump.png', frames: 6, pad: 20 },
   },
   lizard_assassin: {   // 26층~ 일반 몹 (원본 art/units/lizard_assassin/ 6장 시트, 처리 /home/claude/asn2/proc.py — attack 3번째 프레임 뺌)

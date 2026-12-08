@@ -138,6 +138,15 @@ function accValue(p, id, extra) {
   return (isEquip(id) ? 0 : Math.max(...groupsOf(a).map(g => comboCount(p, g))) * 2 + (extra || 0) + (accLv(p, id) - 1) * 1.5) + rk;
 }
 function autoSwapOut(p, newId) {
+  if (!isEquip(newId) && autoSets().length) {             // 노리는 세트가 정해져 있으면 버릴 순서대로
+    const list = accList(p); if (!list.length) return null;
+    const A = ACC_BY_ID[newId], cand = list.slice().sort((x, y) => cmpKey(discardKey(p, x), discardKey(p, y)))[0], C = ACC_BY_ID[cand], k = discardKey(p, cand);
+    if (accNeeded(A)) {
+      if (!k[0] || !k[1] || !k[2]) return cand;                             // 필요 없는 것 · 빼도 단계 안 떨어지는 것 · 8개 넘친 것
+      return accPrio(C) > accPrio(A) ? cand : null;                         // 더 낮은 순위 세트 것과만 바꿈
+    }
+    return !k[0] && (RARITY_RANK[A.rarity] || 0) > (RARITY_RANK[C.rarity] || 0) ? cand : null;   // 필요 없는 새 것은 더 낮은 레어도의 필요 없는 것과만
+  }
   const list = isEquip(newId) ? equipList(p) : accList(p);
   let worst = null, ws = 1e9;
   for (const id of list) { const v = accValue(p, id, -2); if (v < ws) { ws = v; worst = id; } }   // 자기 자신은 묶음 수에서 빼고
@@ -158,8 +167,9 @@ function rollAccChoices(p) {
   const out = [];
   const groups = [...new Set(pool.map(groupOf))];
   const counts = groups.map(g => [g, comboCount(p, g)]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
-  if (counts.length && Math.random() < (p.focus || 0)) {   // 세트 집중 (영구 강화, 20/40/60%)
-    const fav = pool.filter(a => groupOf(a) === counts[0][0]);
+  const tgt = G.accAuto ? autoSets().find(g => comboCount(p, g) < 8) : null;   // 오토 설정이 있으면 우선순위 높은 세트(8개 전)를 몰아줌
+  if ((tgt || counts.length) && Math.random() < (p.focus || 0)) {   // 세트 집중 (영구 강화, 20/40/60%)
+    const fav = pool.filter(a => groupOf(a) === (tgt || counts[0][0]));
     if (fav.length) out.push(pick(fav));
   }
   while (out.length < (p.cardN || 3)) {
@@ -169,14 +179,56 @@ function rollAccChoices(p) {
   }
   return out.sort(() => Math.random() - 0.5);
 }
-// 오토 모드 자동 선택: 콤보에 가장 가까워지는 것
+// ---------------- 오토 장신구 설정 (2026-12-08): 노릴 세트 최대 3개 + 우선순위 ----------------
+// localStorage tower.autoSets = ['blade','ignite','lava'] (앞일수록 우선). 비어 있으면 예전 방식
+const AUTO_SETS_MAX = 3;
+function autoSets() { try { const a = JSON.parse(localStorage.getItem('tower.autoSets') || '[]'); return Array.isArray(a) ? a.filter(g => setLine(g)).slice(0, AUTO_SETS_MAX) : []; } catch (e) { return []; } }
+function setAutoSets(a) { try { localStorage.setItem('tower.autoSets', JSON.stringify(a.slice(0, AUTO_SETS_MAX))); } catch (e) {} }
+function setPrio(g) { return autoSets().indexOf(g); }                                  // 0 = 1순위, -1 = 안 노림
+function accPrio(a) { const ps = groupsOf(a).map(setPrio).filter(i => i >= 0); return ps.length ? Math.min(...ps) : -1; }   // 이 장신구가 들어가는 노리는 세트 중 가장 높은 순위
+function accNeeded(a) { return accPrio(a) >= 0; }
+const RARITY_RANK = { common: 0, rare: 1, epic: 2, sig: 3 };
+// 고르기: 노리는 세트 카드 → (없으면) 다시 뽑기 → (그것도 없으면) 레어도 높은 것. 반환 'reroll' / 'skip' / 장신구
 function autoPickAcc(p, choices) {
+  if (!autoSets().length) return autoPickOld(p, choices);
+  const full = slotsFull(p), canTake = a => accLv(p, a.id) > 0 || !full || autoSwapOut(p, a.id) !== null;
+  const want = choices.filter(a => accNeeded(a) && canTake(a));
+  if (want.length) {
+    let best = null, bs = -1e9;
+    for (const a of want) {
+      const own = accLv(p, a.id), pr = accPrio(a), rk = RARITY_RANK[a.rarity] || 0;
+      const n = Math.max(...groupsOf(a).filter(g => setPrio(g) >= 0).map(g => comboCount(p, g)));
+      const next = (comboDef(groupOf(a)).tiers || []).find(t => t.n > n);
+      let sc = (AUTO_SETS_MAX - pr) * 10 + rk * 1.5;
+      if (!own) sc += (n < 8 ? 6 : 0) + (next && next.n - n === 1 ? 4 : 0);   // 세트 개수가 늘어나는 새 장신구 먼저
+      else sc += 2 - own * 0.3;                                              // 레벨업은 그다음
+      sc += Math.random() * 0.5;
+      if (sc > bs) { bs = sc; best = a; }
+    }
+    return best;
+  }
+  if ((p.rerolls || 0) > 0) return 'reroll';
+  const ok = choices.filter(canTake);
+  if (!ok.length) return 'skip';
+  return ok.slice().sort((a, b) => (RARITY_RANK[b.rarity] || 0) - (RARITY_RANK[a.rarity] || 0) || Math.random() - 0.5)[0];
+}
+// 버릴 순서: 필요 없는 것 > 빼도 세트 단계가 안 떨어지는 것 > 세트 8개 넘친 것 > 우선순위 낮은 세트 > 레어도 낮은 것 (> 레벨 낮은 것)
+function discardKey(p, id) {
+  const a = ACC_BY_ID[id], need = accNeeded(a) ? 1 : 0;
+  const gs = groupsOf(a).filter(g => setPrio(g) >= 0);
+  const drops = gs.some(g => { const n = comboCount(p, g); return (comboDef(g).tiers || []).some(t => n >= t.n && n - 1 < t.n); }) ? 1 : 0;
+  const over = gs.length && gs.every(g => comboCount(p, g) > 8) ? 0 : 1;
+  const pr = need ? AUTO_SETS_MAX - accPrio(a) : 0;
+  return [need, drops, over, pr, RARITY_RANK[a.rarity] || 0, accLv(p, id)];
+}
+function cmpKey(x, y) { for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }
+function autoPickOld(p, choices) {
   let best = choices[0], bs = -1;
   for (const a of choices) {
     const g = groupsOf(a).map(g => [g, comboCount(p, g)]).sort((x, y) => y[1] - x[1])[0][0];
     const n = comboCount(p, g), next = (comboDef(g).tiers || []).find(t => t.n > n);
     const rk = { common: 0, rare: 1.5, epic: 3, sig: 5 }[a.rarity] || 0;
-    const own = accLv(p, a.id);                      // 가진 것 = 레벨업 (세트 개수는 안 늘어남)
+    const own = accLv(p, a.id);
     const s = own ? n + rk + 2 - own * 0.5 + Math.random() * 3 : n * 2 + (next && next.n - n === 1 ? 3 : 0) + rk + Math.random() * 3;
     if (s > bs) { bs = s; best = a; }
   }

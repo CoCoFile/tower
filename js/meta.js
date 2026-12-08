@@ -223,3 +223,33 @@ const EquipUI = {
     $('equip-body').scrollTop = 0;
   },
 };
+
+// ---------------- 오토 장신구 설정 창: 노릴 세트 최대 3개 (누른 순서 = 우선순위) ----------------
+const AutoSetUI = {
+  render() {
+    const sel = autoSets();
+    const els = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES]].filter(([el]) => ACTIVE_ELEMENTS.includes(el));
+    const rows = els.map(([el, L]) => {
+      const E = ELEMENTS[el] || {};
+      return `<div class="as-row"><div class="as-el" style="color:${E.color || '#ccc'}">${E.icon || ''} ${E.name || el}</div>${Object.keys(L).map(g => {
+        const S = L[g], i = sel.indexOf(g);
+        return `<button class="as-set${i >= 0 ? ' on' : ''}" data-g="${g}" style="--c:${S.color}">${i >= 0 ? `<b class="as-n">${i + 1}</b>` : ''}<span class="as-ic">${S.icon}</span><span class="as-nm">${S.name}</span></button>`;
+      }).join('')}</div>`;
+    }).join('');
+    $('autoset-body').innerHTML = `<div class="as-help">장신구 자동 선택일 때 노릴 세트를 <b>최대 ${AUTO_SETS_MAX}개</b> 고르세요. <b>누른 순서가 우선순위</b>예요 (다시 누르면 빠짐).</div>
+      ${rows}
+      <div class="as-sel">${sel.length ? sel.map((g, i) => `<span style="color:${setLine(g).color}">${i + 1}순위 ${setLine(g).icon} ${setLine(g).name}</span>`).join(' · ') : '<span class="as-none">아무것도 안 고르면 예전처럼 알아서 모아요</span>'}</div>
+      <ul class="as-rules">
+        <li>카드 중 노리는 세트 장신구를 먼저 (우선순위 높은 세트 → 세트 개수가 늘어나는 새 장신구 → 레벨업)</li>
+        <li>노리는 세트가 없으면 <b>다시 뽑기</b>를 씀 · 다시 뽑기도 없으면 <b>레어도 높은 것</b></li>
+        <li>칸이 꽉 찼을 때 버리는 순서: 필요 없는 장신구 → 빼도 세트 단계가 안 떨어지는 것 → 세트 8개를 넘친 것 → 우선순위 낮은 세트 → 레어도 낮은 것</li>
+      </ul>`;
+    $('autoset-body').querySelectorAll('.as-set').forEach(b => b.onclick = () => {
+      SFX.play('click');
+      const g = b.dataset.g, cur = autoSets(), i = cur.indexOf(g);
+      if (i >= 0) cur.splice(i, 1); else if (cur.length < AUTO_SETS_MAX) cur.push(g); else return;
+      setAutoSets(cur); this.render();
+    });
+    if (typeof fitOverlay === 'function') fitOverlay($('autoset'));
+  },
+};

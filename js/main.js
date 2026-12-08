@@ -139,6 +139,18 @@ const Game = {
     EquipUI.render(G.player);
     HUD.show('equip', true);
   },
+  // 오토 장신구 설정 창 (노릴 세트 최대 3개 + 우선순위)
+  openAutoSet() {
+    if (G.state === 'play' || G.state === 'pick') { G.prevState = G.state; G.state = 'paused'; G.autoSetOpen = 'game'; }
+    else G.autoSetOpen = 'title';
+    AutoSetUI.render(); HUD.show('autoset', true);
+  },
+  closeAutoSet() {
+    if (!G.autoSetOpen) return;
+    const from = G.autoSetOpen; G.autoSetOpen = null; HUD.show('autoset', false);
+    if (from === 'game' && G.state === 'paused') G.state = G.prevState || 'play';
+    if (G.state === 'pick') G.pickT = Math.max(G.pickT, 1.2);
+  },
   closeEquip() {
     if (!G.equipOpen) return;
     G.equipOpen = false; HUD.show('equip', false);
@@ -176,7 +188,7 @@ const Game = {
       return;
     }
     if (G.state === 'pick') {
-      if (G.accAuto && !G.detailOpen) { G.pickT -= dt; if (G.pickT <= 0) { if (G.swapNew) HUD.doSwap(autoSwapOut(G.player, G.swapNew)); else HUD.choosePick(autoPickAcc(G.player, G.pickChoices)); } }
+      if (G.accAuto && !G.detailOpen) { G.pickT -= dt; if (G.pickT <= 0) { if (G.swapNew) HUD.doSwap(autoSwapOut(G.player, G.swapNew)); else { const c = autoPickAcc(G.player, G.pickChoices); if (c === 'reroll') { HUD.rerollPick(); G.pickT = 0.8; } else if (c === 'skip') HUD.skipPick(); else HUD.choosePick(c); } } }
       return;
     }
     G.time += dt;
