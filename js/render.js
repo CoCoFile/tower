@@ -702,7 +702,7 @@ const Render = {
 
     if (TH_ === 'swamp' && G.map && G.map.pools) this.drawSwampWater();
     if (G.stairs) this.drawStairs(G.stairs);
-    for (const d of G.decals) isoEllipse(this.ctx, d.x, d.y, d.r, `rgba(20,12,8,${0.5 * Math.min(1, d.t / d.max * 1.5)})`, null, 0);   // 그을린 자국
+    for (const d of G.decals) { const a = Math.min(1, d.t / d.max * 1.5); isoEllipse(this.ctx, d.x, d.y, d.r, d.ice ? `rgba(225,245,255,${0.45 * a})` : d.volt ? `rgba(40,20,80,${0.45 * a})` : `rgba(20,12,8,${0.5 * a})`, d.ice ? `rgba(255,255,255,${0.6 * a})` : null, d.ice ? 1.5 : 0); }   // 그을린 자국
     for (const t of G.traps) this.drawTrap(t);
     for (const f of G.firePatches) this.drawLava(f);
     for (const c of G.clouds || []) this.drawPoisonCloud(c);
@@ -765,7 +765,7 @@ const Render = {
     }
     for (const f of G.firePatches) { const q = ISO.toScreen(f.x, f.y); hole(q.x, q.y, 90 * f.r, 0.7); }   // 용암도 빛남
     for (const m of p.minions || []) if (!m.dead) { const q = ISO.toScreen(m.x, m.y); hole(q.x, q.y - 20, 70, 0.5); }   // 망자는 은은히 빛남
-    for (const e of G.effects) if (e.type === 'fireblast' || e.type === 'sunsword' || e.type === 'frostwave') { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 20, 160, 0.9); }
+    for (const e of G.effects) if (e.type === 'fireblast' || e.type === 'sunsword' || e.type === 'frostwave' || e.type === 'iceburst' || e.type === 'voltburst' || e.type === 'skybolt') { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 20, 160, 0.9); }
     if (G.stairs) { const q = ISO.toScreen(G.stairs.x, G.stairs.y); hole(q.x, q.y - 20, 110, 0.8); }
     ctx.drawImage(this.darkCv, 0, 0);
   },
@@ -1190,19 +1190,8 @@ const Render = {
       ctx.beginPath(); ctx.moveTo(s.x - w / 2, s.y + 2); ctx.lineTo(s.x - w / 2 - 4, s.y - hh * 0.6); ctx.lineTo(s.x - w * 0.15, s.y - hh); ctx.lineTo(s.x + w / 2, s.y - hh * 0.8); ctx.lineTo(s.x + w / 2 + 3, s.y + 2); ctx.closePath();
       ctx.fill(); ctx.stroke(); ctx.restore();
     }
-    if (isP && u.prisonT > 0) {                           // 얼음 감옥
-      ctx.save(); ctx.globalAlpha = 0.5 + 0.1 * Math.sin(G.time * 8); ctx.fillStyle = '#cfefff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(s.x - 26, s.y + 4); ctx.lineTo(s.x - 30, s.y - H * 0.7); ctx.lineTo(s.x - 6, s.y - H * 1.08); ctx.lineTo(s.x + 26, s.y - H * 0.85); ctx.lineTo(s.x + 28, s.y + 4); ctx.closePath();
-      ctx.fill(); ctx.stroke(); ctx.restore();
-    }
-    if (isP && u.crystHp > 0) {                           // 얼음 결정: 몸 둘레를 도는 작은 결정
-      const n = crystalCount(u);
-      for (let i = 0; i < n; i++) {
-        const a = G.time * 1.6 + i / n * Math.PI * 2, cx = s.x + Math.cos(a) * 22, cy = s.y - H * 0.45 + Math.sin(a) * 9;
-        ctx.save(); ctx.globalAlpha = Math.sin(a) < 0 ? 0.55 : 0.95; ctx.fillStyle = '#dff4ff'; ctx.strokeStyle = '#6ab8e8'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(cx, cy - 7); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy + 6); ctx.lineTo(cx - 4, cy); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-      }
-    }
+    if (isP && (u.crystHp > 0 || u.prisonT > 0)) drawIceEncase(ctx, u, s, H);   // 빙정 갑주: 얼음 결정에 갇힌 모습 (얼음 감옥은 더 두껍게)
+    if (isP && u.overT > 0) drawOverloadArcs(ctx, s, H);                             // 과부하: 몸 주위 번개
     if (isM) isoEllipse(ctx, u.x, u.y, 0.42 * (info.size || 1), 'rgba(143,220,255,0.18)', 'rgba(191,232,255,0.8)', 2);   // 망자 발밑 냉기
     if (u.shielded) {                                     // 고블린 킹 보호막 (근위병이 살아 있는 동안)
       ctx.save(); ctx.globalAlpha = 0.22 + 0.08 * Math.sin(G.time * 4);
@@ -1375,9 +1364,11 @@ const Render = {
         ctx.beginPath(); ctx.arc(s.x, s.y - 26, 18 * e.r + 6 * k, -0.9 + k, 0.9 + k); ctx.stroke(); break;
       case 'bolt': {                                      // 번개·돌진 궤적
         const a = ISO.toScreen(e.x, e.y), b = ISO.toScreen(e.x2, e.y2);
-        ctx.strokeStyle = e.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a.x, a.y - 24);
-        for (let i = 1; i < 6; i++) { const q = i / 6; ctx.lineTo(a.x + (b.x - a.x) * q + rand(-6, 6), a.y + (b.y - a.y) * q - 24 + rand(-6, 6)); }
-        ctx.lineTo(b.x, b.y - 24); ctx.stroke();
+        const col = e.color === '#ffffff' ? (typeof VOLT_COLOR !== 'undefined' ? VOLT_COLOR : '#b49cff') : e.color;   // 흰 번개도 보랏빛 테두리
+        ctx.globalAlpha = (1 - k) * (Math.random() < 0.12 ? 0.5 : 1);
+        strokeBolt(ctx, a.x, a.y - 24, b.x, b.y - 24, col, e.w || 1, 10);
+        ctx.globalAlpha = (1 - k) * 0.8; ctx.fillStyle = '#ffffff';                    // 끝 섬광
+        ctx.beginPath(); ctx.arc(b.x, b.y - 24, 7 * (e.w || 1) * (1 - k) + 2, 0, Math.PI * 2); ctx.fill();
         break;
       }
       case 'ghost': {                                     // 회피 잔상
@@ -1495,4 +1486,76 @@ function makeGoldHeap(W, H, n, seed, items) {
     for (let k = 0; k < 6; k++) { const a = rnd(), x = cx + (rnd() - 0.5) * W * 1.4, y = by - rnd() * H * 0.6 - 4; g.fillStyle = ['#e04050', '#4ab4ff', '#6dff8a', '#c06bff'][k % 4]; g.beginPath(); g.moveTo(x, y - 3); g.lineTo(x + 3, y); g.lineTo(x, y + 3); g.lineTo(x - 3, y); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x - 1, y - 2, 1, 1); }
   }
   return cv;
+}
+
+// 빙정 갑주: 캐릭터가 반투명 얼음 결정 안에 갇힌 모습. 결정이 줄수록 옅어지고 금이 감
+function drawIceEncase(ctx, u, s, H) {
+  const prison = u.prisonT > 0, max = Math.max(1, crystalMax(u)), n = crystalCount(u);
+  const f = prison ? 1 : clamp(u.crystHp / (max * crystalSize(u)), 0, 1);
+  const hit = clamp(1 - (G.time - (u.crystHitAt || -9)) / 0.25, 0, 1);
+  const W = H * 0.36 + 8, x0 = s.x, y0 = s.y;
+  const pts = [[-W, 3], [-W * 1.12, -H * 0.42], [-W * 0.78, -H * 0.9], [-W * 0.12, -H * 1.14], [W * 0.62, -H * 1.0], [W * 1.1, -H * 0.52], [W * 0.98, 3], [0, 8]];
+  const path = () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x0 + x, y0 + y) : ctx.moveTo(x0 + x, y0 + y)); ctx.closePath(); };
+  const a = (prison ? 1 : 0.55 + 0.45 * f) * (1 + 0.4 * hit);
+  ctx.save();
+  // 몸통
+  const g = ctx.createLinearGradient(x0 - W, y0 - H * 1.1, x0 + W, y0 + 4);
+  g.addColorStop(0, `rgba(255,255,255,${Math.min(0.75, 0.5 * a)})`); g.addColorStop(0.45, `rgba(170,225,255,${Math.min(0.5, (prison ? 0.42 : 0.2) * a)})`); g.addColorStop(1, `rgba(90,170,230,${Math.min(0.7, (prison ? 0.55 : 0.36) * a)})`);
+  ctx.fillStyle = g; path(); ctx.fill();
+  // 반짝이는 빛 띠 (결정 안에서만)
+  ctx.save(); path(); ctx.clip();
+  const sw = ((G.time * 0.6) % 1.6 - 0.3) * W * 3;
+  const gl = ctx.createLinearGradient(x0 - W + sw, y0 - H, x0 - W + sw + 30, y0);
+  gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(0.5, `rgba(255,255,255,${0.45 * a})`); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gl; ctx.fillRect(x0 - W * 1.2, y0 - H * 1.2, W * 2.4, H * 1.3);
+  // 면 (결정의 각)
+  ctx.strokeStyle = `rgba(255,255,255,${0.45 * a})`; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(x0 - W * 0.12, y0 - H * 1.14); ctx.lineTo(x0 - W * 0.2, y0 - H * 0.5); ctx.lineTo(x0, y0 + 8);
+  ctx.moveTo(x0 - W * 0.2, y0 - H * 0.5); ctx.lineTo(x0 - W * 1.12, y0 - H * 0.42);
+  ctx.moveTo(x0 - W * 0.2, y0 - H * 0.5); ctx.lineTo(x0 + W * 1.1, y0 - H * 0.52);
+  ctx.moveTo(x0 - W * 0.2, y0 - H * 0.5); ctx.lineTo(x0 + W * 0.62, y0 - H * 1.0); ctx.stroke();
+  // 금 (결정이 깨질수록)
+  const cracks = prison ? 0 : Math.round((1 - f) * 7);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.2;
+  for (let i = 0; i < cracks; i++) {
+    let cx = x0 + Math.sin(i * 2.3) * W * 0.7, cy = y0 - H * (0.25 + 0.6 * ((i * 0.37) % 1));
+    ctx.beginPath(); ctx.moveTo(cx, cy);
+    for (let j = 0; j < 3; j++) { cx += Math.cos(i * 1.7 + j * 2.1) * 9; cy += Math.sin(i * 1.3 + j * 1.9) * 9; ctx.lineTo(cx, cy); }
+    ctx.stroke();
+  }
+  ctx.restore();
+  // 테두리
+  ctx.shadowColor = '#8fdcff'; ctx.shadowBlur = 12 + 10 * hit;
+  ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, 0.85 * a)})`; ctx.lineWidth = prison ? 3 : 2; path(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  // 반짝임
+  for (let i = 0; i < 3; i++) {
+    const tw = 0.5 + 0.5 * Math.sin(G.time * 3 + i * 2.1); if (tw < 0.4) continue;
+    const px = x0 + [-0.55, 0.45, 0.1][i] * W, py = y0 - H * [0.85, 0.7, 0.25][i], r = 4 * tw;
+    ctx.globalAlpha = tw * a; ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(px, py - r * 1.6); ctx.lineTo(px + r * 0.35, py); ctx.lineTo(px, py + r * 1.6); ctx.lineTo(px - r * 0.35, py); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px - r * 1.6, py); ctx.lineTo(px, py + r * 0.35); ctx.lineTo(px + r * 1.6, py); ctx.lineTo(px, py - r * 0.35); ctx.closePath(); ctx.fill();
+  }
+  // 발밑 결정 (개수 = 남은 결정)
+  ctx.globalAlpha = 1;
+  const base = [];
+  for (let i = 0; i < n; i++) { const an = Math.PI * (0.15 + 0.7 * (n > 1 ? i / (n - 1) : 0.5)); base.push([x0 + Math.cos(an) * (W + 4) * (i % 2 ? 1 : -1) * 0.95, y0 + Math.sin(an) * 7]); }
+  ctx.shadowColor = '#8fdcff'; ctx.shadowBlur = 8;
+  base.sort((p1, p2) => p1[1] - p2[1]).forEach(([bx, by], i) => drawIceShard(ctx, bx, by, 14 + (i % 3) * 5, 4, (bx - x0) / W * 0.3, 0.95));
+  ctx.restore();
+}
+// 과부하: 몸 주위를 감도는 번개
+function drawOverloadArcs(ctx, s, H) {
+  ctx.save();
+  ctx.globalAlpha = 0.35 + 0.15 * Math.sin(G.time * 20);
+  const g = ctx.createRadialGradient(s.x, s.y - H * 0.5, 4, s.x, s.y - H * 0.5, H * 0.8);
+  g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(0.5, 'rgba(180,156,255,0.35)'); g.addColorStop(1, 'rgba(180,156,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(s.x, s.y - H * 0.5, H * 0.65, H * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 3; i++) {
+    if (Math.random() < 0.3) continue;
+    const a1 = rand(0, Math.PI * 2), a2 = a1 + rand(0.8, 1.8), rx = H * 0.45, ry = H * 0.55, cy = s.y - H * 0.5;
+    ctx.globalAlpha = 0.9;
+    strokeBolt(ctx, s.x + Math.cos(a1) * rx, cy + Math.sin(a1) * ry, s.x + Math.cos(a2) * rx, cy + Math.sin(a2) * ry, i ? '#b49cff' : '#ffffff', 0.55, 6);
+  }
+  ctx.restore();
 }

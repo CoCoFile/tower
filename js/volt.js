@@ -23,9 +23,9 @@ function startOverload(p) {
   p.overT = VOLT.overDur + 2 * fxLv(p, 'insulGlove'); p.overExt = 0;
   addText(p, '과부하!', '#ffffff', true, -56);
   SFX.play('zap', 1); G.shake = Math.max(G.shake || 0, 0.15);
-  spawnParticles(p.x, p.y, { n: 24, color: ['#ffffff', '#d6c8ff', VOLT_COLOR], speed: 3.5, up: 3 });
+  voltBurstFx(p.x, p.y, comboTier(p, 'over') >= 3 ? 2 : 1.2, comboTier(p, 'over') >= 3 ? 0.8 : 0.4);
+  skyBoltFx(p.x, p.y, true);
   if (comboTier(p, 'over') >= 3) {                                   // 6개: 켜지는 순간 폭발
-    addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.4, color: '#ffffff', r: 2 });
     for (const e of G.enemies) if (!e.dead && dist(e, p) <= 2) applyHit(p, e, 1.2, { fx: true, volt: true, stun: 0.5 });
   }
 }
@@ -33,11 +33,10 @@ function endOverload(p) {
   p.overT = 0; p.charge = 0;
   if (comboTier(p, 'over') >= 4) {                                   // 8개: 끝날 때 방전
     addText(p, '방전!', '#ffffff', true, -56);
-    addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.5, color: VOLT_COLOR, r: 3 });
-    addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.35, color: '#ffffff', r: 2 });
-    SFX.play('zap', 1); G.shake = Math.max(G.shake || 0, 0.25); hitStop(0.04);
+    voltBurstFx(p.x, p.y, 3, 1);
+    SFX.play('zap', 1);
     for (const e of G.enemies) if (!e.dead && dist(e, p) <= 3) {
-      addEffect({ type: 'bolt', x: p.x, y: p.y, x2: e.x, y2: e.y, max: 0.2, color: '#ffffff', r: 0 });
+      addEffect({ type: 'bolt', x: p.x, y: p.y, x2: e.x, y2: e.y, max: 0.3, color: '#ffffff', r: 0, w: 1.4 });
       applyHit(p, e, 2.0, { fx: true, volt: true });
     }
   }
@@ -100,7 +99,7 @@ function chainLightning(p, t) {
       const from = cur, to = nx, m = mult * (hasFx(p, 'lightningRod') && nx.data.boss ? 1 + 0.2 * fxLv(p, 'lightningRod') : 1), last = i === jumps - 1;
       G.delayed.push({ t: 0.05 * (i + 1), fn: () => {
         if (to.dead) return;
-        addEffect({ type: 'bolt', x: from.x, y: from.y, x2: to.x, y2: to.y, max: 0.18, color: Math.random() < 0.5 ? '#ffffff' : VOLT_COLOR, r: 0 });
+        addEffect({ type: 'bolt', x: from.x, y: from.y, x2: to.x, y2: to.y, max: 0.26, color: Math.random() < 0.5 ? '#ffffff' : VOLT_COLOR, r: 0, w: 1.1 });
         applyHit(p, to, m, Object.assign({ fx: true, volt: true }, hasFx(p, 'residual') ? { dot: 0.1 * fxLv(p, 'residual'), dotDur: 2 } : {}));
       } });
       hit.add(nx); prev = cur; cur = nx;
@@ -109,11 +108,11 @@ function chainLightning(p, t) {
         const end = cur, em = mult;
         G.delayed.push({ t: 0.05 * (i + 2), fn: () => {
           if (tier >= 3 && !b) {                                       // 6개: 끝 자리 폭발 (첫 갈래만)
-            addEffect({ type: 'ring', x: end.x, y: end.y, max: 0.3, color: VOLT_COLOR, r: 1.2 });
+            voltBurstFx(end.x, end.y, 1.2, 0.3, true);
             for (const e of G.enemies) if (!e.dead && dist(e, end) <= 1.2) applyHit(p, e, 0.3, { fx: true, volt: true });
           }
           if (sig && !end.dead) {                                      // 천둥의 사슬: 마지막 적에 낙뢰
-            addEffect({ type: 'bolt', x: end.x - 1.5, y: end.y - 1.5, x2: end.x, y2: end.y, max: 0.25, color: '#ffffff', r: 0 });
+            skyBoltFx(end.x, end.y, true); G.shake = Math.max(G.shake || 0, 0.12);
             applyHit(p, end, 1.2 * fxLv(p, 'thunderChain'), { fx: true, volt: true });
           }
         } });
@@ -154,14 +153,14 @@ function galeStat(p, key, base) {
   return base;
 }
 function voltDashStart(p) {
-  p.boltHit = new Set(); p.boltDash = true;
+  p.boltHit = new Set(); p.boltDash = true; p.boltFrom = { x: p.x, y: p.y };
   addCharge(p, 2);
   SFX.play('zap', 0.7);
   if (hasFx(p, 'afterimage')) {                                       // 번개 잔상
     const x = p.x, y = p.y;
     addEffect({ type: 'ghost', x, y, max: 1, color: VOLT_COLOR, r: 70 });
     G.delayed.push({ t: 1, fn: () => {
-      addEffect({ type: 'ring', x, y, max: 0.35, color: '#ffffff', r: 1.2 });
+      voltBurstFx(x, y, 1.2, 0.4, true);
       for (const e of G.enemies) if (!e.dead && dist(e, { x, y }) <= 1.2) applyHit(p, e, 0.8 * fxLv(p, 'afterimage'), { fx: true, volt: true });
     } });
   }
@@ -182,14 +181,14 @@ function updateVoltDash(p) {
   }
   if (p.boltDash) {                                                   // 돌진 끝
     p.boltDash = false;
+    if (p.boltFrom) addEffect({ type: 'bolt', x: p.boltFrom.x, y: p.boltFrom.y, x2: p.x, y2: p.y, max: 0.3, color: VOLT_COLOR, r: 0, w: 1.3 });   // 지나간 길에 번개
     if (!p.stepUsed) p.stepChain = 0;
     p.stepUsed = false;
     if (comboTier(p, 'gale') >= 2) p.galeSpdT = 2;
     if (hasFx(p, 'counterBolt')) p.counterT = 1.5;
     if (comboTier(p, 'gale') >= 4) {                                  // 8개: 번개 착지
-      addEffect({ type: 'bolt', x: p.x - 1.2, y: p.y - 1.2, x2: p.x, y2: p.y, max: 0.25, color: '#ffffff', r: 0 });
-      addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.4, color: VOLT_COLOR, r: 1.5 });
-      G.shake = Math.max(G.shake || 0, 0.15); SFX.play('zap', 1);
+      skyBoltFx(p.x, p.y, true); voltBurstFx(p.x, p.y, 1.5, 0.7);
+      SFX.play('zap', 1);
       for (const e of G.enemies) if (!e.dead && dist(e, p) <= 1.5) applyHit(p, e, 1.5, { fx: true, volt: true, stun: 0.5 });
     }
   }
@@ -202,7 +201,7 @@ function useDrum(p) {
   p.drumCd = VOLT.drumCd; p.drumT = VOLT.drumDur * fxLv(p, 'thunderDrum');
   addText(p, '폭풍!', '#ffffff', true, -56);
   SFX.play('zap', 1); G.shake = Math.max(G.shake || 0, 0.2);
-  for (const k of [0, 0.12, 0.24]) G.delayed.push({ t: k, fn: () => addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.45, color: k ? VOLT_COLOR : '#ffffff', r: 2.2 }) });
+  for (const k of [0, 0.12, 0.24]) G.delayed.push({ t: k, fn: () => { skyBoltFx(p.x + rand(-1, 1), p.y + rand(-1, 1), !k); if (!k) voltBurstFx(p.x, p.y, 2.5, 1); } });
   setMotion(p, 'charge', 0.25);
   return true;
 }

@@ -29,10 +29,12 @@ function createPlayer(cls, build) {
   });
 }
 
+// 층 보정: 층마다 ×(1+FLOOR_SCALE) 복리
+function floorScale(floor) { return Math.pow(1 + CFG.FLOOR_SCALE, Math.max(0, floor - 1)); }
 function createEnemy(type, floor) {
   Codex.meet(type);
   const e = ENEMIES[type];
-  const s = 1 + CFG.FLOOR_SCALE * (floor - 1);
+  const s = floorScale(floor);
   return makeUnit(
     { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL), atk: e.atk * s * CFG.ENEMY_ATK_MUL, def: e.def * s, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
     {

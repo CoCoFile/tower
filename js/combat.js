@@ -88,6 +88,7 @@ function applyHit(src, tgt, mult, opt) {
   else if (opt.fx && opt.fire) SFX.play('fire');
   else if (opt.ice) SFX.play('ice', opt.fx ? 0.6 : 1);
   else if (opt.volt) SFX.play('zap', 0.4);
+  if (tgt.team !== 'player') { if (opt.ice) iceHitFx(tgt, crit); else if (opt.volt) voltHitFx(tgt, crit); }
   else SFX.play(crit ? 'crit' : 'hit', opt.fx ? 0.6 : 1);
   const col = tgt.team === 'player' ? '#ff6b6b' : tgt.team === 'minion' ? '#9fb8cc' : DMG_COLOR[(opt.fire ? 'fire' : opt.ice ? 'ice' : opt.volt ? 'volt' : 'normal') + (crit ? 'Crit' : '')];
   addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : col, crit);

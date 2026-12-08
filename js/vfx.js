@@ -84,6 +84,7 @@ function motionTransform(u) {
 
 // ---------------- 특수 이펙트 그리기 (Render.drawEffect에서 호출) ----------------
 function drawVfxEffect(ctx, e, k, s) {
+  if (drawIceVoltFx(ctx, e, k, s)) return true;
   switch (e.type) {
     case 'crack': {                                   // 바닥 균열
       ctx.globalAlpha = 1 - k;
@@ -348,4 +349,185 @@ function makeCrack(n, len) {
     lines.push(pts);
   }
   return lines;
+}
+
+// ============================================================
+// 냉기·뇌기 화려한 연출 (2026-12-08, 사용자: "얼음이랑 번개 이펙트가 너무 쪼금해")
+// ============================================================
+// 얼음 폭발: 섬광 → 바닥 서리 + 사방으로 솟는 얼음 가시 → 깨지며 흩어짐
+function iceBurstFx(x, y, R, pw, depth) {
+  pw = clamp(pw == null ? 0.5 : pw, 0, 1);
+  addEffect({ type: 'iceburst', x, y, max: 0.75 + 0.25 * pw, r: R, power: pw, seed: Math.random() * 6 });
+  G.decals.push({ x, y, r: R * 0.85, t: 2.5, max: 2.5, ice: true });                  // 서리 자국
+  spawnParticles(x, y, { n: 18 + 16 * pw, color: ['#ffffff', '#dff4ff', '#9fdcff', '#5ab0e0'], speed: 3.5 + 3 * pw, up: 4 + 3 * pw, size: 3, life: 0.75 });   // 얼음 조각
+  spawnParticles(x, y, { n: 10, color: ['#ffffff', '#eaf8ff'], speed: 1, up: 1.2, grav: -0.8, size: 4, life: 1.2, z: 0.5 });   // 눈가루
+  G.shake = Math.max(G.shake || 0, (0.12 + 0.18 * pw) * (depth ? 0.6 : 1));
+  if (!depth) hitStop(0.03 + 0.05 * pw);
+}
+// 냉기 적중: 작은 눈꽃 + 조각 (같은 적에 0.12초에 한 번)
+function iceHitFx(t, crit) {
+  if (G.time < (t.iceFxT || 0)) return;
+  t.iceFxT = G.time + 0.12;
+  addEffect({ type: 'frosthit', x: t.x, y: t.y, max: crit ? 0.45 : 0.32, r: crit ? 1.5 : 1, seed: Math.random() * 6 });
+  spawnParticles(t.x, t.y, { n: crit ? 8 : 4, color: ['#ffffff', '#bfe8ff', '#8fdcff'], speed: 2, up: 2.2, size: 2, life: 0.45, z: 0.5 });
+}
+// 번개 폭발: 섬광 + 바닥에 번쩍이는 전기 고리 + 사방으로 뻗는 번개 줄기
+function voltBurstFx(x, y, R, pw, depth) {
+  pw = clamp(pw == null ? 0.5 : pw, 0, 1);
+  addEffect({ type: 'voltburst', x, y, max: 0.5 + 0.2 * pw, r: R, power: pw, seed: Math.random() * 6 });
+  G.decals.push({ x, y, r: R * 0.7, t: 1.8, max: 1.8, volt: true });
+  spawnParticles(x, y, { n: 20 + 16 * pw, color: ['#ffffff', '#e6dcff', '#b49cff', '#8a5cff'], speed: 5 + 3 * pw, up: 3 + 2 * pw, size: 2, life: 0.45, grav: 2 });
+  G.shake = Math.max(G.shake || 0, (0.12 + 0.18 * pw) * (depth ? 0.6 : 1));
+  if (!depth) hitStop(0.02 + 0.05 * pw);
+}
+// 하늘에서 내리치는 낙뢰
+function skyBoltFx(x, y, big) {
+  addEffect({ type: 'skybolt', x, y, max: big ? 0.4 : 0.3, r: big ? 1.4 : 1, seed: Math.random() * 6 });
+  spawnParticles(x, y, { n: big ? 18 : 10, color: ['#ffffff', '#e6dcff', '#b49cff'], speed: 4, up: 3, size: 2, life: 0.4, grav: 2 });
+}
+// 뇌기 적중: 작은 스파크 (같은 적에 0.1초에 한 번)
+function voltHitFx(t, crit) {
+  if (G.time < (t.voltFxT || 0)) return;
+  t.voltFxT = G.time + 0.1;
+  addEffect({ type: 'zaphit', x: t.x, y: t.y, max: crit ? 0.3 : 0.22, r: crit ? 1.5 : 1, seed: Math.random() * 6 });
+}
+// 들쭉날쭉한 번개 줄 (화면 좌표)
+function jaggedPath(ctx, ax, ay, bx, by, seg, amp) {
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  ctx.beginPath(); ctx.moveTo(ax, ay);
+  for (let i = 1; i < seg; i++) { const q = i / seg, o = rand(-amp, amp) * Math.sin(q * Math.PI); ctx.lineTo(ax + dx * q + nx * o, ay + dy * q + ny * o); }
+  ctx.lineTo(bx, by);
+}
+function strokeBolt(ctx, ax, ay, bx, by, col, w, amp) {
+  const L = Math.hypot(bx - ax, by - ay), seg = Math.max(4, Math.round(L / 14));
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowColor = col; ctx.shadowBlur = 14 * w;
+  jaggedPath(ctx, ax, ay, bx, by, seg, amp); ctx.strokeStyle = col; ctx.globalAlpha *= 0.75; ctx.lineWidth = 6 * w; ctx.stroke();
+  ctx.globalAlpha /= 0.75;
+  jaggedPath(ctx, ax, ay, bx, by, seg, amp * 0.6); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2 * w; ctx.stroke();
+  for (let i = 0; i < 2; i++) {                                    // 곁가지
+    const q = rand(0.25, 0.75), sx = ax + (bx - ax) * q, sy = ay + (by - ay) * q, a = Math.atan2(by - ay, bx - ax) + rand(-1.1, 1.1), l = L * rand(0.12, 0.25);
+    jaggedPath(ctx, sx, sy, sx + Math.cos(a) * l, sy + Math.sin(a) * l, 3, 5); ctx.strokeStyle = col; ctx.lineWidth = 1.6 * w; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawIceShard(ctx, x, y, h, w, lean, a) {               // 땅에서 솟은 얼음 가시 (밑동 x,y)
+  const tx = x + lean * h, ty = y - h;
+  const g = ctx.createLinearGradient(x, y, tx, ty);
+  g.addColorStop(0, 'rgba(90,170,225,0.9)'); g.addColorStop(0.55, 'rgba(190,232,255,0.92)'); g.addColorStop(1, 'rgba(255,255,255,0.98)');
+  ctx.globalAlpha = a; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x - w * 0.7 + lean * h * 0.5, y - h * 0.62); ctx.lineTo(tx, ty); ctx.lineTo(x + w * 0.8 + lean * h * 0.5, y - h * 0.55); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.globalAlpha = a * 0.7; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;   // 가운데 결
+  ctx.beginPath(); ctx.moveTo(x - w * 0.15, y - 1); ctx.lineTo(tx - lean * 2, ty + h * 0.12); ctx.stroke();
+}
+function drawIceVoltFx(ctx, e, k, s) {
+  switch (e.type) {
+    case 'iceburst': {
+      const R = e.r * CFG.TILE_W / Math.SQRT2, pw = e.power || 0.5, sd = e.seed || 0;
+      const fade = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3, grow = Math.min(1, k / 0.18);
+      // 바닥 서리
+      ctx.globalAlpha = 0.55 * fade;
+      const gd = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, R * 1.1);
+      gd.addColorStop(0, 'rgba(240,250,255,0.95)'); gd.addColorStop(0.6, 'rgba(160,215,250,0.6)'); gd.addColorStop(1, 'rgba(120,190,240,0)');
+      ctx.fillStyle = gd; ctx.beginPath(); ctx.ellipse(s.x, s.y, R * 1.1 * (0.4 + 0.6 * grow), R * 0.55 * (0.4 + 0.6 * grow), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.85 * fade; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;   // 서리 결
+      for (let i = 0; i < 9; i++) {
+        const a = sd + i / 9 * Math.PI * 2, l = R * (0.6 + 0.4 * Math.sin(sd * 3 + i)) * grow;
+        ctx.beginPath(); ctx.moveTo(s.x, s.y);
+        const mx = s.x + Math.cos(a + 0.15) * l * 0.5, my = s.y + Math.sin(a + 0.15) * l * 0.25;
+        ctx.lineTo(mx, my); ctx.lineTo(s.x + Math.cos(a) * l, s.y + Math.sin(a) * l * 0.5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(a + 0.9) * l * 0.2, my + Math.sin(a + 0.9) * l * 0.1); ctx.stroke();
+      }
+      // 충격파 두 겹
+      for (const [d, col, w] of [[0, '#ffffff', 5], [0.1, '#8fdcff', 3]]) {
+        const q = clamp((k - d) / (0.8 - d), 0, 1); if (q <= 0 || q >= 1) continue;
+        ctx.globalAlpha = 1 - q; ctx.strokeStyle = col; ctx.lineWidth = w * (1 - q) + 1;
+        ctx.beginPath(); ctx.ellipse(s.x, s.y, R * (0.3 + 1.2 * q), R * 0.5 * (0.3 + 1.2 * q), 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      // 얼음 가시 (뒤에서 앞으로)
+      const n = 7 + Math.round(6 * pw), list = [];
+      for (let i = 0; i < n; i++) {
+        const a = sd + i / n * Math.PI * 2 + Math.sin(sd + i) * 0.3, d = R * (0.35 + 0.5 * ((i * 7 + 3) % 5) / 4);
+        list.push({ x: s.x + Math.cos(a) * d, y: s.y + Math.sin(a) * d * 0.5, h: (20 + 22 * pw) * (0.7 + 0.5 * ((i * 3) % 4) / 3) * (0.7 + 0.3 * e.r), w: 5 + 3 * pw, lean: Math.cos(a) * 0.35, delay: (i % 3) * 0.03 });
+      }
+      list.push({ x: s.x, y: s.y + 1, h: (38 + 30 * pw) * (0.8 + 0.2 * e.r), w: 9 + 4 * pw, lean: 0.05, delay: 0 });   // 가운데 큰 가시
+      list.sort((a, b) => a.y - b.y);
+      ctx.save(); ctx.shadowColor = '#9fdcff'; ctx.shadowBlur = 14;
+      for (const sp of list) {
+        const g2 = clamp((k - sp.delay) / 0.14, 0, 1); if (g2 <= 0) continue;
+        const up = 1 - Math.pow(1 - g2, 3), brk = k > 0.55 ? (k - 0.55) / 0.45 : 0;   // 솟음 → 깨지며 가라앉음
+        drawIceShard(ctx, sp.x, sp.y + brk * 6, sp.h * up * (1 - brk * 0.6), sp.w, sp.lean, 1 - brk);
+      }
+      ctx.restore();
+      if (k < 0.12) {                                                  // 섬광
+        ctx.globalAlpha = 1 - k / 0.12; ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(s.x, s.y - 18, R * (0.35 + 0.3 * pw), 0, Math.PI * 2); ctx.fill();
+      }
+      return true;
+    }
+    case 'frosthit': {                                               // 눈꽃
+      const cy = s.y - 30, rr = (12 + 10 * k) * e.r, rot = (e.seed || 0) + k * 2.5;
+      ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2; ctx.shadowColor = '#8fdcff'; ctx.shadowBlur = 10; ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const a = rot + i / 6 * Math.PI * 2, ex = s.x + Math.cos(a) * rr, ey = cy + Math.sin(a) * rr;
+        ctx.beginPath(); ctx.moveTo(s.x, cy); ctx.lineTo(ex, ey); ctx.stroke();
+        const bx = s.x + Math.cos(a) * rr * 0.6, by = cy + Math.sin(a) * rr * 0.6;
+        for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a + sgn * 0.8) * rr * 0.3, by + Math.sin(a + sgn * 0.8) * rr * 0.3); ctx.stroke(); }
+      }
+      ctx.globalAlpha = (1 - k) * 0.6; ctx.fillStyle = '#dff4ff'; ctx.beginPath(); ctx.arc(s.x, cy, rr * 0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return true;
+    }
+    case 'voltburst': {
+      const R = e.r * CFG.TILE_W / Math.SQRT2, pw = e.power || 0.5;
+      const fade = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5, grow = 1 - Math.pow(1 - Math.min(1, k / 0.25), 2);
+      // 보랏빛 돔
+      ctx.globalAlpha = 0.55 * fade;
+      const gd = ctx.createRadialGradient(s.x, s.y - R * 0.2, 2, s.x, s.y - R * 0.15, R * 1.05);
+      gd.addColorStop(0, 'rgba(255,255,255,0.95)'); gd.addColorStop(0.35, 'rgba(214,200,255,0.75)'); gd.addColorStop(1, 'rgba(120,80,230,0)');
+      ctx.fillStyle = gd; ctx.beginPath(); ctx.ellipse(s.x, s.y - R * 0.15 * grow, R * grow, R * 0.75 * grow, 0, 0, Math.PI * 2); ctx.fill();
+      // 바닥 전기 고리 (매 프레임 흔들림)
+      ctx.save(); ctx.shadowColor = VOLT_COLOR; ctx.shadowBlur = 16; ctx.lineJoin = 'round';
+      for (const [rk, col, w] of [[1, VOLT_COLOR, 4], [0.92, '#ffffff', 2]]) {
+        ctx.globalAlpha = fade; ctx.strokeStyle = col; ctx.lineWidth = w;
+        ctx.beginPath();
+        for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, rr = R * rk * grow * (1 + rand(-0.08, 0.08)); const px = s.x + Math.cos(a) * rr, py = s.y + Math.sin(a) * rr * 0.5; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke();
+      }
+      ctx.restore();
+      // 사방으로 뻗는 번개 줄기
+      ctx.globalAlpha = fade;
+      const arms = 6 + Math.round(5 * pw);
+      for (let i = 0; i < arms; i++) {
+        if (Math.random() < 0.25) continue;
+        const a = (e.seed || 0) + i / arms * Math.PI * 2 + rand(-0.2, 0.2), rr = R * grow * rand(0.85, 1.15);
+        strokeBolt(ctx, s.x, s.y - 16, s.x + Math.cos(a) * rr, s.y + Math.sin(a) * rr * 0.5, i % 2 ? '#ffffff' : VOLT_COLOR, 0.7, 7);
+      }
+      if (k < 0.12) {
+        ctx.globalAlpha = 1 - k / 0.12; ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(s.x, s.y - 16, R * (0.4 + 0.3 * pw), 0, Math.PI * 2); ctx.fill();
+      }
+      return true;
+    }
+    case 'skybolt': {
+      const fl = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5, w = e.r;
+      ctx.globalAlpha = fl * (Math.random() < 0.15 ? 0.5 : 1);
+      strokeBolt(ctx, s.x + rand(-30, 30), s.y - 460, s.x, s.y - 8, VOLT_COLOR, 1.3 * w, 22);
+      ctx.globalAlpha = 0.7 * fl; ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(s.x, s.y - 4, 30 * w * (0.6 + k), 13 * w * (0.6 + k), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.9 * fl; ctx.strokeStyle = VOLT_COLOR; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(s.x, s.y - 4, 46 * w * (0.4 + k), 20 * w * (0.4 + k), 0, 0, Math.PI * 2); ctx.stroke();
+      return true;
+    }
+    case 'zaphit': {
+      const cy = s.y - 28, rr = 16 * e.r;
+      ctx.globalAlpha = 1 - k;
+      for (let i = 0; i < 3; i++) { const a = rand(0, Math.PI * 2); strokeBolt(ctx, s.x, cy, s.x + Math.cos(a) * rr, cy + Math.sin(a) * rr, i ? VOLT_COLOR : '#ffffff', 0.5, 4); }
+      ctx.save(); ctx.globalAlpha = (1 - k) * 0.85; ctx.fillStyle = '#ffffff'; ctx.shadowColor = VOLT_COLOR; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(s.x, cy, 5 * e.r * (1 - k) + 2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      return true;
+    }
+  }
+  return false;
 }

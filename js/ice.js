@@ -95,9 +95,8 @@ function shatter(p, e) {
   const x = e.x, y = e.y;
   e.chillImm = G.time + CHILL.imm;
   addText(e, stored > 0 ? '절대영도!' : '깨짐!', '#d8f4ff', true, -48);
-  addEffect({ type: 'shatter', x, y, max: 0.6, r: R, seed: Math.random() * 6 });
-  spawnParticles(x, y, { n: 26, color: ['#ffffff', '#dff4ff', '#8fdcff', '#5ab0e0'], speed: 4, up: 4, size: 3, life: 0.7 });
-  SFX.play('shatter'); G.shake = Math.max(G.shake || 0, 0.15); hitStop(0.03);
+  iceBurstFx(x, y, R, stored > 0 ? 1 : 0.6);
+  SFX.play('shatter');
   const hit = G.enemies.filter(o => !o.dead && dist(o, { x, y }) <= R);
   for (const o of hit) {
     applyHit(p, o, o === e ? mult : mult * 0.5, { fx: true, ice: true, chill: 0, stored: true });   // 주변은 절반
@@ -177,7 +176,7 @@ function minionStats(p, m) {
 }
 // 적 종류·층으로 기본 능력치 (createEnemy와 같은 식, 도감 기록 없이)
 function baseStatsOf(kind, floor) {
-  const D = ENEMIES[kind], s = 1 + CFG.FLOOR_SCALE * (floor - 1);
+  const D = ENEMIES[kind], s = floorScale(floor);
   return { hp: D.hp * s * CFG.ENEMY_HP_MUL, atk: D.atk * s * CFG.ENEMY_ATK_MUL, def: D.def * s };
 }
 function makeMinion(p, kind, base, kindOf) {
@@ -243,12 +242,10 @@ function spawnSkeleton(p) {
 }
 // 망자 사망: 냉기 폭발(6개) + 서리 왕관(10초 뒤 한 번 더)
 function minionDied(p, m) {
-  addEffect({ type: 'shatter', x: m.x, y: m.y, max: 0.5, r: 0.9, seed: Math.random() * 6 });
-  spawnParticles(m.x, m.y, { n: 14, color: ['#ffffff', '#bfe8ff', '#8fdcff'], speed: 2.5, up: 3 });
+  iceBurstFx(m.x, m.y, comboTier(p, 'lord') >= 3 ? 1.5 : 0.9, 0.35, true);
   if (!p || p.dead) return;
   if (comboTier(p, 'lord') >= 3) {
     for (const e of G.enemies) if (!e.dead && dist(e, m) <= 1.5) applyHit(p, e, 0.8, { fx: true, ice: true, chill: 3 });
-    addEffect({ type: 'ring', x: m.x, y: m.y, max: 0.4, color: '#9fdcff', r: 1.5 });
   }
   if (hasFx(p, 'frostCrown') && !m.revived) p.minionGraves = (p.minionGraves || []).concat({ m, t: MINION.revive });
 }
@@ -302,7 +299,7 @@ function minionRelease(p, m) {
   if (dist(m, t) > m.range + 0.6) return;
   if (m.mtype === 'boss') {                                     // 보스 망자(홉고블린): 내려찍기 — 대상 주변 1.3칸
     addEffect({ type: 'crack', x: t.x, y: t.y, max: 0.6, color: 'rgba(120,180,220,0.9)', lines: makeCrack(7, 1.3) });
-    addEffect({ type: 'ring', x: t.x, y: t.y, max: 0.35, color: '#bfe8ff', r: 1.3 });
+    iceBurstFx(t.x, t.y, 1.3, 0.4, true);
     G.shake = Math.max(G.shake || 0, 0.1);
     for (const e of G.enemies) if (!e.dead && dist(e, t) <= 1.3) applyHit(m, e, 1.2, { ice: true });
     return;
@@ -396,7 +393,7 @@ function crystalAbsorb(p, src, dmg) {
   const size = crystalSize(p), max = crystalMax(p);
   const before = crystalCount(p), full = before >= max && max > 0;
   const take = Math.min(dmg, p.crystHp);
-  p.crystHp -= take;
+  p.crystHp -= take; p.crystHitAt = G.time;
   if (p.crystHp < 0.5) p.crystHp = 0;
   const after = crystalCount(p);
   addText(p, '-' + Math.round(take), '#bfe6ff', false, -14);
@@ -414,8 +411,8 @@ function crystalAbsorb(p, src, dmg) {
   return dmg - take;
 }
 function crystalBreak(p) {
-  addEffect({ type: 'shatter', x: p.x, y: p.y, max: 0.45, r: CRYSTAL.breakR, seed: Math.random() * 6 });
-  spawnParticles(p.x, p.y, { n: 14, color: ['#ffffff', '#bfe6ff', '#8fdcff'], speed: 3, up: 3 });
+  iceBurstFx(p.x, p.y, CRYSTAL.breakR, comboTier(p, 'crystal') >= 4 ? 0.6 : 0.35, true);
+  p.crystHitAt = G.time;
   SFX.play('shatter', 0.6);
   for (const e of G.enemies) if (!e.dead && dist(e, p) <= CRYSTAL.breakR) {
     if (comboTier(p, 'crystal') >= 4) applyHit(p, e, 0.5, { fx: true, ice: true, chill: CRYSTAL.breakChill });   // 8개: 얼음 파편
@@ -429,16 +426,15 @@ function tryPrison(p) {
   p.prisonT = CRYSTAL.prisonDur; p.prisonCd = CRYSTAL.prisonCd;
   addText(p, '얼음 감옥!', '#d8f4ff', true, -56);
   SFX.play('freeze');
-  spawnParticles(p.x, p.y, { n: 20, color: ['#ffffff', '#bfe6ff'], speed: 2, up: 3 });
+  iceBurstFx(p.x, p.y, 1.6, 0.6);
 }
 function prisonReflect(p, src, dmg) {
   addText(p, '반사', '#bfe6ff', false, -20);
   if (src && src.team === 'enemy' && !src.dead) dealIce(p, src, dmg);
 }
 function prisonEnd(p) {
-  addEffect({ type: 'shatter', x: p.x, y: p.y, max: 0.7, r: 3, seed: Math.random() * 6 });
-  spawnParticles(p.x, p.y, { n: 30, color: ['#ffffff', '#dff4ff', '#8fdcff'], speed: 4.5, up: 4, size: 4 });
-  SFX.play('shatter'); G.shake = Math.max(G.shake || 0, 0.25);
+  iceBurstFx(p.x, p.y, 3, 1);
+  SFX.play('shatter'); G.shake = Math.max(G.shake || 0, 0.3);
   for (const e of G.enemies) if (!e.dead && dist(e, p) <= 3) applyHit(p, e, 1.5 * fxLv(p, 'icePrison'), { fx: true, ice: true, chill: 5 });
 }
 function updateCrystals(p, dt) {
@@ -478,7 +474,7 @@ function useFrostHorn(p) {
   setMotion(p, 'charge', 0.3);
   G.enemies.filter(e => !e.dead).forEach((e, i) => G.delayed.push({ t: 0.15 + Math.min(0.4, dist(e, p) * 0.04), fn: () => {
     if (e.dead) return;
-    spawnParticles(e.x, e.y, { n: 10, color: ['#ffffff', '#bfe8ff', '#8fdcff'], speed: 2, up: 2.5 });
+    iceBurstFx(e.x, e.y, e.data.boss ? 1.6 : 1, e.data.boss ? 0.8 : 0.45, true);
     applyHit(p, e, FROST_HORN.mult * fxLv(p, 'frostHorn'), { fx: true, ice: true, chill: FROST_HORN.chill });
   } }));
   return true;

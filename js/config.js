@@ -34,7 +34,7 @@ const CFG = {
   EXP_BASE: 50,          // 다음 레벨 필요 EXP = 50 × Lv^1.5
   LEVELUP_HEAL: 0.3,     // 레벨업 시 최대HP 30% 회복
   FLOOR_HEAL: 0.3,       // 층 이동 시 최대HP 30% 회복
-  FLOOR_SCALE: 0.12,     // 층마다 적 능력치 +12%
+  FLOOR_SCALE: 0.07,     // 층마다 적 능력치 ×1.07 (복리, 2026-12-08 — 전엔 1층 기준 +12%씩 더하기라 높은 층에선 거의 안 올랐음)
   ENEMY_HP_MUL: 1.6,     // 난이도: 모든 적 HP·공격력 배율 (2026-12-04 첫 판 5층 샤먼을 아슬아슬하게 깨는 정도로)
   ENEMY_ATK_MUL: 2.2,
   FLOOR_EXP_SCALE: 0.1,  // 층마다 적 EXP +10%
@@ -264,14 +264,14 @@ const ENEMIES = {
   // 21~40층 리자드맨 창병 (아직 층에 안 나옴): 창을 겨눴다가 앞으로 돌진하며 찌름 — 지나가는 길의 모두를 맞힘
   lizard_spear: {
     name: '리자드맨 창병', icon: '창', color: '#5a8a4a', size: 0.9,
-    hp: 110, atk: 14, def: 12, spd: 2.0, atkSpd: 0.4, range: 2.8, windup: 0.85,
+    hp: 77, atk: 10, def: 12, spd: 2.0, atkSpd: 0.4, range: 2.8, windup: 0.85,
     exp: 32, attackType: 'lunge',
     lunge: { dist: 3.2, dur: 0.25, w: 0.5, mult: 1.3 },   // 겨눈 방향으로 3.2칸을 0.25초에 돌진, 경로 폭 ±0.5칸, ATK 130%
   },
   // 21~40층 리자드맨 독침병 (아직 층에 안 나옴): 대롱으로 독침(맞으면 중독) + 가끔 독 폭탄(떨어진 자리에 독 안개)
   lizard_dart: {
     name: '리자드맨 독침병', icon: '독', color: '#6a8a3a', size: 0.9,
-    hp: 80, atk: 14, def: 7, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.8, keepDist: 4,
+    hp: 56, atk: 10, def: 7, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.8, keepDist: 4,
     exp: 30, attackType: 'dart', projSpeed: 10,
     poison: { dur: 3, pct: 0.16 },                                  // 중독: 3초 동안 초당 ATK 16% (방어 무시, 0.5초마다, 새로 맞으면 갱신)
     bomb: { first: 4, cd: 8, windup: 0.9, flight: 0.9, r: 1.3, mult: 0.8, cloud: 3.5, cloudR: 1.3 },   // 독 폭탄: 플레이어 자리로 던짐 → 터지며 ATK 80% + 3.5초 독 안개(안에 있으면 계속 중독)
@@ -302,7 +302,7 @@ const ENEMIES = {
   // 25층 보스: 리자드맨 암살자 — 쌍검 회전 베기 · 돌진 베기 · 물속 잠수 후 발밑에서 튀어나오기 (ai.js updateDive)
   lizard_assassin_boss: {
     name: '리자드맨 암살자', icon: '암', color: '#3a5a4a', size: 1.5, boss: true,
-    hp: 1250, atk: 26, def: 22, spd: 3.8, atkSpd: 1.1, range: 1.8, windup: 0.25,
+    hp: 875, atk: 18, def: 22, spd: 3.8, atkSpd: 1.1, range: 1.8, windup: 0.25,
     exp: 500, attackType: 'melee',
     attacks: { spin: { windup: 0.25, dist: 0, r: 2.0, arc: 360, mult: 1.2, kb: 0.8 } },   // 쌍검 회전 베기: 내 주변 원
     assassin: {
@@ -316,7 +316,7 @@ const ENEMIES = {
   // 30층 보스: 리자드맨 사냥꾼 — 활 평타 · 멀어지면 기 모아 쏘기 · 붙으면 확률로 뒤로 도약 · 공중 폭격(플레이어 주변 장판에 화살비) (ai.js hunterPick)
   lizard_hunter_boss: {
     name: '리자드맨 사냥꾼', icon: '사', color: '#3a5a3a', size: 1.5, boss: true,
-    hp: 1400, atk: 26, def: 22, spd: 3.0, atkSpd: 0.8, range: 7, windup: 0.55, keepDist: 4.5, projSpeed: 11,
+    hp: 980, atk: 18, def: 22, spd: 3.0, atkSpd: 0.8, range: 7, windup: 0.55, keepDist: 4.5, projSpeed: 11,
     exp: 650, attackType: 'arrow',
     hunter: {
       leap:  { near: 2.4, chance: 0.6, cd: 3.5, recheck: 0.8, dur: 0.6, dist: 4.5 },                     // 붙으면 60% 확률로 뒤로 도약
@@ -329,7 +329,7 @@ const ENEMIES = {
   // 26층~ 일반 몹: 리자드맨 암살자 — 쌍낫 베기 + 은신 (연기로 사라졌다가 등 뒤에서 나타나 기습)
   lizard_assassin: {
     name: '리자드맨 암살자', icon: '암', color: '#4a6a3a', size: 1.0,
-    hp: 100, atk: 16, def: 9, spd: 3.0, atkSpd: 0.9, range: 1.3, windup: 0.45,
+    hp: 70, atk: 11, def: 9, spd: 3.0, atkSpd: 0.9, range: 1.3, windup: 0.45,
     exp: 45, attackType: 'melee',
     stealth: { first: 3, cd: 9, fade: 0.6, hide: 1.6, appear: 0.3, spd: 1.8, windup: 0.35, r: 1.5, mult: 1.6, kb: 0.5, min: 0 },
   },
