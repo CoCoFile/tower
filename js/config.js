@@ -300,7 +300,7 @@ const ENEMIES = {
     drop: ['hob_axe', 'hob_skull', 'hob_loincloth', 'hob_horn'],
   },
   // 25층 보스: 리자드맨 암살자 — 쌍검 회전 베기 · 돌진 베기 · 물속 잠수 후 발밑에서 튀어나오기 (ai.js updateDive)
-  lizard_assassin: {
+  lizard_assassin_boss: {
     name: '리자드맨 암살자', icon: '암', color: '#3a5a4a', size: 1.5, boss: true,
     hp: 900, atk: 22, def: 16, spd: 3.8, atkSpd: 1.1, range: 1.8, windup: 0.25,
     exp: 500, attackType: 'melee',
@@ -309,8 +309,16 @@ const ENEMIES = {
       dash: { first: 0.8, cd: 3.2, cd2: 2.2, windup: 0.3, min: 2.2, max: 6, dist: 5, dur: 0.2, w: 0.6, mult: 1.5 },   // 돌진 베기: 긴 띠 예고 → 실제로 5칸 달리며 경로 모두 타격
       dive: { first: 5, cd: 11, cd2: 7, down: 0.9, under: 1.6, under2: 1.0, chase: 6.5, warn: 0.5, up: 0.9, hitAt: 0.34, r: 2.5, mult: 1.7, kb: 1.4 },   // 잠수 → 물결이 쫓아옴 → 발밑 원 → 튀어나오며 베기
     },
+    stealth: { first: 9, cd: 13, cd2: 9, fade: 0.6, hide: 1.3, appear: 0.3, spd: 2.0, windup: 0.3, r: 2.2, mult: 1.8, kb: 1.0, min: 0 },   // 은신: 연기로 사라짐 → 눈빛만 보이며 다가옴 → 등 뒤에서 나타나 베기
     summon: [{ at: 0.5, type: 'lizard_spear', n: 2 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
     summonText: '늪의 형제들이여!',
+  },
+  // 26층~ 일반 몹: 리자드맨 암살자 — 쌍낫 베기 + 은신 (연기로 사라졌다가 등 뒤에서 나타나 기습)
+  lizard_assassin: {
+    name: '리자드맨 암살자', icon: '암', color: '#4a6a3a', size: 1.0,
+    hp: 70, atk: 12, def: 6, spd: 3.0, atkSpd: 0.9, range: 1.3, windup: 0.45,
+    exp: 45, attackType: 'melee',
+    stealth: { first: 3, cd: 9, fade: 0.6, hide: 1.6, appear: 0.3, spd: 1.8, windup: 0.35, r: 1.5, mult: 1.6, kb: 0.5, min: 0 },
   },
   // 20층 최종 보스: 고블린 킹 — 왕좌에 앉아 움직이지 않음. 마법·부하로 싸움 (ai.js updateKing)
   goblin_king: {
@@ -381,7 +389,7 @@ const FLOORS = [
   { n: 22, spawns: [['lizard_spear', 4], ['lizard_dart', 2]] },
   { n: 23, spawns: [['lizard_spear', 4], ['lizard_dart', 3]] },
   { n: 24, spawns: [['lizard_spear', 5], ['lizard_dart', 3]] },
-  { n: 25, boss: true, spawns: [['lizard_assassin', 1], ['lizard_spear', 2], ['lizard_dart', 1]] },
+  { n: 25, boss: true, spawns: [['lizard_assassin_boss', 1], ['lizard_spear', 2], ['lizard_dart', 1]] },
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

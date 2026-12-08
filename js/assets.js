@@ -13,6 +13,7 @@ const SPRITE_FILES = {
   rogue: 'assets/units/rogue/base.png',
   goblin: 'assets/units/goblin/base.png',
   lizard_spear: 'assets/units/lizard_spear/base.png',
+  lizard_assassin_boss: 'assets/units/lizard_assassin_boss/base.png',
   lizard_assassin: 'assets/units/lizard_assassin/base.png',
   lizard_dart: 'assets/units/lizard_dart/base.png',
   poison_bomb: 'assets/fx/poison_bomb.png',
@@ -60,12 +61,18 @@ const SPRITE_ANIMS = {
     walk: { file: 'assets/units/goblin/walk.png', frames: 30, fps: 14 },
     attack: { file: 'assets/units/goblin/attack.png', frames: 16, windup: 6, dur: 0.4 },   // 앞 6장 = 몽둥이 들기(예고 0.5초 동안), 뒤 10장 = 내려치기
   },
-  lizard_assassin: {   // 25층 보스 (원본 art/units/lizard_assassin/, 처리 /home/claude/asnproc/proc.py). pad = 시트 아래로 발보다 튀어나온 px
-    walk: { file: 'assets/units/lizard_assassin/walk.png', frames: 30, fps: 19, pad: 17 },
-    attack: { file: 'assets/units/lizard_assassin/attack.png', frames: 25, windup: 8, dur: 0.4, pad: 4 },     // 회전 베기: 앞 8장 웅크림(예고), 뒤 7장 회전 + 마지막 자세 10장 복사 (원본 끝 10장은 칼날 조각이 붙어 나와서 바꿈)
-    attack2: { file: 'assets/units/lizard_assassin/attack2.png', frames: 23, windup: 5, dur: 0.5, pad: 41 },   // 돌진 베기: 앞 5장 잔상 모으기(예고), 뒤 18장 베기·멈춤
-    dive: { file: 'assets/units/lizard_assassin/dive.png', frames: 30, pad: 20, shift: 192 },     // 잠수 (물보라 가운데 기준, 시작 때 몸이 shift px 뒤에 있음)
-    emerge: { file: 'assets/units/lizard_assassin/emerge.png', frames: 30, pad: 48, shift: -142 }, // 튀어나오기 (물보라 기준, 끝날 때 몸이 shift px 뒤로)
+  lizard_assassin_boss: {   // 25층 보스 (원본 art/units/lizard_assassin_boss/, 처리 /home/claude/asnproc/proc.py). pad = 시트 아래로 발보다 튀어나온 px
+    walk: { file: 'assets/units/lizard_assassin_boss/walk.png', frames: 30, fps: 19, pad: 17 },
+    attack: { file: 'assets/units/lizard_assassin_boss/attack.png', frames: 25, windup: 8, dur: 0.4, pad: 4 },     // 회전 베기: 앞 8장 웅크림(예고), 뒤 7장 회전 + 마지막 자세 10장 복사 (원본 끝 10장은 칼날 조각이 붙어 나와서 바꿈)
+    attack2: { file: 'assets/units/lizard_assassin_boss/attack2.png', frames: 23, windup: 5, dur: 0.5, pad: 41 },   // 돌진 베기: 앞 5장 잔상 모으기(예고), 뒤 18장 베기·멈춤
+    dive: { file: 'assets/units/lizard_assassin_boss/dive.png', frames: 30, pad: 20, shift: 192 },     // 잠수 (물보라 가운데 기준, 시작 때 몸이 shift px 뒤에 있음)
+    emerge: { file: 'assets/units/lizard_assassin_boss/emerge.png', frames: 30, pad: 48, shift: -142 },
+    stealth: { file: 'assets/units/lizard_assassin_boss/stealth.png', frames: 6, pad: 17 },   // 은신 (원본 snic.png, 처리 /home/claude/asn2/bproc.py) // 튀어나오기 (물보라 기준, 끝날 때 몸이 shift px 뒤로)
+  },
+  lizard_assassin: {   // 26층~ 일반 몹 (원본 art/units/lizard_assassin/ 6장 시트, 처리 /home/claude/asn2/proc.py — attack 3번째 프레임 뺌)
+    walk: { file: 'assets/units/lizard_assassin/walk.png', frames: 6, fps: 9 },
+    attack: { file: 'assets/units/lizard_assassin/attack.png', frames: 5, windup: 2, dur: 0.35 },
+    stealth: { file: 'assets/units/lizard_assassin/stealth.png', frames: 6 },
   },
   lizard_spear: {
     walk: { file: 'assets/units/lizard_spear/walk.png', frames: 30, fps: 12 },
@@ -112,7 +119,7 @@ const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
   warrior: 84, archer: 72, mage: 72, rogue: 72,
-  goblin: 56, goblin_archer: 56, lizard_spear: 74, lizard_dart: 74, lizard_assassin: 140, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
+  goblin: 56, goblin_archer: 56, lizard_spear: 74, lizard_dart: 74, lizard_assassin_boss: 140, lizard_assassin: 76, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
 };
 
 const SPRITES = {};

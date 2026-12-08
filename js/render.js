@@ -811,6 +811,12 @@ const Render = {
         }
         continue;
       }
+      if (e.curAtk === 'ambush') {                                  // 암살자 은신 기습: 내 주변 원
+        const r = e.data.stealth.r;
+        isoEllipse(ctx, e.x, e.y, r, 'rgba(255,60,60,0.18)', 'rgba(255,60,60,0.8)', 2);
+        isoEllipse(ctx, e.x, e.y, r * k, 'rgba(255,60,60,0.28)');
+        continue;
+      }
       if (e.curAtk && e.data.attacks && e.data.attacks[e.curAtk]) {   // 보스 패턴 예고
         const at = e.data.attacks[e.curAtk], A = e.aim || p, d = norm(A.x - e.x, A.y - e.y);
         if (e.curAtk === 'sweep') {
@@ -1009,9 +1015,20 @@ const Render = {
     for (let k = 0; k < 4; k++) { const a = t * 3 + k * 1.6; ctx.fillRect(s.x + Math.cos(a) * 14 - 1, s.y + Math.sin(a) * 6 - 1, 3, 2); }
     ctx.restore();
   },
+  // 은신한 암살자: 그림자 없이 노란 눈빛 두 점 + 옅은 연기
+  drawStealthEyes(u, s) {
+    const ctx = this.ctx, H = SPRITE_H[u.kind] || 64, y = s.y - H * 0.78, f = u.face || 1, a = 0.75 + 0.25 * Math.sin(G.time * 9 + u.id), es = Math.max(3, H * 0.035);
+    ctx.save();
+    ctx.fillStyle = 'rgba(40,20,60,0.25)'; ctx.beginPath(); ctx.ellipse(s.x, s.y - H * 0.45, H * 0.22, H * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 8; ctx.fillStyle = `rgba(255,230,90,${a})`;
+    const g = H * 0.07;
+    ctx.fillRect(s.x + f * H * 0.05 - g - es / 2, y, es, es * 0.8); ctx.fillRect(s.x + f * H * 0.05 + g - es / 2, y, es, es * 0.8);
+    ctx.restore();
+  },
   drawUnit(u) {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
     if (u.dive && (u.dive.ph === 'under' || u.dive.ph === 'warn')) { this.drawRipple(u, s); return; }   // 물속: 물결만
+    if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }                          // 은신: 눈빛만
     const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
     const size = isP ? 1 : info.size;
@@ -1065,7 +1082,11 @@ const Render = {
     // 구르기 시트는 구르기류 회피기일 때만 (돌파·철벽·회피 베기는 대체 모션)
     const rollSheet = anims.dodge && dodgeImg && u.dodgeT > 0 && (!isP || dodgeStat(u, 'type') === 'roll' || !u.loadout);
     const spawnImg = SPRITES[u.kind + '_spawn'];
-    if (u.dive && (u.dive.ph === 'down' || u.dive.ph === 'up') && anims.dive) {   // 암살자 잠수·튀어나오기
+    if (u.stl && anims.stealth && SPRITES[u.kind + '_stealth']) {             // 은신: 연기로 사라짐 / 나타남 (거꾸로)
+      const a = anims.stealth, im = SPRITES[u.kind + '_stealth'], S = u.data.stealth;
+      const k = u.stl.ph === 'out' ? clamp(u.stl.t / S.fade, 0, 0.999) : 1 - clamp(u.stl.t / S.appear, 0, 0.999);
+      img = im; sw = im.width / a.frames; sh = im.height; sx = Math.min(a.frames - 1, Math.floor(k * a.frames)) * sw; padPx = a.pad || 0;
+    } else if (u.dive && (u.dive.ph === 'down' || u.dive.ph === 'up') && anims.dive) {   // 암살자 잠수·튀어나오기
       const a = u.dive.ph === 'down' ? anims.dive : anims.emerge, im = SPRITES[u.kind + (u.dive.ph === 'down' ? '_dive' : '_emerge')];
       if (im) {
         const S = u.data.assassin.dive, k = clamp(u.dive.t / (u.dive.ph === 'down' ? S.down : S.up), 0, 0.999);
