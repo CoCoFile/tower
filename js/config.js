@@ -338,12 +338,12 @@ const ENEMIES = {
   // 35층 보스: 리자드맨 대드루이드 — 영혼 구슬(부채꼴) · 가시 덩굴밭(발밑 원 차례로 → 묶임) · 달빛 폭발(붙으면 큰 원 → 넉백) (ai.js druidBossPick)
   lizard_druid_boss: {
     name: '리자드맨 대드루이드', icon: '대', color: '#d8d0c0', size: 1.5, boss: true,
-    hp: 720, atk: 12, def: 22, spd: 2.6, atkSpd: 0.45, range: 7, windup: 0.5, keepDist: 4.5, projSpeed: 7,
+    hp: 1050, atk: 18, def: 22, spd: 2.6, atkSpd: 0.75, range: 7, windup: 0.5, keepDist: 4.5, projSpeed: 7,
     exp: 750, attackType: 'orb',
     druid: {
-      orb:    { n: 3, n2: 4, spread: 0.32, speed: 7, mult: 0.5 },                                                   // 평타: 영혼 구슬 부채꼴
-      thorns: { first: 3, cd: 7, cd2: 5, windup: 0.7, marks: 4, marks2: 5, gap: 0.3, warn: 0.8, r: 1.0, mult: 0.7, root: 0.7 },   // 가시 덩굴밭: 플레이어 자리에 차례로
-      nova:   { near: 3, first: 4, cd: 8, cd2: 6, windup: 1.0, r: 3.2, mult: 1.5, kb: 1.6 },                          // 달빛 폭발: 붙어 있으면 큰 원 → 넉백
+      orb:    { n: 3, n2: 5, spread: 0.32, speed: 7, mult: 0.9 },                                                   // 평타: 영혼 구슬 부채꼴
+      thorns: { first: 3, cd: 7, cd2: 5, windup: 0.7, marks: 4, marks2: 6, gap: 0.3, warn: 0.8, r: 1.0, mult: 1.2, root: 0.9 },   // 가시 덩굴밭: 플레이어 자리에 차례로
+      nova:   { near: 3, first: 4, cd: 8, cd2: 6, windup: 1.0, r: 3.2, mult: 1.7, kb: 1.6 },                          // 달빛 폭발: 붙어 있으면 큰 원 → 넉백
     },
     summon: [{ at: 0.5, type: 'lizard_druid', n: 2 }, { at: 0.5, type: 'lizard_spear', n: 2 }],
     summonText: '숲이여, 깨어나라!',
