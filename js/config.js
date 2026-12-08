@@ -313,6 +313,19 @@ const ENEMIES = {
     summon: [{ at: 0.5, type: 'lizard_spear', n: 2 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
     summonText: '늪의 형제들이여!',
   },
+  // 30층 보스: 리자드맨 사냥꾼 — 활 평타 · 멀어지면 기 모아 쏘기 · 붙으면 확률로 뒤로 도약 · 공중 폭격(플레이어 주변 장판에 화살비) (ai.js hunterPick)
+  lizard_hunter_boss: {
+    name: '리자드맨 사냥꾼', icon: '사', color: '#3a5a3a', size: 1.5, boss: true,
+    hp: 1400, atk: 26, def: 22, spd: 3.0, atkSpd: 0.8, range: 7, windup: 0.55, keepDist: 4.5, projSpeed: 11,
+    exp: 650, attackType: 'arrow',
+    hunter: {
+      leap:  { near: 2.4, chance: 0.6, cd: 3.5, recheck: 0.8, dur: 0.6, dist: 4.5 },                     // 붙으면 60% 확률로 뒤로 도약
+      snipe: { first: 2, cd: 5, cd2: 3.5, min: 5, windup: 1.0, speed: 22, mult: 2.4, w: 0.45, len: 15 },  // 5칸 이상 멀면 기 모아 쏘기 (긴 띠 예고, 후반 방향 고정)
+      rain:  { first: 5, cd: 9, cd2: 6.5, windup: 0.7, warn: 0.9, dur: 1.4, r: 2.2, tick: 0.25, mult: 0.45, n: 1, n2: 2 },   // 공중 폭격: 하늘로 쏜 뒤 플레이어 자리에 원 → 화살비
+    },
+    summon: [{ at: 0.5, type: 'lizard_assassin', n: 2 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
+    summonText: '사냥을 시작하지!',
+  },
   // 26층~ 일반 몹: 리자드맨 암살자 — 쌍낫 베기 + 은신 (연기로 사라졌다가 등 뒤에서 나타나 기습)
   lizard_assassin: {
     name: '리자드맨 암살자', icon: '암', color: '#4a6a3a', size: 1.0,
@@ -395,6 +408,7 @@ const FLOORS = [
   { n: 27, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 2]] },
   { n: 28, spawns: [['lizard_spear', 4], ['lizard_dart', 3], ['lizard_assassin', 2]] },
   { n: 29, spawns: [['lizard_spear', 4], ['lizard_dart', 3], ['lizard_assassin', 3]] },
+  { n: 30, boss: true, spawns: [['lizard_hunter_boss', 1], ['lizard_spear', 2], ['lizard_dart', 1]] },   // 30층 보스: 리자드맨 사냥꾼
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

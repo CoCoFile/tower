@@ -7,15 +7,15 @@
 // 층별 흙길 모양: diag 대각선 / right·left 옆으로 크게 휨 / cross 사거리 / fork 갈림길(막다른 샛길) / ring 가운데를 도는 두 갈래 / boss 공터 경유
 const PATH_SHAPE = { 1: 'diag', 2: 'right', 3: 'cross', 4: 'left', 5: 'boss', 6: 'fork', 7: 'ring', 8: 'cross', 9: 'right', 10: 'boss',
                      21: 'diag', 22: 'right', 23: 'ring', 24: 'left', 25: 'boss',
-                     26: 'diag', 27: 'right', 28: 'ring', 29: 'left' };   // 21~29층 늪지
+                     26: 'diag', 27: 'right', 28: 'ring', 29: 'left', 30: 'boss' };   // 21~29층 늪지
 const GRASS_LAYOUT = { 1: 'meadow', 2: 'grove', 3: 'rocky', 4: 'stream', 5: 'boss',            // 초원
                        6: 'tunnel', 7: 'mushroom', 8: 'crystal', 9: 'river', 10: 'lair',         // 동굴
                        21: 'marsh', 22: 'reeds', 23: 'deadwood', 24: 'bog', 25: 'swamplair',
-                       26: 'shadowmarsh', 27: 'mistreeds', 28: 'drowned', 29: 'deepmire' };   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
+                       26: 'shadowmarsh', 27: 'mistreeds', 28: 'drowned', 29: 'deepmire', 30: 'hunterlair' };   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
 const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 언덕', stream: '시냇가', boss: '고블린 제단',
                       tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴', throne: '고블린 킹의 알현실',
                       marsh: '늪지 정원 — 물가', reeds: '갈대밭', deadwood: '죽은 나무 숲', bog: '깊은 수렁', swamplair: '암살자의 늪',
-                      shadowmarsh: '그림자 늪', mistreeds: '안개 갈대숲', drowned: '가라앉은 숲', deepmire: '검은 수렁' };
+                      shadowmarsh: '그림자 늪', mistreeds: '안개 갈대숲', drowned: '가라앉은 숲', deepmire: '검은 수렁', hunterlair: '사냥꾼의 늪' };
 // 장애물 종류: r = 부딪힘 반경(칸)
 const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
                stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 },
@@ -45,7 +45,7 @@ function genFloorMap(n) {
   let seed = 7919 + n * 104729;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const layout = GRASS_LAYOUT[n] || (n > 20 ? ['marsh', 'reeds', 'deadwood', 'bog', 'swamplair'][(n - 21) % 5] : n > 10 ? ['tunnel', 'mushroom', 'crystal', 'river', 'lair'][(n - 11) % 5] : 'meadow');   // 11층~: 동굴 배치 반복
-  const boss = layout === 'boss' || layout === 'lair' || layout === 'swamplair', theme = FLOOR_THEME(n);
+  const boss = layout === 'boss' || layout === 'lair' || layout === 'swamplair' || layout === 'hunterlair', theme = FLOOR_THEME(n);
   const spawn = { x: W - 2, y: H - 2 };
   const stairs = { x: 1.5, y: 1.5 };
   const clearing = boss ? { x: 5, y: 5, r: layout === 'swamplair' ? 1.8 : 2.6, lake: layout === 'swamplair' } : null;
@@ -175,6 +175,7 @@ function genFloorMap(n) {
   else if (layout === 'mistreeds') { for (let g = 0; g < 5; g++) { const cx = 2 + rnd() * (W - 4), cy = 2 + rnd() * (H - 4); cluster('reeds', 4, cx, cy, 3.2); } scatter('deadtree', 2); }
   else if (layout === 'drowned') { scatter('deadtree', 8); scatter('stump', 3); scatter('reeds', 3); }
   else if (layout === 'deepmire') { scatter('reeds', 8); scatter('mossrock', 3); scatter('deadtree', 3); scatter('bones', 2); }
+  else if (layout === 'hunterlair') { scatter('deadtree', 7); scatter('reeds', 6); scatter('mossrock', 2); scatter('bones', 2); }   // 사냥꾼의 늪: 마른 공터 + 죽은 나무
   else if (layout === 'swamplair') {                                       // 암살자의 늪: 맵 전체가 물, 섬마다 죽은 나무
     scatter('deadtree', 6); scatter('reeds', 9); scatter('mossrock', 2); scatter('stump', 2);   // 죽은 나무·바위는 섬에만, 갈대는 물속에도
   }

@@ -830,6 +830,11 @@ const Render = {
           isoEllipse(ctx, cx, cy, at.r, `rgba(255,60,60,${e.curAtk === 'quake' ? 0.22 : 0.15})`, 'rgba(255,60,60,0.7)', e.curAtk === 'quake' ? 3 : 2);
           isoEllipse(ctx, cx, cy, at.r * k, 'rgba(255,60,60,0.25)');
         }
+      } else if (e.curAtk === 'snipe') {                      // 사냥꾼 기 모아 쏘기: 긴 띠 (후반 방향 고정)
+        const S = e.data.hunter.snipe, A = e.aim || p, d = norm(A.x - e.x, A.y - e.y), n = { x: -d.y * S.w, y: d.x * S.w }, L = S.len;
+        const q = [[e.x + n.x, e.y + n.y], [e.x + d.x * L + n.x, e.y + d.y * L + n.y], [e.x + d.x * L - n.x, e.y + d.y * L - n.y], [e.x - n.x, e.y - n.y]].map(([x, y]) => ISO.toScreen(x, y));
+        ctx.beginPath(); q.forEach((s, i) => i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y)); ctx.closePath();
+        ctx.fillStyle = `rgba(255,60,60,${0.1 + 0.2 * k})`; ctx.fill(); ctx.strokeStyle = e.windupT < e.windupMax * 0.35 ? 'rgba(255,40,40,0.95)' : 'rgba(255,90,90,0.6)'; ctx.lineWidth = 2; ctx.stroke();
       } else if (e.data.attackType === 'lunge' || e.curAtk === 'dash') {   // 창병·암살자 돌진: 돌진할 길 (긴 띠) + 차오르는 안쪽
         const L = lungeCfgOf(e), A = e.aim || p, d = norm(A.x - e.x, A.y - e.y), w = L.w, n = { x: -d.y * w, y: d.x * w };
         const band = (len, fill, stroke) => {
@@ -862,6 +867,13 @@ const Render = {
       const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
       isoEllipse(ctx, h.x, h.y, h.r, 'rgba(255,210,63,0.13)', 'rgba(255,200,40,0.9)', 2);
       isoEllipse(ctx, h.x, h.y, h.r * k, 'rgba(255,190,40,0.3)');
+    }
+    for (const h of G.hazards || []) if (h.rain) {          // 사냥꾼 공중 폭격: 원이 차오름 → 화살비 동안 붉게
+      if (G.time < h.start) {
+        const k = clamp(1 - (h.start - G.time) / h.dur, 0, 1);
+        isoEllipse(ctx, h.x, h.y, h.r, 'rgba(255,140,40,0.14)', 'rgba(255,150,50,0.9)', 2);
+        isoEllipse(ctx, h.x, h.y, h.r * k, 'rgba(255,120,40,0.28)');
+      } else isoEllipse(ctx, h.x, h.y, h.r, 'rgba(255,60,40,0.22)', 'rgba(255,80,50,0.9)', 3);
     }
     for (const h of G.hazards || []) if (h.bomb) {          // 독 폭탄 떨어질 자리: 원이 차오름
       const k = clamp(1 - (h.until - G.time) / h.dur, 0, 1);
@@ -1054,7 +1066,8 @@ const Render = {
     const stillImg = SPRITES[u.kind];
     const walkImg = SPRITES[u.kind + '_walk'];
     const dodgeImg = SPRITES[u.kind + '_dodge'];
-    const atkKey = (u.curAtk === 'sweep' || u.curAtk === 'bomb' || u.curAtk === 'dash') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
+    const ca = u.atkAnimT > 0 && u.lastAtk !== undefined ? u.lastAtk : u.curAtk;   // 쏜 뒤 동작이 끝날 때까지는 쏜 공격의 시트
+    const atkKey = (ca === 'sweep' || ca === 'bomb' || ca === 'dash' || ca === 'rain') && (SPRITE_ANIMS[u.kind] || {}).attack2 ? 'attack2' : 'attack';   // 보스 휘두르기·독침병 폭탄은 다른 시트   // 보스: 휘두르기는 다른 시트
     const atkImg = SPRITES[u.kind + '_' + atkKey];
     const guardImg = SPRITES[u.kind + '_guard'];
     const gwImg = SPRITES[u.kind + '_guardWalk'];
@@ -1082,7 +1095,10 @@ const Render = {
     // 구르기 시트는 구르기류 회피기일 때만 (돌파·철벽·회피 베기는 대체 모션)
     const rollSheet = anims.dodge && dodgeImg && u.dodgeT > 0 && (!isP || dodgeStat(u, 'type') === 'roll' || !u.loadout);
     const spawnImg = SPRITES[u.kind + '_spawn'];
-    if (u.stl && anims.stealth && SPRITES[u.kind + '_stealth']) {             // 은신: 연기로 사라짐 / 나타남 (거꾸로)
+    if (u.leap && anims.jump && SPRITES[u.kind + '_jump']) {                // 사냥꾼 도약
+      const a = anims.jump, im = SPRITES[u.kind + '_jump'], k = clamp(u.leap.t / u.data.hunter.leap.dur, 0, 0.999);
+      img = im; sw = im.width / a.frames; sh = im.height; sx = Math.floor(k * a.frames) * sw; padPx = a.pad || 0;
+    } else if (u.stl && anims.stealth && SPRITES[u.kind + '_stealth']) {             // 은신: 연기로 사라짐 / 나타남 (거꾸로)
       const a = anims.stealth, im = SPRITES[u.kind + '_stealth'], S = u.data.stealth;
       const k = u.stl.ph === 'out' ? clamp(u.stl.t / S.fade, 0, 0.999) : 1 - clamp(u.stl.t / S.appear, 0, 0.999);
       img = im; sw = im.width / a.frames; sh = im.height; sx = Math.min(a.frames - 1, Math.floor(k * a.frames)) * sw; padPx = a.pad || 0;
@@ -1301,6 +1317,20 @@ const Render = {
     const ctx = this.ctx, k = e.t / e.max, s = ISO.toScreen(e.x, e.y);
     ctx.save();
     if (drawVfxEffect(ctx, e, k, s)) { ctx.restore(); return; }
+    if (e.type === 'rainarrow') {                         // 공중 폭격 화살: 위에서 꽂힘
+      const y0 = s.y - 170 * (1 - k), tilt = 12;
+      ctx.strokeStyle = '#e8dcb8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(s.x - tilt * (1 - k) - 4, y0 - 22); ctx.lineTo(s.x - tilt * (1 - k), y0); ctx.stroke();
+      ctx.fillStyle = '#c8c8c0'; ctx.beginPath(); ctx.moveTo(s.x - tilt * (1 - k), y0 + 4); ctx.lineTo(s.x - tilt * (1 - k) - 3, y0 - 3); ctx.lineTo(s.x - tilt * (1 - k) + 3, y0 - 3); ctx.fill();
+      if (k > 0.85) { ctx.fillStyle = 'rgba(200,180,140,0.6)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 5, 2, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore(); return;
+    }
+    if (e.type === 'skyarrow') {                          // 하늘로 쏘아 올린 화살
+      const y = s.y - 90 - 260 * k;
+      ctx.strokeStyle = '#fff2b0'; ctx.lineWidth = 3; ctx.globalAlpha = 1 - k;
+      ctx.beginPath(); ctx.moveTo(s.x + 10, y + 30); ctx.lineTo(s.x + 14, y); ctx.stroke();
+      ctx.restore(); return;
+    }
     if (e.type === 'lob') {                              // 날아가는 독 폭탄 (포물선 + 빙글빙글)
       const a = ISO.toScreen(e.x0, e.y0), b = ISO.toScreen(e.x1, e.y1), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - 40 - Math.sin(k * Math.PI) * 90 + 40 * k;
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 9, 4, 0, 0, Math.PI * 2); ctx.fill();

@@ -235,6 +235,7 @@ function updateEnemy(e, dt) {
   if (e.data.kingAI) { updateKing(e, dt); return; }
   if (e.dive) { updateDive(e, dt); return; }          // 암살자 잠수 중 (기절·밀침 무시)
   if (e.stl) { updateStealth(e, dt); return; }        // 암살자 은신 중
+  if (e.leap) { updateLeap(e, dt); return; }          // 사냥꾼 도약 중
   if (e.kbT > 0) {
     e.kbT -= dt; e.x += e.kbVx * dt; e.y += e.kbVy * dt; clampToMap(e);
   }
@@ -264,7 +265,7 @@ function updateEnemy(e, dt) {
 
   if (e.windupT > 0) {
     e.windupT -= dt * chillWindMul(e);               // 한기: 예고가 길어짐
-    if (!(hidden && foe === p) && !((e.data.lunge || e.curAtk === 'dash') && e.windupT < e.windupMax * 0.6)) e.aim = { x: foe.x, y: foe.y };   // 창병: 예고 후반엔 방향 고정(옆으로 피할 수 있게)
+    if (!(hidden && foe === p) && !((e.data.lunge || e.curAtk === 'dash') && e.windupT < e.windupMax * 0.6) && !(e.curAtk === 'snipe' && e.windupT < e.windupMax * 0.35)) e.aim = { x: foe.x, y: foe.y };   // 창병: 예고 후반엔 방향 고정(옆으로 피할 수 있게)
     e.face = faceFrom(e.aim.x - e.x, e.aim.y - e.y);
     if (e.windupT <= 0) releaseEnemyAttack(e);
     return;
@@ -272,6 +273,7 @@ function updateEnemy(e, dt) {
 
   const d = dist(e, T);
   if (e.data.stealth && stealthPick(e, T, foe, d, dt)) return;     // 암살자: 은신
+  if (e.data.hunter && hunterPick(e, T, foe, d, dt)) return;       // 사냥꾼: 도약·기 모아 쏘기·공중 폭격
   if (e.data.assassin && assassinPick(e, T, foe, d, dt)) return;   // 암살자: 잠수·돌진 베기
   if (e.data.bomb) e.bombT = (e.bombT === undefined ? e.data.bomb.first : e.bombT) - dt;
   if (d <= e.range && e.atkCd <= 0) {
@@ -326,6 +328,7 @@ function turnLook(e, T, dt) {
 
 function releaseEnemyAttack(e) {
   const p = G.player;
+  e.lastAtk = e.curAtk || null;
   e.swingT = 0.18;
   startAttackAnim(e);
   const at = e.data.attackType;
@@ -339,6 +342,8 @@ function releaseEnemyAttack(e) {
     return;
   }
   if (e.curAtk === 'ambush') { ambushStrike(e); return; }
+  if (e.curAtk === 'snipe') { hunterSnipe(e, A); return; }
+  if (e.curAtk === 'rain') { hunterRain(e); return; }
   if (at === 'melee' && e.curAtk && e.data.attacks) { bossMelee(e, A); return; }
   if (e.curAtk === 'bomb') { throwPoisonBomb(e, A); e.curAtk = null; return; }
   if (at === 'dart') {                                 // 독침: 빠른 직선 침, 맞으면 중독
@@ -741,6 +746,80 @@ function updateDive(e, dt) {
       e.dive = null; e.submerged = false; e.atkCd = 0.5;
       if (enr) e.dashCd = 0;                          // 2페이즈: 튀어나오자마자 돌진 베기
     }
+  }
+}
+
+// ---------------- 30층 보스 리자드맨 사냥꾼 (data.hunter) ----------------
+function hunterPick(e, T, foe, d, dt) {
+  const H = e.data.hunter, p = G.player, enr = e.hp / e.maxHp <= 0.5;
+  if (e.leapCd === undefined) { e.leapCd = 0; e.snipeCd = H.snipe.first; e.rainCd = H.rain.first; }
+  e.leapCd -= dt; e.snipeCd -= dt; e.rainCd -= dt;
+  if (e.atkCd > 0.25 || foe !== p || p.dead) return false;
+  if (e.leapCd <= 0 && d < H.leap.near) {                // 붙으면 확률로 뒤로 도약
+    if (Math.random() < H.leap.chance) { startLeap(e, p); e.leapCd = H.leap.cd; return true; }
+    e.leapCd = H.leap.recheck;
+  }
+  if (e.rainCd <= 0) {                                   // 공중 폭격
+    e.curAtk = 'rain'; e.windupT = e.windupMax = H.rain.windup; e.aim = { x: p.x, y: p.y }; e.atkFoe = p;
+    e.atkSeq = (e.atkSeq || 0) + 1; e.atkCd = 1 / e.atkSpd + H.rain.windup; e.rainCd = enr ? H.rain.cd2 : H.rain.cd;
+    addText(e, '!', '#ff9f43', true, -70); return true;
+  }
+  if (e.snipeCd <= 0 && d >= H.snipe.min && d <= H.snipe.len - 1) {   // 멀면 기 모아 쏘기
+    e.curAtk = 'snipe'; e.windupT = e.windupMax = H.snipe.windup; e.aim = { x: p.x, y: p.y }; e.atkFoe = p;
+    e.atkSeq = (e.atkSeq || 0) + 1; e.atkCd = 1 / e.atkSpd + H.snipe.windup; e.snipeCd = enr ? H.snipe.cd2 : H.snipe.cd;
+    addText(e, '!!', '#ff3a3a', true, -70); SFX.play('charge', 0.6); return true;
+  }
+  return false;
+}
+function startLeap(e, p) {
+  const L = e.data.hunter.leap, base = Math.atan2(e.y - p.y, e.x - p.x);
+  let best = null;
+  for (const da of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]) {   // 뒤쪽으로, 막히면 옆으로 틀어서
+    const a = base + da, q = { x: clamp(e.x + Math.cos(a) * L.dist, 0.8, CFG.MAP_W - 0.8), y: clamp(e.y + Math.sin(a) * L.dist, 0.8, CFG.MAP_H - 0.8) };
+    if (!best || dist(q, p) > dist(best, p) + 0.5) best = q;
+    if (dist(q, p) > L.dist * 0.9) break;
+  }
+  e.leap = { t: 0, x0: e.x, y0: e.y, x1: best.x, y1: best.y };
+  e.face = faceFrom(p.x - e.x, p.y - e.y);
+  SFX.play('roll', 0.7);
+  spawnParticles(e.x, e.y, { n: 12, color: ['#c8b89a', '#a89878', '#8a7a5a'], speed: 2, up: 1.5 });
+}
+function updateLeap(e, dt) {
+  const L = e.data.hunter.leap, Q = e.leap; Q.t += dt; e.stunT = 0; e.kbT = 0; e.windupT = 0;
+  const k = clamp(Q.t / L.dur, 0, 1), s = k * k * (3 - 2 * k);
+  e.x = Q.x0 + (Q.x1 - Q.x0) * s; e.y = Q.y0 + (Q.y1 - Q.y0) * s;
+  if (Q.t >= L.dur) {
+    e.leap = null; resolveObstacles(e, 0.45); e.atkCd = 0.3;
+    spawnParticles(e.x, e.y, { n: 14, color: ['#c8b89a', '#a89878', '#bff6ff'], speed: 2.2, up: 1.5 });
+    SFX.play('rock', 0.4);
+    const H = e.data.hunter; if (e.snipeCd > 0.6) e.snipeCd = Math.min(e.snipeCd, 0.6);   // 도약 뒤엔 곧 기 모아 쏘기
+  }
+}
+function hunterSnipe(e, A) {
+  const S = e.data.hunter.snipe, d = norm(A.x - e.x, A.y - e.y);
+  e.curAtk = null;
+  SFX.play('arrow'); SFX.play('swing', 0.6); hitStop(0.03); G.shake = Math.max(G.shake || 0, 0.12);
+  addEffect({ type: 'flash', x: e.x + d.x * 0.8, y: e.y + d.y * 0.8, max: 0.15, color: '#fff6d0', r: 0.8 });
+  fireProjectile(e, { vx: d.x * S.speed, vy: d.y * S.speed, speed: S.speed, mult: S.mult, kind: 'arrow', color: '#fff2b0', size: 10, life: S.len / S.speed + 0.1 });
+}
+function hunterRain(e) {
+  const R = e.data.hunter.rain, p = G.player, enr = e.hp / e.maxHp <= 0.5, n = enr ? R.n2 : R.n;
+  e.curAtk = null;
+  SFX.play('arrow');
+  addEffect({ type: 'skyarrow', x: e.x, y: e.y, max: 0.5 });
+  for (let i = 0; i < n; i++) {
+    let x = p.x, y = p.y;
+    if (i) { const a = Math.random() * Math.PI * 2, r = rand(1.6, 3); x += Math.cos(a) * r; y += Math.sin(a) * r; }   // 2페이즈: 하나 더 (근처 아무 곳)
+    x = clamp(x, 0.6, CFG.MAP_W - 0.6); y = clamp(y, 0.6, CFG.MAP_H - 0.6);
+    const hz = { x, y, r: R.r, start: G.time + R.warn, until: G.time + R.warn + R.dur, dur: R.warn, rain: true }; G.hazards.push(hz);
+    for (let t = R.warn; t < R.warn + R.dur; t += R.tick) G.delayed.push({ t, fn: () => {
+      for (let k = 0; k < 7; k++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * R.r; addEffect({ type: 'rainarrow', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, max: 0.22 }); }
+      if (Math.random() < 0.5) SFX.play('arrow', 0.3);
+      if (e.dead) return;
+      if (!p.dead && dist(p, { x, y }) <= R.r + 0.1) applyHit(e, p, R.mult);
+      hitMinionsIn(e, m => dist(m, { x, y }) <= R.r + 0.1, R.mult);
+    } });
+    G.delayed.push({ t: R.warn + R.dur, fn: () => { G.hazards = G.hazards.filter(h => h !== hz); } });
   }
 }
 

@@ -15,6 +15,7 @@ const SPRITE_FILES = {
   lizard_spear: 'assets/units/lizard_spear/base.png',
   lizard_assassin_boss: 'assets/units/lizard_assassin_boss/base.png',
   lizard_assassin: 'assets/units/lizard_assassin/base.png',
+  lizard_hunter_boss: 'assets/units/lizard_hunter_boss/base.png',
   lizard_dart: 'assets/units/lizard_dart/base.png',
   poison_bomb: 'assets/fx/poison_bomb.png',
   goblin_archer: 'assets/units/goblin_archer/base.png',
@@ -69,6 +70,12 @@ const SPRITE_ANIMS = {
     emerge: { file: 'assets/units/lizard_assassin_boss/emerge.png', frames: 30, pad: 48, shift: -142 },
     stealth: { file: 'assets/units/lizard_assassin_boss/stealth.png', frames: 6, pad: 17 },   // 은신 (원본 snic.png, 처리 /home/claude/asn2/bproc.py) // 튀어나오기 (물보라 기준, 끝날 때 몸이 shift px 뒤로)
   },
+  lizard_hunter_boss: {   // 30층 보스 (원본 art/units/lizard_hunter_boss/ 6장 시트, 처리 /home/claude/hunt/proc.py: 칸 600×300, 발 280)
+    walk: { file: 'assets/units/lizard_hunter_boss/walk.png', frames: 6, fps: 8, pad: 20 },
+    attack: { file: 'assets/units/lizard_hunter_boss/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 20 },     // 시위 당기기 3장(예고) → 쏘기
+    attack2: { file: 'assets/units/lizard_hunter_boss/attack2.png', frames: 6, windup: 3, dur: 0.45, pad: 20 },   // 하늘로 쏘기 (공중 폭격)
+    jump: { file: 'assets/units/lizard_hunter_boss/jump.png', frames: 6, pad: 20 },
+  },
   lizard_assassin: {   // 26층~ 일반 몹 (원본 art/units/lizard_assassin/ 6장 시트, 처리 /home/claude/asn2/proc.py — attack 3번째 프레임 뺌)
     walk: { file: 'assets/units/lizard_assassin/walk.png', frames: 6, fps: 9 },
     attack: { file: 'assets/units/lizard_assassin/attack.png', frames: 5, windup: 2, dur: 0.35 },
@@ -119,7 +126,7 @@ const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
   warrior: 84, archer: 72, mage: 72, rogue: 72,
-  goblin: 56, goblin_archer: 56, lizard_spear: 74, lizard_dart: 74, lizard_assassin_boss: 140, lizard_assassin: 76, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
+  goblin: 56, goblin_archer: 56, lizard_spear: 74, lizard_dart: 74, lizard_assassin_boss: 140, lizard_assassin: 76, lizard_hunter_boss: 140, goblin_shaman: 130, heal_totem: 125, hobgoblin: 150, goblin_king: 165, royal_guard: 62, hob_guard: 145, royal_shaman: 108,
 };
 
 const SPRITES = {};
