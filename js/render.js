@@ -1488,60 +1488,86 @@ function makeGoldHeap(W, H, n, seed, items) {
   return cv;
 }
 
-// 빙정 갑주: 캐릭터가 반투명 얼음 결정 안에 갇힌 모습. 결정이 줄수록 옅어지고 금이 감
+// 빙정 갑주: 캐릭터가 반투명 얼음 결정(육각 기둥 + 뾰족한 머리) 안에 갇힌 모습. 면마다 밝기가 달라 입체적
+//  결정이 줄수록 옅어지고 금이 감, 맞으면 번쩍, 얼음 감옥이면 더 두껍게
+function iceCrystalPrism(ctx, x0, y0, rx, h, tip, a, tilt, seed) {
+  const ry = rx * 0.5, N = 6, top = y0 - h, faces = [];
+  const V = (ang, y) => [x0 + Math.cos(ang) * rx + tilt * (y0 - y), y + Math.sin(ang) * ry];
+  const angs = []; for (let i = 0; i < N; i++) angs.push(i / N * Math.PI * 2 + Math.PI / 6 + seed);
+  const apex = [x0 + tilt * (h + tip), top - tip];
+  for (let i = 0; i < N; i++) {
+    const a1 = angs[i], a2 = angs[(i + 1) % N], mid = (a1 + a2) / 2 + (a2 < a1 ? Math.PI : 0);
+    const front = Math.sin(mid) > 0;                         // 아래쪽(보는 쪽)을 향한 면
+    const lit = 0.5 + 0.5 * Math.cos(mid - Math.PI * 0.85);   // 왼쪽 위에서 빛
+    faces.push({ front, lit, side: [V(a1, y0), V(a2, y0), V(a2, top), V(a1, top)], cap: [V(a1, top), V(a2, top), apex], y: Math.sin(mid) });
+  }
+  faces.sort((f1, f2) => f1.y - f2.y);                         // 뒤 면부터
+  const poly = q => { ctx.beginPath(); q.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); };
+  for (const f of faces) {
+    const fa = f.front ? 1 : 0.35;
+    // 옆면: 아래는 짙은 파랑, 위는 밝게
+    const [b1, b2, t2, t1] = f.side;
+    const g = ctx.createLinearGradient(0, y0, 0, top);
+    const L = f.lit;
+    g.addColorStop(0, `rgba(${60 + 60 * L | 0},${140 + 60 * L | 0},${210 + 30 * L | 0},${Math.min(0.75, 0.32 * a * fa)})`);
+    g.addColorStop(1, `rgba(${170 + 85 * L | 0},${220 + 35 * L | 0},255,${Math.min(0.7, (0.1 + 0.25 * L) * a * fa)})`);
+    ctx.fillStyle = g; poly(f.side); ctx.fill();
+    // 윗머리 면 (더 밝음)
+    ctx.fillStyle = `rgba(${200 + 55 * L | 0},${235 + 20 * L | 0},255,${Math.min(0.85, (0.25 + 0.45 * L) * a * fa)})`; poly(f.cap); ctx.fill();
+    // 모서리: 앞 면은 또렷하게, 밝은 쪽 세로 모서리엔 하이라이트
+    ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, (f.front ? 0.75 : 0.22) * a)})`; ctx.lineWidth = f.front ? 1.4 : 1;
+    poly(f.side); ctx.stroke(); poly(f.cap); ctx.stroke();
+    if (f.front && L > 0.55) {
+      ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, 0.9 * a)})`; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(b1[0], b1[1]); ctx.lineTo(t1[0], t1[1]); ctx.stroke();
+    }
+  }
+  return { left: x0 - rx, right: x0 + rx, top: top - tip };
+}
 function drawIceEncase(ctx, u, s, H) {
   const prison = u.prisonT > 0, max = Math.max(1, crystalMax(u)), n = crystalCount(u);
   const f = prison ? 1 : clamp(u.crystHp / (max * crystalSize(u)), 0, 1);
   const hit = clamp(1 - (G.time - (u.crystHitAt || -9)) / 0.25, 0, 1);
-  const W = H * 0.36 + 8, x0 = s.x, y0 = s.y;
-  const pts = [[-W, 3], [-W * 1.12, -H * 0.42], [-W * 0.78, -H * 0.9], [-W * 0.12, -H * 1.14], [W * 0.62, -H * 1.0], [W * 1.1, -H * 0.52], [W * 0.98, 3], [0, 8]];
-  const path = () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x0 + x, y0 + y) : ctx.moveTo(x0 + x, y0 + y)); ctx.closePath(); };
-  const a = (prison ? 1 : 0.55 + 0.45 * f) * (1 + 0.4 * hit);
+  const W = H * 0.4 + 8, x0 = s.x, y0 = s.y + 4;
+  const a = (prison ? 1.25 : 0.6 + 0.4 * f) * (1 + 0.5 * hit);
   ctx.save();
-  // 몸통
-  const g = ctx.createLinearGradient(x0 - W, y0 - H * 1.1, x0 + W, y0 + 4);
-  g.addColorStop(0, `rgba(255,255,255,${Math.min(0.75, 0.5 * a)})`); g.addColorStop(0.45, `rgba(170,225,255,${Math.min(0.5, (prison ? 0.42 : 0.2) * a)})`); g.addColorStop(1, `rgba(90,170,230,${Math.min(0.7, (prison ? 0.55 : 0.36) * a)})`);
-  ctx.fillStyle = g; path(); ctx.fill();
-  // 반짝이는 빛 띠 (결정 안에서만)
-  ctx.save(); path(); ctx.clip();
-  const sw = ((G.time * 0.6) % 1.6 - 0.3) * W * 3;
-  const gl = ctx.createLinearGradient(x0 - W + sw, y0 - H, x0 - W + sw + 30, y0);
-  gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(0.5, `rgba(255,255,255,${0.45 * a})`); gl.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = gl; ctx.fillRect(x0 - W * 1.2, y0 - H * 1.2, W * 2.4, H * 1.3);
-  // 면 (결정의 각)
-  ctx.strokeStyle = `rgba(255,255,255,${0.45 * a})`; ctx.lineWidth = 1.3;
-  ctx.beginPath(); ctx.moveTo(x0 - W * 0.12, y0 - H * 1.14); ctx.lineTo(x0 - W * 0.2, y0 - H * 0.5); ctx.lineTo(x0, y0 + 8);
-  ctx.moveTo(x0 - W * 0.2, y0 - H * 0.5); ctx.lineTo(x0 - W * 1.12, y0 - H * 0.42);
-  ctx.moveTo(x0 - W * 0.2, y0 - H * 0.5); ctx.lineTo(x0 + W * 1.1, y0 - H * 0.52);
-  ctx.moveTo(x0 - W * 0.2, y0 - H * 0.5); ctx.lineTo(x0 + W * 0.62, y0 - H * 1.0); ctx.stroke();
+  ctx.shadowColor = '#8fdcff'; ctx.shadowBlur = 10 + 10 * hit;
+  // 뒤쪽 작은 결정 두 개 + 가운데 큰 결정 (몸을 감쌈)
+  iceCrystalPrism(ctx, x0 - W * 0.85, y0 - 6, W * 0.32, H * 0.45, H * 0.18, a * 0.9, -0.35, 0.3);
+  iceCrystalPrism(ctx, x0 + W * 0.9, y0 - 4, W * 0.28, H * 0.38, H * 0.15, a * 0.9, 0.4, 0.1);
+  ctx.shadowBlur = 6 + 10 * hit;
+  iceCrystalPrism(ctx, x0, y0, W, H * 0.92, H * 0.24, a, 0.04, 0);
+  ctx.shadowBlur = 0;
+  // 빛 띠 (큰 결정 앞쪽에서 위아래로 훑음)
+  const sw = ((G.time * 0.55) % 1.8 - 0.4);
+  if (sw > 0 && sw < 1) {
+    const yy = y0 - H * 1.05 * sw;
+    const gl = ctx.createLinearGradient(0, yy - 10, 0, yy + 10);
+    gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(0.5, `rgba(255,255,255,${Math.min(0.6, 0.4 * a)})`); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(x0, yy, W * 0.95, 10, 0, 0, Math.PI * 2); ctx.fill();
+  }
   // 금 (결정이 깨질수록)
   const cracks = prison ? 0 : Math.round((1 - f) * 7);
   ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.2;
   for (let i = 0; i < cracks; i++) {
-    let cx = x0 + Math.sin(i * 2.3) * W * 0.7, cy = y0 - H * (0.25 + 0.6 * ((i * 0.37) % 1));
+    let cx = x0 + Math.sin(i * 2.3) * W * 0.6, cy = y0 - H * (0.2 + 0.6 * ((i * 0.37) % 1));
     ctx.beginPath(); ctx.moveTo(cx, cy);
-    for (let j = 0; j < 3; j++) { cx += Math.cos(i * 1.7 + j * 2.1) * 9; cy += Math.sin(i * 1.3 + j * 1.9) * 9; ctx.lineTo(cx, cy); }
+    for (let j = 0; j < 3; j++) { cx += Math.cos(i * 1.7 + j * 2.1) * 8; cy += Math.sin(i * 1.3 + j * 1.9) * 8; ctx.lineTo(cx, cy); }
     ctx.stroke();
   }
-  ctx.restore();
-  // 테두리
-  ctx.shadowColor = '#8fdcff'; ctx.shadowBlur = 12 + 10 * hit;
-  ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, 0.85 * a)})`; ctx.lineWidth = prison ? 3 : 2; path(); ctx.stroke();
-  ctx.shadowBlur = 0;
   // 반짝임
-  for (let i = 0; i < 3; i++) {
-    const tw = 0.5 + 0.5 * Math.sin(G.time * 3 + i * 2.1); if (tw < 0.4) continue;
-    const px = x0 + [-0.55, 0.45, 0.1][i] * W, py = y0 - H * [0.85, 0.7, 0.25][i], r = 4 * tw;
-    ctx.globalAlpha = tw * a; ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.moveTo(px, py - r * 1.6); ctx.lineTo(px + r * 0.35, py); ctx.lineTo(px, py + r * 1.6); ctx.lineTo(px - r * 0.35, py); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(px - r * 1.6, py); ctx.lineTo(px, py + r * 0.35); ctx.lineTo(px + r * 1.6, py); ctx.lineTo(px, py - r * 0.35); ctx.closePath(); ctx.fill();
+  for (let i = 0; i < 4; i++) {
+    const tw = 0.5 + 0.5 * Math.sin(G.time * 3 + i * 1.7); if (tw < 0.45) continue;
+    const px = x0 + [-0.6, 0.5, 0.05, -0.9][i] * W, py = y0 - H * [0.9, 0.7, 1.1, 0.45][i], r = 4.5 * tw;
+    ctx.globalAlpha = Math.min(1, tw * a); ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(px, py - r * 1.7); ctx.lineTo(px + r * 0.35, py); ctx.lineTo(px, py + r * 1.7); ctx.lineTo(px - r * 0.35, py); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px - r * 1.7, py); ctx.lineTo(px, py + r * 0.35); ctx.lineTo(px + r * 1.7, py); ctx.lineTo(px, py - r * 0.35); ctx.closePath(); ctx.fill();
   }
-  // 발밑 결정 (개수 = 남은 결정)
-  ctx.globalAlpha = 1;
+  // 발밑 결정 (개수 = 남은 결정), 앞쪽 반원에 놓임
+  ctx.globalAlpha = 1; ctx.shadowColor = '#8fdcff'; ctx.shadowBlur = 8;
   const base = [];
-  for (let i = 0; i < n; i++) { const an = Math.PI * (0.15 + 0.7 * (n > 1 ? i / (n - 1) : 0.5)); base.push([x0 + Math.cos(an) * (W + 4) * (i % 2 ? 1 : -1) * 0.95, y0 + Math.sin(an) * 7]); }
-  ctx.shadowColor = '#8fdcff'; ctx.shadowBlur = 8;
-  base.sort((p1, p2) => p1[1] - p2[1]).forEach(([bx, by], i) => drawIceShard(ctx, bx, by, 14 + (i % 3) * 5, 4, (bx - x0) / W * 0.3, 0.95));
+  for (let i = 0; i < n; i++) { const an = Math.PI * (0.12 + 0.76 * (n > 1 ? i / (n - 1) : 0.5)); base.push([x0 - Math.cos(an) * (W + 6), y0 + Math.sin(an) * (W + 6) * 0.45]); }
+  base.sort((p1, p2) => p1[1] - p2[1]).forEach(([bx, by], i) => drawIceShard(ctx, bx, by, 13 + (i % 3) * 5, 4, (bx - x0) / W * 0.3, 0.95));
   ctx.restore();
 }
 // 과부하: 몸 주위를 감도는 번개
