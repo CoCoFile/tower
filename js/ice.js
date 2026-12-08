@@ -363,7 +363,7 @@ function minionsToFloor(p) {
 // 적이 노릴 대상: 플레이어 또는 더 가까운 망자
 function enemyFoe(e, dt) {
   const p = G.player, ms = p.minions;
-  if (!ms || !ms.length) return p;
+  if (!ms || !ms.length || e.data.boss) return p;                 // 보스는 망자를 무시 (망자는 유체 — 보스가 망자에게 묶여 패턴을 못 쓰던 문제)
   e.foeT = (e.foeT || 0) - dt;
   if (!e.foe || e.foe.dead || e.foeT <= 0) {
     e.foeT = 0.6;

@@ -185,11 +185,11 @@ const EquipUI = {
     // 주요 능력치는 큰 칸, 나머지는 0·기본값이면 숨기고 값이 있는 것만 작게
     const main = [
       ['♥', 'HP', `${Math.ceil(p.hp)}<small> / ${Math.round(p.maxHp)}</small>`],
-      ['⚔', '공격력', p.atk.toFixed(1)],
-      ['🛡', '방어력', `${p.def.toFixed(1)}<small> (피해 -${pct(red)})</small>`],
+      ['⚔', '공격력', Math.round(p.atk)],
+      ['🛡', '방어력', `${Math.round(p.def)}<small> (피해 -${pct(red)})</small>`],
       ['✦', '치명타', pct(p.crit)],
-      ['⚡', '공격 속도', p.atkSpd.toFixed(2)],
-      ['👟', '이동 속도', p.spd.toFixed(2)],
+      ['⚡', '공격 속도', Math.round(p.atkSpd * 100) + '%'],
+      ['👟', '이동 속도', Math.round(p.spd / (CLASSES[p.cls].spd || p.spd) * 100) + '%'],
     ];
     const extra = [
       [fireAtk(p) > 0, '화기 속성', `${fireAtk(p)}<small> (화기 피해 +${fireAtk(p)}%)</small>`],
@@ -210,7 +210,7 @@ const EquipUI = {
       [Meta.lv('reroll') > 0, '다시 뽑기', `${p.rerolls || 0}회 남음`],
     ].filter(x => x[0]);
     const skills = p.skills.map((s, i) => { const k = SKILLS[s.id];
-      return `<div class="eq-sk">${skillIconImg(s.id, 'eq-ic')}<span><b>${i ? 'E' : 'Q'}</b> ${k.name}</span><small>${skillCdOf(p, i).toFixed(1)}초</small></div>`; }).join('');
+      return `<div class="eq-sk">${skillIconImg(s.id, 'eq-ic')}<span><b>${i ? 'E' : 'Q'}</b> ${k.name}</span><small>${Math.round(skillCdOf(p, i))}초</small></div>`; }).join('');
     // 장신구·장비: 아이콘 칸 그리드 (이름 + 한 줄). 누르면 자세히 창
     const tile = id => { const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, E = comboDef(groupOf(a));
       return `<button class="eq-tile" data-id="${id}" style="border-color:${R.color}">${a.icon ? `<img src="${a.icon}" alt="">` : `<span class="eq-el" style="color:${E.color}">${E.icon}</span>`}

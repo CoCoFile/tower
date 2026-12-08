@@ -759,9 +759,9 @@ const FROST_HORN = { cd: 35, mult: 1.5, chill: 5, killCd: 1 };
 const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 
 const ACC_STAT_TEXT = {
-  atk: v => `공격 +${v}`, fireAtk: v => `화기 속성 +${v}`, iceAtk: v => `냉기 속성 +${v}`, voltAtk: v => `뇌기 속성 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,
+  atk: v => `공격 +${Math.round(v)}`, fireAtk: v => `화기 속성 +${Math.round(v)}`, iceAtk: v => `냉기 속성 +${Math.round(v)}`, voltAtk: v => `뇌기 속성 +${Math.round(v)}`, def: v => `방어 +${Math.round(v)}`, hp: v => `최대 HP +${Math.round(v)}`, crit: v => `치명 +${Math.round(v * 100)}%`,
   atkSpd: v => `공속 +${Math.round(v * 100)}%`, spd: v => `이동 +${Math.round(v * 100)}%`, skillDmg: v => `스킬 피해 +${Math.round(v * 100)}%`,
-  cdRed: v => `쿨타임 -${Math.round(v * 100)}%`, lifesteal: v => `흡혈 ${Math.round(v * 100)}%`, regen: v => `초당 HP ${(v * 100).toFixed(1)}% 회복`,
+  cdRed: v => `쿨타임 -${Math.round(v * 100)}%`, lifesteal: v => `흡혈 ${Math.round(v * 100)}%`, regen: v => `초당 HP ${+(v * 100).toFixed(1)}% 회복`,
 };
 
 // ============================================================

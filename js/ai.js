@@ -787,7 +787,7 @@ function hunterPick(e, T, foe, d, dt) {
     e.atkSeq = (e.atkSeq || 0) + 1; e.atkCd = 1 / e.atkSpd + H.rain.windup; e.rainCd = enr ? H.rain.cd2 : H.rain.cd;
     addText(e, '!', '#ff9f43', true, -70); return true;
   }
-  if (e.snipeCd <= 0 && d >= H.snipe.min && d <= H.snipe.len - 1) {   // 멀면 기 모아 쏘기
+  if (e.snipeCd <= 0 && d <= H.snipe.len - 1) {   // 기 모아 쏘기 (거리 조건 없음, 2026-12-08)
     e.curAtk = 'snipe'; e.windupT = e.windupMax = H.snipe.windup; e.aim = { x: p.x, y: p.y }; e.atkFoe = p;
     e.atkSeq = (e.atkSeq || 0) + 1; e.atkCd = 1 / e.atkSpd + H.snipe.windup; e.snipeCd = enr ? H.snipe.cd2 : H.snipe.cd;
     addText(e, '!!', '#ff3a3a', true, -70); SFX.play('charge', 0.6); return true;

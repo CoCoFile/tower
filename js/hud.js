@@ -383,17 +383,19 @@ const HUD = {
     if (!p) return;
     const c = CLASSES[p.cls];
     $('p-name').textContent = `${c.name}  Lv.${p.lv}`;
-    $('p-hp').style.width = (p.hp / p.maxHp * 100) + '%';
-    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}` + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '') + (p.overT > 0 ? '  ⚡과부하' : p.charge >= 1 ? `  ⚡${Math.floor(p.charge)}` : '');
+    { const sh = Math.max(0, p.crystHp || 0), tot = Math.max(p.maxHp, p.hp + sh);   // 방어막(얼음 결정 임시 체력)은 HP 뒤에 회색으로
+      $('p-hp').style.width = (p.hp / tot * 100) + '%';
+      const se = $('p-shield'); se.style.left = (p.hp / tot * 100) + '%'; se.style.width = (sh / tot * 100) + '%'; }
+    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${Math.round(p.maxHp)}` + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '') + (p.overT > 0 ? '  ⚡과부하' : p.charge >= 1 ? `  ⚡${Math.floor(p.charge)}` : '');
     this.show('p-mp-bar', !!p.maxMp);
     if (p.maxMp) {
       $('p-mp').style.width = (p.mp / p.maxMp * 100) + '%';
-      $('p-mp-t').textContent = `MP ${Math.floor(p.mp)} / ${p.maxMp}`;
+      $('p-mp-t').textContent = `MP ${Math.floor(p.mp)} / ${Math.round(p.maxMp)}`;
     }
     const need = expToNext(p.lv);
     $('p-exp').style.width = (p.exp / need * 100) + '%';
-    $('p-exp-t').textContent = `EXP ${p.exp} / ${need}`;
-    $('p-stat').textContent = `공격 ${p.atk.toFixed(1)} · 방어 ${p.def.toFixed(1)} · 치명 ${Math.round(p.crit * 100)}%`;
+    $('p-exp-t').textContent = `EXP ${Math.floor(p.exp)} / ${Math.round(need)}`;
+    $('p-stat').textContent = `공격 ${Math.round(p.atk)} · 방어 ${Math.round(p.def)} · 치명 ${Math.round(p.crit * 100)}%`;
 
     $('floor').textContent = `${G.floor}F / ${FLOORS.length}F`;
     const left = G.enemies.filter(e => !e.dead).length;
@@ -436,7 +438,7 @@ const HUD = {
     else slotCd('slot-block', 0, 1);
     // 계열 표시: 검투사 콤보
     const gl = archCount(p, 'w_glad');
-    $('p-stat').textContent = `공격 ${p.atk.toFixed(1)} · 방어 ${p.def.toFixed(1)} · 치명 ${Math.round(p.crit * 100)}%` + (gl ? ` · 콤보 ${p.combo || 0}` : '');
+    $('p-stat').textContent = `공격 ${Math.round(p.atk)} · 방어 ${Math.round(p.def)} · 치명 ${Math.round(p.crit * 100)}%` + (gl ? ` · 콤보 ${p.combo || 0}` : '');
     const act = activeItem(p);
     this.show('slot-active', !!act);
     if (act) {
@@ -461,8 +463,8 @@ const HUD = {
         (equipList(p).length ? `<div class="acc-list"><small>장비 ${equipList(p).length}/${META.EQUIP_SLOTS}</small> ${equipList(p).map(id => { const a = ACC_BY_ID[id];
         return `<span title="${a.udesc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>` : '');
     }
-    $('loot-auto').textContent = G.state === 'loot' && G.accAuto ? `자동 진행: ${Math.max(0, G.lootT).toFixed(1)}초 뒤 닫힘` : '';
-    if (G.state === 'pick' && G.accAuto) $('pick-auto').textContent = `자동 선택: ${Math.max(0, G.pickT).toFixed(1)}초 뒤 (카드를 누르면 직접 선택)`;
+    $('loot-auto').textContent = G.state === 'loot' && G.accAuto ? `자동 진행: ${Math.ceil(Math.max(0, G.lootT))}초 뒤 닫힘` : '';
+    if (G.state === 'pick' && G.accAuto) $('pick-auto').textContent = `자동 선택: ${Math.ceil(Math.max(0, G.pickT))}초 뒤 (카드를 누르면 직접 선택)`;
     else $('pick-auto').textContent = '';
   },
 };
@@ -471,5 +473,5 @@ function slotCd(id, cd, max) {
   const el = $(id);
   const k = Math.max(0, cd) / max;
   el.querySelector('.cd').style.height = (k * 100) + '%';
-  el.querySelector('.cdt').textContent = cd > 0 ? cd.toFixed(1) : '';
+  el.querySelector('.cdt').textContent = cd > 0 ? String(Math.ceil(cd)) : '';
 }

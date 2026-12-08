@@ -1184,11 +1184,14 @@ const Render = {
       else if (isP && u.overT > 0) { ctx.filter = 'brightness(1.9) saturate(0.3)'; ctx.shadowColor = '#d6c8ff'; ctx.shadowBlur = 18; }   // 과부하: 몸이 하얗게 빛남
       else if (isM) {                                     // 망자: 반투명 하늘색 얼음 + 흰 서리 테두리
         ctx.filter = 'grayscale(0.85) sepia(0.35) hue-rotate(165deg) saturate(2.4) brightness(1.4)';
-        ctx.globalAlpha *= 0.82; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 7;
+        ctx.globalAlpha *= 0.6; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 9;   // 유체: 더 투명하게
       }
-      else if (u.frozenT > 0) ctx.filter = 'grayscale(0.6) sepia(0.3) hue-rotate(170deg) saturate(2) brightness(1.5)';   // 빙결
-      else if (u.chill > 0) ctx.filter = `saturate(${(1 - 0.06 * u.chill).toFixed(2)}) brightness(${(1 + 0.045 * u.chill).toFixed(2)})`;   // 한기: 많이 쌓일수록 하얗게
-      else if (u.kind === 'royal_guard' || u.kind === 'hob_guard' || u.kind === 'royal_shaman') ctx.filter = 'sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15)';   // 근위병: 금색
+      else {
+        const gold = (u.kind === 'royal_guard' || u.kind === 'hob_guard' || u.kind === 'royal_shaman') ? 'sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15) ' : '';   // 근위병: 금색 (빙결·한기 중에도 유지)
+        if (u.frozenT > 0) ctx.filter = gold ? gold + 'brightness(1.35) saturate(0.7)' : 'grayscale(0.6) sepia(0.3) hue-rotate(170deg) saturate(2) brightness(1.5)';   // 빙결
+        else if (u.chill > 0) ctx.filter = gold + `saturate(${(1 - 0.06 * u.chill).toFixed(2)}) brightness(${(1 + 0.045 * u.chill).toFixed(2)})`;   // 한기: 많이 쌓일수록 하얗게
+        else if (gold) ctx.filter = gold.trim();
+      }
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
       ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h + padPx * scale, w, h);
       ctx.imageSmoothingEnabled = true;
@@ -1288,8 +1291,9 @@ const Render = {
       const bw = isP ? 44 : 34;
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(s.x - bw / 2 - 1, headY - 1, bw + 2, 6);
       ctx.fillStyle = isP ? '#4cd964' : u.team === 'ally' ? '#6dff8a' : isM ? '#8fdcff' : '#e74c3c';
-      ctx.fillRect(s.x - bw / 2, headY, bw * (u.hp / u.maxHp), 4);
-      if (isP && u.crystHp > 0) { ctx.fillStyle = 'rgba(207,239,255,0.9)'; ctx.fillRect(s.x - bw / 2, headY - 3, bw * Math.min(1, u.crystHp / u.maxHp), 2); }   // 얼음 결정 임시 체력
+      const sh = isP ? Math.max(0, u.crystHp || 0) : 0, tot = Math.max(u.maxHp, u.hp + sh);   // 방어막은 HP 뒤에 회색
+      ctx.fillRect(s.x - bw / 2, headY, bw * (u.hp / tot), 4);
+      if (sh > 0) { ctx.fillStyle = '#b4b4b4'; ctx.fillRect(s.x - bw / 2 + bw * (u.hp / tot), headY, bw * (sh / tot), 4); }
     }
   },
 
