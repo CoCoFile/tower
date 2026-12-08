@@ -16,9 +16,11 @@ function findThreat(p) {
     if (e.dead || !(e.windupT > 0) || !(e.data.attackType === 'lunge' || e.curAtk === 'dash')) continue;
     if (inLungePath(e, p, 0.3) && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
   }
+  if (G.hazards && G.hazards.some(h => h.until < G.time - 0.1)) G.hazards = G.hazards.filter(h => h.until >= G.time - 0.1);   // 끝난 장판 정리 (독 안개 장판이 안 지워져 오토가 계속 막고 서 있던 문제)
   for (const h of G.hazards || []) {                   // 바닥 장판 (고블린 킹 저주 낙인)
     if (dist(h, p) > h.r + 0.4) continue;
     const eta = h.until - G.time;
+    if (eta <= 0) continue;
     if (!best || eta < best.eta) best = { kind: 'aoe', src: h, eta };
   }
   for (const e of G.enemies) {                         // 대드루이드 달빛 폭발 (근접처럼 막기·구르기)
@@ -169,10 +171,14 @@ function autoControl(p, dt) {
     }
   }
   // 방어 모드: 위협 오면 막기
-  if (threat && threat.kind === 'aoe' && threat.eta > 0.25) { moveAway(p, threat.src, dt); return; }   // 장판은 먼저 걸어서 빠지고, 늦으면 막기·구르기
+  if (threat && threat.kind === 'aoe') {               // 장판: 걸어서 빠짐, 터지기 직전이면 구르기 (막고 서 있지 않음)
+    if (threat.eta <= 0.25 && p.dodgeCd <= 0 && !(p.dodgeT > 0)) { const d = bestDodgeDir(p, threat); doDodge(p, d.x, d.y); return; }
+    const x0 = p.x, y0 = p.y; moveAway(p, threat.src, dt);
+    if (Math.hypot(p.x - x0, p.y - y0) > 0.001) return;  // 벽에 막혀 못 움직이면 그냥 싸움
+  }   // 장판은 먼저 걸어서 빠지고, 늦으면 막기·구르기
   // 구르기로 고른 위협인데 구르기가 쿨이면 막기로 (막기가 있을 때)
-  const wantDodge = threat && (threat.choice === 'dodge' || !canHoldBlock(p)) && !(p.dodgeCd > 0 && canHoldBlock(p));
-  if (threat && !wantDodge && canHoldBlock(p)) {
+  const wantDodge = threat && threat.kind !== 'aoe' && (threat.choice === 'dodge' || !canHoldBlock(p)) && !(p.dodgeCd > 0 && canHoldBlock(p));
+  if (threat && threat.kind !== 'aoe' && !wantDodge && canHoldBlock(p)) {
     p.blocking = true;
     p.face = faceFrom(threat.src.x - p.x, threat.src.y - p.y);
     return;
