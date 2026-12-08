@@ -6,7 +6,7 @@
 function findThreat(p) {
   let best = null;
   for (const e of G.enemies) {
-    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee') continue;
+    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee' || e.stunT > 0 || e.frozenT > 0) continue;
     if (e.atkFoe && e.atkFoe.team === 'minion' && !e.data.attacks) continue;   // 망자를 노리는 공격은 무시
     if (dist(e, p) <= e.range + 0.6) {
       if (!best || e.windupT < best.eta) best = { kind: 'melee', src: e, eta: e.windupT };
@@ -101,6 +101,7 @@ function threatAware(p, th, mode, dt) {
     r = { seen: Math.random() < Math.min(0.95, ch + (p.autoSkill || 0)), t0: G.time, choice };
     p.aw.set(key, r);
   }
+  if (G.time - r.t0 > 3) return null;                  // 3초 넘게 같은 위협이면 무시 (막기만 하고 멈춰 있지 않게)
   return r.seen && G.time - r.t0 >= A.delay ? Object.assign({}, th, { choice: r.choice }) : null;
 }
 function autoControl(p, dt) {
@@ -229,6 +230,12 @@ function autoControl(p, dt) {
   }
 }
 
+// 기절·빙결로 공격 예고가 끊김
+function cancelWindup(e) {
+  if (!(e.windupT > 0)) return;
+  e.windupT = 0; e.curAtk = null; e.aim = null;
+  e.atkCd = Math.max(e.atkCd, 0.4);
+}
 // ---------------- 적 AI ----------------
 function updateEnemy(e, dt) {
   if (e.dead) return;
@@ -245,7 +252,7 @@ function updateEnemy(e, dt) {
     }
   }
   if (updateBurn(e, dt)) return;
-  if (updateChill(e, dt)) return;                     // 빙결 중엔 아무것도 못 함 (풀리면 깨짐)
+  if (updateChill(e, dt)) { cancelWindup(e); return; }   // 빙결 중엔 아무것도 못 함 (풀리면 깨짐), 하던 공격 예고는 끊김
   if (e.data.totem) { updateTotem(e, dt); return; }
   if (e.data.kingAI) { updateKing(e, dt); return; }
   if (e.dive) { updateDive(e, dt); return; }          // 암살자 잠수 중 (기절·밀침 무시)
@@ -255,7 +262,7 @@ function updateEnemy(e, dt) {
     e.kbT -= dt; e.x += e.kbVx * dt; e.y += e.kbVy * dt; clampToMap(e);
   }
   if (e.lungeT > 0) { updateLunge(e, dt); return; }   // 창병 돌진 중
-  if (e.stunT > 0) return;
+  if (e.stunT > 0) { cancelWindup(e); return; }        // 기절하면 공격 예고가 끊김 (예고가 멈춘 채 남아 오토가 계속 막기만 하던 문제)
   if (e.rootT > 0) e.rootT -= dt;
   const p = G.player;
   if (p.dead) return;
