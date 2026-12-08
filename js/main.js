@@ -16,7 +16,7 @@ const Game = {
     G.player = createPlayer(cls, build);
     Meta.applyTo(G.player);                          // 영구 강화 적용
     const sf = START_FLOORS.find(f => f.n === Meta.startPick()) || START_FLOORS[0];   // 출발 층 (강화)
-    G.run = { kills: 0, bosses: 0, settled: false, startFloor: sf.n };
+    G.run = { kills: 0, bosses: 0, settled: false, startFloor: sf.n, t0: G.time || 0, win: [], winSum: 0, bestDps: 0, bestHit: 0, fast: 0, noHit: 0, floors: 0 };
     G.floor = sf.n;
     Codex.startRun(G.player);
     if (sf.lv > 1) Meta.boostTo(G.player, sf.lv);
@@ -66,12 +66,20 @@ const Game = {
       }
     }
     Render.floorCache = null;
+    if (G.run) { G.run.floorT0 = G.time; G.run.floorHurt = false; }
     G.state = 'play';
     BGM.play(f.boss ? 'boss' : FLOOR_THEME(n));
     HUD.banner(`${n}F`, f.boss ? `보스 — ${f.spawns.filter(s => ENEMIES[s[0]].boss).map(s => ENEMIES[s[0]].name + (s[1] > 1 ? ' ×' + s[1] : '')).join(' + ')}` : G.map.name);
   },
 
   onFloorCleared() {
+    const r = G.run;
+    if (r && r.floorT0 != null) {                     // 정산 보너스: 빠른 클리어·무피격 층
+      const f = FLOORS[G.floor - 1], par = f && f.boss ? META.BONUS.parBoss : META.BONUS.par;
+      if (G.time - r.floorT0 <= par) r.fast++;
+      if (!r.floorHurt) r.noHit++;
+      r.floorT0 = null;
+    }
     G.stairs = G.map && G.map.stairs ? { x: G.map.stairs.x, y: G.map.stairs.y } : { x: 1.5, y: 1.5 };
     SFX.play('clear');
     HUD.banner('CLEAR!', G.floor >= FLOORS.length ? '탈출구가 열렸다' : '계단이 나타났다');

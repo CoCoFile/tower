@@ -71,12 +71,28 @@ const Meta = {
     const g = META.GOLD;
     const parts = [['처치', r.kills, r.kills * g.kill], ['보스', r.bosses, r.bosses * g.boss], ['오른 층', floors, floors * g.floor]];
     if (clear) parts.push([FLOORS.length + '층 돌파', 1, g.clear]);
+    // 보너스
+    const B = META.BONUS, rec = this.records(), best = [];
+    const mark = (k, v, lower) => { const o = rec[k]; if (v > 0 && (o == null || (lower ? v < o : v > o))) { rec[k] = v; best.push(k); return ' <i>최고 기록</i>'; } return ''; };
+    if (r.fast) parts.push(['빠른 클리어', r.fast + '층', r.fast * B.fast]);
+    if (r.noHit) parts.push(['무피격', r.noHit + '층', r.noHit * B.noHit]);
+    const dps = Math.round(r.bestDps || 0), hit = Math.round(r.bestHit || 0);
+    if (dps) parts.push(['최고 DPS' + mark('dps', dps), dps, Math.min(B.dpsMax, Math.round(dps / B.dpsPer))]);
+    if (hit) parts.push(['최고 한 방' + mark('hit', hit), hit, Math.min(B.hitMax, Math.round(hit / B.hitPer))]);
+    if (clear) {
+      const t = Math.round(G.time - (r.t0 || 0)), par = floors * B.timePer;
+      const tb = Math.min(B.timeMax, Math.max(0, Math.round((par - t) / B.timeDiv)));
+      parts.push(['돌파 시간' + mark('time' + (r.startFloor || 1), t, true), `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, tb]);
+    }
+    if (best.length) this.saveRecords(rec);
     let sum = parts.reduce((s, x) => s + x[2], 0);
     const gu = this.val('goldUp');
     if (gu) { const b = Math.round(sum * gu); parts.push(['골드 강화', `+${Math.round(gu * 100)}%`, b]); sum += b; }
     const d = this.load(); d.gold += sum; d.total += sum; this.save();
     return { sum, parts };
   },
+  records() { try { return JSON.parse(localStorage.getItem('tower.records')) || {}; } catch (e) { return {}; } },
+  saveRecords(r) { try { localStorage.setItem('tower.records', JSON.stringify(r)); } catch (e) {} },
   settleHtml(res) {
     if (!res) return '';
     return `<div class="settle">${res.parts.map(([n, c, v]) => `<span>${n} ${c} → <b>+${v}</b></span>`).join('')}</div>
@@ -176,7 +192,7 @@ const EquipUI = {
       ['👟', '이동 속도', p.spd.toFixed(2)],
     ];
     const extra = [
-      [fireAtk(p) > 0, '화염 속성', `${fireAtk(p)}<small> (화염 피해 +${fireAtk(p)}%)</small>`],
+      [fireAtk(p) > 0, '화기 속성', `${fireAtk(p)}<small> (화기 피해 +${fireAtk(p)}%)</small>`],
       [iceAtk(p) > 0, '냉기 속성', `${iceAtk(p)}<small> (냉기 피해 +${iceAtk(p)}%)</small>`],
       [voltAtk(p) > 0, '뇌기 속성', `${voltAtk(p)}<small> (뇌기 피해 +${voltAtk(p)}%)</small>`],
       [crystalMax(p) > 0, '얼음 결정', `${crystalCount(p)}/${crystalMax(p)}<small> (하나 = HP ${Math.round(crystalSize(p))})</small>`],

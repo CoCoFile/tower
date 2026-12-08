@@ -82,6 +82,7 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.team === 'player' && tgt.crystHp > 0) { dmg = crystalAbsorb(tgt, src, dmg); if (dmg <= 0) { tgt.hitFlash = 0.08; return 0; } }
   if (tgt.team === 'enemy' && tgt.chill > 0) storeChillDmg(tgt, dmg, opt);   // 절대영도: 한기 동안 받은 피해 저장
   tgt.hp -= dmg;
+  if (G.run && dmg > 0) runDmg(src, tgt, dmg);
   tgt.hitFlash = 0.12;
   if (tgt.team === 'player') { if (!blocked) SFX.play('hurt'); }
   else if (opt.fx && opt.fire) SFX.play('fire');
@@ -210,4 +211,17 @@ function updateFx(dt) {
   G.effects = G.effects.filter(e => e.t < e.max);
   for (const t of G.texts) t.t += dt;
   G.texts = G.texts.filter(t => t.t < t.max);
+}
+
+// 정산 보너스용 기록: 내가 준 피해(최고 한 방·5초 최고 DPS), 이번 층 피격 여부
+function runDmg(src, tgt, dmg) {
+  const r = G.run;
+  if (tgt === G.player) { r.floorHurt = true; return; }
+  if (tgt.team !== 'enemy' || src !== G.player) return;
+  if (dmg > r.bestHit) r.bestHit = dmg;
+  const W = META.BONUS.dpsWin;
+  r.win.push([G.time, dmg]); r.winSum += dmg;
+  while (r.win.length && r.win[0][0] < G.time - W) r.winSum -= r.win.shift()[1];
+  const dps = r.winSum / W;
+  if (dps > r.bestDps) r.bestDps = dps;
 }

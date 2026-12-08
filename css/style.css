@@ -192,7 +192,7 @@ body.touch #meta-body, body.touch #meta-body * { touch-action: pan-y; }
 .mnext { color: #8fd18f; }
 .mbuy { min-width: 86px; padding: 6px 10px; }
 .mbuy:disabled { opacity: .45; cursor: default; }
-.settle { display: flex; gap: 14px; justify-content: center; margin-top: 8px; font-size: 13px; color: #ccc; }
+.settle { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin-top: 8px; font-size: 13px; color: #ccc; }
 .settle b { color: #ffd23f; }
 .settle-sum { margin-top: 6px; font-size: 18px; }
 .settle-sum b { color: #ffd23f; }
@@ -466,3 +466,4 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 .as-rules { margin: 8px 0 0; padding-left: 20px; font-size: 14px; color: #aaa; line-height: 1.6; }
 #hud-right #autoset-btn { font-size: 12px; }
 #autoset { background: rgba(8,10,12,0.96); }
+.settle i { color: #8fd8ff; font-style: normal; font-size: 11px; }

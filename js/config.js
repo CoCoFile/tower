@@ -422,7 +422,9 @@ const META = {
   BASE_SLOTS: 8,                        // 장신구 칸 (레벨업 장신구만 셈)
   EQUIP_SLOTS: 3,                       // 장비 칸 (보스 드랍 = 장비, 장신구와 따로 쌓임)
   REVIVE_HP: 0.5,                       // 부활 강화: HP 50%로 일어남
-  GOLD: { kill: 1, boss: 20, floor: 10, clear: 150 },   // 처치 1 · 보스 처치 20 · 오른 층마다 10 · 끝 층 돌파 +150
+  GOLD: { kill: 1, boss: 20, floor: 10, clear: 150 },
+  // 정산 보너스: 빠른 클리어(일반 30초·보스 60초 안) 층마다 · 무피격 층마다 · 최고 DPS(5초) · 최고 한 방 · 돌파 시간(층당 60초 기준보다 빠른 만큼)
+  BONUS: { par: 30, parBoss: 60, fast: 5, noHit: 5, dpsWin: 5, dpsPer: 20, dpsMax: 150, hitPer: 50, hitMax: 50, timePer: 60, timeDiv: 3, timeMax: 200 },   // 처치 1 · 보스 처치 20 · 오른 층마다 10 · 끝 층 돌파 +150
   RETRY: false,                         // 죽으면 그 층 다시 도전 (false = 판 끝)
 };
 const META_UPGRADES = [
@@ -467,7 +469,7 @@ const ELEMENTS = {
              { n: 4, desc: '평타에 대지 속성: 15% 확률로 0.7초 기절' },
              { n: 6, desc: '7초마다 적 주변에 땅기둥이 솟았다 폭발 (ATK 120% + 기절)' } ] },
   // 화염: 콤보는 묶음(FIRE_LINES)별. 묶음 없는 공용 화염템(불사조 깃털)만 여기로 → 콤보 없음
-  fire:   { name: '화염', color: '#ff7a3d', icon: '🔥', tiers: [], allFire: true },   // 불사조 깃털: 모든 화염 세트 +1
+  fire:   { name: '화기', color: '#ff7a3d', icon: '🔥', tiers: [], allFire: true },   // 불사조 깃털: 모든 화염 세트 +1
   // 냉기: 세트(ICE_LINES)별. 세트 없는 공용 냉기템(혹한의 뿔피리)만 여기로 → 모든 냉기 세트 +1
   ice:    { name: '냉기', color: '#8fdcff', icon: '❄', tiers: [], allIce: true },
   volt:   { name: '뇌기', color: '#b49cff', icon: '⚡', tiers: [], allVolt: true },   // 뇌신의 북: 모든 뇌기 세트 +1
@@ -495,9 +497,9 @@ const ACCESSORIES = [
   { id: 'flame_sheath', el: 'fire', line: 'blade', rarity: 'common', name: '불꽃 검집',     stat: { atk: 2 },  fx: 'emberBasic',
     desc: '적중 시 화상 1중첩 (평타·스킬 공통)' },
   { id: 'flame_edge',   el: 'fire', line: 'blade', rarity: 'common', name: '화염 날',       stat: { crit: 0.04 }, fx: 'edge',
-    desc: '적중 시 화염 추가타 ATK 25% (0.3초마다 한 번)' },
+    desc: '적중 시 화기 추가타 ATK 25% (0.3초마다 한 번)' },
   { id: 'heat_charm',   el: 'fire', line: 'blade', rarity: 'common', name: '열기 부적',     stat: { atk: 1, fireAtk: 30 },
-    desc: '화염 속성 +30 (화염 속성 1당 모든 화염 피해 +1%: 화상·점화·용암·태양검 포함)' },
+    desc: '화기 속성 +30 (화기 속성 1당 모든 화기 피해 +1%: 화상·점화·용암·태양검 포함)' },
   { id: 'scorch_grip',  el: 'fire', line: 'blade', rarity: 'common', name: '그을린 손잡이', stat: { atk: 1 },  fx: 'scorchCrit',
     desc: '화상 상태의 적에게 치명타 확률 +12%' },
   { id: 'ember_spray',  el: 'fire', line: 'blade', rarity: 'rare',   name: '불씨 흩뿌리개', stat: { atk: 2 },  fx: 'emberSplash',
@@ -507,9 +509,9 @@ const ACCESSORIES = [
   { id: 'flame_ward',   el: 'fire', line: 'blade', rarity: 'rare',   name: '화염 방패',     stat: { def: 4 },  fx: 'flameAura',
     desc: '피격 시 공격한 근접 적에게 화상 3중첩 (0.5초마다 한 번)' },
   { id: 'hell_brand',   el: 'fire', line: 'blade', rarity: 'epic',   name: '업화의 낙인',   stat: { atk: 3 },  fx: 'brand',
-    desc: '스킬 적중 시 대상에게 5초 낙인: 화염 저항 -30 (받는 화염 피해 +30%), 화상 최대 중첩 +5' },
+    desc: '스킬 적중 시 대상에게 5초 낙인: 화기 저항 -30 (받는 화기 피해 +30%), 화상 최대 중첩 +5' },
   { id: 'sun_sword',    el: 'fire', line: 'blade', rarity: 'sig',    name: '태양검',        stat: { atk: 3 },  fx: 'sunSword', sig: true,
-    desc: '공격(평타·스킬 사용) 5회마다 지금 공격하는 적의 머리 위에 태양검이 내리꽂힘: 대상 ATK 170% 화염 + 주변 1.5칸 70% + 화상 2중첩' },
+    desc: '공격(평타·스킬 사용) 5회마다 지금 공격하는 적의 머리 위에 태양검이 내리꽂힘: 대상 ATK 170% 화기 + 주변 1.5칸 70% + 화상 2중첩' },
   // ② 점화·폭발: 화상을 쌓고 터뜨림
   { id: 'ignite_stone', el: 'fire', line: 'ignite', rarity: 'common', name: '점화석',       stat: { crit: 0.04 }, fx: 'ignite',
     desc: '점화 가능 + 점화 조건 3 → 2중첩, 점화 피해 +20% (점화: 화상 중첩을 모두 소모해 주변 1.5칸에 중첩당 ATK 40%)' },
@@ -545,12 +547,12 @@ const ACCESSORIES = [
   { id: 'magma_armor',  el: 'fire', line: 'lava', rarity: 'rare',   name: '마그마 갑옷',   stat: { def: 4 },  fx: 'lavaHeal',
     desc: '용암 위에서 초당 최대 HP 1.5% 재생' },
   { id: 'lava_wave',    el: 'fire', line: 'lava', rarity: 'epic',   name: '용암 파도',     stat: { atk: 3 },  fx: 'lavaPop',
-    desc: '용암 소멸 시 폭발: 주변에 ATK 60% 화염 피해 (적마다 0.3초마다 1회)' },
+    desc: '용암 소멸 시 폭발: 주변에 ATK 60% 화기 피해 (적마다 0.3초마다 1회)' },
   { id: 'volcano',      el: 'fire', line: 'lava', rarity: 'sig',    name: '화산의 핵',     stat: { hp: 20 },  fx: 'volcano', sig: true,
-    desc: '용암 2개 이상 중첩 지점에서 화산 분출: 용암탄 8발 (발당 ATK 120% 화염 + 작은 용암, 쿨타임 6초)' },
+    desc: '용암 2개 이상 중첩 지점에서 화산 분출: 용암탄 8발 (발당 ATK 120% 화기 + 작은 용암, 쿨타임 6초)' },
   // 화염 (모든 화염 세트 개수 +1)
   { id: 'phoenix_feather', el: 'fire', rarity: 'epic', name: '불사조 깃털', stat: {}, fx: 'phoenix', allFire: true,
-    desc: '모든 화염 세트(불꽃 칼날·점화·폭발·용암 장판) 개수 +1. 사망 시 1회 HP 40%로 부활 + 주변 3칸 화염 폭발 (ATK 200% + 화상 5중첩)' },
+    desc: '모든 화기 세트(불꽃 칼날·점화·폭발·용암 장판) 개수 +1. 사망 시 1회 HP 40%로 부활 + 주변 3칸 화기 폭발 (ATK 200% + 화상 5중첩)' },
   // ---- 냉기 (2026-12-07): ① 절대영도(제압) ② 서리 군주(머릿수) ③ 빙정 갑주(생존). 공통 상태 = 한기 (CHILL)
   //      화염과 같은 구조: 세트마다 일반 4 · 레어 3 · 영웅 1 + 시그니처 1. 세트끼리 직접 연계 없음 (한기만 같이 씀)
   // ① 절대영도: 한기를 쌓아 느리게 → 얼리고 → 깨뜨림
@@ -666,9 +668,9 @@ const RARITY = {
 const FIRE_LINES = {
   blade:  { name: '불꽃 칼날', color: '#ffd23f', icon: '🗡',
     tiers: [ { n: 2, desc: '적중 시 화상 1중첩' },
-             { n: 4, desc: '화상 지속 4초 → 6초, 화염 속성 +20' },
+             { n: 4, desc: '화상 지속 4초 → 6초, 화기 속성 +20' },
              { n: 6, desc: '적중 시 화상 중첩 +1' },
-             { n: 8, desc: '8회 공격마다 화염 범위 베기 (태양검의 절반 위력)' } ] },
+             { n: 8, desc: '8회 공격마다 화기 범위 베기 (태양검의 절반 위력)' } ] },
   ignite: { name: '점화·폭발', color: '#ff7a3d', icon: '💥',
     tiers: [ { n: 2, desc: '점화 활성화: 적중 시 화상 1중첩, 화상 3중첩 이상인 적 공격 시 점화' },
              { n: 4, desc: '점화 폭발 피해 +25%, 화상 3중첩 이상인 적은 받는 피해 +15%' },
@@ -729,7 +731,7 @@ const FROST_HORN = { cd: 35, mult: 1.5, chill: 5, killCd: 1 };
 const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 
 const ACC_STAT_TEXT = {
-  atk: v => `공격 +${v}`, fireAtk: v => `화염 속성 +${v}`, iceAtk: v => `냉기 속성 +${v}`, voltAtk: v => `뇌기 속성 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,
+  atk: v => `공격 +${v}`, fireAtk: v => `화기 속성 +${v}`, iceAtk: v => `냉기 속성 +${v}`, voltAtk: v => `뇌기 속성 +${v}`, def: v => `방어 +${v}`, hp: v => `최대 HP +${v}`, crit: v => `치명 +${Math.round(v * 100)}%`,
   atkSpd: v => `공속 +${Math.round(v * 100)}%`, spd: v => `이동 +${Math.round(v * 100)}%`, skillDmg: v => `스킬 피해 +${Math.round(v * 100)}%`,
   cdRed: v => `쿨타임 -${Math.round(v * 100)}%`, lifesteal: v => `흡혈 ${Math.round(v * 100)}%`, regen: v => `초당 HP ${(v * 100).toFixed(1)}% 회복`,
 };
