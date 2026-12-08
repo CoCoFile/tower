@@ -195,6 +195,13 @@ function autoControl(p, dt) {
     if (near && p.atkCd > 0.15) { moveAway(p, near, dt); return; }
   }
 
+  // 질풍: 번개 돌진을 공격에도 씀 — 대상을 꿰뚫고 지나가게 (수동처럼. 회피 모드에서 충전이 1개뿐이면 근처에 예고 중인 적이 없을 때만)
+  if (t && !threat && galeOn(p) && p.dodgeCd <= 0 && !(p.dodgeT > 0) && !(p.skillLockT > 0) && !(p.castT > 0)) {
+    const ch = dodgeStat(p, 'charges') || 1, left = ch > 1 ? (p.dodgeCharges === undefined ? ch : p.dodgeCharges) : 1;
+    const calm = !G.enemies.some(e => !e.dead && e.windupT > 0 && dist(e, p) < 4);
+    const d = dist(p, t), D = dodgeStat(p, 'dist');
+    if ((mode === 'def' || left >= 2 || calm) && d >= 0.6 && d <= D - 0.4) { doDodge(p, t.x - p.x, t.y - p.y); return; }
+  }
   // 스킬
   // 스킬 (Q → E 순서로 준비된 것 사용)
   for (let slot = 0; slot < p.skills.length && t; slot++) {
