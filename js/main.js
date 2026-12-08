@@ -215,6 +215,7 @@ const Game = {
       updatePoison(dt);
       updateCaveFall(dt);                              // 동굴: 떨어지는 종유석
       updateThroneTreasure(dt);                        // 알현실: 보물 더미 금화 폭탄
+      updateArena(dt);                                 // 보스 전장 기믹 (5·10·15·25·30·35층)
       updateTraps(dt);
       resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem && !e.data.fixed) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
       updateAccessory(p, dt);

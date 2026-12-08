@@ -16,7 +16,7 @@ function applyHit(src, tgt, mult, opt) {
   const baseMult = mult;
   if (!tgt || tgt.dead) return;
   if (tgt.submerged) return 0;                         // 물속 (암살자 잠수)
-  if (tgt.invulnT > 0) { addText(tgt, '회피', '#8fd3ff'); return; }
+  if (tgt.invulnT > 0 && !opt.raid) { addText(tgt, '회피', '#8fd3ff'); return; }   // 레이드 기믹(반쪽·안전지대·엄폐)은 구르기로 못 넘김
   if (tgt.prisonT > 0) { prisonReflect(tgt, src, calcDamage(src, tgt, mult, opt).dmg); return 0; }   // 얼음 감옥: 받은 피해 전부 반사
   if (tgt.shielded) { if (!(tgt.shieldTxtT > G.time)) { addText(tgt, '보호막', '#ffd23f'); tgt.shieldTxtT = G.time + 0.4; } return 0; }
   if (tgt.stealthT > 0) breakStealth(tgt);
@@ -51,7 +51,7 @@ function applyHit(src, tgt, mult, opt) {
   const pb = tgt.team === 'player' && perfectOf(tgt);
   const sup = tgt.team === 'player' && supportOf(tgt);
   const meleeSrc = src && src.team === 'enemy' && (src.data.attackType === 'melee' || src.data.attackType === 'lunge') && dist(src, tgt) < 2.5;
-  if (pb && tgt.blocking && (tgt.blockT || 0) <= pb.window) {
+  if (pb && tgt.blocking && !opt.raid && (tgt.blockT || 0) <= pb.window) {
     if (sup && sup.counter && meleeSrc) applyHit(tgt, src, sup.perfectCounter);   // 반격 막기: 완벽 반격
     addText(tgt, '완벽 막기!', '#9fe0ff', true, -40); SFX.play('parry');
     addEffect({ type: 'ring', x: tgt.x, y: tgt.y, max: 0.35, color: '#9fe0ff', r: 1.1 });
@@ -61,7 +61,7 @@ function applyHit(src, tgt, mult, opt) {
     }
     return;
   }
-  if (tgt.blocking) {
+  if (tgt.blocking && !opt.raid) {
     dmg = Math.max(1, Math.round(dmg * (1 - CFG.BLOCK.reduce - (tgt.blockUp || 0))));
     blocked = true; SFX.play('block');
     if (sup && sup.counter && meleeSrc) G.delayed.push({ t: 0.05, fn: () => { if (!src.dead) applyHit(tgt, src, sup.counter); } });

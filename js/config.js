@@ -8,7 +8,7 @@ const CFG = {
   THRONE_COIN: { first: 4, cd: 5.5, cd2: 3.6, n: 2, n2: 3, shake: 0.55, flight: 1.0, gap: 0.18, r: 0.75, mult: 1.2, near: 0.75, enemyPct: 0.2 },
   CAVE_FALL: { cdA: 7, cdB: 3.2, warnA: 1.15, warnB: 0.85, r: 0.65, mult: 1.3, near: 0.65, enemyPct: 0.25, bossPct: 0.06, first: 3 },
   // 오토가 공격을 알아챌 확률 (공격 하나당 한 번) + 알아챈 뒤 반응 시간(초). 구르기는 회피기마다 react 값(전사 구르기 0.55)
-  AUTO_AWARE: { block: 0.65, blockProj: 0.55, aoe: 0.7, curse: 0.45, dodgeShare: 0.5, delay: 0.15 },
+  AUTO_AWARE: { block: 0.65, blockProj: 0.55, aoe: 0.7, curse: 0.45, raid: 0.8, dodgeShare: 0.5, delay: 0.15 },
   POOL_SLOW: 0.7,                      // 늪 물웅덩이 안 이동 속도 (리자드맨 빼고)
   MOVE_ATK_SLOW: 1,           // 수동: 움직이며 평타 휘두르는 동안 이동 속도 (2026-12-08 사용자: 감속 없앰)
   AUTO_BASIC_R: 1.0,          // 수동 조작: 서 있을 때 사거리 + 이 거리 안 적을 자동으로 평타
@@ -396,6 +396,22 @@ ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
 // ------------------------------------------------------------
 // 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
 const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : 'stone';   // 21~40층 리자드맨의 늪지 정원
+// 보스 전장 기믹 (arena.js): 층마다 레이드형 1 + 탄막·코스형 1. mult = 보스 공격력 배율, cd·first 초 (HP 50% 아래면 쿨 25% 빨리)
+const ARENA_CFG = {
+  altar:   { p1: { kind: 'spiral', first: 6, cd: 15, cast: 3.2, arms: 3, every: 0.2, speed: 2.8, spin: 1.5, mult: 0.4, size: 5, color: '#7dff8a', text: '영혼 불꽃 나선!' },
+             p2: { kind: 'half', first: 11, cd: 17, warn: 2.3, mult: 1.8, text: '제단의 심판!' } },
+  den:     { p1: { kind: 'rings', first: 5, cd: 14, cast: 0.8, n: 3, gap: 0.9, speed: 3.4, w: 0.55, gapW: 1.25, mult: 0.9, text: '대지 충격파!' },
+             p2: { kind: 'charge', first: 11, cd: 17, warn: 2.3, mult: 2.0, speed: 15, w: 0.6, stun: 3, text: '돌격 표식!' } },
+  warcamp: { p1: { kind: 'lanes', first: 7, cd: 15, warn: 2.0, bw: 1.7, run: 0.8, mult: 1.1, text: '돌격대, 쓸어버려라!' },
+             p2: { kind: 'tether', first: 12, cd: 16, warn: 1.3, dur: 3.5, tick: 0.35, w: 0.5, mult: 0.35, text: '영혼 사슬!' } },
+  shrine:  { p1: { kind: 'knives', first: 6, cd: 12, waves: 3, n: 14, gap: 0.45, speed: 5, mult: 0.5, text: '표창 일제 투척!' },
+             p2: { kind: 'cross', first: 13, cd: 20, warn: 1.5, lines: 5, step: 0.2, w: 1.0, mult: 1.6, text: '그림자 십자 베기!' } },
+  hunt:    { p1: { kind: 'cover', first: 9, cd: 17, warn: 2.8, mult: 3.0, text: '사냥 표식 — 숨어라!' },
+             p2: { kind: 'fan', first: 4, cd: 11, volleys: 4, n: 9, spread: 1.25, gap: 0.35, speed: 9, mult: 0.45, text: '화살 부채!' } },
+  moon:    { p1: { kind: 'safe', first: 12, cd: 20, warn: 3.2, zones: 2, r: 1.15, mult: 2.6, text: '달빛 아래로!' },
+             p2: { kind: 'spiral', first: 5, cd: 13, cast: 3.0, arms: 4, every: 0.2, speed: 2.6, spin: 1.3, mult: 0.4, size: 5, color: '#ffb0e0', text: '꽃잎 소용돌이!' } },
+};
+
 const FLOORS = [
   { n: 1, spawns: [['goblin', 4]] },
   { n: 2, spawns: [['goblin', 3], ['goblin_archer', 1]] },

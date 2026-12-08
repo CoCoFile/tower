@@ -5,31 +5,39 @@
 // 나를 노리는 위협 찾기: 근접 공격 예고 or 날아오는 투사체
 function findThreat(p) {
   let best = null;
+  const bk = b => b.pr !== undefined ? b.pr : b.eta;   // 보스 전장 기믹은 '남은 시간 - 가는 데 걸리는 시간'으로 비교
   for (const e of G.enemies) {
     if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee' || e.stunT > 0 || e.frozenT > 0) continue;
     if (e.atkFoe && e.atkFoe.team === 'minion' && !e.data.attacks) continue;   // 망자를 노리는 공격은 무시
     if (dist(e, p) <= e.range + 0.6) {
-      if (!best || e.windupT < best.eta) best = { kind: 'melee', src: e, eta: e.windupT };
+      if (!best || e.windupT < bk(best)) best = { kind: 'melee', src: e, eta: e.windupT };
     }
   }
   for (const e of G.enemies) {                         // 창병 돌진 예고: 경로 안이면 근접처럼
     if (e.dead || !(e.windupT > 0) || !(e.data.attackType === 'lunge' || e.curAtk === 'dash')) continue;
-    if (inLungePath(e, p, 0.3) && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
+    if (inLungePath(e, p, 0.3) && (!best || e.windupT < bk(best))) best = { kind: 'melee', src: e, eta: e.windupT };
   }
   if (G.hazards && G.hazards.some(h => h.until < G.time - 0.1)) G.hazards = G.hazards.filter(h => h.until >= G.time - 0.1);   // 끝난 장판 정리 (독 안개 장판이 안 지워져 오토가 계속 막고 서 있던 문제)
+  for (const h of G.hazards || []) {                   // 보스 전장 기믹 (arena.js): 안전한 자리로 가기 / 선에서 빠지기
+    if (!h.shape) continue;
+    const th = arenaThreat(h, p);
+    if (!th) continue;
+    const pr = th.kind === 'goto' ? Math.max(0.02, th.eta - Math.hypot(th.tx - p.x, th.ty - p.y) / Math.max(0.5, p.spd) - 0.35) : th.eta;   // 가야 할 거리만큼 급함
+    if (!best || pr < bk(best)) best = Object.assign(th, { pr });
+  }
   for (const h of G.hazards || []) {                   // 바닥 장판 (고블린 킹 저주 낙인)
-    if (dist(h, p) > h.r + 0.4) continue;
+    if (h.shape || dist(h, p) > h.r + 0.4) continue;
     const eta = h.until - G.time;
     if (eta <= 0) continue;
-    if (!best || eta < best.eta) best = { kind: 'aoe', src: h, eta };
+    if (!best || eta < bk(best)) best = { kind: 'aoe', src: h, eta };
   }
   for (const e of G.enemies) {                         // 대드루이드 달빛 폭발 (근접처럼 막기·구르기)
     if (e.dead || !e.data.druid || !(e.windupT > 0) || e.curAtk !== 'nova') continue;
-    if (dist(e, p) <= e.data.druid.nova.r + 0.5 && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
+    if (dist(e, p) <= e.data.druid.nova.r + 0.5 && (!best || e.windupT < bk(best))) best = { kind: 'melee', src: e, eta: e.windupT };
   }
   for (const e of G.enemies) {                         // 고블린 킹 위엄 (근접처럼 막기·구르기)
     if (e.dead || !e.data.kingAI || !(e.windupT > 0) || e.curAtk !== 'majesty') continue;
-    if (dist(e, p) <= e.data.kingAI.majesty.r + 0.5 && (!best || e.windupT < best.eta)) best = { kind: 'melee', src: e, eta: e.windupT };
+    if (dist(e, p) <= e.data.kingAI.majesty.r + 0.5 && (!best || e.windupT < bk(best))) best = { kind: 'melee', src: e, eta: e.windupT };
   }
   for (const pr of G.projectiles) {
     if (pr.team !== 'enemy') continue;
@@ -40,7 +48,7 @@ function findThreat(p) {
     const perp = Math.abs(rx * pr.vy - ry * pr.vx) / sp; // 경로와의 거리
     if (perp > 0.6) continue;
     const eta = along / sp;
-    if (!best || eta < best.eta) best = { kind: 'proj', src: pr, eta, vx: pr.vx / sp, vy: pr.vy / sp };
+    if (!best || eta < bk(best)) best = { kind: 'proj', src: pr, eta, vx: pr.vx / sp, vy: pr.vy / sp };
   }
   return best;
 }
@@ -60,7 +68,8 @@ function chooseTarget(p, mode) {
 function bestDodgeDir(p, threat) {
   let cands;
   if (threat.kind === 'melee' || threat.kind === 'aoe') {
-    let d = norm(p.x - threat.src.x, p.y - threat.src.y);
+    const S = threat.away || threat.src;
+    let d = norm(p.x - S.x, p.y - S.y);
     if (!d.l) d = norm(Math.random() - 0.5, Math.random() - 0.5);
     cands = [d, { x: -d.y, y: d.x }, { x: d.y, y: -d.x }];
   } else {
@@ -98,8 +107,8 @@ function threatAware(p, th, mode, dt) {
   let r = p.aw.get(key);
   if (!r) {
     // 막기·구르기 둘 다 되는 직업(전사)은 위협마다 랜덤으로 고름 / 막기가 없으면 구르기
-    const choice = th.kind === 'aoe' ? 'walk' : !canHoldBlock(p) ? 'dodge' : Math.random() < A.dodgeShare ? 'dodge' : 'block';
-    const ch = th.kind === 'aoe' ? (th.src.grp && th.src.grp.curse ? A.curse : A.aoe) : choice === 'block' ? (th.kind === 'proj' ? A.blockProj : A.block) : dodgeStat(p, 'react');
+    const choice = th.kind === 'aoe' || th.kind === 'goto' ? 'walk' : !canHoldBlock(p) ? 'dodge' : Math.random() < A.dodgeShare ? 'dodge' : 'block';
+    const ch = th.kind === 'goto' ? A.raid : th.kind === 'aoe' ? (th.src.grp && th.src.grp.curse ? A.curse : A.aoe) : choice === 'block' ? (th.kind === 'proj' ? A.blockProj : A.block) : dodgeStat(p, 'react');
     r = { seen: Math.random() < Math.min(0.95, ch + (p.autoSkill || 0)), t0: G.time, choice };
     p.aw.set(key, r);
   }
@@ -171,9 +180,19 @@ function autoControl(p, dt) {
     }
   }
   // 방어 모드: 위협 오면 막기
+  if (threat && threat.kind === 'goto') {              // 보스 전장 기믹: 안전한 자리(틈·엄폐·안전지대)로 감, 멀면 구르기로 서두름
+    const dx = threat.tx - p.x, dy = threat.ty - p.y, d = Math.hypot(dx, dy);
+    if (d > 0.2) {
+      const late = threat.eta < d / Math.max(0.5, p.spd) + 0.3;
+      if (((threat.roll && threat.eta <= 0.22) || (late && d > 1.2)) && p.dodgeCd <= 0 && !(p.dodgeT > 0) && !(p.skillLockT > 0)) { const n = norm(dx, dy); doDodge(p, n.x, n.y); return; }
+      moveToward(p, threat.tx, threat.ty, dt, 0.1); return;
+    }
+    if (t && !t.dead && dist(p, t) <= p.range + 0.3) tryBasicAttack(p, t);   // 자리에서 닿는 적만 때림
+    return;
+  }
   if (threat && threat.kind === 'aoe') {               // 장판: 걸어서 빠짐, 터지기 직전이면 구르기 (막고 서 있지 않음)
     if (threat.eta <= 0.25 && p.dodgeCd <= 0 && !(p.dodgeT > 0)) { const d = bestDodgeDir(p, threat); doDodge(p, d.x, d.y); return; }
-    const x0 = p.x, y0 = p.y; moveAway(p, threat.src, dt);
+    const x0 = p.x, y0 = p.y; moveAway(p, threat.away || threat.src, dt);
     if (Math.hypot(p.x - x0, p.y - y0) > 0.001) return;  // 벽에 막혀 못 움직이면 그냥 싸움
   }   // 장판은 먼저 걸어서 빠지고, 늦으면 막기·구르기
   // 구르기로 고른 위협인데 구르기가 쿨이면 막기로 (막기가 있을 때)
@@ -196,7 +215,7 @@ function autoControl(p, dt) {
       doDodge(p, d.x, d.y);
       return;
     }
-    if ((threat.kind === 'melee' && (p.dodgeCd > 0 || !mpOk)) || threat.kind === 'aoe') { moveAway(p, threat.src, dt); return; }   // 못 구르면 뒤로 물러남 (장판은 걸어서라도 빠짐)   // 못 구르면 뒤로 물러남
+    if ((threat.kind === 'melee' && (p.dodgeCd > 0 || !mpOk)) || threat.kind === 'aoe') { moveAway(p, threat.away || threat.src, dt); return; }   // 못 구르면 뒤로 물러남 (장판은 걸어서라도 빠짐)   // 못 구르면 뒤로 물러남
   }
 
   // 원거리 직업은 방어/회피 모드에서 근접 적과 거리 유지(카이팅)
@@ -268,6 +287,7 @@ function updateEnemy(e, dt) {
     e.kbT -= dt; e.x += e.kbVx * dt; e.y += e.kbVy * dt; clampToMap(e);
   }
   if (e.lungeT > 0) { updateLunge(e, dt); return; }   // 창병 돌진 중
+  if (e.chanT > 0) { e.chanT -= dt; if (e.stunT > 0) e.chanT = 0; return; }   // 보스 전장 기믹 시전 중 (제자리)
   if (e.stunT > 0) { cancelWindup(e); return; }        // 기절하면 공격 예고가 끊김 (예고가 멈춘 채 남아 오토가 계속 막기만 하던 문제)
   if (e.rootT > 0) e.rootT -= dt;
   const p = G.player;
@@ -460,7 +480,17 @@ function updateLunge(e, dt) {
   e.lungeT -= dt;
   const ox = e.x, oy = e.y;
   e.x += e.lungeV.x * st; e.y += e.lungeV.y * st; clampToMap(e); resolveObstacles(e, 0.35);
-  if (Math.hypot(e.x - ox, e.y - oy) < e.lungeV.x * st * 0.2 && Math.hypot(e.lungeV.x, e.lungeV.y) * st > 0.01) e.lungeT = Math.min(e.lungeT, 0.02);   // 벽·장애물에 막히면 멈춤
+  const moved = Math.hypot(e.x - ox, e.y - oy), want = Math.hypot(e.lungeV.x, e.lungeV.y) * st;
+  if (want > 0.01 && moved < want * 0.2) {             // 벽·장애물에 막히면 멈춤
+    e.lungeT = Math.min(e.lungeT, 0.02);
+    const pil = L.pillarStun && G.map && G.map.obstacles.find(o => o.type === 'rockpillar' && Math.hypot(o.x - e.x, o.y - e.y) < o.r + 0.9);
+    if (pil) {                                          // 홉고블린 돌진이 돌기둥에 부딪힘 → 기절
+      e.stunT = L.pillarStun; cancelWindup(e); addText(e, '기둥 충돌!', '#ffd23f', true, -60);
+      G.shake = Math.max(G.shake || 0, 0.5); SFX.play('quake', 0.9); hitStop(0.08);
+      spawnParticles(pil.x, pil.y, { n: 24, color: ['#8a8278', '#6a635a', '#a8a090'], speed: 3.5, up: 4, size: 5 });
+      addEffect({ type: 'crack', x: e.x, y: e.y, max: 1, color: 'rgba(30,20,10,0.8)', lines: makeCrack(7, 1) });
+    }
+  }
   if (Math.random() < 0.6) spawnParticles(e.x, e.y, { n: 1, color: ['#c8b89a'], speed: 0.5, up: 0.6, life: 0.4 });
   const p = G.player, r = L.w + 0.3;
   const touch = u => { const t = segT(ox, oy, e.x, e.y, u.x, u.y); return Math.hypot(u.x - (ox + (e.x - ox) * t), u.y - (oy + (e.y - oy) * t)) <= r; };

@@ -511,7 +511,7 @@ const Render = {
     const ctx = this.ctx, s = ISO.toScreen(o.x, o.y), sc = o.s, p = G.player, M = G.map;
     const behind = p && !p.dead && (p.x + p.y) < (o.x + o.y) && Math.hypot(p.x - o.x, p.y - o.y) < 2.2;
     ctx.save();
-    if (behind && (o.type === 'tree' || o.type === 'pillar' || o.type === 'deadtree')) ctx.globalAlpha = 0.45;
+    if (behind && (o.type === 'tree' || o.type === 'pillar' || o.type === 'deadtree' || o.type === 'rockpillar' || o.type === 'tent' || o.type === 'moonstone' || o.type === 'runestone' || o.type === 'banner' || o.type === 'ruinpillar')) ctx.globalAlpha = 0.45;
     const dry = M && M.dry;
     if (o.type === 'tree') {
       const sway = Math.sin(G.time * 1.3 + o.v * 6) * 1.5;
@@ -531,6 +531,7 @@ const Render = {
       ctx.fillStyle = '#8a8a80'; ctx.beginPath(); ctx.ellipse(s.x - 4 * k, s.y - 12 * k, 10 * k, 6 * k, -0.2, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#a8a89c'; ctx.beginPath(); ctx.ellipse(s.x - 6 * k, s.y - 14 * k, 4 * k, 2 * k, -0.2, 0, Math.PI * 2); ctx.fill();
       if (o.v > 0.6) { ctx.fillStyle = '#5d8a3e'; ctx.beginPath(); ctx.ellipse(s.x + 6 * k, s.y - 4 * k, 6 * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill(); }   // 이끼
+    } else if (drawArenaObstacle(ctx, o, s, sc)) {                            // 보스 전장 장치 (arena)
     } else if (o.type === 'stalagmite') {                                   // 종유석(석순)
       ctx.fillStyle = '#5a534b'; ctx.beginPath(); ctx.moveTo(s.x - 12 * sc, s.y); ctx.lineTo(s.x - 2 * sc, s.y - 48 * sc); ctx.lineTo(s.x + 3 * sc, s.y - 44 * sc); ctx.lineTo(s.x + 12 * sc, s.y); ctx.fill();
       ctx.fillStyle = '#7a7268'; ctx.beginPath(); ctx.moveTo(s.x - 8 * sc, s.y - 4); ctx.lineTo(s.x - 2 * sc, s.y - 44 * sc); ctx.lineTo(s.x - 1 * sc, s.y - 4); ctx.fill();
@@ -653,10 +654,11 @@ const Render = {
     c.width = this.W; c.height = this.H;
     const g = c.getContext('2d');
     const TW = CFG.TILE_W, TH = CFG.TILE_H;
-    if (FLOOR_THEME(G.floor) === 'grass') { this.buildGrassFloor(c); this.floorCache = c; return; }
-    if (G.map && G.map.layout === 'throne') { this.buildThroneFloor(c); this.floorCache = c; return; }
-    if (FLOOR_THEME(G.floor) === 'cave') { this.buildCaveFloor(c); this.floorCache = c; return; }
-    if (FLOOR_THEME(G.floor) === 'swamp') { this.buildSwampFloor(c); this.floorCache = c; return; }
+    const done = () => { if (G.map && G.map.arena) drawArenaDecor(g); this.floorCache = c; };   // 보스 전장 바닥 장식
+    if (FLOOR_THEME(G.floor) === 'grass') { this.buildGrassFloor(c); done(); return; }
+    if (G.map && G.map.layout === 'throne') { this.buildThroneFloor(c); done(); return; }
+    if (FLOOR_THEME(G.floor) === 'cave') { this.buildCaveFloor(c); done(); return; }
+    if (FLOOR_THEME(G.floor) === 'swamp') { this.buildSwampFloor(c); done(); return; }
     const tint = ['#3b3f36', '#363a31', '#3f3a33', '#34382f', '#3d3d38'][(G.floor - 1) % 5];
 
     // 바닥 두께(앞면)
@@ -725,6 +727,7 @@ const Render = {
     this.drawTorches();
     if (TH_ === 'cave') this.drawDarkness();
     if (TH_ === 'swamp') this.drawSwampMist();
+    drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
   },
@@ -751,7 +754,7 @@ const Render = {
     const d = this.darkCv.getContext('2d');
     d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.W, this.H);
     const throneRoom = G.map && G.map.layout === 'throne';
-    d.fillStyle = throneRoom ? 'rgba(8,4,10,0.5)' : 'rgba(5,4,10,0.62)'; d.fillRect(0, 0, this.W, this.H);
+    d.fillStyle = throneRoom || (G.map && G.map.arena) ? 'rgba(8,4,10,0.5)' : 'rgba(5,4,10,0.62)';   // 보스 전장은 덜 어둡게 (장판이 보이게) d.fillRect(0, 0, this.W, this.H);
     d.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, r * 0.2, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, Math.PI * 2); d.fill(); };
     const ps = ISO.toScreen(p.x, p.y); hole(ps.x, ps.y - 30, 290, 1);
@@ -767,6 +770,12 @@ const Render = {
     for (const m of p.minions || []) if (!m.dead) { const q = ISO.toScreen(m.x, m.y); hole(q.x, q.y - 20, 70, 0.5); }   // 망자는 은은히 빛남
     for (const e of G.effects) if (e.type === 'fireblast' || e.type === 'sunsword' || e.type === 'frostwave' || e.type === 'iceburst' || e.type === 'voltburst' || e.type === 'skybolt') { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 20, 160, 0.9); }
     if (G.stairs) { const q = ISO.toScreen(G.stairs.x, G.stairs.y); hole(q.x, q.y - 20, 110, 0.8); }
+    if (G.map.arena) {                                                   // 보스 전장: 공터·장치·장판이 보이게
+      const cl = G.map.clearing; if (cl) { const q = ISO.toScreen(cl.x, cl.y); hole(q.x, q.y, 300, 0.75); }
+      for (const o of G.map.obstacles) if (o.type === 'wardrum' || o.type === 'banner' || o.type === 'rockpillar') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 30, 120, 0.6); }
+      for (const h of G.hazards || []) if (h.shape === 'ring') { const q = ISO.toScreen(h.x, h.y); hole(q.x, q.y, Math.min(900, 40 + ringR(h) * 80), 0.5); }
+      for (const h of G.hazards || []) if (h.shape === 'lanes' || h.shape === 'beam') { hole(this.W / 2, this.H / 2, 900, 0.45); break; }
+    }
     ctx.drawImage(this.darkCv, 0, 0);
   },
 
@@ -799,6 +808,7 @@ const Render = {
     this.drawAimHelp();
     const ctx = this.ctx, p = G.player;
     for (const e of G.enemies) if (e.data.boss && !e.dead && !e.submerged && !e.hidden && !e.data.totem) drawBossAura(ctx, e);   // 보스 발밑 기운
+    drawArenaGround(ctx);                                         // 보스 전장 기믹 예고
     for (const e of G.enemies) {
       if (e.dead || e.windupT <= 0) continue;
       const k = 1 - e.windupT / e.windupMax;
