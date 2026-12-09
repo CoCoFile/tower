@@ -32,7 +32,7 @@ const Game = {
     this.setupFloor(sf.n);
   },
 
-  setupFloor(n) {
+  setupFloor(n, quiet) {
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
@@ -81,7 +81,7 @@ const Game = {
     G.state = 'play';
     BGM.play(f.boss ? 'boss' : FLOOR_THEME(n));
     HUD.banner(`${n}F`, f.boss ? `보스 — ${f.spawns.filter(s => ENEMIES[s[0]].boss).map(s => ENEMIES[s[0]].name + (s[1] > 1 ? ' ×' + s[1] : '')).join(' + ')}` : G.map.name);
-    if (f.boss) Talk.maybe(n);                         // 보스 층 처음이면 대사
+    if (f.boss && !quiet) Talk.maybe(n);                         // 보스 층 처음이면 대사
   },
 
   onFloorCleared() {

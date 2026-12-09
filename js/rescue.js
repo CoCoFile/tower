@@ -15,7 +15,7 @@ const Rescue = {
 
   setup() {
     const N = FLOORS.length, W = CFG.MAP_W, H = CFG.MAP_H;
-    Game.setupFloor(N);                                // 층 정리·플레이어 초기화는 그대로 쓰고 내용만 바꿈
+    Game.setupFloor(N, true);                                // 층 정리·플레이어 초기화는 그대로 쓰고 내용만 바꿈
     G.enemies = []; G.stairs = null;
     const M = genFloorMap(RESCUE.map);                 // 동굴 배치(벽·횃불·수정) 위에 가운데를 비움
     const c = { x: W / 2, y: H / 2 };
