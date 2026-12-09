@@ -291,8 +291,23 @@ function setLogicalWidth(LW) {
   ISO.ox = LW / 2;
   if (typeof Render !== 'undefined') { Render.W = LW; Render.floorCache = null; Render.darkCv = null; }
 }
+// 폰 안전 영역(노치·다이내믹 아일랜드·상태 표시줄·홈 막대) — CSS env() 값을 재서 씀
+function safeInsets() {
+  let el = document.getElementById('safe-probe');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'safe-probe';
+    el.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    document.body.appendChild(el);
+  }
+  const cs = getComputedStyle(el), f = k => parseFloat(cs[k]) || 0;
+  return { t: f('paddingTop'), r: f('paddingRight'), b: f('paddingBottom'), l: f('paddingLeft') };
+}
 function fitScreen() {
-  const vw = window.innerWidth, vh = window.innerHeight, wrap = $('wrap');
+  const sv = window.innerWidth, sh = window.innerHeight, wrap = $('wrap');
+  const S = IS_TOUCH ? safeInsets() : { t: 0, r: 0, b: 0, l: 0 };
+  const vw = sv - S.l - S.r, vh = sh - S.t - S.b;          // 안전 영역 크기
+  const dx = (S.l - S.r) / 2, dy = (S.t - S.b) / 2;          // 안전 영역 가운데로 옮김
+  FIT.vw = vw; FIT.vh = vh;
   // 터치 기기를 세로로 들고 있으면 화면을 90° 돌려서 보여 줌 → 폰만 옆으로 눕히면 됨 (자동 회전 꺼져 있어도 OK)
   const rot = IS_TOUCH && vh > vw;
   const W = rot ? vh : vw, H = rot ? vw : vh;
@@ -302,10 +317,10 @@ function fitScreen() {
   FIT.k = k; FIT.rot = rot;
   if (k >= 1 && !rot) {
     wrap.style.width = LW * k + 'px'; wrap.style.height = 640 * k + 'px';
-    wrap.style.transform = 'translate(-50%, -50%)';
+    wrap.style.transform = `translate(${dx}px, ${dy}px) translate(-50%, -50%)`;
   } else {
     wrap.style.width = LW + 'px'; wrap.style.height = '640px';
-    wrap.style.transform = `translate(-50%, -50%)${rot ? ' rotate(90deg)' : ''} scale(${k})`;
+    wrap.style.transform = `translate(${dx}px, ${dy}px) translate(-50%, -50%)${rot ? ' rotate(90deg)' : ''} scale(${k})`;
   }
   if (typeof fitOverlays === 'function') fitOverlays();
 }
@@ -333,7 +348,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (!
 function fitOverlay(el) {
   if (!IS_TOUCH || FIT.k >= 1) { el.style.zoom = ''; el.style.left = el.style.top = el.style.width = el.style.height = ''; return; }
   if (el.classList.contains('hidden')) return;
-  const rot = FIT.rot, vw = rot ? window.innerHeight : window.innerWidth, vh = rot ? window.innerWidth : window.innerHeight;
+  const rot = FIT.rot, sw = FIT.vw || window.innerWidth, sh = FIT.vh || window.innerHeight, vw = rot ? sh : sw, vh = rot ? sw : sh;   // 안전 영역 기준
   const Lw = vw / FIT.k, Lh = vh / FIT.k;              // 화면 전체 = 논리 좌표 크기
   // 자연 크기 재기 (zoom 1, 화면 전체 넓이)
   el.style.zoom = 1; el.style.left = (FIT.LW - Lw) / 2 + 'px'; el.style.top = (640 - Lh) / 2 + 'px';

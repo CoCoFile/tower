@@ -372,6 +372,7 @@ const PrepUI = {
         return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${a.name}</b><small>${mastPct(Mastery.lv(id)) ? `숙련 +${Math.round(mastPct(Mastery.lv(id)) * 100)}%` : '숙련'}</small></div>`;
       }).join('')}</div>`;
     }
+    const h1 = h; h = '';                                 // 왼쪽: 보스 장비·숙련 / 오른쪽: 저주 상쇄·소모품·축복
     if (Talent.on()) h += `<div class="psec">저주 상쇄 <small>남은 포인트 ${Talent.free()} · 판마다 💰 ${Talent.upkeep()}</small></div>` + Talent.cols(true);
     const rows = Shop.avail(true).map(c => {
       const n = Shop.cart[c.id] || 0;
@@ -384,8 +385,9 @@ const PrepUI = {
     if (Shop.blessOn()) h += `<div class="psec">축복 <small>한 판에 하나</small></div>
       <div class="pbless">${B ? `<span class="pic">${B.icon}</span><span class="pn"><b>${B.name}</b><small>${B.desc}</small></span>` : '<span class="pn"><small>축복 없음</small></span>'}
         <button id="prep-bless" ${left >= bc ? '' : 'disabled'}>${B ? '다시 뽑기' : '축복 뽑기'} 💰 ${bc}</button></div>`;
-    const body = $('prep-body'), keep = body.scrollTop;
-    body.innerHTML = h; body.scrollTop = keep;
+    const body = $('prep-body'), keep = body.scrollTop, two = !!(h1 && h);
+    body.classList.toggle('wide', two);
+    body.innerHTML = two ? `<div class="pcols"><div>${h1}</div><div>${h}</div></div>` : h1 + h; body.scrollTop = keep;
     const re = () => { this.warn = ''; this.render(); };
     body.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const id = b.dataset.inc; Shop.cart[id] = (Shop.cart[id] || 0) + 1; SFX.play('click'); re(); });
     body.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const id = b.dataset.dec; Shop.cart[id] = Math.max(0, (Shop.cart[id] || 0) - 1); SFX.play('click'); re(); });

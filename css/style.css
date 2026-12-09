@@ -525,7 +525,7 @@ body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12
 .tal-cols.small { gap: 6px; } .tal-cols.small .tal-col { padding: 7px; } .tal-cols.small .tal-h { font-size: 15px; }
 .tal-cols.small .tal-btns button { padding: 4px; font-size: 14px; } .tal-cols.small .tal-bar { margin-bottom: 4px; }
 .tal-now div { font-size: 11px; color: #ddd; margin: 1px 0; } .tal-now .dim { color: #666; }
-#prep-body, #shop-body { width: 560px; max-width: 92vw; text-align: left; }
+#prep-body, #shop-body { width: 560px; max-width: 100%; text-align: left; }
 .psec { margin: 10px 0 4px; color: #ffd23f; font-size: 15px; } .psec small { color: #888; margin-left: 6px; }
 .prow, .pbless { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: 1px solid #2c2c2c; }
 .pic { font-size: 26px; width: 34px; text-align: center; }
@@ -545,7 +545,7 @@ body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12
 .tal-h small { font-size: 12px; color: #999; font-weight: normal; }
 
 /* 보스 장비 장착·보관 (출발 준비 창) */
-#prep-body { max-height: 62vh; overflow-y: auto; }
+#prep-body { max-height: 430px; overflow-y: auto; }   /* vh는 폰 회전 때 틀어져서 px (창은 fitOverlay가 키움) */
 .gbox { display: flex; flex-wrap: wrap; gap: 6px; }
 .gsub { font-size: 13px; color: #999; margin: 8px 0 4px; }
 .gchip { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border: 2px solid #444; border-radius: 8px; background: #1c1c1c; cursor: pointer; width: 168px; box-sizing: border-box; }
@@ -565,6 +565,9 @@ body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12
 .gchip.sel { background: #2e2a16; box-shadow: 0 0 12px #ffe14d; } .gchip.dis { opacity: 0.35; pointer-events: none; }
 #loot-swap .sw-down, #loot-swap .sw-same { text-align: center; }
 body.touch #prep-body { touch-action: pan-y; }
+#prep-body.wide { width: 960px; }
+.pcols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+#prep-body.wide .gchip { width: 146px; }
 #loot-swap .btns { justify-content: center; display: flex; gap: 10px; width: 100%; }
 
 /* 보스 첫 만남 대사 (게임 패널 스타일: 어두운 반투명 창 + 말하는 쪽 색 포인트) */
