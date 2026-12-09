@@ -180,7 +180,7 @@ const HUD = {
       for (let k = 1; k <= max; k++) pips += `<i class="${k <= n ? 'on' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
       const lv = accLv(p, a.id);
       return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n}개</span></div>
-        <div class="cb-pips">${pips}</div><div class="cb-next reach"><b>▲ 레벨업</b> Lv${lv} → Lv${lv + 1} (세트 개수 그대로)</div></div>`;
+        <div class="cb-pips">${pips}</div><div class="cb-next reach"><b>▲ 레벨업</b></div></div>`;
     }
     if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
     const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
@@ -201,7 +201,7 @@ const HUD = {
         <div class="st">${accStatText(a)}</div></div></div>
       <div class="accd-desc">${a.udesc || a.desc || ''}</div>
       ${a.boss ? '' : `<div class="accd-lv">${accLvLine(p, a)}</div>`}
-      ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과 (지금 ${n}개)</div><div class="accd-tiers">${tiers}</div>` : ''}`;
+      ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과 · ${n}개</div><div class="accd-tiers">${tiers}</div>` : ''}`;
     G.detailOpen = true; G.detailAcc = a;
     $('accd-pick').classList.toggle('hidden', !(G.state === 'pick' && G.pickChoices && G.pickChoices.includes(a)));
     this.show('accd', true);
@@ -225,9 +225,9 @@ const HUD = {
           if (b < t.n && a >= t.n) lines.push(`<div class="sw-up">▲ ${t.n}개 활성화: ${tierName(g, i)}</div>`);
         });
         const col = a > b ? '#8fe08f' : a < b ? '#ff7a6a' : '#aaa';
-        rows.push(`<div class="swc-g"><b style="color:${E.color}">${E.icon} ${E.name}</b> <span style="color:${col}">${b} → ${a}개</span>${lines.join('') || '<div class="sw-same">단계 변화 없음</div>'}</div>`);
+        rows.push(`<div class="swc-g"><b style="color:${E.color}">${E.icon} ${E.name}</b> <span style="color:${col}">${b} → ${a}개</span>${lines.join('') || '<div class="sw-same">변화 없음</div>'}</div>`);
       }
-      return { html: rows.join('') || '<div class="sw-same">세트 효과 변화 없음 (같은 세트끼리 교체)</div>', down };
+      return { html: rows.join('') || '<div class="sw-same">세트 효과 변화 없음</div>', down };
     };
     this._swapDiff = {};
     const kind = equip ? '장비' : '장신구';
@@ -242,7 +242,7 @@ const HUD = {
       <div class="pr-art">${A.icon ? `<img class="pick-ic" src="${A.icon}" alt="">` : ''}${this.comboBadge(p, A)}</div>
       <div class="pr-body"><div class="nm" style="color:${RN.color}">${A.name}</div><div class="st">${accStatText(A)}</div>
         <div class="fx">${shortOf(A.id, A.udesc || A.desc || '')}</div></div></div>`;
-    return `${newRow}<div class="swap-h">교체할 ${kind}를 선택하세요 <span>(${list.length}/${slotsOf(p, equip)})</span></div>
+    return `${newRow}<div class="swap-h">교체할 ${kind} 선택 <span>${list.length}/${slotsOf(p, equip)}</span></div>
       <div class="swap-list sw-rows">${list.map(row).join('')}</div>
       <div class="sw-confirm"><div class="swc-body"><div class="sw-same">교체할 ${kind}를 누르면 세트 효과 변화가 여기에 나와요</div></div></div>
       <div class="btns"><button class="swap-ok" disabled>교체</button><button class="swap-skip">획득 안 함</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
@@ -268,7 +268,7 @@ const HUD = {
     for (let k = 1; k <= max; k++) pips += `<i class="${k <= after ? 'on' : k <= n ? 'lose' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
     const names = SHORT_TIER[g] || [], lost = E.tiers.map((t, i) => [t, i]).filter(([t]) => n >= t.n && after < t.n);
     const txt = lost.length ? `<b class="lose">▼ ${lost[0][0].n}개 비활성화</b> ${names[lost[0][1]] || lost[0][0].desc}`
-      : countsFor(A, g) ? '같은 세트끼리 교체 · 변화 없음' : '세트 효과 변화 없음';
+      : '세트 효과 변화 없음';
     return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n} → ${after}</span></div>
       <div class="cb-pips">${pips}</div><div class="cb-next${lost.length ? ' lost' : ''}">${txt}</div></div>`;
   },
@@ -280,8 +280,8 @@ const HUD = {
       root.querySelectorAll('.sw-row.sel').forEach(x => x.classList.remove('sel'));
       b.classList.add('sel'); G.swapSel = b.dataset.id;
       const d = this._swapDiff[b.dataset.id];
-      body.innerHTML = `<div class="swc-t"><span style="color:${d.color}">${d.name}</span> → <span style="color:${d.nc}">${d.nn}</span> 교체 시</div>${d.html}`;
-      ok.disabled = false; ok.textContent = `교체 (${d.name} → ${d.nn})`;
+      body.innerHTML = `<div class="swc-t"><span style="color:${d.color}">${d.name}</span> → <span style="color:${d.nc}">${d.nn}</span></div>${d.html}`;
+      ok.disabled = false; ok.textContent = '교체';
     });
     ok.onclick = () => { if (G.swapSel) { const s = G.swapSel; G.swapSel = null; fn(s); } };
     const sk = root.querySelector('.swap-skip'); if (sk) sk.onclick = () => { G.swapSel = null; fn(null); };
@@ -311,7 +311,7 @@ const HUD = {
       <div class="rar" style="color:${R.color}">${R.name} · 보스 장비</div>
       <div class="st">${accStatText(a)}</div>
       <div class="fx"><span class="s">${shortOf(a.id, a.udesc)}</span><span class="l">${a.udesc || a.desc || ''}</span></div>
-      ${a.active ? '<div class="up">T키(또는 3)로 사용</div>' : ''}</div>`;
+      ${a.active ? '<div class="up">[T] 사용</div>' : ''}</div>`;
     $('loot-swap').innerHTML = full ? this.swapHtml(G.player, a.id) : '';
     $('loot-card').classList.toggle('hidden', !!full);
     if (full) $('loot-title').textContent = '장비 교체';
@@ -445,7 +445,7 @@ const HUD = {
     else slotCd('slot-block', 0, 1);
     // 계열 표시: 검투사 콤보
     const gl = archCount(p, 'w_glad');
-    $('p-stat').textContent = `공격 ${Math.round(p.atk)} · 방어 ${Math.round(p.def)} · 치명 ${Math.round(p.crit * 100)}%` + (gl ? ` · 콤보 ${p.combo || 0}` : '');
+    $('p-stat').textContent = `공격 ${Math.round(p.atk)} · 방어 ${Math.round(p.def)} · 치명 ${Math.round(p.crit * 100)}%` + (gl ? ` · 연격 ${p.combo || 0}` : '');
     const act = activeItem(p);
     this.show('slot-active', !!act);
     if (act) {

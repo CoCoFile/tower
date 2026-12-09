@@ -18,7 +18,7 @@ const SHORT = {
   phoenix_feather: '사망 시 1회 부활 + 폭발',
   // ----- 장신구: 절대영도 -----
   frost_ring: '공격 시 냉기 추가 피해', ice_crystal: '모든 냉기 피해 강화', chill_charm: '공격 시 한기 부여',
-  freeze_stone: '한기 최대 중첩 감소 (깨짐 조건 완화)', icicle_pouch: '스킬 사용 시 고드름 3발', frost_mist: '한기 많은 적 주변에 한기 전이',
+  freeze_stone: '깨짐 조건 완화', icicle_pouch: '스킬 사용 시 고드름 3발', frost_mist: '한기 많은 적 주변에 한기 전이',
   ice_mail: '피격 시 공격자에게 한기 · 받는 피해 감소', winter_king_ring: '깨짐 피해·빙결 시간 증가', absolute_zero: '깨짐 활성화 · 받은 피해 저장 후 폭발',
   // ----- 장신구: 서리 군주 -----
   frost_tomb: '망자 HP +30%', cold_crystal: '모든 냉기 피해 강화', dead_chain: '망자 공격력 +30%',
@@ -28,7 +28,7 @@ const SHORT = {
   frost_gem: '얼음 결정 최대 +1', quick_freeze: '얼음 결정 재생 빠르게', thick_ice: '얼음 결정 임시 체력 증가',
   cold_breath: '모든 냉기 피해 강화', crystal_absorb: '결정이 깨질 때 HP 회복', sharp_crystal: '반사 피해가 주변에도',
   firm_frost: '결정 3개 이상 시 방어 증가', eternal_winter: '결정 가득 시 반사 2배 · 생성 시 한기', ice_prison: '결정이 모두 깨지면 얼음 감옥',
-  frost_horn: '[F] 맵 전체 한파 (냉기 피해 + 한기)',
+  frost_horn: '[F] 맵 전체 한파',
   // ----- 장신구: 뇌기 -----
   volt_ring: '공격 시 뇌기 추가 피해', thunder_crystal: '모든 뇌기 피해 강화', capacitor: '전하 획득량 증가', insul_glove: '과부하 지속 시간 증가',
   hv_coil: '과부하 중 치명 증가', short_circuit: '과부하 중 주변에 스파크', static_cloak: '피격 시 전하 + 반격', rampage_circuit: '과부하 피해 2배', thunder_heart: '과부하 중 처치 시 연장',
@@ -36,14 +36,14 @@ const SHORT = {
   fork_bolt: '연쇄가 두 갈래로', residual_current: '연쇄 맞은 적 지속 피해', discharge_band: '스킬 사용 시 연쇄 2번', storm_core: '연쇄 간격 감소', thunder_chain: '튈수록 강해지는 연쇄 + 낙뢰',
   bolt_boots: '돌진 거리 증가', gale_feather: '회피 쿨타임 감소', static_shoes: '이동 시 전하 획득', wind_cloak: '돌진 무적 시간 증가',
   bolt_afterimage: '돌진 시작 자리 잔상 폭발', counter_bolt: '돌진 직후 평타 강화', sprint_instinct: '이동 중 공속 증가', thunder_breach: '돌진 거리 증가 · 기절', bolt_step: '적 통과 시 회피 쿨 초기화',
-  thunder_drum: '[G] 폭풍 (공속·이속 증가 · 쿨 회복 가속)',
+  thunder_drum: '[G] 폭풍 (공속·이속·쿨 가속)',
   // ----- 보스 장신구 -----
-  hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가 (중첩)', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',
-  hob_horn: 'HP 50% 이하 시 함성 (기절·공격력 증가)', shaman_charm: '[T] 10초 동안 HP 지속 회복', fang_necklace: '처치 시 공속·이속 증가',
+  hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',
+  hob_horn: 'HP 50% 이하 시 함성', shaman_charm: '[T] 10초 동안 HP 지속 회복', fang_necklace: '처치 시 공속·이속 증가',
   shaman_robe: 'HP 50% 이하 시 보호막', skull_staff: '스킬 사용 시 마법탄 5발',
   // ----- 전사 기술 -----
   smash: '내려찍기 + 기절', spin: '주변 범위 베기', rage: 'HP 소모 강타', bloodwhirl: '흡혈 범위 베기',
-  bash: '전방 강타 + 기절', shieldthrow: '방패 투척 (연쇄)', charge: '돌진 + 넉백', flurry: '4연타',
+  bash: '전방 강타 + 기절', shieldthrow: '방패 투척', charge: '돌진 + 넉백', flurry: '4연타',
   roll: '회피 + 다음 평타 강화', breakthrough: '돌진 + 넉백', fortress: '무적 후 주변 넉백', slashdash: '회피하며 베기',
   block: '받는 피해 70% 감소 · 패링', warcry: '6초간 공격력 증가', counter: '방어 성공 시 자동 반격', duel: '대상 1명에게 주는 피해 증가',
 };
@@ -54,8 +54,8 @@ const SHORT_TIER = {
   blade:  ['공격 시 화상', '화상 지속 · 화기 속성 +20', '화상 중첩 +1', '화기 범위 베기'],
   ignite: ['화상·점화 활성화', '점화 피해 증가', '자동 점화', '점화 범위 증가·연쇄'],
   lava:   ['주기적 용암 생성', '용암 지속·취약 부여', '용암 범위 증가·화상 2중첩', '주기적 화산 분출'],
-  zero:    ['공격 시 한기', '냉기 속성 +20 · 예고 지연', '최대 한기 적 피해 증가', '깨짐 (빙결 후 폭발·연쇄)'],
-  lord:    ['망자 소환 (최대 2)', '망자 최대 3 · 강화', '망자 최대 4 · 사망 시 폭발', '보스 망자 부활'],
+  zero:    ['공격 시 한기', '냉기 속성 +20 · 예고 지연', '최대 한기 적 피해 증가', '깨짐'],
+  lord:    ['망자 소환', '망자 최대 3 · 강화', '망자 최대 4 · 사망 시 폭발', '보스 망자 부활'],
   over:    ['전하 · 과부하', '뇌기 속성 +20 · 과부하 공속', '과부하 시작 폭발', '과부하 끝 방전'],
   chain:   ['연쇄 번개', '전하로 연쇄 횟수 증가', '연쇄 끝 폭발', '연쇄 피해 감소 완화'],
   gale:    ['번개 돌진', '회피 쿨 감소 · 이속 증가', '회피 충전 +1', '돌진 착지 폭발'],

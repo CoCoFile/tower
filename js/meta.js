@@ -96,7 +96,7 @@ const Meta = {
   settleHtml(res) {
     if (!res) return '';
     return `<div class="settle">${res.parts.map(([n, c, v]) => `<span>${n} ${c} → <b>+${v}</b></span>`).join('')}</div>
-      <div class="settle-sum">💰 골드 <b>+${res.sum}</b> <small>(보유 ${this.load().gold})</small></div>`;
+      <div class="settle-sum">💰 골드 <b>+${res.sum}</b> <small>보유 ${this.load().gold}</small></div>`;
   },
 };
 
@@ -186,16 +186,16 @@ const EquipUI = {
     const main = [
       ['♥', 'HP', `${Math.ceil(p.hp)}<small> / ${Math.round(p.maxHp)}</small>`],
       ['⚔', '공격력', Math.round(p.atk)],
-      ['🛡', '방어력', `${Math.round(p.def)}<small> (피해 -${pct(red)})</small>`],
+      ['🛡', '방어력', `${Math.round(p.def)}<small> -${pct(red)}</small>`],
       ['✦', '치명타', pct(p.crit)],
       ['⚡', '공격 속도', Math.round(p.atkSpd * 100) + '%'],
       ['👟', '이동 속도', Math.round(p.spd / (CLASSES[p.cls].spd || p.spd) * 100) + '%'],
     ];
     const extra = [
-      [fireAtk(p) > 0, '화기 속성', `${fireAtk(p)}<small> (화기 피해 +${fireAtk(p)}%)</small>`],
-      [iceAtk(p) > 0, '냉기 속성', `${iceAtk(p)}<small> (냉기 피해 +${iceAtk(p)}%)</small>`],
-      [voltAtk(p) > 0, '뇌기 속성', `${voltAtk(p)}<small> (뇌기 피해 +${voltAtk(p)}%)</small>`],
-      [crystalMax(p) > 0, '얼음 결정', `${crystalCount(p)}/${crystalMax(p)}<small> (하나 = HP ${Math.round(crystalSize(p))})</small>`],
+      [fireAtk(p) > 0, '화기 속성', fireAtk(p)],
+      [iceAtk(p) > 0, '냉기 속성', iceAtk(p)],
+      [voltAtk(p) > 0, '뇌기 속성', voltAtk(p)],
+      [crystalMax(p) > 0, '얼음 결정', `${crystalCount(p)}/${crystalMax(p)}`],
       [minionCap(p) > 0, '망자', `${(p.minions || []).filter(m => !m.dead).length}/${minionCap(p)}`],
       [p.skillDmg > 0, '스킬 피해', '+' + pct(p.skillDmg)],
       [p.cdRed > 0, '스킬 쿨타임', '-' + pct(p.cdRed)],
@@ -206,8 +206,8 @@ const EquipUI = {
       [p.floorHeal > CFG.FLOOR_HEAL, '층 이동 회복', pct(p.floorHeal)],
       [p.expUp > 0, '경험치', '+' + pct(p.expUp)],
       [p.maxPotions > 0, '회복 물약', `${p.potions}/${p.maxPotions}`],
-      [Meta.lv('revive') > 0, '부활', p.revives > 0 ? `${p.revives}회 남음` : '사용함'],
-      [Meta.lv('reroll') > 0, '다시 뽑기', `${p.rerolls || 0}회 남음`],
+      [Meta.lv('revive') > 0, '부활', p.revives > 0 ? `${p.revives}회` : '사용함'],
+      [Meta.lv('reroll') > 0, '다시 뽑기', `${p.rerolls || 0}회`],
     ].filter(x => x[0]);
     const skills = p.skills.map((s, i) => { const k = SKILLS[s.id];
       return `<div class="eq-sk">${skillIconImg(s.id, 'eq-ic')}<span><b>${i ? 'E' : 'Q'}</b> ${k.name}</span><small>${Math.round(skillCdOf(p, i))}초</small></div>`; }).join('');
@@ -233,7 +233,7 @@ const EquipUI = {
         <h3>장신구 <small>${accs.length}/${slotsOf(p)}</small></h3>${combos}
         <div class="eq-grid">${accs.map(tile).join('') || '<div class="eq-none">없음</div>'}</div>
         <h3>장비 <small>${eqs.length}/${slotsOf(p, true)}</small></h3>
-        <div class="eq-grid">${eqs.map(tile).join('') || '<div class="eq-none">없음 (보스 처치 시 드랍)</div>'}</div>
+        <div class="eq-grid">${eqs.map(tile).join('') || '<div class="eq-none">없음</div>'}</div>
       </div>`;
     $('equip-body').querySelectorAll('.eq-tile').forEach(b => b.onclick = () => { SFX.play('click'); HUD.openAccDetail(ACC_BY_ID[b.dataset.id]); });
     $('equip-body').scrollTop = 0;
@@ -252,14 +252,10 @@ const AutoSetUI = {
         return `<button class="as-set${i >= 0 ? ' on' : ''}" data-g="${g}" style="--c:${S.color}">${i >= 0 ? `<b class="as-n">${i + 1}</b>` : ''}<span class="as-ic">${S.icon}</span><span class="as-nm">${S.name}</span></button>`;
       }).join('')}</div>`;
     }).join('');
-    $('autoset-body').innerHTML = `<div class="as-help">장신구 자동 선택일 때 노릴 세트를 <b>최대 ${AUTO_SETS_MAX}개</b> 고르세요. <b>누른 순서가 우선순위</b>예요 (다시 누르면 빠짐).</div>
+    $('autoset-body').innerHTML = `<div class="as-help">우선 세트 최대 ${AUTO_SETS_MAX}개 · 누른 순서 = 우선순위</div>
       ${rows}
-      <div class="as-sel">${sel.length ? sel.map((g, i) => `<span style="color:${setLine(g).color}">${i + 1}순위 ${setLine(g).icon} ${setLine(g).name}</span>`).join(' · ') : '<span class="as-none">아무것도 안 고르면 예전처럼 알아서 모아요</span>'}</div>
-      <ul class="as-rules">
-        <li>카드 중 노리는 세트 장신구를 먼저 (우선순위 높은 세트 → 세트 개수가 늘어나는 새 장신구 → 레벨업)</li>
-        <li>노리는 세트가 없으면 <b>다시 뽑기</b>를 씀 · 다시 뽑기도 없으면 <b>레어도 높은 것</b></li>
-        <li>칸이 꽉 찼을 때 버리는 순서: 필요 없는 장신구 → 빼도 세트 단계가 안 떨어지는 것 → 세트 8개를 넘친 것 → 우선순위 낮은 세트 → 레어도 낮은 것</li>
-      </ul>`;
+      <div class="as-sel">${sel.length ? sel.map((g, i) => `<span style="color:${setLine(g).color}">${i + 1}순위 ${setLine(g).icon} ${setLine(g).name}</span>`).join(' · ') : '<span class="as-none">선택 없음 · 자동</span>'}</div>
+      `;
     $('autoset-body').querySelectorAll('.as-set').forEach(b => b.onclick = () => {
       SFX.play('click');
       const g = b.dataset.g, cur = autoSets(), i = cur.indexOf(g);

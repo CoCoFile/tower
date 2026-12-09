@@ -140,7 +140,7 @@ const SKILLS = {
   },
   flurry: {
     id: 'flurry', name: '연속 베기', mult: 0.6, cd: 6, range: 1.6, hits: 4, interval: 0.1,
-    desc: '대상을 4번 연속 베기, 각 ATK 60% (콤보가 빠르게 쌓임)',
+    desc: '대상을 4번 연속 베기, 각 ATK 60% (연격이 빠르게 쌓임)',
   },
   // ===== 궁수 =====
   snipe: {
@@ -240,7 +240,7 @@ const ARCHETYPES = {
     { id: 'w_shield', name: '방패전사', color: '#5a8fc0', q: 'bash', e: 'shieldthrow', dodge: 'fortress', support: 'counter',
       passive: '철옹성', pdesc: '기술 1개당 받는 피해 -5%, 완벽 막기 판정 +0.05초' },
     { id: 'w_glad', name: '검투사', color: '#d6a03a', q: 'charge', e: 'flurry', dodge: 'slashdash', support: 'duel',
-      passive: '연격', pdesc: '적중마다 콤보 +1(최대 10), 콤보당 피해 +(기술 1개당 1%), 3초간 적중 없으면 초기화' },
+      passive: '연격', pdesc: '적중마다 연격 +1(최대 10), 연격당 피해 +(기술 1개당 1%), 3초간 적중 없으면 초기화' },
   ],
 };
 // 기술 id → 계열
@@ -506,22 +506,22 @@ const META_UPGRADES = [
   { id: 'hp',   cat: 'base', name: '최대 HP', icon: '♥', per: 20,   max: 10, cost: lv => 30 + 15 * lv, text: v => `HP +${v}` },
   { id: 'crit', cat: 'base', name: '치명타', icon: '✦', per: 0.01, max: 10, cost: lv => 40 + 20 * lv, text: v => `치명 +${Math.round(v * 100)}%` },
   { id: 'slots',    cat: 'special', name: '장신구 칸', icon: '💍', per: 1, max: 12, cost: lv => 100 + 60 * lv, text: v => `장신구 ${META.BASE_SLOTS + v}칸`, base: () => `기본 ${META.BASE_SLOTS}칸` },
-  { id: 'dodge',    cat: 'special', name: '구르기 충전', icon: '🌀', per: 1, max: 2, cost: lv => [200, 400][lv], text: v => `회피 ${1 + v}회 연속 사용`, base: () => '기본 1번' },
-  { id: 'revive',   cat: 'special', name: '부활', icon: '✚', per: 1, max: 1, cost: () => 300, text: () => '판마다 1회 HP 50%로 부활', base: () => '없음' },
-  { id: 'startAcc', cat: 'special', name: '시작 장신구', icon: '🎁', per: 1, max: 1, cost: () => 150, text: () => '1층 시작 때 장신구 1개 고르고 출발', base: () => '없음' },
-  { id: 'reroll',   cat: 'special', name: '다시 뽑기', icon: '🔄', per: 1, max: 3, cost: lv => 80 + 60 * lv, text: v => `판마다 ${v}회 레벨업 카드 새로고침` + (v >= 3 ? ' · 보스 처치 시 다시 채움' : ''), base: () => '없음' },
-  { id: 'cards',    cat: 'special', name: '레벨업 카드', icon: '🃏', per: 1, max: 1, cost: () => 400, text: v => `카드 ${3 + v}장 중 1개`, base: () => '카드 3장' },
-  { id: 'focus',    cat: 'special', name: '세트 집중', icon: '🎯', per: 0.2, max: 3, cost: lv => 150 + 100 * lv, text: v => `카드 1장은 ${Math.round(v * 100)}% 확률로 가장 많이 모은 세트`, base: () => '세트 몰아주기 없음' },
-  { id: 'luck',     cat: 'special', name: '행운', icon: '🍀', per: 0.3, max: 3, cost: lv => 120 + 80 * lv, text: v => `레어·영웅·시그니처 등장 +${Math.round(v * 100)}%`, base: () => '기본 확률' },
-  { id: 'potion',   cat: 'special', name: '회복 물약', icon: '🧪', per: 1, max: 3, cost: lv => 120 + 100 * lv, text: v => `판마다 ${v}개 (R키, HP 40% 회복)` + (v >= 3 ? ' · 보스 처치 시 다시 채움' : ''), base: () => '없음' },
-  { id: 'floorHeal',cat: 'special', name: '층 이동 회복', icon: '⛺', per: 0.1, max: 2, cost: lv => [100, 200][lv], text: v => `층 이동 때 HP ${Math.round((CFG.FLOOR_HEAL + v) * 100)}% 회복`, base: () => `기본 ${Math.round(CFG.FLOOR_HEAL * 100)}%` },
+  { id: 'dodge',    cat: 'special', name: '구르기 충전', icon: '🌀', per: 1, max: 2, cost: lv => [200, 400][lv], text: v => `회피 ${1 + v}회 충전`, base: () => '기본 1회' },
+  { id: 'revive',   cat: 'special', name: '부활', icon: '✚', per: 1, max: 1, cost: () => 300, text: () => '판마다 1회 HP 50% 부활', base: () => '없음' },
+  { id: 'startAcc', cat: 'special', name: '시작 장신구', icon: '🎁', per: 1, max: 1, cost: () => 150, text: () => '시작 시 장신구 1개', base: () => '없음' },
+  { id: 'reroll',   cat: 'special', name: '다시 뽑기', icon: '🔄', per: 1, max: 3, cost: lv => 80 + 60 * lv, text: v => `판마다 ${v}회` + (v >= 3 ? ' · 보스 처치 시 충전' : ''), base: () => '없음' },
+  { id: 'cards',    cat: 'special', name: '레벨업 카드', icon: '🃏', per: 1, max: 1, cost: () => 400, text: v => `카드 ${3 + v}장`, base: () => '카드 3장' },
+  { id: 'focus',    cat: 'special', name: '세트 집중', icon: '🎯', per: 0.2, max: 3, cost: lv => 150 + 100 * lv, text: v => `주력 세트 카드 ${Math.round(v * 100)}%`, base: () => '없음' },
+  { id: 'luck',     cat: 'special', name: '행운', icon: '🍀', per: 0.3, max: 3, cost: lv => 120 + 80 * lv, text: v => `고급 장신구 등장 +${Math.round(v * 100)}%`, base: () => '기본 확률' },
+  { id: 'potion',   cat: 'special', name: '회복 물약', icon: '🧪', per: 1, max: 3, cost: lv => 120 + 100 * lv, text: v => `판마다 ${v}개 · HP 40%` + (v >= 3 ? ' · 보스 처치 시 충전' : ''), base: () => '없음' },
+  { id: 'floorHeal',cat: 'special', name: '층 이동 회복', icon: '⛺', per: 0.1, max: 2, cost: lv => [100, 200][lv], text: v => `층 이동 시 HP ${Math.round((CFG.FLOOR_HEAL + v) * 100)}%`, base: () => `기본 ${Math.round(CFG.FLOOR_HEAL * 100)}%` },
   { id: 'exp',      cat: 'special', name: '경험치', icon: '📖', per: 0.1, max: 3, cost: lv => 100 + 80 * lv, text: v => `경험치 +${Math.round(v * 100)}%`, base: () => '없음' },
-  { id: 'goldUp',   cat: 'special', name: '골드 획득', icon: '💰', per: 0.1, max: 3, cost: lv => 150 + 100 * lv, text: v => `정산 골드 +${Math.round(v * 100)}%`, base: () => '없음' },
+  { id: 'goldUp',   cat: 'special', name: '골드 획득', icon: '💰', per: 0.1, max: 3, cost: lv => 150 + 100 * lv, text: v => `골드 +${Math.round(v * 100)}%`, base: () => '없음' },
   { id: 'block',    cat: 'special', name: '막기 강화', icon: '🛡', per: 0.05, max: 2, cost: lv => [150, 300][lv], text: v => `막기 피해 감소 ${Math.round((CFG.BLOCK.reduce + v) * 100)}%`, base: () => `기본 ${Math.round(CFG.BLOCK.reduce * 100)}%` },
   { id: 'skillCd',  cat: 'special', name: '스킬 쿨', icon: '⏱', per: 0.05, max: 3, cost: lv => 120 + 80 * lv, text: v => `스킬 쿨 -${Math.round(v * 100)}%`, base: () => '없음' },
   { id: 'equip',    cat: 'special', name: '장비 칸', icon: '🎒', per: 1, max: 1, cost: () => 500, text: v => `장비 ${META.EQUIP_SLOTS + v}칸`, base: () => `기본 ${META.EQUIP_SLOTS}칸` },
   // 출발 층: 그 보스를 잡고 다음 층에 가 봤어야(최고 층 6·11·16) 살 수 있음. 출발할 때 그 층에 맞는 레벨까지 올라가고 장신구도 그만큼 고름
-  { id: 'startFloor', cat: 'special', name: '출발 층', icon: '🗼', per: 1, max: 3, cost: lv => [200, 400, 600][lv], text: v => `${[1, 6, 11, 16][v]}층부터 출발 가능`, base: () => '1층부터',
+  { id: 'startFloor', cat: 'special', name: '출발 층', icon: '🗼', per: 1, max: 3, cost: lv => [200, 400, 600][lv], text: v => `${[1, 6, 11, 16][v]}층 출발`, base: () => '1층',
     need: lv => [6, 11, 16][lv] },
 ];
 const START_FLOORS = [{ n: 1, lv: 1 }, { n: 6, lv: 6 }, { n: 11, lv: 9 }, { n: 16, lv: 11 }];   // 출발 층과 그때 레벨 (오토 시뮬 평균)

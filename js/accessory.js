@@ -113,8 +113,7 @@ function accLvUp(p, a, choosing) {
 }
 function accLvLine(p, a) {
   const n = accLv(p, a.id), M = accMaxLv(a), k = x => `×${lvPow(x, a).toFixed(2).replace(/\.?0+$/, '')}`, s = x => `+${Math.round(accStatStep(a) * (x - 1) * 100)}%`;
-  const cur = n ? `지금 Lv${n}/${M} · 고유 효과 ${k(n)} · 능력치 ${s(n)}` : `Lv1/${M}`;
-  return `${cur}<br><small>같은 장신구를 다시 고르면 레벨업 (최대 Lv${M}: 일반 5 · 레어 4 · 영웅 3 · 시그니처 2) — 최대 레벨이면 고유 효과 ×2, 능력치 ×3 · 세트 개수·칸은 그대로</small>`;
+  return n ? `Lv${n}/${M} · 효과 ${k(n)} · 능력치 ${s(n)}` : `Lv0/${M}`;
 }
 function accList(p) { return [...new Set(p.accs || [])].filter(id => !isEquip(id)); }   // 종류 (레벨은 accLv)
 function equipList(p) { return [...new Set(p.accs || [])].filter(isEquip); }
