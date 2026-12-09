@@ -98,12 +98,12 @@ const Ach = {
 // ---------------- 장신구 숙련 ----------------
 // 그 장신구를 최대 레벨까지 올려 본 적이 있어야 목록에 나옴. 숙련 n = 처음 얻을 때 Lv(1+n)
 const Mastery = {
-  lv(id) { return (Meta.load().mast || {})[id] || 0; },
-  max(id) { return Math.max(0, accMaxLv(ACC_BY_ID[id]) - 1); },
+  lv(id) { return Math.min(MASTERY_MAX, (Meta.load().mast || {})[id] || 0); },
+  max(id) { return MASTERY_MAX; },
   list() {
     if (!Story.has('mastery')) return [];
     const c = Codex.load();
-    return Object.keys(c.maxed || {}).filter(id => ACC_BY_ID[id] && !ACC_BY_ID[id].boss).map(id => ({ id }));
+    return Object.keys(c.items || {}).filter(id => c.items[id] === 2 && ACC_BY_ID[id] && !ACC_BY_ID[id].boss).map(id => ({ id }));   // 한 번이라도 얻어 본 장신구
   },
   cost(id) { return (MASTERY_COST[ACC_BY_ID[id].rarity || 'common'] || 60) * (this.lv(id) + 1); },
   canBuy(id) { return this.lv(id) < this.max(id) && Meta.load().gold >= this.cost(id); },
@@ -114,23 +114,19 @@ const Mastery = {
   html() {
     if (!Story.has('mastery')) return '<div class="mlock">🔒 25층 보스를 쓰러뜨리면 열림</div>';
     const L = this.list();
-    if (!L.length) return '<div class="mlock">최대 레벨을 찍어 본 장신구가 여기에 나옴</div>';
+    if (!L.length) return '<div class="mlock">얻어 본 장신구가 여기에 나옴</div>';
     return `<div class="mlist">${L.map(({ id }) => {
       const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, n = this.lv(id), M = this.max(id), full = n >= M, c = full ? 0 : this.cost(id);
       return `<div class="mrow${full ? ' max' : ''}">
         <div class="mic">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div>
         <div class="mname" style="color:${R.color}">${a.name}<div class="mdots">${'●'.repeat(n)}${'○'.repeat(M - n)}</div></div>
-        <div class="mtxt">시작 Lv${1 + n}${full ? '' : ` <span class="mnext">→ Lv${2 + n}</span>`}</div>
+        <div class="mtxt">효과 +${Math.round(MASTERY_FX * n * 100)}%${full ? '' : ` <span class="mnext">→ +${Math.round(MASTERY_FX * (n + 1) * 100)}%</span>`}</div>
         <button class="mbuy" ${!full && Meta.load().gold >= c ? `data-mast="${id}"` : 'disabled'}>${full ? '최대' : `💰 ${c}`}</button></div>`;
     }).join('')}</div>`;
   },
 };
 // 장신구를 처음 얻을 때 숙련만큼 레벨을 더 줌 (accessory.js addAccessory에서 부름)
-function masteryBonus(p, id) {
-  if (p !== G.player || ACC_BY_ID[id].boss) return;
-  const a = ACC_BY_ID[id], n = Math.min(Mastery.lv(id), accMaxLv(a) - 1);
-  for (let i = 0; i < n; i++) { p.accs.push(id); addAccStat(p, a.stat, accStatStep(a)); }
-}
+function masteryBonus(p, id) {}   // 2026-12-09: 숙련은 시작 레벨 대신 고유 효과 % (mastMul)
 // 최대 레벨·세트 8개 기록 (업적용)
 function codexAccProgress(p) {
   if (p !== G.player) return;

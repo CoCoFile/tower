@@ -47,6 +47,7 @@ const Meta = {
     p.bonusCharges = Story.on('dodge2') ? 1 : 0;
     p.revives = 0; p.rerolls = 0; p.potions = 0; p.maxPotions = 0;   // 소모품은 출발 준비 창에서 (Shop.applyRun)
     p.cardN = Story.on('slots12') ? 4 : 3;
+    p.mast = {}; for (const [k, v] of Object.entries(this.load().mast || {})) p.mast[k] = Math.min(MASTERY_MAX, v);   // 장신구 숙련 (고유 효과 %)
     p.luck = this.val('luck');
     p.focus = this.val('focus');       // 세트 집중: 카드 1장을 가장 많이 모은 세트에서
     p.floorHeal = CFG.FLOOR_HEAL + this.val('floorHeal');
