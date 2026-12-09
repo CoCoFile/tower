@@ -80,6 +80,7 @@ const Game = {
     G.state = 'play';
     BGM.play(f.boss ? 'boss' : FLOOR_THEME(n));
     HUD.banner(`${n}F`, f.boss ? `보스 — ${f.spawns.filter(s => ENEMIES[s[0]].boss).map(s => ENEMIES[s[0]].name + (s[1] > 1 ? ' ×' + s[1] : '')).join(' + ')}` : G.map.name);
+    if (f.boss) Talk.maybe(n);                         // 보스 층 처음이면 대사
   },
 
   onFloorCleared() {
@@ -208,6 +209,7 @@ const Game = {
     // 히트스톱: 타격 순간 세계가 잠깐 멈춤 (흔들림·입자만 진행)
     if (G.hitstop > 0) { G.hitstop -= dt; if (G.shake > 0) G.shake -= dt; return; }
     // 레벨업 장신구 선택 중: 게임 정지 (오토 모드면 몇 초 뒤 자동 선택)
+    if (G.state === 'talk') { Talk.update(dt); return; }    // 보스 첫 만남 대사: 게임 정지
     if (G.state === 'loot') {                         // 보스 장신구 카드: 확인 누를 때까지 정지 (자동이면 2.5초 뒤 닫힘)
       if (G.accAuto) { G.lootT -= dt; if (G.lootT <= 0) HUD.closeLoot(); }
       return;

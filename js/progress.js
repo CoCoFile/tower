@@ -426,3 +426,59 @@ function storyEnd() {
   $('story').classList.remove('gold');
   Game.onPlayerDead({ title: '황금의 저주에 이끌려 1층으로', info: '샤먼의 저주 매듭이 풀렸다 · 다음 도전부터 장신구 해금' });
 }
+
+// ---------------- 보스 첫 만남 대사 (메이플식 대화 창) ----------------
+const Talk = {
+  lines: null, i: 0, shown: 0, t: 0, auto: 0, imgs: {},
+  seen(n) { const m = Meta.load(); return !!(m.talks && m.talks[n]); },
+  maybe(n) {
+    if (!BOSS_TALKS[n] || this.seen(n)) return false;
+    this.lines = BOSS_TALKS[n]; this.i = 0; this.floor = n;
+    G.talkPrev = G.state; G.state = 'talk';
+    HUD.show('talk', true); this.draw(); return true;
+  },
+  face(who) {
+    const kind = who === 'me' ? (G.player ? G.player.cls : 'warrior') : who;
+    return { kind, f: TALK_FACE[kind] || {}, name: who === 'me' ? ((TALK_FACE[kind] || {}).name || CLASSES[kind].name) : (ENEMIES[kind] ? ENEMIES[kind].name : kind) };
+  },
+  portrait(kind, f) {
+    const cv = $('talk-face'), c = cv.getContext('2d');
+    c.clearRect(0, 0, cv.width, cv.height);
+    const src = f.src || SPRITE_FILES[kind];
+    let im = this.imgs[src];
+    if (!im) { im = this.imgs[src] = new Image(); im.onload = () => this.portrait(kind, f); im.src = src; return; }
+    if (!im.complete || !im.naturalWidth) return;
+    const [x, y, w, h] = f.crop || [0, 0, im.naturalWidth, im.naturalHeight];
+    const k = Math.min(cv.width / w, cv.height / h), dw = w * k, dh = h * k;
+    c.imageSmoothingEnabled = !f.pixel;
+    c.drawImage(im, x, y, w, h, (cv.width - dw) / 2, cv.height - dh, dw, dh);   // 어깨가 창 아래에 붙게
+  },
+  draw() {
+    const [who, text] = this.lines[this.i], F = this.face(who);
+    $('talk-name').textContent = F.name;
+    $('talk').classList.toggle('me', who === 'me');
+    this.portrait(F.kind, F.f);
+    this.text = text; this.shown = 0; this.t = 0; this.auto = 0;
+    $('talk-text').textContent = '';
+    $('talk-next').textContent = this.i < this.lines.length - 1 ? '다음 ▶' : '시작 ▶';
+  },
+  update(dt) {
+    if (!this.lines) return;
+    if (this.shown < this.text.length) {
+      this.t += dt; const n = Math.min(this.text.length, Math.floor(this.t * 32));
+      if (n !== this.shown) { this.shown = n; $('talk-text').textContent = this.text.slice(0, n); }
+    } else if (G.accAuto) { this.auto += dt; if (this.auto > 2.2) this.next(); }
+  },
+  next() {
+    if (!this.lines) return;
+    if (this.shown < this.text.length) { this.shown = this.text.length; $('talk-text').textContent = this.text; return; }   // 글자 다 보이기
+    SFX.play('click');
+    if (++this.i < this.lines.length) return this.draw();
+    this.end();
+  },
+  end() {
+    const m = Meta.load(); m.talks = m.talks || {}; m.talks[this.floor] = 1; Meta.save();
+    this.lines = null; HUD.show('talk', false);
+    if (G.state === 'talk') G.state = 'play';
+  },
+};

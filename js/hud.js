@@ -54,6 +54,9 @@ const HUD = {
     $('autoset-btn2').onclick = () => { SFX.play('click'); Game.openAutoSet(); };
     $('autoset-close').onclick = () => { SFX.play('click'); Game.closeAutoSet(); };
     $('autoset-clear').onclick = () => { SFX.play('click'); setAutoSets([]); AutoSetUI.render(); };
+    $('talk-next').onclick = e => { e.stopPropagation(); Talk.next(); };
+    $('talk-skip').onclick = e => { e.stopPropagation(); SFX.play('click'); Talk.end(); };
+    $('talk-box').onclick = () => Talk.next();
     $('loot-store').onclick = () => this.lootStore();
     $('loot-equip').onclick = () => this.lootEquip();
     $('loot-drop').onclick = () => this.lootDo('drop');

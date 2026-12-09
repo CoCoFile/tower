@@ -130,6 +130,8 @@ const Input = {
 
     window.addEventListener('keydown', e => {
       this.keys[e.code] = true;
+      if (G.state === 'talk' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); Talk.next(); return; }
+      if (G.state === 'talk' && e.code === 'Escape') { Talk.end(); return; }
       if (G.state === 'loot' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); HUD.closeLoot(); return; }
       if (G.state === 'pick' && e.code === 'KeyR' && !G.detailOpen) { HUD.rerollPick(); return; }   // 레벨업 창: R = 다시 뽑기
       if (e.code === 'KeyI') { if (G.equipOpen) Game.closeEquip(); else Game.openEquip(); return; }
