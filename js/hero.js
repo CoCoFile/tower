@@ -18,6 +18,7 @@ function updateHero(e, dt) {
     e.berserk = true; e.act = null; e.guardT = 0; e.windupT = 0; e.curAtk = null;
     e.bzUntil = T + H.berserk.anim; heroAnim(e, 'berserk', H.berserk.anim);
     e.spd *= H.berserk.spd;
+    const heal = e.maxHp - e.hp; e.hp = e.maxHp; if (heal > 0) addText(e, '+' + Math.round(heal), '#c06aff', true, -50);   // 광폭화: HP 가득 (사용자)
     addText(e, '광폭화!', '#c06aff', true, -80); SFX.play('warcry'); G.shake = Math.max(G.shake || 0, 0.6); hitStop(0.12);
     for (let k = 0; k < 3; k++) G.delayed.push({ t: k * 0.25, fn: () => addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.6, color: '#6a2aa0', r: 2.5 + k }) });
     spawnParticles(e.x, e.y, { n: 40, color: ['#1a0a24', '#3a1450', '#8a4ad0', '#000'], speed: 3.5, up: 5, size: 6, life: 1.2 });
