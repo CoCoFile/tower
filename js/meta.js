@@ -184,7 +184,7 @@ const MetaUI = {
   },
 };
 
-// 회복 물약 (영구 강화): R키·칸 탭
+// 회복 물약 (영구 강화): H키·칸 탭
 function usePotion(p) {
   if (!p || p.dead || !(p.potions > 0) || p.hp >= p.maxHp) return false;
   p.potions--;

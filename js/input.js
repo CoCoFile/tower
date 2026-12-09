@@ -142,7 +142,7 @@ const Input = {
       if (e.code === 'KeyQ' || e.code === 'Digit1') { manualSkill(p, 0); return; }
       if (e.code === 'KeyE' || e.code === 'Digit2') { manualSkill(p, 1); return; }
       if (e.code === 'KeyT' || e.code === 'Digit3') { useActive(p); return; }
-      if (e.code === 'KeyR' || e.code === 'Digit4') { usePotion(p); return; }
+      if (e.code === 'KeyH' || e.code === 'Digit4') { usePotion(p); return; }   // 물약 H (R은 다시 뽑기)
       if (e.code === 'KeyF' || e.code === 'Digit5') { useFrostHorn(p); return; }   // 혹한의 뿔피리
       if (e.code === 'KeyG' || e.code === 'Digit6') { useDrum(p); return; }        // 뇌신의 북
       if (e.code === 'Space') {
