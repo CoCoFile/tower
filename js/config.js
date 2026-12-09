@@ -8,7 +8,7 @@ const CFG = {
   THRONE_COIN: { first: 4, cd: 5.5, cd2: 3.6, n: 2, n2: 3, shake: 0.55, flight: 1.0, gap: 0.18, r: 0.75, mult: 1.2, near: 0.75, enemyPct: 0.2 },
   CAVE_FALL: { cdA: 7, cdB: 3.2, warnA: 1.15, warnB: 0.85, r: 0.65, mult: 1.3, near: 0.65, enemyPct: 0.25, bossPct: 0.06, first: 3 },
   // 오토가 공격을 알아챌 확률 (공격 하나당 한 번) + 알아챈 뒤 반응 시간(초). 구르기는 회피기마다 react 값(전사 구르기 0.55)
-  AUTO_AWARE: { block: 0.65, blockProj: 0.55, aoe: 0.7, curse: 0.45, raid: 0.8, dodgeShare: 0.5, delay: 0.15 },
+  AUTO_AWARE: { block: 0.65, blockProj: 0.55, aoe: 0.7, curse: 0.45, raid: 0.7, dodgeShare: 0.5, delay: 0.15 },
   POOL_SLOW: 0.7,                      // 늪 물웅덩이 안 이동 속도 (리자드맨 빼고)
   MOVE_ATK_SLOW: 1,           // 수동: 움직이며 평타 휘두르는 동안 이동 속도 (2026-12-08 사용자: 감속 없앰)
   AUTO_BASIC_R: 1.0,          // 수동 조작: 서 있을 때 사거리 + 이 거리 안 적을 자동으로 평타
