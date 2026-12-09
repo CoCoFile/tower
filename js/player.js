@@ -34,6 +34,7 @@ function playerDmgMul(p, tgt) {
   const gl = archCount(p, 'w_glad');
   if (gl && p.combo) m *= 1 + p.combo * 0.01 * gl;
   if (p.markT > 0 && p.markTarget === tgt) m *= 1 + SUPPORTS.duel.dmgUp;
+  if (p.talBoss && tgt && tgt.data && tgt.data.boss) m *= 1.15;   // 특성(공격 20)
   return m * accDmgMul(p, tgt);
 }
 // 플레이어가 받는 피해 배율 (철옹성·결투·돌파)
@@ -41,6 +42,7 @@ function playerTakenMul(p, src) {
   let m = 1 - 0.05 * archCount(p, 'w_shield');
   if (p.markT > 0 && p.markTarget === src) m *= 1 - SUPPORTS.duel.dmgDown;
   if (p.dashGuardT > 0) m *= 1 - (dodgeStat(p, 'guard') || 0);
+  if (p.talTaken) m *= 0.92;   // 특성(방어 10)
   return m * accTakenMul(p, src);
 }
 // 보조기 사용 (buff·mark: 눌러서 사용)
@@ -202,7 +204,7 @@ function tryBasicAttack(p, t) {
   if (p.atkCd > 0 || p.blocking || !t || t.dead) return false;
   if (dist(p, t) > p.range + 0.05) return false;
   const c = CLASSES[p.cls];
-  p.atkCd = 1 / (p.atkSpd * accAtkSpdMul(p));
+  p.atkCd = 1 / (p.atkSpd * accAtkSpdMul(p) * (p.talRushT > 0 ? 1.25 : 1));
   p.face = faceFrom(t.x - p.x, t.y - p.y);
   p.swingT = 0.18;
   startAttackAnim(p);
@@ -475,7 +477,8 @@ function finishCast(p) {
 
 // 직업별 회피 수치 (없으면 CFG.DODGE 기본값)
 function dodgeStat(p, key) {
-  const v = dodgeStatBase(p, key);
+  let v = dodgeStatBase(p, key);
+  if (key === 'cd' && p && p.dodgeCdRed) v *= 1 - p.dodgeCdRed;   // 특성(속도 15)
   return p && p.accs && galeOn(p) ? galeStat(p, key, v) : v;   // 질풍: 구르기 → 번개 돌진
 }
 function dodgeStatBase(p, key) {

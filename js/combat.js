@@ -7,7 +7,7 @@ function calcDamage(src, tgt, mult, opt) {
   const crit = !!opt.forceCrit || Math.random() < (src.crit + (opt.critBonus || 0));
   let dmg = src.atk * mult * (CFG.DEF_K / (CFG.DEF_K + tgt.def));
   dmg *= rand(1 - CFG.DMG_VARIANCE, 1 + CFG.DMG_VARIANCE);
-  if (crit) dmg *= CFG.CRIT_MULT;
+  if (crit) dmg *= CFG.CRIT_MULT + (src.critDmg || 0);   // 특성: 치명타 피해
   return { dmg: Math.max(1, Math.round(dmg)), crit };
 }
 
@@ -83,6 +83,7 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.team === 'player' && tgt.crystHp > 0) { dmg = crystalAbsorb(tgt, src, dmg); if (dmg <= 0) { tgt.hitFlash = 0.08; return 0; } }
   if (tgt.team === 'enemy' && tgt.chill > 0) storeChillDmg(tgt, dmg, opt);   // 절대영도: 한기 동안 받은 피해 저장
   tgt.hp -= dmg;
+  if (src && src.talExtra && src.team === 'player' && tgt.team === 'enemy' && !opt.fx && Math.random() < 0.15) G.delayed.push({ t: 0.08, fn: () => { if (!tgt.dead) applyHit(src, tgt, 0.5, { fx: true }); } });   // 특성(공격 10): 추가 피해
   if (G.run && dmg > 0) runDmg(src, tgt, dmg);
   tgt.hitFlash = 0.12;
   if (tgt.team === 'player') { if (!blocked) SFX.play('hurt'); }
@@ -129,11 +130,11 @@ function onDeath(u, src) {
     if (!(u.immTxt > G.time)) { addText(u, '불굴', '#ffd23f', true, -70); u.immTxt = G.time + 1.2; }
     return;
   }
-  if (u.team === 'player' && (tryPhoenix(u) || tryMetaRevive(u))) return;
+  if (u.team === 'player' && (talentLastStand(u) || tryPhoenix(u) || tryMetaRevive(u))) return;
   u.dead = true;
   if (u.team === 'minion') { minionDied(G.player, u); return; }
   if (u.team === 'enemy') {
-    if (G.run && !u.data.totem) { G.run.kills++; if (u.data.boss) { G.run.bosses++; Meta.bossRefill(G.player); } }
+    if (G.run && !u.data.totem) { G.run.kills++; talentOnKill(G.player); if (u.data.boss) { G.run.bosses++; setTimeout(() => Ach.watch(), 0); } }
     SFX.play(u.data.boss ? 'bossDie' : 'kill');
     Codex.kill(u.kind);
     if (u.data.hero) {                                  // 40층 용사: 쓰러지는 장면 재생 후 마지막 장면이 그 층에 남음

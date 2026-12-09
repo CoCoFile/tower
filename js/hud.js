@@ -59,7 +59,7 @@ const HUD = {
     $('quit-no').onclick = () => { this.show('quit', false); if (G.state === 'paused') G.state = G.prevState || 'play'; };
     $('pick-auto-chk').onchange = e => Game.setAccAuto(e.target.checked);
     Game.setAccAuto(G.accAuto);
-    $('setup-ok').onclick = () => { this.show('setup', false); Game.start(this.setupCls, this.setupSel); };
+    $('setup-ok').onclick = () => { this.show('setup', false); Game.begin(this.setupCls, this.setupSel); };
     $('setup-back').onclick = () => { this.show('setup', false); this.show('title', true); };
     $('btn-retry').onclick = () => Game.retryFloor();
     $('pick-reroll').onclick = () => this.rerollPick();
@@ -68,7 +68,10 @@ const HUD = {
     $('accd-pick').onclick = () => { const a = G.detailAcc; this.closeAccDetail(); if (a && G.state === 'pick') this.choosePick(a); };
     $('btn-meta-dead').onclick = () => MetaUI.open('dead');
     $('btn-meta-win').onclick = () => MetaUI.open('victory');
-    $('meta-close').onclick = () => { SFX.play('click'); MetaUI.close(); };
+    $('meta-close').onclick = () => { SFX.play('click'); const d = Meta.load(); if (d.refund) { delete d.refund; Meta.save(); } MetaUI.close(); };
+    $('prep-go').onclick = () => { SFX.play('click'); PrepUI.go(); };
+    $('prep-back').onclick = () => { SFX.play('click'); PrepUI.back(); };
+    $('shop-go').onclick = () => { SFX.play('click'); ShopUI.close(); };
     $('btn-restart').onclick = () => Game.toTitle();
     $('btn-again').onclick = () => Game.toTitle();
     $('slot-skill').onclick = () => { if (G.state === 'play') manualSkill(G.player, 0); };
@@ -83,8 +86,7 @@ const HUD = {
   // 전사: Q·E·회피·보조 각각 4계열 중 선택 / 다른 직업: Q·E만 스킬 풀에서
   quickStart(cls) {
     const c = CLASSES[cls];
-    this.show('title', false);
-    Game.start(cls, { q: c.skill, e: c.skill2, dodge: c.loadout && c.loadout.dodge, support: c.loadout && c.loadout.support });
+    Game.begin(cls, { q: c.skill, e: c.skill2, dodge: c.loadout && c.loadout.dodge, support: c.loadout && c.loadout.support });
   },
   openSetup(cls) {
     const c = CLASSES[cls], arch = ARCHETYPES[cls];

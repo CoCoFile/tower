@@ -80,6 +80,7 @@ function addAccessory(p, id) {
   const lvBefore = accLv(p, id);
   p.accs = (p.accs || []).concat(id);
   addAccStat(p, a.stat, lvBefore ? accStatStep(a) : 1);       // 레벨업이면 기본 능력치 (최대 레벨에 ×3)
+  if (!lvBefore) masteryBonus(p, id);                          // 장신구 숙련: 처음부터 Lv(1+숙련)
   if (lvBefore) {
     addText(p, `${a.name} Lv${lvBefore + 1}`, (RARITY[a.rarity] || RARITY.common).color || '#ffd23f', true, -50);
     addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.5, color: '#ffd23f', r: 1.2 });
@@ -93,6 +94,7 @@ function addAccessory(p, id) {
     spawnParticles(p.x, p.y, { n: 18, color: E.color, speed: 2.5, up: 3, life: 0.7 });
   }
   });
+  codexAccProgress(p);                                         // 업적: 최대 레벨·세트 8개
 }
 
 // ---------------- 칸 제한 (영구 강화) ----------------
@@ -585,7 +587,7 @@ function dropBossItem(e) {
   const p = G.player, pool = e.data.drop.filter(id => !(p.accs || []).includes(id));
   if (!pool.length) return;
   // 확률 드랍: weight = 그 장비가 나올 확률(%). 0~100 한 번 굴려 어느 칸에도 안 걸리면 드랍 없음 (가진 장비 칸은 빈칸)
-  let r = Math.random() * 100, id = null;
+  let r = Math.random() * 100 / (p.dropMul || 1), id = null;   // 보물의 축복: 확률 2배
   for (const k of pool) { r -= ACC_BY_ID[k].weight; if (r < 0) { id = k; break; } }
   if (!id) return;
   G.drops.push({ x: e.x, y: e.y, id, t: 0 });

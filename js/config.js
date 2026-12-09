@@ -499,31 +499,78 @@ const META = {
   BONUS: { par: 30, parBoss: 60, fast: 5, noHit: 5, dpsWin: 5, dpsPer: 20, dpsMax: 150, hitPer: 50, hitMax: 50, timePer: 60, timeDiv: 3, timeMax: 200 },   // 처치 1 · 보스 처치 20 · 오른 층마다 10 · 끝 층 돌파 +150
   RETRY: false,                         // 죽으면 그 층 다시 도전 (false = 판 끝)
 };
-const META_UPGRADES = [
+// 2026-12-09 사용자: "모든 강화 없애고 시작" → 옛 영구 강화는 전부 없앰. 아래 목록은 이미 산 단계의 골드를 돌려줄 때만 씀
+const LEGACY_UPGRADES = [
   // cat: base = 기본 능력치, special = 특수. per = 단계당, cost(lv) = 다음 단계 값 (lv = 지금 단계)
   { id: 'atk',  cat: 'base', name: '공격력', icon: '⚔', per: 2,    max: 10, cost: lv => 30 + 15 * lv, text: v => `공격 +${v}` },
   { id: 'def',  cat: 'base', name: '방어력', icon: '🛡', per: 2,    max: 10, cost: lv => 30 + 15 * lv, text: v => `방어 +${v}` },
   { id: 'hp',   cat: 'base', name: '최대 HP', icon: '♥', per: 20,   max: 10, cost: lv => 30 + 15 * lv, text: v => `HP +${v}` },
   { id: 'crit', cat: 'base', name: '치명타', icon: '✦', per: 0.01, max: 10, cost: lv => 40 + 20 * lv, text: v => `치명 +${Math.round(v * 100)}%` },
-  { id: 'slots',    cat: 'special', name: '장신구 칸', icon: '💍', per: 1, max: 12, cost: lv => 100 + 60 * lv, text: v => `장신구 ${META.BASE_SLOTS + v}칸`, base: () => `기본 ${META.BASE_SLOTS}칸` },
-  { id: 'dodge',    cat: 'special', name: '구르기 충전', icon: '🌀', per: 1, max: 2, cost: lv => [200, 400][lv], text: v => `회피 ${1 + v}회 충전`, base: () => '기본 1회' },
-  { id: 'revive',   cat: 'special', name: '부활', icon: '✚', per: 1, max: 1, cost: () => 300, text: () => '판마다 1회 HP 50% 부활', base: () => '없음' },
-  { id: 'startAcc', cat: 'special', name: '시작 장신구', icon: '🎁', per: 1, max: 1, cost: () => 150, text: () => '시작 시 장신구 1개', base: () => '없음' },
-  { id: 'reroll',   cat: 'special', name: '다시 뽑기', icon: '🔄', per: 1, max: 3, cost: lv => 80 + 60 * lv, text: v => `판마다 ${v}회` + (v >= 3 ? ' · 보스 처치 시 충전' : ''), base: () => '없음' },
-  { id: 'cards',    cat: 'special', name: '레벨업 카드', icon: '🃏', per: 1, max: 1, cost: () => 400, text: v => `카드 ${3 + v}장`, base: () => '카드 3장' },
-  { id: 'focus',    cat: 'special', name: '세트 집중', icon: '🎯', per: 0.2, max: 3, cost: lv => 150 + 100 * lv, text: v => `주력 세트 카드 ${Math.round(v * 100)}%`, base: () => '없음' },
-  { id: 'luck',     cat: 'special', name: '행운', icon: '🍀', per: 0.3, max: 3, cost: lv => 120 + 80 * lv, text: v => `고급 장신구 등장 +${Math.round(v * 100)}%`, base: () => '기본 확률' },
-  { id: 'potion',   cat: 'special', name: '회복 물약', icon: '🧪', per: 1, max: 3, cost: lv => 120 + 100 * lv, text: v => `판마다 ${v}개 · HP 40%` + (v >= 3 ? ' · 보스 처치 시 충전' : ''), base: () => '없음' },
-  { id: 'floorHeal',cat: 'special', name: '층 이동 회복', icon: '⛺', per: 0.1, max: 2, cost: lv => [100, 200][lv], text: v => `층 이동 시 HP ${Math.round((CFG.FLOOR_HEAL + v) * 100)}%`, base: () => `기본 ${Math.round(CFG.FLOOR_HEAL * 100)}%` },
-  { id: 'exp',      cat: 'special', name: '경험치', icon: '📖', per: 0.1, max: 3, cost: lv => 100 + 80 * lv, text: v => `경험치 +${Math.round(v * 100)}%`, base: () => '없음' },
+  { id: 'slots', ach: 'floor10', cat: 'special', name: '장신구 칸', icon: '💍', per: 1, max: 12, cost: lv => 100 + 60 * lv, text: v => `장신구 ${META.BASE_SLOTS + v}칸`, base: () => `기본 ${META.BASE_SLOTS}칸` },
+  { id: 'dodge', ach: 'boss10', cat: 'special', name: '구르기 충전', icon: '🌀', per: 1, max: 2, cost: lv => [200, 400][lv], text: v => `회피 ${1 + v}회 충전`, base: () => '기본 1회' },
+  { id: 'cards', ach: 'floor30', cat: 'special', name: '레벨업 카드', icon: '🃏', per: 1, max: 1, cost: () => 400, text: v => `카드 ${3 + v}장`, base: () => '카드 3장' },
+  { id: 'focus', ach: 'set8', cat: 'special', name: '세트 집중', icon: '🎯', per: 0.2, max: 3, cost: lv => 150 + 100 * lv, text: v => `주력 세트 카드 ${Math.round(v * 100)}%`, base: () => '없음' },
+  { id: 'luck', ach: 'sig1', cat: 'special', name: '행운', icon: '🍀', per: 0.3, max: 3, cost: lv => 120 + 80 * lv, text: v => `고급 장신구 등장 +${Math.round(v * 100)}%`, base: () => '기본 확률' },
+  { id: 'floorHeal', ach: 'runs10', cat: 'special', name: '층 이동 회복', icon: '⛺', per: 0.1, max: 2, cost: lv => [100, 200][lv], text: v => `층 이동 시 HP ${Math.round((CFG.FLOOR_HEAL + v) * 100)}%`, base: () => `기본 ${Math.round(CFG.FLOOR_HEAL * 100)}%` },
+  { id: 'exp', ach: 'kills500', cat: 'special', name: '경험치', icon: '📖', per: 0.1, max: 3, cost: lv => 100 + 80 * lv, text: v => `경험치 +${Math.round(v * 100)}%`, base: () => '없음' },
   { id: 'goldUp',   cat: 'special', name: '골드 획득', icon: '💰', per: 0.1, max: 3, cost: lv => 150 + 100 * lv, text: v => `골드 +${Math.round(v * 100)}%`, base: () => '없음' },
-  { id: 'block',    cat: 'special', name: '막기 강화', icon: '🛡', per: 0.05, max: 2, cost: lv => [150, 300][lv], text: v => `막기 피해 감소 ${Math.round((CFG.BLOCK.reduce + v) * 100)}%`, base: () => `기본 ${Math.round(CFG.BLOCK.reduce * 100)}%` },
-  { id: 'skillCd',  cat: 'special', name: '스킬 쿨', icon: '⏱', per: 0.05, max: 3, cost: lv => 120 + 80 * lv, text: v => `스킬 쿨 -${Math.round(v * 100)}%`, base: () => '없음' },
-  { id: 'equip',    cat: 'special', name: '장비 칸', icon: '🎒', per: 1, max: 1, cost: () => 500, text: v => `장비 ${META.EQUIP_SLOTS + v}칸`, base: () => `기본 ${META.EQUIP_SLOTS}칸` },
+  { id: 'block', ach: 'master5', cat: 'special', name: '막기 강화', icon: '🛡', per: 0.05, max: 2, cost: lv => [150, 300][lv], text: v => `막기 피해 감소 ${Math.round((CFG.BLOCK.reduce + v) * 100)}%`, base: () => `기본 ${Math.round(CFG.BLOCK.reduce * 100)}%` },
+  { id: 'skillCd', ach: 'boss30', cat: 'special', name: '스킬 쿨', icon: '⏱', per: 0.05, max: 3, cost: lv => 120 + 80 * lv, text: v => `스킬 쿨 -${Math.round(v * 100)}%`, base: () => '없음' },
+  { id: 'equip', ach: 'equip3', cat: 'special', name: '장비 칸', icon: '🎒', per: 1, max: 1, cost: () => 500, text: v => `장비 ${META.EQUIP_SLOTS + v}칸`, base: () => `기본 ${META.EQUIP_SLOTS}칸` },
   // 출발 층: 그 보스를 잡고 다음 층에 가 봤어야(최고 층 6·11·16) 살 수 있음. 출발할 때 그 층에 맞는 레벨까지 올라가고 장신구도 그만큼 고름
   { id: 'startFloor', cat: 'special', name: '출발 층', icon: '🗼', per: 1, max: 3, cost: lv => [200, 400, 600][lv], text: v => `${[1, 6, 11, 16][v]}층 출발`, base: () => '1층',
     need: lv => [6, 11, 16][lv] },
 ];
+const META_UPGRADES = [];
+
+// ============================================================
+// 업적 (2026-12-09): 이루면 강화 항목·소모품·축복·숙련이 열리고, 받기를 누르면 골드
+//  stat: bosses(보스 처치 누적) · kills(처치 누적) · floor(최고 층 − 1 = 돌파한 층) · clears · runs · set8 · sig · equip · master(최대 레벨 찍은 장신구 수)
+//  unlock: 'up:<강화 id>' · 'item:<소모품 id>' · 'bless' · 'mastery'
+// ============================================================
+const ACHIEVEMENTS = [
+  { id: 'boss1',    icon: '👑', name: '첫 보스',       desc: '보스 처치 1회',             stat: 'bosses', goal: 1,   gold: 50,  unlock: ['item:potion'] },
+  { id: 'floor10',  icon: '🗼', name: '10층 돌파',     desc: '10층 보스를 넘어 11층 도달', stat: 'floor',  goal: 10,  gold: 100, unlock: ['item:reroll'] },
+  { id: 'runs10',   icon: '🔁', name: '끈기',          desc: '탑에 10번 도전',            stat: 'runs',   goal: 10,  gold: 100, unlock: [] },
+  { id: 'boss10',   icon: '⚔', name: '보스 사냥꾼',   desc: '보스 처치 누적 10회',        stat: 'bosses', goal: 10,  gold: 150, unlock: [] },
+  { id: 'set8',     icon: '✦', name: '세트 완성',     desc: '한 세트 8개 단계 달성',      stat: 'set8',   goal: 1,   gold: 150, unlock: [] },
+  { id: 'sig1',     icon: '🌟', name: '시그니처',      desc: '시그니처 장신구 획득',       stat: 'sig',    goal: 1,   gold: 150, unlock: ['item:startAcc'] },
+  { id: 'master1',  icon: '🔨', name: '장인',          desc: '장신구 하나를 최대 레벨까지', stat: 'master', goal: 1,   gold: 100, unlock: ['mastery'] },
+  { id: 'kills500', icon: '💀', name: '학살자',        desc: '몬스터 처치 누적 500',       stat: 'kills',  goal: 500, gold: 150, unlock: [] },
+  { id: 'floor20',  icon: '🏰', name: '20층 돌파',     desc: '고블린 킹을 넘어 21층 도달', stat: 'floor',  goal: 20,  gold: 200, unlock: ['bless', 'item:revive'] },
+  { id: 'equip3',   icon: '🎒', name: '보스 장비 수집', desc: '보스 장비 3종 획득',        stat: 'equip',  goal: 3,   gold: 200, unlock: [] },
+  { id: 'master5',  icon: '⚒', name: '숙련가',        desc: '장신구 5종을 최대 레벨까지', stat: 'master', goal: 5,   gold: 200, unlock: [] },
+  { id: 'boss30',   icon: '🐉', name: '보스 정복자',   desc: '보스 처치 누적 30회',        stat: 'bosses', goal: 30,  gold: 300, unlock: [] },
+  { id: 'floor30',  icon: '🌿', name: '30층 돌파',     desc: '사냥꾼을 넘어 31층 도달',    stat: 'floor',  goal: 30,  gold: 300, unlock: [] },
+  { id: 'clear',    icon: '🏆', name: '탑 정복',       desc: '마지막 층 보스 처치',        stat: 'clears', goal: 1,   gold: 500, unlock: [] },
+];
+
+// 소모품 (판마다 사서 씀): 출발 준비 창 · 보스를 잡고 다음 구역으로 갈 때 상점
+const CONSUMABLES = [
+  { id: 'potion',   icon: '🧪', name: '회복 물약',   desc: '[R] HP 40% 회복',         price: 40,  max: 3 },
+  { id: 'reroll',   icon: '🔄', name: '다시 뽑기',   desc: '레벨업 카드 새로 뽑기',   price: 40,  max: 3 },
+  { id: 'revive',   icon: '✚', name: '부활 깃털',   desc: '사망 시 HP 50%로 부활',  price: 200, max: 1 },
+  { id: 'startAcc', icon: '🎁', name: '시작 장신구', desc: '1층 시작 시 장신구 1개',  price: 80,  max: 1, startOnly: true },
+];
+
+// 축복 뽑기 (출발 준비 창, 한 판에 하나): 뽑을 때마다 골드, 다시 뽑을수록 비쌈
+const BLESS_COST = n => 60 + 30 * n;
+const BLESSINGS = [
+  { id: 'fire',  icon: '🔥', name: '화기의 축복',   desc: '화기 속성 +25',     apply: p => { p.fireAtk = (p.fireAtk || 0) + 25; } },
+  { id: 'ice',   icon: '❄', name: '냉기의 축복',   desc: '냉기 속성 +25',     apply: p => { p.iceAtk = (p.iceAtk || 0) + 25; } },
+  { id: 'volt',  icon: '⚡', name: '뇌기의 축복',   desc: '뇌기 속성 +25',     apply: p => { p.voltAtk = (p.voltAtk || 0) + 25; } },
+  { id: 'giant', icon: '♥', name: '거인의 축복',   desc: '최대 HP +15%',      apply: p => { p.maxHp = Math.round(p.maxHp * 1.15); p.hp = p.maxHp; } },
+  { id: 'might', icon: '⚔', name: '전사의 축복',   desc: '공격력 +10%',       apply: p => { p.atk *= 1.1; } },
+  { id: 'iron',  icon: '🛡', name: '수호의 축복',   desc: '방어력 +15%',       apply: p => { p.def *= 1.15; } },
+  { id: 'wind',  icon: '👟', name: '바람의 축복',   desc: '이동 속도 +10%',    apply: p => { p.spd *= 1.1; } },
+  { id: 'luck',  icon: '✦', name: '행운의 축복',   desc: '치명타 +6%',        apply: p => { p.crit += 0.06; } },
+  { id: 'learn', icon: '📖', name: '배움의 축복',   desc: '경험치 +20%',       apply: p => { p.expUp = (p.expUp || 0) + 0.2; } },
+  { id: 'loot',  icon: '💎', name: '보물의 축복',   desc: '보스 장비 드랍 확률 2배', apply: p => { p.dropMul = 2; } },
+];
+
+// 장신구 숙련 (골드): 그 장신구를 최대 레벨까지 올려 본 적이 있어야 열림. 숙련 n = 처음 얻을 때 Lv(1+n)으로 시작
+const MASTERY_COST = { common: 60, rare: 100, epic: 160, sig: 250 };
+
 const START_FLOORS = [{ n: 1, lv: 1 }, { n: 6, lv: 6 }, { n: 11, lv: 9 }, { n: 16, lv: 11 }];   // 출발 층과 그때 레벨 (오토 시뮬 평균)
 
 const MODES = [

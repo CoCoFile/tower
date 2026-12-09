@@ -11,10 +11,13 @@ const G = {
 };
 
 const Game = {
+  // 직업 고른 뒤: 소모품·축복이 열려 있으면 출발 준비 창, 아니면 바로 출발
+  begin(cls, build) { if (Shop.needPrep()) PrepUI.open(cls, build); else { HUD.show('title', false); this.start(cls, build); } },
   // build: { q, e, dodge, support } — 시작 화면에서 고른 기술 (없으면 직업 기본값)
   start(cls, build) {
     G.player = createPlayer(cls, build);
-    Meta.applyTo(G.player);                          // 영구 강화 적용
+    Meta.applyTo(G.player);                          // 영구 강화 적용 (특성 포함)
+    Shop.applyRun(G.player);                         // 소모품·축복 (출발 준비 창)
     const sf = START_FLOORS.find(f => f.n === Meta.startPick()) || START_FLOORS[0];   // 출발 층 (강화)
     G.run = { kills: 0, bosses: 0, settled: false, startFloor: sf.n, t0: G.time || 0, win: [], winSum: 0, bestDps: 0, bestHit: 0, fast: 0, noHit: 0, floors: 0 };
     G.floor = sf.n;
@@ -31,8 +34,9 @@ const Game = {
     G.floor = n;
     Codex.floor(n);
     G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0);
-    G.stairs = null;
+    G.stairs = null; G.shopDone = false;
     const p = G.player;
+    p.lastUsed = false; Ach.watch();
     G.map = genFloorMap(n);                            // 층마다 다른 배치 + 장애물
     const sp = G.map.spawn || { x: CFG.MAP_W - 2, y: CFG.MAP_H - 2 };
     Object.assign(p, {
@@ -97,6 +101,8 @@ const Game = {
       HUD.show('victory', true);
       return;
     }
+    const cf = FLOORS[G.floor - 1];
+    if (cf && cf.boss && !G.shopDone && Shop.avail(false).length) { ShopUI.open(); return; }   // 보스 잡고 다음 구역: 보급 상점
     G.state = 'transition'; SFX.play('stairs');
     const p = G.player;
     p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (p.floorHeal || CFG.FLOOR_HEAL));
@@ -125,7 +131,7 @@ const Game = {
   },
 
   toTitle() {
-    HUD.show('dead', false); HUD.show('victory', false); HUD.show('hud', false); HUD.show('pick', false); HUD.show('quit', false); HUD.show('loot', false); HUD.show('meta', false); HUD.show('equip', false); G.equipOpen = false;
+    HUD.show('dead', false); HUD.show('victory', false); HUD.show('hud', false); HUD.show('pick', false); HUD.show('quit', false); HUD.show('loot', false); HUD.show('meta', false); HUD.show('equip', false); HUD.show('prep', false); HUD.show('shop', false); G.equipOpen = false;
     HUD.refreshTitleGold && HUD.refreshTitleGold();
     HUD.show('title', true);
     G.state = 'title';
@@ -224,6 +230,7 @@ const Game = {
       updateTraps(dt);
       resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem && !e.data.fixed) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
       updateAccessory(p, dt);
+      updateTalent(p, dt);
       updateAllies(dt);
       updateDrops(dt);
       // 지연 실행 (연속 베기·반격 등)

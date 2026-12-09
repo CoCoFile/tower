@@ -9,14 +9,23 @@ const Meta = {
     if (this.d) return this.d;
     let d = null;
     try { d = JSON.parse(localStorage.getItem('tower.meta')); } catch (e) {}
-    this.d = Object.assign({ gold: 0, total: 0, up: {} }, d || {});
+    this.d = Object.assign({ gold: 0, total: 0, up: {}, ach: {}, mast: {} }, d || {});
+    this.d.ach = this.d.ach || {}; this.d.mast = this.d.mast || {};
+    // 2026-12-09: 물약·다시 뽑기·시작 장신구·부활은 영구 강화 → 판마다 사는 소모품. 이미 산 단계는 쓴 골드를 돌려줌
+    const old = { revive: () => 300, startAcc: () => 150, reroll: l => 80 + 60 * l, potion: l => 120 + 100 * l };
+    let back = 0;
+    for (const [id, c] of Object.entries(old)) { const n = this.d.up[id] || 0; for (let l = 0; l < n; l++) back += c(l); delete this.d.up[id]; }
+    for (const [id, n] of Object.entries(this.d.up)) { const u = LEGACY_UPGRADES.find(x => x.id === id); if (u) for (let l = 0; l < n; l++) back += u.cost(l); delete this.d.up[id]; }   // 옛 영구 강화 전부 환급
+    if (back) { this.d.gold += back; this.d.refund = (this.d.refund || 0) + back; try { localStorage.setItem('tower.meta', JSON.stringify(this.d)); } catch (e) {} }
     return this.d;
   },
   save() { try { localStorage.setItem('tower.meta', JSON.stringify(this.d)); } catch (e) {} if (typeof Cloud !== 'undefined') Cloud.queue(); },
   lv(id) { return this.load().up[id] || 0; },
   val(id) { const u = META_UPGRADES.find(x => x.id === id); return u ? u.per * this.lv(id) : 0; },
   locked(u) { const l = this.lv(u.id); return u.need && l < u.max && Codex.load().best < u.need(l) ? u.need(l) : 0; },
-  canBuy(u) { const l = this.lv(u.id); return l < u.max && !this.locked(u) && this.load().gold >= u.cost(l); },
+  // 업적으로 잠긴 강화 (이미 한 단계라도 산 건 계속 열림)
+  achLock(u) { return u.ach && !this.lv(u.id) && !Ach.done(u.ach) ? ACH_BY_ID[u.ach] : null; },
+  canBuy(u) { const l = this.lv(u.id); return l < u.max && !this.locked(u) && !this.achLock(u) && this.load().gold >= u.cost(l); },
   // 고를 수 있는 출발 층
   startFloors() { return START_FLOORS.slice(0, 1 + this.lv('startFloor')); },
   startPick() { let n = 1; try { n = +localStorage.getItem('tower.startFloor') || 1; } catch (e) {} return this.startFloors().some(f => f.n === n) ? n : 1; },
@@ -35,22 +44,21 @@ const Meta = {
     p.crit += this.val('crit');
     p.accSlots = META.BASE_SLOTS + this.val('slots');
     p.bonusCharges = this.val('dodge');
-    p.revives = this.val('revive');
-    p.rerolls = this.val('reroll');
+    p.revives = 0; p.rerolls = 0; p.potions = 0; p.maxPotions = 0;   // 소모품은 출발 준비 창에서 (Shop.applyRun)
     p.cardN = 3 + this.val('cards');
     p.luck = this.val('luck');
     p.focus = this.val('focus');       // 세트 집중: 카드 1장을 가장 많이 모은 세트에서
-    p.potions = p.maxPotions = this.val('potion');
     p.floorHeal = CFG.FLOOR_HEAL + this.val('floorHeal');
     p.expUp = this.val('exp');
     p.blockUp = this.val('block');
     p.cdRed = (p.cdRed || 0) + this.val('skillCd');
     p.equipSlots = META.EQUIP_SLOTS + this.val('equip');
-    if (this.lv('startAcc')) p.pendingPicks = 1;
+    Talent.applyTo(p);                 // 특성 포인트
   },
   // 물약·다시 뽑기를 최대로 강화했으면 보스를 잡을 때마다 다시 채움
   isMax(id) { const u = META_UPGRADES.find(x => x.id === id); return !!u && this.lv(id) >= u.max; },
   bossRefill(p) {
+    return;   // 2026-12-09: 소모품으로 바뀌어 보스 처치 충전은 없음 (상점에서 삼)
     if (!p || p.dead) return;
     const got = [];
     if (this.isMax('potion') && p.potions < p.maxPotions) { p.potions = p.maxPotions; got.push('물약'); }
@@ -120,7 +128,7 @@ function tryMetaRevive(p) {
 // ---------------- 강화 화면 ----------------
 const MetaUI = {
   from: 'title',
-  tab: 'base',
+  tab: 'talent',
   open(from) {
     this.from = from || 'title';
     this.render();
@@ -133,11 +141,13 @@ const MetaUI = {
   },
   render() {
     const d = Meta.load();
-    $('meta-gold').innerHTML = `💰 <b>${d.gold}</b> 골드`;
+    $('meta-gold').innerHTML = `💰 <b>${d.gold}</b> 골드` + (d.refund ? ` <span class="mrefund">강화 개편 환급 +${d.refund}</span>` : '');
     const row = u => {
       const l = Meta.lv(u.id), max = l >= u.max, c = max ? 0 : u.cost(l), lk = Meta.locked(u), ok = !max && !lk && d.gold >= c;
       const cur = l ? u.text(u.per * l) : (u.base ? u.base() : '없음');
       const next = max ? '' : u.text(u.per * (l + 1));
+      const al = Meta.achLock(u);
+      if (al) return `<div class="mrow locked"><div class="mic">${u.icon}</div><div class="mname">${u.name}</div><div class="mtxt">🔒 업적 <b>${al.name}</b> <span class="mnext">${al.desc}</span></div><button class="mbuy" disabled>잠김</button></div>`;
       return `<div class="mrow${max ? ' max' : ''}">
         <div class="mic">${u.icon}</div>
         <div class="mname">${u.name}<div class="mdots">${'●'.repeat(l)}${'○'.repeat(u.max - l)}</div></div>
@@ -145,10 +155,10 @@ const MetaUI = {
         <button class="mbuy" data-id="${u.id}" ${ok ? '' : 'disabled'}>${max ? '최대' : lk ? `🔒 ${lk}층 도달` : `💰 ${c}`}</button></div>`;
     };
     // 탭: 기본 능력치 / 특수 강화 (탭 이름 옆 숫자 = 지금 살 수 있는 개수)
-    const canBuy = u => { const l = Meta.lv(u.id); return l < u.max && !Meta.locked(u) && d.gold >= u.cost(l); };
-    const tabs = [['base', '기본 능력치'], ['special', '특수 강화']];
+    const canBuy = u => Meta.canBuy(u);
+    const tabs = [['talent', '특성'], ['mastery', '숙련'], ['ach', '업적']];
     $('meta-tabs').innerHTML = tabs.map(([id, name]) => {
-      const n = META_UPGRADES.filter(u => u.cat === id && canBuy(u)).length;
+      const n = id === 'talent' ? Talent.free() + (Talent.canBuyPt() ? 1 : 0) : id === 'ach' ? Ach.claimable().length : id === 'mastery' ? Mastery.list().filter(x => Mastery.canBuy(x.id)).length : META_UPGRADES.filter(u => u.cat === id && canBuy(u)).length;
       return `<button data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${name}${n ? ` <span class="mtab-n">${n}</span>` : ''}</button>`;
     }).join('');
     $('meta-tabs').querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -156,11 +166,19 @@ const MetaUI = {
       this.tab = b.dataset.tab; SFX.play('click'); this.render(); $('meta-body').scrollTop = 0;
     });
     const body = $('meta-body'), keep = body.scrollTop;   // 사고 나서 다시 그려도 스크롤 위치 유지
-    body.innerHTML = `<div class="mlist">${META_UPGRADES.filter(u => u.cat === this.tab).map(row).join('')}</div>`;
+    if (this.tab === 'talent') body.innerHTML = Talent.html();
+    else if (this.tab === 'ach') body.innerHTML = Ach.html();
+    else if (this.tab === 'mastery') body.innerHTML = Mastery.html();
+    else body.innerHTML = `<div class="mlist">${META_UPGRADES.filter(u => u.cat === this.tab).map(row).join('')}</div>`;
     body.scrollTop = keep;
-    body.querySelectorAll('.mbuy').forEach(b => b.onclick = () => {
+    body.querySelectorAll('.mbuy[data-id]').forEach(b => b.onclick = () => {
       if (Meta.buy(b.dataset.id)) { SFX.play('levelup'); this.render(); }
     });
+    body.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { if (Ach.claim(b.dataset.claim)) { SFX.play('loot'); this.render(); } });
+    body.querySelectorAll('[data-tal]').forEach(b => b.onclick = () => { if (Talent.add(b.dataset.tal)) { SFX.play('click'); this.render(); } });
+    if ($('tal-buy')) $('tal-buy').onclick = () => { if (Talent.buyPt()) { SFX.play('levelup'); this.render(); } };
+    if ($('tal-reset')) $('tal-reset').onclick = () => { if (Talent.reset()) { SFX.play('click'); this.render(); } };
+    body.querySelectorAll('[data-mast]').forEach(b => b.onclick = () => { if (Mastery.buy(b.dataset.mast)) { SFX.play('levelup'); this.render(); } });
     if (typeof fitOverlay === 'function') fitOverlay($('meta'));
   },
 };
