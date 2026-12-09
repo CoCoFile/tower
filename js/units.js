@@ -31,12 +31,18 @@ function createPlayer(cls, build) {
 
 // 층 보정: 층마다 ×(1+FLOOR_SCALE) 복리
 function floorScale(floor) { const L = CFG.FLOOR_SCALE_LATE, f = L ? Math.min(floor, L.from) : floor; return Math.pow(1 + CFG.FLOOR_SCALE, Math.max(0, f - 1)) * (L ? Math.pow(1 + L.rate, Math.max(0, floor - L.from)) : 1); }
+function earlyEase(floor) {
+  const E = CFG.EARLY_EASE; if (!E || floor >= E.full) return { hp: 1, atk: 1 };
+  if (floor <= E.to) return { hp: E.hp, atk: E.atk };
+  const k = (floor - E.to) / (E.full - E.to);
+  return { hp: E.hp + (1 - E.hp) * k, atk: E.atk + (1 - E.atk) * k };
+}
 function createEnemy(type, floor) {
   Codex.meet(type);
   const e = ENEMIES[type];
   const s = floorScale(floor);
   return makeUnit(
-    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL), atk: e.atk * s * CFG.ENEMY_ATK_MUL, def: e.def * s, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
+    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL * earlyEase(floor).hp), atk: e.atk * s * CFG.ENEMY_ATK_MUL * earlyEase(floor).atk, def: e.def * s, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
     {
       team: 'enemy', kind: type, type, data: e,
       windupT: 0, windupMax: e.windup,
