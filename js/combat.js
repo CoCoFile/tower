@@ -219,6 +219,7 @@ function addEffect(e) { e.t = 0; G.effects.push(e); }
 // 피해 숫자 색: 일반 흰색 / 치명 레몬색(크게 + !) / 화염 주황 / 화염 치명 진한 주황(크게 + !)
 const DMG_COLOR = { normal: '#ffffff', normalCrit: '#fff04d', fire: '#ff9a3d', fireCrit: '#ff6a1a', ice: '#8fdcff', iceCrit: '#4ab4ff', volt: '#b49cff', voltCrit: '#8a5cff' };   // 뇌기 청보라 / 치명 진한 보라   // 냉기 하늘색 / 냉기 치명 진한 하늘색
 function addText(u, str, color, big, dy) {
+  str = String(str).replace(/\d+\.\d+/g, m => String(Math.round(+m)));   // 떠오르는 숫자는 소수점 없이
   G.texts.push({ x: u.x, y: u.y, str, color: color || '#fff', big: !!big, t: 0, max: 0.9, dy: dy || 0, jx: rand(-8, 8) });
 }
 function updateFx(dt) {
