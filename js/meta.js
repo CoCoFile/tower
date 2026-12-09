@@ -95,7 +95,7 @@ const Meta = {
   saveRecords(r) { try { localStorage.setItem('tower.records', JSON.stringify(r)); } catch (e) {} },
   settleHtml(res) {
     if (!res) return '';
-    return `<div class="settle">${res.parts.map(([n, c, v]) => `<span>${n} ${c} → <b>+${v}</b></span>`).join('')}</div>
+    return `<div class="settle">${res.parts.map(([n, c, v]) => `<span class="sn">${n}</span><span class="sc">${c}</span><b>+${v}</b>`).join('')}</div>
       <div class="settle-sum">💰 골드 <b>+${res.sum}</b> <small>보유 ${this.load().gold}</small></div>`;
   },
 };

@@ -192,7 +192,8 @@ body.touch #meta-body, body.touch #meta-body * { touch-action: pan-y; }
 .mnext { color: #8fd18f; }
 .mbuy { min-width: 86px; padding: 6px 10px; }
 .mbuy:disabled { opacity: .45; cursor: default; }
-.settle { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin-top: 8px; font-size: 13px; color: #ccc; }
+.settle { display: grid; grid-template-columns: auto auto auto; gap: 3px 18px; width: max-content; max-width: 460px; margin: 10px auto 0; font-size: 14px; color: #ccc; text-align: left; }
+.settle .sc { color: #999; text-align: right; } .settle b { text-align: right; } .settle i { color: #7fd0ff; font-style: normal; font-size: 12px; margin-left: 4px; }
 .settle b { color: #ffd23f; }
 .settle-sum { margin-top: 6px; font-size: 18px; }
 .settle-sum b { color: #ffd23f; }
@@ -221,7 +222,7 @@ body.touch #slot-potion { position: absolute; left: -118px; bottom: 100px; }
 body.touch #slot-horn { position: absolute; left: -236px; bottom: 0; }
 .slot.drum { border-color: #b49cff; } .slot.drum .pi { font-size: 22px; line-height: 26px; }
 body.touch #slot-drum { position: absolute; left: -236px; bottom: 100px; } body.touch .slot.drum .pi { font-size: 32px; line-height: 36px; }
-#start-floor { margin: 4px 0 8px; font-size: 14px; color: #ccc; }
+#start-floor { margin: 10px 0 0; font-size: 14px; color: #ccc; text-align: center; }
 #start-floor button { margin-left: 6px; padding: 5px 12px; }
 #start-floor button.on { background: #3a5f8f; border-color: #6fa0d8; color: #fff; }
 #start-floor small { color: #ffd23f; }
