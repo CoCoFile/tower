@@ -25,6 +25,15 @@ const Story = {
     if (n.length) { m.seenUnl.push(...n.map(u => u.id)); Meta.save(); }
     return n;
   },
+  // 판 중에 보스를 처음 쓰러뜨려 새로 열린 것 → 바로 알림 + 정산 창에 표시 (타이틀 알림엔 다시 안 뜸)
+  watch() {
+    const m = Meta.load(); m.seenUnl = m.seenUnl || [];
+    const n = STORY_UNLOCKS.filter(u => this.has(u.id) && !m.seenUnl.includes(u.id));
+    if (!n.length) return;
+    m.seenUnl.push(...n.map(u => u.id)); Meta.save();
+    if (G.run) G.run.unl = (G.run.unl || []).concat(n);
+    HUD.unlockPop(n);
+  },
 };
 
 // ---------------- 업적 ----------------
@@ -54,6 +63,7 @@ const Ach = {
   // 판 중에 새로 이룬 업적 알림
   seen: null,
   watch() {
+    Story.watch();
     if (!this.seen) { this.seen = new Set(ACHIEVEMENTS.filter(a => this.done(a.id)).map(a => a.id)); return; }
     for (const a of ACHIEVEMENTS) if (!this.seen.has(a.id) && this.done(a.id)) {
       this.seen.add(a.id);

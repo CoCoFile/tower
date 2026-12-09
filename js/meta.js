@@ -99,14 +99,15 @@ const Meta = {
     const gu = this.val('goldUp');
     if (gu) { const b = Math.round(sum * gu); parts.push(['골드 강화', `+${Math.round(gu * 100)}%`, b]); sum += b; }
     const d = this.load(); d.gold += sum; d.total += sum; this.save();
-    return { sum, parts };
+    return { sum, parts, unl: r.unl || [] };
   },
   records() { try { return JSON.parse(localStorage.getItem('tower.records')) || {}; } catch (e) { return {}; } },
   saveRecords(r) { try { localStorage.setItem('tower.records', JSON.stringify(r)); } catch (e) {} },
   settleHtml(res) {
     if (!res) return '';
     return `<div class="settle">${res.parts.map(([n, c, v]) => `<span class="sn">${n}</span><span class="sc">${c}</span><b>+${v}</b>`).join('')}</div>
-      <div class="settle-sum">💰 골드 <b>+${res.sum}</b> <small>보유 ${this.load().gold}</small></div>`;
+      <div class="settle-sum">💰 골드 <b>+${res.sum}</b> <small>보유 ${this.load().gold}</small></div>`
+      + (res.unl && res.unl.length ? `<div class="settle-unl"><div class="su-h">🔓 해금 · 다음 판부터</div>${res.unl.map(u => `<div class="su-r"><span>${u.icon}</span><b>${u.name}</b></div>`).join('')}</div>` : '');
   },
 };
 

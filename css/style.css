@@ -581,3 +581,20 @@ body.touch #prep-body { touch-action: pan-y; }
 #talk-next.on { opacity: 1; animation: talkBob .8s ease-in-out infinite; }
 @keyframes talkBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 #talk-skip { position: absolute; right: 0; top: -30px; padding: 3px 10px; font-size: 12px; background: rgba(15,15,15,.8); }
+
+/* 보스 첫 처치 해금 알림 (판 중, 5.5초) */
+#unlock-pop { position: absolute; left: 50%; top: 92px; transform: translateX(-50%); z-index: 30; min-width: 340px; max-width: 520px; pointer-events: none;
+  background: rgba(12,12,12,.9); border: 1px solid #3a3a3a; border-top: 2px solid #ffd23f; border-radius: 8px; padding: 10px 16px 12px; text-align: left;
+  box-shadow: 0 0 24px rgba(255,210,63,.25), 0 6px 20px rgba(0,0,0,.6); opacity: 0; transition: opacity .5s; }
+#unlock-pop.on { opacity: 1; animation: upIn .45s ease-out; }
+#unlock-pop.out { opacity: 0; }
+@keyframes upIn { from { transform: translate(-50%, -10px) scale(.96); } to { transform: translate(-50%, 0) scale(1); } }
+#unlock-pop .up-h { color: #ffd23f; font-weight: bold; font-size: 16px; margin-bottom: 6px; letter-spacing: 1px; }
+#unlock-pop .up-h small { color: #aaa; font-weight: normal; font-size: 12px; margin-left: 6px; }
+#unlock-pop .up-r { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+#unlock-pop .up-i { font-size: 24px; width: 30px; text-align: center; }
+#unlock-pop .up-r b { display: block; color: #fff; font-size: 15px; }
+#unlock-pop .up-r small { color: #bbb; font-size: 12px; }
+.settle-unl { margin: 10px auto 0; max-width: 460px; border-top: 1px solid #333; padding-top: 8px; text-align: left; }
+.settle-unl .su-h { color: #ffd23f; font-weight: bold; margin-bottom: 4px; }
+.settle-unl .su-r { display: flex; gap: 8px; align-items: center; color: #eee; font-size: 14px; margin-top: 2px; }
