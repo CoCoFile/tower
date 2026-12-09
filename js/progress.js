@@ -209,7 +209,7 @@ const Talent = {
         <div class="tal-h">${t.icon} ${t.name} <small>${t.sub}</small> <b>${n}</b>/${TALENT.maxEach}</div>
         ${small ? '' : `<div class="tal-per">포인트당 ${t.per}</div>`}
         <div class="tal-bar">${cells}</div>
-        ${small ? `<div class="tal-now">${t.tiers.filter((x, i) => n >= (i + 1) * 5).map(x => `<div>✔ ${x}</div>`).join('') || '<div class="dim">능력 없음</div>'}</div>`
+        ${small ? `<div class="tal-now">능력 <b>${Math.floor(n / 5)}</b>/4</div>`
           : `<div class="tal-tiers">${t.tiers.map((x, i) => `<div class="${n >= (i + 1) * 5 ? 'on' : ''}"><b>${(i + 1) * 5}</b> ${x}</div>`).join('')}</div>`}
         <div class="tal-btns"><button class="tal-sub" data-tsub="${t.id}" ${n > 0 ? '' : 'disabled'}>−1</button><button class="tal-add" data-tal="${t.id}" ${free > 0 && n < TALENT.maxEach ? '' : 'disabled'}>+1</button></div>
         <div class="tal-cost">판마다 💰 ${TALENT.upkeepOf(n)}</div></div>`;
@@ -327,8 +327,10 @@ const Shop = {
   // 출발할 때: 장바구니 결제 + 플레이어에 넣기
   applyRun(p) {
     const m = Meta.load(), cost = this.total();
-    if (cost && m.gold >= cost) { m.gold -= cost; Meta.save(); } else if (cost) this.cart = {};
+    if (cost && m.gold >= cost) { m.gold -= cost; m.lastCart = Object.assign({}, this.cart); Meta.save(); } else if (cost) this.cart = {};
+    else { m.lastCart = {}; Meta.save(); }
     const n = id => this.cart[id] || 0;
+    p.supply = { potion: n('potion'), revive: n('revive') };   // 오토: 보급 상점에서 이만큼 다시 채움
     p.potions = n('potion'); p.maxPotions = n('potion') ? CONS_BY_ID.potion.max : 0;
     p.rerolls = n('reroll') ? 3 : 0; p.rerollRefill = !!n('reroll'); p.revives = n('revive'); p.focus = 0.2 * n('focus');
     if (n('startAcc')) p.pendingPicks = (p.pendingPicks || 0) + 1;
@@ -352,7 +354,11 @@ const Shop = {
 // 출발 준비 창 (직업 고른 뒤): 보스 장비 장착 · 저주 상쇄 · 소모품 · 축복 → 출발
 const PrepUI = {
   cls: null, build: null, warn: '', trashSel: -1,
-  open(cls, build) { this.cls = cls; this.build = build; Shop.cart = {}; this.warn = ''; this.trashSel = -1; this.render(); HUD.show('title', false); HUD.show('prep', true); },
+  open(cls, build) {
+    this.cls = cls; this.build = build;
+    const lc = Meta.load().lastCart || {}, av = Shop.avail(true);   // 지난 출발 때 담은 그대로
+    Shop.cart = {}; for (const c of av) if (lc[c.id]) Shop.cart[c.id] = Math.min(c.max, lc[c.id]);
+    document.body.classList.add('prepopen'); this.warn = ''; this.trashSel = -1; this.render(); HUD.show('title', false); HUD.show('prep', true); },
   render() {
     const m = Meta.load(), left = m.gold - Shop.total();
     $('prep-gold').innerHTML = `💰 <b class="${left < 0 ? 'neg' : ''}">${left}</b>`;
@@ -415,14 +421,23 @@ const PrepUI = {
   },
   go() {
     if (Meta.load().gold < Shop.total()) { this.warn = '골드 부족 · 저주 상쇄나 소모품을 줄여야 출발 가능'; SFX.play('click'); this.render(); return; }
-    HUD.show('prep', false); Game.start(this.cls, this.build);
+    document.body.classList.remove('prepopen'); HUD.show('prep', false); Game.start(this.cls, this.build);
   },
-  back() { Shop.cart = {}; HUD.show('prep', false); Game.toTitle(); },
+  back() { Shop.cart = {}; document.body.classList.remove('prepopen'); HUD.show('prep', false); Game.toTitle(); },
 };
 
 // 보급 상점: 보스를 잡고 다음 구역으로 갈 때 (게임 멈춤)
 const ShopUI = {
-  open() { G.state = 'shop'; this.render(); HUD.show('shop', true); },
+  open() {
+    G.state = 'shop';
+    const p = G.player;
+    if (G.accAuto && p.supply) {                          // 오토: 출발 때 산 만큼 다시 채우고 넘어감
+      for (const id of ['potion', 'revive']) while (Shop.have(p, id) < (p.supply[id] || 0) && Shop.buyNow(p, id));
+    }
+    this.render(); HUD.show('shop', true);
+    clearTimeout(this.tm); $('shop-auto').textContent = '';
+    if (G.accAuto) { $('shop-auto').textContent = '자동 진행'; this.tm = setTimeout(() => { if (G.state === 'shop') this.close(); }, 2000); }
+  },
   render() {
     const p = G.player, m = Meta.load();
     $('shop-gold').innerHTML = `💰 <b>${m.gold}</b>`;
@@ -434,7 +449,7 @@ const ShopUI = {
     $('shop-body').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { if (Shop.buyNow(G.player, b.dataset.buy)) { SFX.play('pick'); this.render(); } });
     if (typeof fitOverlay === 'function') fitOverlay($('shop'));
   },
-  close() { HUD.show('shop', false); G.state = 'play'; G.shopDone = true; Game.nextFloor(); },
+  close() { clearTimeout(this.tm); HUD.show('shop', false); G.state = 'play'; G.shopDone = true; Game.nextFloor(); },
 };
 
 // 샤먼 첫 처치: 황금의 저주에 이끌려 1층으로 (딱 한 번, 판이 끝남)

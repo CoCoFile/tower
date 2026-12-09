@@ -524,7 +524,11 @@ body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12
 .tal-note { font-size: 12px; color: #888; text-align: center; margin: -4px 0 10px; }
 .tal-cols.small { gap: 6px; } .tal-cols.small .tal-col { padding: 7px; } .tal-cols.small .tal-h { font-size: 15px; }
 .tal-cols.small .tal-btns button { padding: 4px; font-size: 14px; } .tal-cols.small .tal-bar { margin-bottom: 4px; }
-.tal-now div { font-size: 11px; color: #ddd; margin: 1px 0; } .tal-now .dim { color: #666; }
+.tal-now { font-size: 13px; color: #999; margin: 2px 0 6px; } .tal-now b { color: #fff; }
+body.prepopen #snd-btns, body.prepopen #fs-btn { display: none; }
+#prep-body .prow, #prep-body .pbless { padding: 5px 6px; gap: 8px; }
+#prep-body .pic { font-size: 22px; width: 28px; } #prep-body .pn b { font-size: 15px; } #prep-body .pn small { font-size: 12px; }
+#prep-body .pq button { width: 30px; } #prep-body .pp { width: 58px; }
 #prep-body, #shop-body { width: 560px; max-width: 100%; text-align: left; }
 .psec { margin: 10px 0 4px; color: #ffd23f; font-size: 15px; } .psec small { color: #888; margin-left: 6px; }
 .prow, .pbless { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: 1px solid #2c2c2c; }
