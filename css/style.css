@@ -485,3 +485,16 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 #boss-name .bn { position: relative; display: inline-block; }
 #boss-name .drip { position: absolute; top: 85%; width: 3px; z-index: 2; height: 3px; border-radius: 1px 1px 3px 3px; background: linear-gradient(#c97aff, #6a1aa8); box-shadow: 0 0 3px #8a2ad0; animation: bzDrip 1.6s ease-in infinite; }
 @keyframes bzDrip { 0% { height: 2px; transform: translateY(0); opacity: 1; } 55% { height: 9px; transform: translateY(0); opacity: 1; } 75% { height: 5px; transform: translateY(8px); opacity: .9; } 100% { height: 4px; transform: translateY(18px); opacity: 0; } }
+
+/* 폰 게임 중 (2026-12-09): 소리·전체화면은 아이콘만, 오른쪽 위 조작 패널 왼쪽에 / 스킬 칸 '탭·꾹 누르기' 글자 숨김 */
+body.touch.ingame #snd-btns { left: auto; bottom: auto; top: 10px; right: 200px; }
+body.touch.ingame #fs-btn { bottom: auto; top: 10px; right: 148px; padding: 9px 12px; font-size: 16px; }
+body.touch.ingame #snd-btns button { padding: 9px 12px; font-size: 16px; }
+body.touch.ingame .lb { display: none; }
+body.touch .slot .key { display: none; }
+body.touch .slot { padding-top: 16px; }
+/* 폰: 왼쪽 위 내 상태 칸 글자 키움 (EXP·장신구 목록이 너무 작았음) */
+body.touch #hud-left { width: 260px; }
+body.touch #p-stat { font-size: 13px; }
+body.touch #p-acc .acc-list { font-size: 12px; }
+body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12px; font-size: 10px; }

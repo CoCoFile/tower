@@ -360,7 +360,10 @@ const HUD = {
 
   show(id, on) {
     const el = $(id); el.classList.toggle('hidden', !on);
-    if (id === 'hud') document.body.classList.toggle('ingame', on);
+    if (id === 'hud') { document.body.classList.toggle('ingame', on);
+      // 폰 게임 중: 소리·전체화면 버튼을 맵 가운데가 아니라 화면 위쪽 구석(게임 화면 안)으로
+      const tgt = on && IS_TOUCH ? $('wrap') : document.body;
+      for (const b of ['snd-btns', 'fs-btn']) if ($(b).parentNode !== tgt) tgt.appendChild($(b)); }
     if (on && el.classList.contains('overlay')) { fitOverlay(el); requestAnimationFrame(() => fitOverlay(el)); setTimeout(() => fitOverlay(el), 300); }
   },
 

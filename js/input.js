@@ -30,7 +30,7 @@ const Input = {
         const r = canvas.getBoundingClientRect();
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         const dx = ev.clientX - cx, dy = ev.clientY - cy;
-        this.sx = canvas.width / 2 + dy / FIT.k * (canvas.width / 1000);
+        this.sx = canvas.width / 2 + dy / FIT.k * (canvas.width / FIT.LW);
         this.sy = canvas.height / 2 - dx / FIT.k * (canvas.height / 640);
       } else {
         const r = canvas.getBoundingClientRect();

@@ -267,19 +267,27 @@ function toggleFullscreen() {
   else enterFullscreen();
 }
 
-const FIT = { k: 1, rot: false };
+const FIT = { k: 1, rot: false, LW: 1000 };   // LW = 논리 화면 너비 (폰 가로가 길면 1000보다 넓혀 양옆 검은 띠를 없앰)
+function setLogicalWidth(LW) {
+  FIT.LW = LW;
+  $('game').width = LW;
+  ISO.ox = LW / 2;
+  if (typeof Render !== 'undefined') { Render.W = LW; Render.floorCache = null; Render.darkCv = null; }
+}
 function fitScreen() {
   const vw = window.innerWidth, vh = window.innerHeight, wrap = $('wrap');
   // 터치 기기를 세로로 들고 있으면 화면을 90° 돌려서 보여 줌 → 폰만 옆으로 눕히면 됨 (자동 회전 꺼져 있어도 OK)
   const rot = IS_TOUCH && vh > vw;
   const W = rot ? vh : vw, H = rot ? vw : vh;
-  const k = Math.min(W / 1000, H / 640);
+  const LW = IS_TOUCH ? Math.max(1000, Math.min(1500, Math.round(640 * W / H))) : 1000;
+  if (LW !== FIT.LW) setLogicalWidth(LW);
+  const k = Math.min(W / LW, H / 640);
   FIT.k = k; FIT.rot = rot;
   if (k >= 1 && !rot) {
-    wrap.style.width = 1000 * k + 'px'; wrap.style.height = 640 * k + 'px';
+    wrap.style.width = LW * k + 'px'; wrap.style.height = 640 * k + 'px';
     wrap.style.transform = 'translate(-50%, -50%)';
   } else {
-    wrap.style.width = '1000px'; wrap.style.height = '640px';
+    wrap.style.width = LW + 'px'; wrap.style.height = '640px';
     wrap.style.transform = `translate(-50%, -50%)${rot ? ' rotate(90deg)' : ''} scale(${k})`;
   }
   if (typeof fitOverlays === 'function') fitOverlays();
@@ -311,11 +319,11 @@ function fitOverlay(el) {
   const rot = FIT.rot, vw = rot ? window.innerHeight : window.innerWidth, vh = rot ? window.innerWidth : window.innerHeight;
   const Lw = vw / FIT.k, Lh = vh / FIT.k;              // 화면 전체 = 논리 좌표 크기
   // 자연 크기 재기 (zoom 1, 화면 전체 넓이)
-  el.style.zoom = 1; el.style.left = (1000 - Lw) / 2 + 'px'; el.style.top = (640 - Lh) / 2 + 'px';
+  el.style.zoom = 1; el.style.left = (FIT.LW - Lw) / 2 + 'px'; el.style.top = (640 - Lh) / 2 + 'px';
   el.style.width = Lw + 'px'; el.style.height = Lh + 'px';
   // 실제로 차지하는 영역(여백 포함)을 화면 좌표로 재서 합침 — 절대 위치 요소(#acct 등)는 빼고
   let top = 1e9, bot = -1e9, w = 0;
-  const ek = el.getBoundingClientRect().width / el.offsetWidth || 1;   // 화면 배율(회전·축소) 보정
+  const eb = el.getBoundingClientRect(), ek = (FIT.rot ? eb.height : eb.width) / el.offsetWidth || 1;   // 화면 배율(회전·축소) 보정
   for (const c of el.children) {
     const cs = getComputedStyle(c);
     if (cs.display === 'none' || cs.position === 'absolute' || cs.position === 'fixed') continue;
@@ -328,7 +336,7 @@ function fitOverlay(el) {
   if (!w || !(h > 16)) return;
   const z = Math.max(0.6, Math.min(Lw * 0.96 / w, Lh * 0.95 / h, 1.1 / FIT.k));   // 내용이 화면보다 크면 줄여서라도 다 보이게
   el.style.zoom = z;
-  el.style.left = (1000 - Lw) / 2 / z + 'px'; el.style.top = (640 - Lh) / 2 / z + 'px';
+  el.style.left = (FIT.LW - Lw) / 2 / z + 'px'; el.style.top = (640 - Lh) / 2 / z + 'px';
   el.style.width = Lw / z + 'px'; el.style.height = Lh / z + 'px';
 }
 function fitOverlays() { document.querySelectorAll('.overlay').forEach(fitOverlay); }
@@ -341,7 +349,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitSoon)
 
 function refreshSoundBtns() {
   $('bgm-btn').classList.toggle('off', !BGM.on); $('sfx-btn').classList.toggle('off', !SFX.on);
-  $('sfx-btn').textContent = SFX.on ? '🔊 효과음' : '🔇 효과음';
+  $('sfx-btn').innerHTML = (SFX.on ? '🔊' : '🔇') + '<span class="lb"> 효과음</span>';
 }
 
 window.addEventListener('load', () => {
@@ -394,8 +402,8 @@ window.addEventListener('load', () => {
   }
   fitScreen();
   window.addEventListener('resize', fitScreen);
-  document.addEventListener('fullscreenchange', () => { setTimeout(fitScreen, 100); const f = isFullscreen(); $('fs-btn').textContent = f ? '✕ 전체화면 끄기' : '⛶ 전체화면'; $('fs-btn').classList.toggle('on', f); });
-  document.addEventListener('webkitfullscreenchange', () => { setTimeout(fitScreen, 100); const f = isFullscreen(); $('fs-btn').textContent = f ? '✕ 전체화면 끄기' : '⛶ 전체화면'; $('fs-btn').classList.toggle('on', f); });
+  document.addEventListener('fullscreenchange', () => { setTimeout(fitScreen, 100); const f = isFullscreen(); $('fs-btn').innerHTML = f ? '✕<span class="lb"> 전체화면 끄기</span>' : '⛶<span class="lb"> 전체화면</span>'; $('fs-btn').classList.toggle('on', f); });
+  document.addEventListener('webkitfullscreenchange', () => { setTimeout(fitScreen, 100); const f = isFullscreen(); $('fs-btn').innerHTML = f ? '✕<span class="lb"> 전체화면 끄기</span>' : '⛶<span class="lb"> 전체화면</span>'; $('fs-btn').classList.toggle('on', f); });
   if (IS_TOUCH && FS_OK && !isStandalone()) {
     $('fs-btn').classList.remove('hidden');
     $('fs-btn').onclick = toggleFullscreen;
