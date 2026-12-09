@@ -312,13 +312,13 @@ const Shop = {
     if (cost && m.gold >= cost) { m.gold -= cost; Meta.save(); } else if (cost) this.cart = {};
     const n = id => this.cart[id] || 0;
     p.potions = n('potion'); p.maxPotions = n('potion') ? CONS_BY_ID.potion.max : 0;
-    p.rerolls = n('reroll'); p.revives = n('revive');
+    p.rerolls = n('reroll'); p.revives = n('revive'); p.focus = 0.2 * n('focus');
     if (n('startAcc')) p.pendingPicks = (p.pendingPicks || 0) + 1;
     if (this.bless) { this.bless.apply(p); p.blessing = this.bless; addText(p, this.bless.name, '#ffe68a', true, -60); }
     this.cart = {}; this.bless = null; this.blessN = 0;
   },
   // 판 중 상점: 바로 사서 넣음
-  have(p, id) { return id === 'potion' ? p.potions || 0 : id === 'reroll' ? p.rerolls || 0 : id === 'revive' ? p.revives || 0 : 0; },
+  have(p, id) { return id === 'potion' ? p.potions || 0 : id === 'reroll' ? p.rerolls || 0 : id === 'revive' ? p.revives || 0 : id === 'focus' ? Math.round((p.focus || 0) / 0.2) : 0; },
   buyNow(p, id) {
     const c = CONS_BY_ID[id], m = Meta.load();
     if (!c || m.gold < c.price || this.have(p, id) >= c.max) return false;
@@ -326,6 +326,7 @@ const Shop = {
     if (id === 'potion') { p.potions = (p.potions || 0) + 1; p.maxPotions = c.max; }
     if (id === 'reroll') p.rerolls = (p.rerolls || 0) + 1;
     if (id === 'revive') p.revives = (p.revives || 0) + 1;
+    if (id === 'focus') p.focus = Math.min(0.6, (p.focus || 0) + 0.2);
     return true;
   },
 };

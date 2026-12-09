@@ -573,6 +573,7 @@ const STORY_UNLOCKS = [
 const CONSUMABLES = [
   { id: 'potion',   icon: '🧪', name: '회복 물약',   desc: '[H] HP 40% 회복',         price: 40,  max: 3, need: ['shop'] },
   { id: 'reroll',   icon: '🔄', name: '다시 뽑기',   desc: '레벨업 카드 새로 뽑기',   price: 40,  max: 3, need: ['shop', 'acc'] },
+  { id: 'focus',    icon: '🎯', name: '집중의 부적', desc: '주력 세트 카드 확률 +20%', price: 50,  max: 3, need: ['shop', 'acc'] },   // 세트 집중: 1개 20% · 2개 40% · 3개 60%
   { id: 'revive',   icon: '✚', name: '부활 깃털',   desc: '사망 시 HP 50%로 부활',  price: 200, max: 1, need: ['gold'] },
   { id: 'startAcc', icon: '🎁', name: '시작 장신구', desc: '1층 시작 시 장신구 1개',  price: 80,  max: 1, need: ['gold', 'acc'], startOnly: true },
 ];

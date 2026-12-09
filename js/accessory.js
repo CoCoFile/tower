@@ -177,7 +177,7 @@ function rollAccChoices(p) {
   const groups = [...new Set(pool.map(groupOf))];
   const counts = groups.map(g => [g, comboCount(p, g)]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
   const tgt = G.accAuto ? autoSets().find(g => comboCount(p, g) < 8) : null;   // 오토 설정이 있으면 우선순위 높은 세트(8개 전)를 몰아줌
-  if ((tgt || counts.length) && Math.random() < (p.focus || 0)) {   // 세트 집중 (영구 강화, 20/40/60%)
+  if ((tgt || counts.length) && Math.random() < (p.focus || 0)) {   // 세트 집중 (소모품 집중의 부적 1~3개, 20/40/60%)
     const fav = pool.filter(a => groupOf(a) === (tgt || counts[0][0]));
     if (fav.length) out.push(pick(fav));
   }
