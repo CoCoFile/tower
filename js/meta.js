@@ -107,7 +107,7 @@ const Meta = {
     if (!res) return '';
     return `<div class="settle">${res.parts.map(([n, c, v]) => `<span class="sn">${n}</span><span class="sc">${c}</span><b>+${v}</b>`).join('')}</div>
       <div class="settle-sum">💰 골드 <b>+${res.sum}</b> <small>보유 ${this.load().gold}</small></div>`
-      + (res.unl && res.unl.length ? `<div class="settle-unl"><div class="su-h">🔓 해금 · 다음 판부터</div>${res.unl.map(u => `<div class="su-r"><span>${u.icon}</span><b>${u.name}</b></div>`).join('')}</div>` : '');
+      + (res.unl && res.unl.length ? `<div class="settle-unl"><div class="su-h">🔓 해금</div>${res.unl.map(u => `<div class="su-r"><span>${u.icon}</span><b>${u.name}</b></div>`).join('')}</div>` : '');
   },
 };
 

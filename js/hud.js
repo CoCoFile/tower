@@ -415,7 +415,7 @@ const HUD = {
 
   unlockPop(list) {
     const el = $('unlock-pop');
-    el.innerHTML = `<div class="up-h">🔓 해금 <small>다음 판부터</small></div>` + list.map(u => `<div class="up-r"><span class="up-i">${u.icon}</span><div><b>${u.name}</b><small>${u.text}</small></div></div>`).join('');
+    el.innerHTML = `<div class="up-h">🔓 해금</div>` + list.map(u => `<div class="up-r"><span class="up-i">${u.icon}</span><div><b>${u.name}</b><small>${u.text}</small></div></div>`).join('');
     el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('on');
     SFX.play('levelup');
     clearTimeout(this._upT); this._upT = setTimeout(() => { el.classList.add('out'); setTimeout(() => el.classList.add('hidden'), 600); }, 5500);
