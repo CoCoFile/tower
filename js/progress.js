@@ -457,21 +457,22 @@ const Talk = {
     const [who, text] = this.lines[this.i], F = this.face(who);
     $('talk-name').textContent = F.name;
     $('talk').classList.toggle('me', who === 'me');
+    $('talk').style.setProperty('--tc', who === 'me' ? '#ffd23f' : (typeof BOSS_AURA !== 'undefined' && BOSS_AURA[F.kind]) || '#ff6a5a');
     this.portrait(F.kind, F.f);
     this.text = text; this.shown = 0; this.t = 0; this.auto = 0;
     $('talk-text').textContent = '';
-    $('talk-next').textContent = this.i < this.lines.length - 1 ? '다음 ▶' : '시작 ▶';
+    $('talk-next').classList.remove('on');
   },
   update(dt) {
     if (!this.lines) return;
     if (this.shown < this.text.length) {
       this.t += dt; const n = Math.min(this.text.length, Math.floor(this.t * 32));
-      if (n !== this.shown) { this.shown = n; $('talk-text').textContent = this.text.slice(0, n); }
+      if (n !== this.shown) { this.shown = n; $('talk-text').textContent = this.text.slice(0, n); if (n >= this.text.length) $('talk-next').classList.add('on'); }
     } else if (G.accAuto) { this.auto += dt; if (this.auto > 2.2) this.next(); }
   },
   next() {
     if (!this.lines) return;
-    if (this.shown < this.text.length) { this.shown = this.text.length; $('talk-text').textContent = this.text; return; }   // 글자 다 보이기
+    if (this.shown < this.text.length) { this.shown = this.text.length; $('talk-text').textContent = this.text; $('talk-next').classList.add('on'); return; }   // 글자 다 보이기
     SFX.play('click');
     if (++this.i < this.lines.length) return this.draw();
     this.end();

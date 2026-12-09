@@ -566,15 +566,18 @@ body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12
 body.touch #prep-body { touch-action: pan-y; }
 #loot-swap .btns { justify-content: center; display: flex; gap: 10px; width: 100%; }
 
-/* 보스 첫 만남 대사 (메이플식) */
-#talk { position: absolute; inset: 0; z-index: 40; background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 55%); }
-#talk-box { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); width: 780px; height: 150px; box-sizing: border-box;
-  background: linear-gradient(#3b3226ee, #231d16f2); border: 2px solid #c9a25a; border-radius: 10px; box-shadow: 0 0 0 2px #4a3a22, 0 8px 24px rgba(0,0,0,.6); cursor: pointer; }
-#talk-left { position: absolute; left: 14px; bottom: 8px; width: 190px; }
-#talk-face { display: block; width: 190px; height: 172px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
-#talk-name { margin-top: -4px; position: relative; text-align: center; font-size: 17px; font-weight: bold; color: #fff;
-  background: linear-gradient(#5fb7e8, #2a7db3); border: 2px solid #bfe6ff; border-radius: 8px; padding: 3px 0; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-#talk.me #talk-name { background: linear-gradient(#e8805f, #b3442a); border-color: #ffd0bf; }
-#talk-text { position: absolute; left: 230px; right: 24px; top: 22px; font-size: 19px; line-height: 1.6; color: #fff3d6; white-space: pre-wrap; text-align: left; }
-#talk-next { position: absolute; right: 12px; bottom: 10px; padding: 3px 14px; font-size: 14px; background: linear-gradient(#9ed04a, #5d9a1e); color: #fff; border: 1px solid #d7f3a7; border-radius: 4px; }
-#talk-skip { position: absolute; right: 10px; top: -32px; padding: 3px 12px; font-size: 13px; background: rgba(0,0,0,.55); color: #ddd; border: 1px solid #777; border-radius: 4px; }
+/* 보스 첫 만남 대사 (게임 패널 스타일: 어두운 반투명 창 + 말하는 쪽 색 포인트) */
+#talk { position: absolute; inset: 0; z-index: 40; --tc: #ff6a5a; background: linear-gradient(to top, rgba(0,0,0,.6), rgba(0,0,0,0) 50%); }
+#talk-box { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); width: 760px; height: 132px; box-sizing: border-box;
+  background: rgba(12,12,12,.9); border: 1px solid #3a3a3a; border-top: 2px solid var(--tc); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.6); cursor: pointer; }
+#talk-face { position: absolute; left: 6px; bottom: 0; width: 190px; height: 172px;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--tc) 45%, transparent)) drop-shadow(0 2px 2px rgba(0,0,0,.8));
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 14px), linear-gradient(to left, transparent 0, #000 22px); -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to top, transparent 0, #000 14px), linear-gradient(to left, transparent 0, #000 22px); mask-composite: intersect; }
+#talk-body { position: absolute; left: 212px; right: 28px; top: 16px; bottom: 14px; text-align: left; }
+#talk-name { font-size: 15px; font-weight: bold; color: var(--tc); letter-spacing: 1px; margin-bottom: 6px; text-shadow: 0 0 8px color-mix(in srgb, var(--tc) 50%, transparent); }
+#talk-text { font-size: 19px; line-height: 1.55; color: #eee; white-space: pre-wrap; }
+#talk-next { position: absolute; right: 14px; bottom: 8px; font-size: 13px; color: var(--tc); opacity: 0; }
+#talk-next.on { opacity: 1; animation: talkBob .8s ease-in-out infinite; }
+@keyframes talkBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+#talk-skip { position: absolute; right: 0; top: -30px; padding: 3px 10px; font-size: 12px; background: rgba(15,15,15,.8); }
