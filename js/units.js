@@ -32,17 +32,20 @@ function createPlayer(cls, build) {
 // 층 보정: 층마다 ×(1+FLOOR_SCALE) 복리
 function floorScale(floor) { const L = CFG.FLOOR_SCALE_LATE, f = L ? Math.min(floor, L.from) : floor; return Math.pow(1 + CFG.FLOOR_SCALE, Math.max(0, f - 1)) * (L ? Math.pow(1 + L.rate, Math.max(0, floor - L.from)) : 1); }
 function earlyEase(floor) {
-  const E = CFG.EARLY_EASE; if (!E || floor >= E.full) return { hp: 1, atk: 1 };
-  if (floor <= E.to) return { hp: E.hp, atk: E.atk };
-  const k = (floor - E.to) / (E.full - E.to);
-  return { hp: E.hp + (1 - E.hp) * k, atk: E.atk + (1 - E.atk) * k };
+  const K = CFG.EARLY_EASE; if (!K || !K.length) return { hp: 1, atk: 1 };
+  if (floor <= K[0][0]) return { hp: K[0][1], atk: K[0][2] };
+  for (let i = 1; i < K.length; i++) if (floor <= K[i][0]) {
+    const [f0, h0, a0] = K[i - 1], [f1, h1, a1] = K[i], k = (floor - f0) / (f1 - f0);
+    return { hp: h0 + (h1 - h0) * k, atk: a0 + (a1 - a0) * k };
+  }
+  return { hp: 1, atk: 1 };
 }
 function createEnemy(type, floor) {
   Codex.meet(type);
   const e = ENEMIES[type];
   const s = floorScale(floor);
   return makeUnit(
-    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL * earlyEase(floor).hp), atk: e.atk * s * CFG.ENEMY_ATK_MUL * earlyEase(floor).atk, def: e.def * s, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
+    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL * earlyEase(floor).hp), atk: e.atk * s * CFG.ENEMY_ATK_MUL * earlyEase(floor).atk, def: e.def * s * earlyEase(floor).hp, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
     {
       team: 'enemy', kind: type, type, data: e,
       windupT: 0, windupMax: e.windup,

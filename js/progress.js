@@ -133,9 +133,10 @@ function codexAccProgress(p) {
 }
 
 // ---------------- 저주 상쇄 (공격·방어·속도, 각 20칸, 5포인트마다 능력) ----------------
-// 2026-12-09: 20층 고블린 킹 처치로 해금, 포인트는 공짜(20 → 40층 용사 처치 시 40). 대신 찍은 만큼 판마다 유지비, 다시 찍기 공짜
+// 2026-12-09: 보스 첫 처치마다 5포인트(5층 샤먼부터), 포인트는 공짜. 대신 찍은 만큼 판마다 유지비, 다시 찍기 공짜
 const TALENT = {
-  get maxPts() { return Story.has('hero') ? 40 : 20; },
+  // 보스를 처음 쓰러뜨릴 때마다 매듭 하나 = 5포인트 (5층 샤먼 5 → 40층 용사 40)
+  get maxPts() { return 5 * STORY_UNLOCKS.filter(u => Story.has(u.id)).length; },
   maxEach: 20,
   tierCost: [2, 5, 10, 20],          // 한 트리에서 1~5칸 · 6~10 · 11~15 · 16~20칸, 포인트당 판마다 골드
   upkeepOf(n) { let c = 0; for (let k = 1; k <= n; k++) c += this.tierCost[Math.min(3, Math.floor((k - 1) / 5))]; return c; },
@@ -158,7 +159,7 @@ const Talent = {
     }
     return m;
   },
-  on() { return Story.has('gold'); },
+  on() { return Story.has('acc'); },
   pts(t) { return this.d().tal[t] || 0; },
   used() { const t = this.d().tal; return t.atk + t.def + t.spd; },
   free() { return this.on() ? Math.max(0, TALENT.maxPts - this.used()) : 0; },
@@ -167,7 +168,7 @@ const Talent = {
   sub(t) { const m = this.d(); if (!(m.tal[t] > 0)) return false; m.tal[t]--; Meta.save(); return true; },
   reset() { const m = this.d(); m.tal = { atk: 0, def: 0, spd: 0 }; Meta.save(); return true; },
   applyTo(p) {
-    if (!Story.on('gold')) return;
+    if (!Story.on('acc')) return;
     const a = this.pts('atk'), d = this.pts('def'), s = this.pts('spd'), T = n => Math.floor(n / 5);
     p.atk *= 1 + 0.015 * a; p.maxHp = Math.round(p.maxHp * (1 + 0.015 * d)); p.hp = p.maxHp; p.atkSpd *= 1 + 0.01 * s;
     const ta = T(a), td = T(d), ts = T(s);
@@ -197,10 +198,10 @@ const Talent = {
     }).join('')}</div>`;
   },
   html() {
-    if (!this.on()) return '<div class="mlock">🔒 20층 고블린 킹을 쓰러뜨리면 열림</div>';
+    if (!this.on()) return '<div class="mlock">🔒 5층 보스를 쓰러뜨리면 열림</div>';
     const free = this.free();
     return `<div class="tal-head">
-      <span>포인트 <b>${this.used()}</b> / ${TALENT.maxPts}${TALENT.maxPts < 40 ? ' <small>(40층 보스 처치 시 40)</small>' : ''} · 남은 포인트 <b class="${free ? 'hl' : ''}">${free}</b></span>
+      <span>포인트 <b>${this.used()}</b> / ${TALENT.maxPts}${TALENT.maxPts < 40 ? ' <small>(새 보스 처치 시 +5)</small>' : ''} · 남은 포인트 <b class="${free ? 'hl' : ''}">${free}</b></span>
       <span>판마다 유지비 <b>💰 ${this.upkeep()}</b></span>
       <button id="tal-reset" ${this.used() ? '' : 'disabled'}>초기화</button></div>
       <div class="tal-note">출발할 때 찍은 포인트만큼 골드 소모 · 깊이 찍을수록 비쌈 (칸당 2 · 5 · 10 · 20) · 다시 찍기 무료</div>` + this.cols(false);

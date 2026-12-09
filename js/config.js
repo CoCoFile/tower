@@ -38,8 +38,8 @@ const CFG = {
   FLOOR_SCALE: 0.08, FLOOR_SCALE_LATE: { from: 35, rate: 0.02 },   // 35층 뒤로는 층마다 +2%만 (36~40층이 갑자기 너무 셌음)     // 층마다 적 능력치 ×1.08 (복리, 2026-12-08 — 전엔 1층 기준 +12%씩 더하기라 높은 층에선 거의 안 올랐음)
   ENEMY_HP_MUL: 1.6,     // 난이도: 모든 적 HP·공격력 배율 (2026-12-04 첫 판 5층 샤먼을 아슬아슬하게 깨는 정도로)
   ENEMY_ATK_MUL: 2.2,
-  // 초반 완화 (2026-12-09, 강화 없이 시작하므로): 1~5층 HP ×0.5·공격 ×0.4, 6층부터 11층까지 ×1로 서서히
-  EARLY_EASE: { to: 5, hp: 0.5, atk: 0.4, full: 21 },
+  // 초반 완화 (2026-12-09, 강화 없이 시작하므로): [층, HP·방어 배율, 공격 배율] 사이는 직선으로 잇고 30층부터 ×1
+  EARLY_EASE: [[5, 0.5, 0.4], [10, 0.6, 0.5], [15, 0.6, 0.5], [20, 0.5, 0.45], [25, 0.85, 0.75], [30, 1, 1]],
   FLOOR_EXP_SCALE: 0.1,  // 층마다 적 EXP +10%
   BOSS_STUN_MUL: 0.5,    // 보스는 기절 시간 절반
 };
@@ -261,7 +261,7 @@ const ENEMIES = {
   },
   goblin_archer: {
     name: '고블린 궁수', icon: '궁', color: '#8a8a3a', size: 0.8,
-    hp: 40, atk: 11, def: 3, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.6, keepDist: 3.5,
+    hp: 40, atk: 8, def: 3, spd: 2.0, atkSpd: 0.45, range: 6, windup: 0.6, keepDist: 3.5,
     exp: 28, attackType: 'arrow', projSpeed: 8,
   },
   // 21~40층 리자드맨 창병 (아직 층에 안 나옴): 창을 겨눴다가 앞으로 돌진하며 찌름 — 지나가는 길의 모두를 맞힘
@@ -549,13 +549,13 @@ const ACHIEVEMENTS = [
 
 // 스토리 해금 (2026-12-09): 보스를 처음 쓰러뜨리면 다음 판부터 열림. 샤먼 첫 처치만 그 판이 끝남(황금의 저주 장면)
 const STORY_UNLOCKS = [
-  { id: 'acc',     boss: 'goblin_shaman',        icon: '💍', name: '장신구',      text: '샤먼이 쥐고 있던 저주 매듭이 풀렸다. 장신구에 깃든 힘을 다룰 수 있다' },
-  { id: 'shop',    boss: 'hobgoblin',            icon: '🎒', name: '보급 상점',    text: '족장의 보급품 창고를 차지했다. 출발 전과 보스를 넘을 때 소모품을 살 수 있다' },
-  { id: 'equip',   floor: 15,                    icon: '🛡', name: '보스 장비',    text: '전리품을 다루는 법을 익혔다. 쓰러뜨린 보스의 장비를 거둘 수 있다' },
-  { id: 'gold',    boss: 'goblin_king',          icon: '👑', name: '저주 상쇄',    text: '왕의 황금 일부가 손에 들어왔다. 저주를 20포인트 상쇄하고 축복을 뽑을 수 있다' },
-  { id: 'mastery', boss: 'lizard_assassin_boss', icon: '🔨', name: '장신구 숙련',  text: '그림자 무리의 기술을 엿보았다. 다룬 적 있는 장신구를 처음부터 더 강하게 쓸 수 있다' },
-  { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '구르기 2회',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 구르기를 2번 이어서 쓸 수 있다' },
-  { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },
+  { id: 'acc',     boss: 'goblin_shaman',        icon: '💍', name: '장신구 · 저주 상쇄 5',      text: '샤먼이 쥐고 있던 저주 매듭이 풀렸다. 장신구에 깃든 힘을 다룰 수 있다' },
+  { id: 'shop',    boss: 'hobgoblin',            icon: '🎒', name: '보급 상점 · 저주 상쇄 10',    text: '족장의 보급품 창고를 차지했다. 출발 전과 보스를 넘을 때 소모품을 살 수 있다' },
+  { id: 'equip',   floor: 15,                    icon: '🛡', name: '보스 장비 · 저주 상쇄 15',    text: '전리품을 다루는 법을 익혔다. 쓰러뜨린 보스의 장비를 거둘 수 있다' },
+  { id: 'gold',    boss: 'goblin_king',          icon: '👑', name: '축복 · 부활 깃털 · 저주 상쇄 20',    text: '왕의 황금 일부가 손에 들어왔다. 축복을 뽑고 부활 깃털을 쓸 수 있다' },
+  { id: 'mastery', boss: 'lizard_assassin_boss', icon: '🔨', name: '장신구 숙련 · 저주 상쇄 25',  text: '그림자 무리의 기술을 엿보았다. 다룬 적 있는 장신구를 처음부터 더 강하게 쓸 수 있다' },
+  { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '구르기 2회 · 저주 상쇄 30',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 구르기를 2번 이어서 쓸 수 있다' },
+  { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장 · 저주 상쇄 35', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },
   { id: 'hero',    boss: 'lizard_hero',          icon: '⚔', name: '저주 상쇄 40 · 장신구 칸 20 · 장비 칸 4', text: '용사가 실력을 인정했다. 남은 저주를 끊어 낼 힘이 생겼다' },
 ];
 
