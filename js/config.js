@@ -1,3 +1,13 @@
+// 저장 초기화 회차 (2026-12-09 사용자: 모든 플레이어 기록 초기화). 올리면 이 숫자와 다른 기록(기기·계정)은 모두 지움
+const SAVE_EPOCH = 2;
+(function () {
+  try {
+    if (localStorage.getItem('tower.epoch') !== String(SAVE_EPOCH)) {
+      for (const k of ['tower.meta', 'tower.codex', 'tower.records', 'tower.startFloor']) localStorage.removeItem(k);
+      localStorage.setItem('tower.epoch', String(SAVE_EPOCH));
+    }
+  } catch (e) {}
+})();
 // ============================================================
 // config.js — 모든 밸런스 수치는 여기서만 수정
 // ============================================================

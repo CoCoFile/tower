@@ -75,7 +75,8 @@ const Cloud = {
     this.status = '불러오는 중…'; this.render();
     try {
       const { F, db } = this.fb, ref = F.doc(db, 'users', u.uid);
-      const snap = await F.getDoc(ref), cloud = snap.exists() ? snap.data() : null;
+      const snap = await F.getDoc(ref), cdoc = snap.exists() ? snap.data() : null;
+      const cloud = cdoc && cdoc.epoch === SAVE_EPOCH ? cdoc : null;   // 초기화 전 기록은 버림
       let owner = ''; try { owner = localStorage.getItem('tower.owner') || ''; } catch (e) {}
       // 이 기기의 기록: 로그인 없이 쌓은 것(owner 없음)이나 같은 계정 것이면 합침, 다른 계정 것이면 버리고 계정 것만
       const local = !owner || owner === u.uid ? { meta: Meta.load(), codex: Codex.load() } : null;
@@ -106,7 +107,7 @@ const Cloud = {
     try {
       const { F, db } = this.fb;
       await F.setDoc(F.doc(db, 'users', this.user.uid), {
-        meta: Meta.load(), codex: Codex.load(), name: this.userId(), updated: F.serverTimestamp(),
+        meta: Meta.load(), codex: Codex.load(), name: this.userId(), epoch: SAVE_EPOCH, updated: F.serverTimestamp(),
       });
       this.status = '☁ 저장됨';
     } catch (e) { console.warn('cloud save', e); this.status = '저장 실패 (다시 시도)'; if (!force) this._t = setTimeout(() => this.push(), 10000); }
