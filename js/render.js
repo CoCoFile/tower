@@ -507,7 +507,8 @@ const Render = {
 
   // 맵 안 장애물 (캐릭터와 깊이 정렬). 플레이어가 나무 뒤에 있으면 나무를 반투명하게
   drawObstacle(o) {
-    if (o.throne) { if (o.corpse) this.drawKingCorpse(o); return; }   // 왕좌는 킹 그림에 포함. 쓰러지면 쓰러진 모습이 남음
+    if (o.throne) { if (o.corpse) this.drawKingCorpse(o); return; }
+    if (o.type === 'herocorpse') { drawHeroCorpse(this.ctx, o); return; }   // 40층 용사 쓰러진 모습   // 왕좌는 킹 그림에 포함. 쓰러지면 쓰러진 모습이 남음
     const ctx = this.ctx, s = ISO.toScreen(o.x, o.y), sc = o.s, p = G.player, M = G.map;
     const behind = p && !p.dead && (p.x + p.y) < (o.x + o.y) && Math.hypot(p.x - o.x, p.y - o.y) < 2.2;
     ctx.save();
@@ -728,6 +729,7 @@ const Render = {
     if (TH_ === 'cave') this.drawDarkness();
     if (TH_ === 'swamp') this.drawSwampMist();
     drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
+    drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
   },
@@ -809,6 +811,7 @@ const Render = {
     const ctx = this.ctx, p = G.player;
     for (const e of G.enemies) if (e.data.boss && !e.dead && !e.submerged && !e.hidden && !e.data.totem) drawBossAura(ctx, e);   // 보스 발밑 기운
     drawArenaGround(ctx);                                         // 보스 전장 기믹 예고
+    drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
     for (const e of G.enemies) {
       if (e.dead || e.windupT <= 0) continue;
       const k = 1 - e.windupT / e.windupMax;
@@ -943,7 +946,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor >= FLOORS.length ? '탈출' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor >= FLOORS.length ? '탈출' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임
@@ -1123,7 +1126,17 @@ const Render = {
     // 구르기 시트는 구르기류 회피기일 때만 (돌파·철벽·회피 베기는 대체 모션)
     const rollSheet = anims.dodge && dodgeImg && u.dodgeT > 0 && (!isP || dodgeStat(u, 'type') === 'roll' || !u.loadout);
     const spawnImg = SPRITES[u.kind + '_spawn'];
-    if (u.leap && anims.jump && SPRITES[u.kind + '_jump']) {                // 사냥꾼 도약
+    const ha = u.anim && anims[u.anim.key] && SPRITES[u.kind + '_' + u.anim.key] && G.time - u.anim.t0 < u.anim.dur ? u.anim : null;
+    if (ha) {                                                                 // 용사: 기술마다 따로 시트 (예고 → 발동)
+      const a = anims[ha.key], im = SPRITES[u.kind + '_' + ha.key], n = a.frames, t = G.time - ha.t0;
+      let f;
+      if (ha.guard) f = t < 0.3 ? Math.floor(t / 0.3 * 4) : t > ha.dur - 0.3 ? 7 + Math.floor((t - (ha.dur - 0.3)) / 0.3 * 3) : 4 + Math.floor(t * 5) % 3;
+      else if (ha.windOnly) f = Math.floor(clamp(t / ha.dur, 0, 0.999) * ha.windOnly);
+      else if (ha.from) f = ha.from + Math.floor(clamp(t / ha.dur, 0, 0.999) * (n - ha.from));
+      else if (ha.wind && a.windup) f = t < ha.wind ? Math.floor(t / ha.wind * a.windup) : a.windup + Math.floor(clamp((t - ha.wind) / (ha.dur - ha.wind), 0, 0.999) * (n - a.windup));
+      else f = Math.floor(clamp(t / ha.dur, 0, 0.999) * n);
+      img = im; sw = im.width / n; sh = im.height; sx = clamp(f, 0, n - 1) * sw; padPx = a.pad || 0;
+    } else if (u.leap && anims.jump && SPRITES[u.kind + '_jump']) {                // 사냥꾼 도약
       const a = anims.jump, im = SPRITES[u.kind + '_jump'], k = clamp(u.leap.t / u.data.hunter.leap.dur, 0, 0.999);
       img = im; sw = im.width / a.frames; sh = im.height; sx = Math.floor(k * a.frames) * sw; padPx = a.pad || 0;
     } else if (u.stl && anims.stealth && SPRITES[u.kind + '_stealth']) {             // 은신: 연기로 사라짐 / 나타남 (거꾸로)
@@ -1180,6 +1193,7 @@ const Render = {
       sx = (Math.floor((G.time + (u.id % 7) * 0.37) * a.fps) % a.frames) * sw;
     } else if (img) { sw = img.width; sh = img.height; }
 
+    if (u.data && u.data.hero) drawHeroAura(ctx, u, s, H);   // 용사 광폭화: 검은 오로라
     const mt = motionTransform(u);                       // 기술 동작 (뛰기·회전·찌르기 등)
     if (img) {
       const w = sw * scale, h = sh * scale;
@@ -1314,7 +1328,8 @@ const Render = {
     const ang = Math.atan2(vs.y, vs.x);
     const img = SPRITES[p.kind];
     ctx.save(); ctx.translate(s.x, y); ctx.rotate(ang);
-    if (img) {
+    if (p.kind === 'swordwave') drawSwordWave(ctx, p);          // 용사 필사기: 흰 검기
+    else if (img) {
       const w = p.size * 5;
       ctx.drawImage(img, -w / 2, -w / 2, w, w);
     } else if (p.kind === 'icicle') {                    // 고드름
@@ -1636,10 +1651,10 @@ function drawRootVines(ctx, s, H, t) {
 }
 
 // 보스 기운: 발밑에서 맥동하는 빛 + 천천히 도는 룬 고리 두 겹 + 위로 피어오르는 빛 알갱이 (보스마다 색)
-const BOSS_AURA = { goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
+const BOSS_AURA = { lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
   lizard_assassin_boss: '#a070ff', lizard_hunter_boss: '#ff9f43', lizard_druid_boss: '#bff6e8' };
 function drawBossAura(ctx, e) {
-  const col = BOSS_AURA[e.kind] || '#ff5a5a', s = ISO.toScreen(e.x, e.y), R = 0.85 * (e.data.size || 1.5) * CFG.TILE_W / Math.SQRT2, t = G.time;
+  const col = e.berserk ? '#7a2ad0' : BOSS_AURA[e.kind] || '#ff5a5a', s = ISO.toScreen(e.x, e.y), R = 0.85 * (e.data.size || 1.5) * CFG.TILE_W / Math.SQRT2, t = G.time;
   const pulse = 0.75 + 0.25 * Math.sin(t * 2.5 + e.id), enr = e.hp / e.maxHp <= 0.5;
   ctx.save();
   // 바닥 빛

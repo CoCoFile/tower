@@ -16,6 +16,8 @@ const SPRITE_FILES = {
   lizard_assassin_boss: 'assets/units/lizard_assassin_boss/base.png',
   lizard_assassin: 'assets/units/lizard_assassin/base.png',
   lizard_hunter_boss: 'assets/units/lizard_hunter_boss/base.png',
+  lizard_hunter: 'assets/units/lizard_hunter/base.png',
+  lizard_hero: 'assets/units/lizard_hero/base.png',
   lizard_druid: 'assets/units/lizard_druid/base.png',
   lizard_druid_boss: 'assets/units/lizard_druid_boss/base.png',
   lizard_dart: 'assets/units/lizard_dart/base.png',
@@ -79,6 +81,20 @@ const SPRITE_ANIMS = {
     attack3: { file: 'assets/units/lizard_hunter_boss/attack3.png', frames: 6, windup: 4, dur: 0.35, pad: 20 },   // 기 모아 쏘기: 시위 당기기 3장 + 청록 빛 모으기(사용자가 준 7번 그림) → 쏜 뒤 2장 (처리 /home/claude/hunt/charge.py)
     jump: { file: 'assets/units/lizard_hunter_boss/jump.png', frames: 6, pad: 20 },
   },
+  lizard_hunter: {   // 36층~ 일반 몹 (원본 art/units/lizard_hunter/ 6장 시트, 처리 /home/claude/hero/proc.py)
+    walk: { file: 'assets/units/lizard_hunter/walk.png', frames: 6, fps: 9, pad: 6 },
+    attack: { file: 'assets/units/lizard_hunter/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 6 },
+  },
+  lizard_hero: {   // 40층 보스 (원본 art/units/lizard 용사/, 처리 /home/claude/hero/proc.py). 걷기: 원본 8장 중 5~8번이 1~4번과 같아 1~4번만 (늘 같은 발이 앞 → 방패 든 게걸음)
+    walk: { file: 'assets/units/lizard_hero/walk.png', frames: 4, fps: 6, pad: 15 },
+    attack: { file: 'assets/units/lizard_hero/attack.png', frames: 11, windup: 5, dur: 1.0, pad: 20 },
+    guard: { file: 'assets/units/lizard_hero/guard.png', frames: 10, pad: 15 },
+    rush: { file: 'assets/units/lizard_hero/rush.png', frames: 11, pad: 15 },
+    ult: { file: 'assets/units/lizard_hero/ult.png', frames: 9, windup: 4, pad: 20 },
+    buff: { file: 'assets/units/lizard_hero/buff.png', frames: 11, pad: 20 },
+    berserk: { file: 'assets/units/lizard_hero/berserk.png', frames: 8, pad: 20 },
+    death: { file: 'assets/units/lizard_hero/death.png', frames: 10, pad: 15, dur: 2.6 },   // 사망: 무릎 꿇고 검을 꽂은 채 쓰러짐 → 마지막 장면이 층에 남음   // 붉은 불꽃 → 검은 불꽃으로 바꿈, 원본 6·7번째 컷 뺌
+  },
   lizard_druid: {   // 31층~ 일반 몹 (원본 art/units/lizard_druid/ 6장 시트, 처리 /home/claude/druid/proc.py — attack 3번째 컷 뺌: 손이 바뀜)
     walk: { file: 'assets/units/lizard_druid/walk.png', frames: 6, fps: 8, pad: 4 },
     attack: { file: 'assets/units/lizard_druid/attack.png', frames: 5, windup: 3, dur: 0.4, pad: 18 },   // 지팡이 들기 3장(예고) → 발밑 마법진 → 내리기
@@ -138,7 +154,7 @@ const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
   warrior: 84, archer: 72, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 175, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 146, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 175, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 146, lizard_hunter: 66, lizard_hero: 185, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

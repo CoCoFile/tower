@@ -8,17 +8,19 @@
 const PATH_SHAPE = { 1: 'diag', 2: 'right', 3: 'cross', 4: 'left', 5: 'boss', 6: 'fork', 7: 'ring', 8: 'cross', 9: 'right', 10: 'boss', 15: 'boss',
                      21: 'diag', 22: 'right', 23: 'ring', 24: 'left', 25: 'boss',
                      26: 'diag', 27: 'right', 28: 'ring', 29: 'left', 30: 'boss',
-                     31: 'diag', 32: 'right', 33: 'ring', 34: 'left', 35: 'boss' };   // 21~29층 늪지
+                     31: 'diag', 32: 'right', 33: 'ring', 34: 'left', 35: 'boss', 36: 'diag', 37: 'right', 38: 'ring', 39: 'left', 40: 'boss' };   // 21~29층 늪지
 const GRASS_LAYOUT = { 1: 'meadow', 2: 'grove', 3: 'rocky', 4: 'stream', 5: 'boss',            // 초원
                        6: 'tunnel', 7: 'mushroom', 8: 'crystal', 9: 'river', 10: 'lair', 15: 'warcamp',   // 동굴
                        21: 'marsh', 22: 'reeds', 23: 'deadwood', 24: 'bog', 25: 'swamplair',
                        26: 'shadowmarsh', 27: 'mistreeds', 28: 'drowned', 29: 'deepmire', 30: 'hunterlair',
-                       31: 'mossgarden', 32: 'fernbog', 33: 'rootwood', 34: 'glowmire', 35: 'grovelair' };   // 31~35 드루이드   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
+                       31: 'mossgarden', 32: 'fernbog', 33: 'rootwood', 34: 'glowmire', 35: 'grovelair',
+                       36: 'oldtemple', 37: 'bonemarsh', 38: 'fogfen', 39: 'warpath', 40: 'herolair' };   // 36~39 사냥꾼, 40 용사 파티   // 31~35 드루이드   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
 const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 언덕', stream: '시냇가', boss: '고블린 제단',
                       tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴', warcamp: '고블린 전쟁 진영', throne: '고블린 킹의 알현실',
                       marsh: '늪지 정원 — 물가', reeds: '갈대밭', deadwood: '죽은 나무 숲', bog: '깊은 수렁', swamplair: '가라앉은 사당 — 암살자의 늪',
                       shadowmarsh: '그림자 늪', mistreeds: '안개 갈대숲', drowned: '가라앉은 숲', deepmire: '검은 수렁', hunterlair: '사냥꾼의 사냥터',
-                      mossgarden: '이끼 정원', fernbog: '고사리 늪', rootwood: '뿌리 숲', glowmire: '반딧불 수렁', grovelair: '달의 성소 — 대드루이드' };
+                      mossgarden: '이끼 정원', fernbog: '고사리 늪', rootwood: '뿌리 숲', glowmire: '반딧불 수렁', grovelair: '달의 성소 — 대드루이드',
+                      oldtemple: '낡은 신전 터', bonemarsh: '뼈의 늪', fogfen: '짙은 안개 습지', warpath: '용사의 길', herolair: '용사의 결투장' };
 // 장애물 종류: r = 부딪힘 반경(칸)
 const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
                stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 },
@@ -50,10 +52,10 @@ function genFloorMap(n) {
   let seed = 7919 + n * 104729;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const layout = GRASS_LAYOUT[n] || (n > 20 ? ['marsh', 'reeds', 'deadwood', 'bog', 'swamplair'][(n - 21) % 5] : n > 10 ? ['tunnel', 'mushroom', 'crystal', 'river', 'lair'][(n - 11) % 5] : 'meadow');   // 11층~: 동굴 배치 반복
-  const boss = layout === 'boss' || layout === 'lair' || layout === 'warcamp' || layout === 'swamplair' || layout === 'hunterlair' || layout === 'grovelair', theme = FLOOR_THEME(n);
+  const boss = layout === 'boss' || layout === 'lair' || layout === 'warcamp' || layout === 'herolair' || layout === 'swamplair' || layout === 'hunterlair' || layout === 'grovelair', theme = FLOOR_THEME(n);
   const spawn = { x: W - 2, y: H - 2 };
   const stairs = { x: 1.5, y: 1.5 };
-  const clearing = boss ? { x: 5, y: 5, r: layout === 'swamplair' ? 1.8 : layout === 'warcamp' ? 3.0 : 2.6, lake: layout === 'swamplair' } : null;
+  const clearing = boss ? { x: 5, y: 5, r: layout === 'swamplair' ? 1.8 : layout === 'warcamp' || layout === 'herolair' ? 3.0 : 2.6, lake: layout === 'swamplair' } : null;
 
   // 흙길: 층마다 모양이 다름 (PATH_SHAPE). 곡선(2차 베지어) + 살짝 구불구불
   const path = [];
@@ -96,6 +98,7 @@ function genFloorMap(n) {
     const k = clamp(n - 20, 1, 5), slow = [0, 0.7, 0.7, 0.75, 0.8, 0.85][k];
     if (k >= 5) {
       const islands = [{ x: spawn.x + 0.3, y: spawn.y + 0.3, r: 1.9 }, { x: stairs.x - 0.2, y: stairs.y - 0.2, r: 1.7 }];
+      if (layout === 'herolair') islands.push({ x: clearing.x, y: clearing.y, r: clearing.r + 0.6 });   // 용사의 결투장: 가운데 마른 돌 무대
       let t = 0;
       while (islands.length < 8 && t++ < 300) {
         const x = 1 + rnd() * (W - 2), y = 1 + rnd() * (H - 2), r = 0.6 + rnd() * 0.7;
@@ -199,6 +202,14 @@ function genFloorMap(n) {
     ringOf('moonstone', 5, 3.6, 0.52, 1);
     for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + rnd() * 0.3; place(rnd() < 0.6 ? 'mushroom' : 'mossrock', clearing.x + Math.cos(a) * 4.8, clearing.y + Math.sin(a) * 4.8); }
     scatter('deadtree', 3); scatter('reeds', 4);
+  }
+  else if (layout === 'oldtemple') { scatter('ruinpillar', 5); scatter('lantern', 3); scatter('reeds', 5); scatter('mossrock', 2); }
+  else if (layout === 'bonemarsh') { scatter('bones', 5); scatter('deadtree', 4); scatter('reeds', 5); scatter('trophy', 2); }
+  else if (layout === 'fogfen') { for (let g = 0; g < 4; g++) { const cx = 2 + rnd() * (W - 4), cy = 2 + rnd() * (H - 4); cluster('reeds', 4, cx, cy, 3.2); } scatter('deadtree', 3); scatter('lantern', 2); }
+  else if (layout === 'warpath') { scatter('ruinpillar', 3); scatter('banner', 4); scatter('barricade', 2); scatter('reeds', 4); }
+  else if (layout === 'herolair') {                                         // 용사의 결투장: 돌 무대 둘레 부서진 기둥 + 등롱, 바깥은 늪
+    ringOf('ruinpillar', 6, 4.0, 0.26, 1.1); ringOf('lantern', 4, 3.4, 0.78, 1);
+    scatter('reeds', 6); scatter('deadtree', 2);
   }
   else if (layout === 'hunterlair') { ringOf('barricade', 6, 3.3, 0.26, 1); force('trophy', 9.2, 1.6); force('trophy', 1.6, 9.2); scatter('deadtree', 4); scatter('reeds', 6); scatter('mossrock', 2); scatter('bones', 2); }   // 사냥꾼의 늪: 마른 공터 + 죽은 나무
   else if (layout === 'swamplair') {                                       // 암살자의 늪: 맵 전체가 물, 섬마다 죽은 나무

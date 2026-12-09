@@ -40,6 +40,7 @@ function applyHit(src, tgt, mult, opt) {
     if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 * fxLv(src, 'scorchCrit') });   // 그을린 손잡이
   }
   if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);
+  if (tgt.guardT > 0 && tgt.data && tgt.data.hero) mult *= heroGuardMul(tgt, src);   // 용사 방패 가드
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
   let { dmg, crit } = calcDamage(src, tgt, mult, opt);
   // 검투사 연격: 적중마다 콤보
@@ -123,6 +124,11 @@ function applyHit(src, tgt, mult, opt) {
 }
 
 function onDeath(u, src) {
+  if (heroImmortal(u)) {                               // 40층 용사: 동료가 살아 있으면 HP 1 아래로 안 떨어짐 (즉사 없음)
+    u.hp = 1; u.dead = false;
+    if (!(u.immTxt > G.time)) { addText(u, '불굴', '#ffd23f', true, -70); u.immTxt = G.time + 1.2; }
+    return;
+  }
   if (u.team === 'player' && (tryPhoenix(u) || tryMetaRevive(u))) return;
   u.dead = true;
   if (u.team === 'minion') { minionDied(G.player, u); return; }
@@ -130,6 +136,11 @@ function onDeath(u, src) {
     if (G.run && !u.data.totem) { G.run.kills++; if (u.data.boss) { G.run.bosses++; Meta.bossRefill(G.player); } }
     SFX.play(u.data.boss ? 'bossDie' : 'kill');
     Codex.kill(u.kind);
+    if (u.data.hero) {                                  // 40층 용사: 쓰러지는 장면 재생 후 마지막 장면이 그 층에 남음
+      G.map.obstacles.push({ obst: true, type: 'herocorpse', x: u.x, y: u.y, r: -1, t0: G.time, face: u.face, kind: u.kind });
+      G.shake = 0.5; hitStop(0.15); addText(u, '용사 쓰러짐', '#ffe68a', true, -80);
+      G.bfires = []; G.hazards = G.hazards.filter(h => !h.bfire); G.player.bfT = 0;   // 검은 불길 꺼짐
+    }
     if (u.data.kingAI) {                                // 고블린 킹: 왕좌 자리에 쓰러진 모습이 남음 (death 시트 재생 후 마지막 프레임 유지)
       const th = G.map && G.map.obstacles.find(o => o.throne);
       if (th) { th.corpse = true; th.t0 = G.time; }
@@ -137,7 +148,7 @@ function onDeath(u, src) {
     }
     const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
-    else if (!u.data.kingAI) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
+    else if (!u.data.kingAI && !u.data.hero) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
     gainExp(G.player, u.exp);
     accOnKill(G.player, u, src);
     if (u.data.drop) dropBossItem(u);
@@ -178,7 +189,10 @@ function updateProjectiles(dt) {
       }
     } else {
       const pl = G.player;
-      if (!pl.dead && dist(p, pl) < 0.45) hitUnit = pl;
+      if (p.pierce) {                                   // 관통 (용사 검기): 닿은 대상마다 한 번씩, 계속 날아감
+        p.hitSet = p.hitSet || new Set();
+        for (const u of [pl].concat(pl.minions || [])) if (!u.dead && !p.hitSet.has(u) && dist(p, u) < (p.hitR || 0.45)) { p.hitSet.add(u); applyHit(p.src, u, p.mult); }
+      } else if (!pl.dead && dist(p, pl) < 0.45) hitUnit = pl;
       else for (const m of (pl.minions || [])) if (!m.dead && dist(p, m) < 0.45 * (m.data.size || 1)) { hitUnit = m; break; }   // 망자도 맞음
     }
     if (hitUnit) { projectileImpact(p, hitUnit); continue; }

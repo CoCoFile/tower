@@ -30,7 +30,7 @@ function createPlayer(cls, build) {
 }
 
 // 층 보정: 층마다 ×(1+FLOOR_SCALE) 복리
-function floorScale(floor) { return Math.pow(1 + CFG.FLOOR_SCALE, Math.max(0, floor - 1)); }
+function floorScale(floor) { const L = CFG.FLOOR_SCALE_LATE, f = L ? Math.min(floor, L.from) : floor; return Math.pow(1 + CFG.FLOOR_SCALE, Math.max(0, f - 1)) * (L ? Math.pow(1 + L.rate, Math.max(0, floor - L.from)) : 1); }
 function createEnemy(type, floor) {
   Codex.meet(type);
   const e = ENEMIES[type];

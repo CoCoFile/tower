@@ -35,7 +35,7 @@ const CFG = {
   LEVELUP_HEAL: 0.3,     // 레벨업 시 최대HP 30% 회복
   FLOOR_HEAL: 0.3,       // 층 이동 시 최대HP 30% 회복
   EXP_MUL: 1,            // (적 수를 60%로 줄였을 때 1.6이었음 — 2026-12-08 원래 적 수로 되돌리며 1)
-  FLOOR_SCALE: 0.08,     // 층마다 적 능력치 ×1.08 (복리, 2026-12-08 — 전엔 1층 기준 +12%씩 더하기라 높은 층에선 거의 안 올랐음)
+  FLOOR_SCALE: 0.08, FLOOR_SCALE_LATE: { from: 35, rate: 0.02 },   // 35층 뒤로는 층마다 +2%만 (36~40층이 갑자기 너무 셌음)     // 층마다 적 능력치 ×1.08 (복리, 2026-12-08 — 전엔 1층 기준 +12%씩 더하기라 높은 층에선 거의 안 올랐음)
   ENEMY_HP_MUL: 1.6,     // 난이도: 모든 적 HP·공격력 배율 (2026-12-04 첫 판 5층 샤먼을 아슬아슬하게 깨는 정도로)
   ENEMY_ATK_MUL: 2.2,
   FLOOR_EXP_SCALE: 0.1,  // 층마다 적 EXP +10%
@@ -336,6 +336,27 @@ const ENEMIES = {
     heal: { first: 4, cd: 8, windup: 0.8, r: 4.5, pct: 0.12, below: 0.85 },             // 치유: 4.5칸 안 다친 동료(보스 포함) HP 12%
   },
   // 35층 보스: 리자드맨 대드루이드 — 영혼 구슬(부채꼴) · 가시 덩굴밭(발밑 원 차례로 → 묶임) · 달빛 폭발(붙으면 큰 원 → 넉백) (ai.js druidBossPick)
+  lizard_hunter: {   // 36층~ 일반 몹: 활 (원본 art/units/lizard_hunter/ 6장 시트, 처리 /home/claude/hero/proc.py)
+    name: '리자드맨 사냥꾼', icon: '사', color: '#6a9a4a', size: 0.9,
+    hp: 52, atk: 5, def: 7, spd: 2.4, atkSpd: 0.45, range: 6.5, windup: 0.6, keepDist: 4,
+    exp: 50, attackType: 'arrow', projSpeed: 10,
+  },
+  // 40층 보스: 리자드맨 용사 (hero.js) — 평타·가드 반격·방패 돌진·흰 검기·축복, 동료가 살아 있으면 불굴, 동료가 다 쓰러지면 광폭화(검은 불길)
+  lizard_hero: {
+    name: '리자드맨 용사', icon: '용', color: '#b8a070', size: 1.6, boss: true,
+    hp: 1000, atk: 16, def: 26, spd: 2.7, atkSpd: 1, range: 1.8, windup: 0.5, exp: 1200, attackType: 'melee',
+    attacks: { sweep: { windup: 0.5, r: 2.3, arc: 200 } },          // 평타 예고 그림용 (부채꼴)
+    lunge: { dist: 5, w: 0.6, mult: 1.5 },                          // 방패 돌진 예고 띠용
+    hero: {
+      slash:  { windup: 0.5, dur: 1.0, cd: 1.4, r: 2.3, arc: 200, mult: 1.2 },
+      rush:   { first: 4, cd: 7, windup: 0.6, dist: 5, speed: 18, w: 0.6, mult: 1.5 },
+      guard:  { first: 7, cd: 13, dur: 2.5, reduce: 0.15, counterWind: 0.3 },
+      ult:    { first: 6, cd: 10, windup: 0.9, dur: 1.6, speed: 10, range: 14, w: 0.75, mult: 2.0, spread: 0.45 },
+      buff:   { first: 9, cd: 16, dur: 1.8, peak: 0.9, heal: 0.12, atk: 0.25, time: 8, below: 0.85 },
+      berserk:{ anim: 1.8, cdMul: 0.7, spd: 1.25 },
+      fire:   { w: 0.9, dur: 5, burn: 3, pct: 0.12 },               // 검은 불길: 띠 폭·지속, 밟으면 3초 검은 화상(초당 ATK 12%, 방어 무시)
+    },
+  },
   lizard_druid_boss: {
     name: '리자드맨 대드루이드', icon: '대', color: '#d8d0c0', size: 1.5, boss: true,
     hp: 1050, atk: 18, def: 22, spd: 2.6, atkSpd: 0.75, range: 7, windup: 0.5, keepDist: 4.5, projSpeed: 7,
@@ -453,6 +474,13 @@ const FLOORS = [
   { n: 33, spawns: [['lizard_spear', 4], ['lizard_dart', 2], ['lizard_assassin', 1], ['lizard_druid', 2]] },
   { n: 34, spawns: [['lizard_spear', 4], ['lizard_dart', 3], ['lizard_assassin', 2], ['lizard_druid', 2]] },
   { n: 35, boss: true, spawns: [['lizard_druid_boss', 1], ['lizard_druid', 1], ['lizard_spear', 2]] },   // 35층 보스: 리자드맨 대드루이드
+  // 36~39층: 리자드맨 사냥꾼(일반, 활)이 다른 리자드맨들과 함께
+  { n: 36, spawns: [['lizard_spear', 3], ['lizard_dart', 1], ['lizard_hunter', 2]] },
+  { n: 37, spawns: [['lizard_spear', 3], ['lizard_assassin', 1], ['lizard_hunter', 2], ['lizard_druid', 1]] },
+  { n: 38, spawns: [['lizard_spear', 3], ['lizard_dart', 1], ['lizard_assassin', 2], ['lizard_hunter', 2]] },
+  { n: 39, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 2], ['lizard_hunter', 2], ['lizard_druid', 1]] },
+  // 40층 보스: 리자드맨 용사 + 용사 파티(앞 보스 3명, 약하게 — 소환 없음). 잡몹 없음
+  { n: 40, boss: true, party: { hp: 0.3, atk: 0.5 }, spawns: [['lizard_hero', 1], ['lizard_assassin_boss', 1], ['lizard_hunter_boss', 1], ['lizard_druid_boss', 1]] },
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

@@ -56,6 +56,7 @@ function findThreat(p) {
 function chooseTarget(p, mode) {
   let alive = G.enemies.filter(e => !e.dead && !e.submerged && !e.hidden);
   if (alive.some(e => !e.shielded)) alive = alive.filter(e => !e.shielded);
+  if (alive.some(e => !heroImmortal(e))) alive = alive.filter(e => !heroImmortal(e));   // 불굴 용사는 동료부터
   if (!alive.length) return null;
   if (mode === 'atk') {
     // 가까운(4칸) 적 중 HP 낮은 놈 우선
@@ -257,6 +258,7 @@ function autoControl(p, dt) {
 
 // 기절·빙결로 공격 예고가 끊김
 function cancelWindup(e) {
+  if (e.data && e.data.hero && (e.act || e.guardT > 0)) { e.act = null; e.anim = null; e.guardT = 0; }   // 용사: 기절·빙결이면 하던 기술 끊김
   if (!(e.windupT > 0)) return;
   e.windupT = 0; e.curAtk = null; e.aim = null;
   e.atkCd = Math.max(e.atkCd, 0.4);
@@ -288,7 +290,8 @@ function updateEnemy(e, dt) {
   }
   if (e.lungeT > 0) { updateLunge(e, dt); return; }   // 창병 돌진 중
   if (e.chanT > 0) { e.chanT -= dt; if (e.stunT > 0) e.chanT = 0; return; }   // 보스 전장 기믹 시전 중 (제자리)
-  if (e.stunT > 0) { cancelWindup(e); return; }        // 기절하면 공격 예고가 끊김 (예고가 멈춘 채 남아 오토가 계속 막기만 하던 문제)
+  if (e.stunT > 0) { cancelWindup(e); return; }
+  if (e.data.hero) { updateHero(e, dt); return; }       // 40층 용사 (hero.js)        // 기절하면 공격 예고가 끊김 (예고가 멈춘 채 남아 오토가 계속 막기만 하던 문제)
   if (e.rootT > 0) e.rootT -= dt;
   const p = G.player;
   if (p.dead) return;

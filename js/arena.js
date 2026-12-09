@@ -7,7 +7,7 @@
 //   cover  엄폐(장애물 뒤로 숨기)     safe  안전지대만 빼고 전부
 //   beam   두 샤먼 사이 광선
 // ============================================================
-const ARENA_OF = { boss: 'altar', lair: 'den', warcamp: 'warcamp', swamplair: 'shrine', hunterlair: 'hunt', grovelair: 'moon' };
+const ARENA_OF = { herolair: 'hero', boss: 'altar', lair: 'den', warcamp: 'warcamp', swamplair: 'shrine', hunterlair: 'hunt', grovelair: 'moon' };
 const ARENA_BOSS = { altar: 'goblin_shaman', den: 'hobgoblin', warcamp: 'hobgoblin', shrine: 'lizard_assassin_boss', hunt: 'lizard_hunter_boss', moon: 'lizard_druid_boss' };
 const COVER_TYPES = new Set(['barricade', 'rockpillar', 'deadtree', 'mossrock', 'bigrock', 'rock', 'stump', 'runestone', 'moonstone', 'lantern', 'ruinpillar', 'tent', 'wardrum', 'tree', 'stalagmite']);
 
@@ -24,6 +24,7 @@ function updateArena(dt) {
   const M = G.map, p = G.player;
   if (!M || !M.arena || G.state !== 'play') return;
   const A = ARENA_CFG[M.arena];
+  if (!A) return;                                      // 장식만 있는 전장 (40층 용사의 결투장)
   if (!G.ar || G.ar.floor !== G.floor) G.ar = { floor: G.floor, t: [A.p1.first, A.p2.first], busy: 0, emit: [], flash: [] };
   const S = G.ar;
   arenaEmitters(dt); arenaRings(); arenaLanes(); arenaBeams(dt);
@@ -401,7 +402,7 @@ function drawArenaGround(ctx) {
   if (!G.map || !G.map.arena) return;
   const T = G.time;
   for (const h of G.hazards) {
-    if (!h.shape) continue;
+    if (!h.shape || h.noDraw) continue;
     const k = h.dur ? clamp(1 - (h.until - T) / h.dur, 0, 1) : 1;
     ctx.save();
     if (h.shape === 'half') {
@@ -578,6 +579,15 @@ function drawArenaDecor(g) {
       for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(q.x - 24 + i * 6, q.y - 10); g.lineTo(q.x + 6 + i * 6, q.y + 10); g.stroke(); g.beginPath(); g.moveTo(q.x + 24 + i * 6, q.y - 10); g.lineTo(q.x - 6 + i * 6, q.y + 10); g.stroke(); } }
     for (let k = 0; k < 6; k++) { let x = rand(1, W - 1), y = rand(1, H - 1); for (let j = 0; j < 8; j++) { x += rand(-0.4, 0.6); y += rand(-0.4, 0.6); const q = P(x, y); g.fillStyle = 'rgba(120,20,14,0.4)'; g.beginPath(); g.ellipse(q.x, q.y, 3, 1.5, 0, 0, Math.PI * 2); g.fill(); } }
     ell(cl.x, cl.y, 2.4, 'rgba(90,70,40,0.35)');
+  } else if (A === 'hero') {                             // 용사의 결투장: 둥근 돌 무대 + 방사형 돌판 + 금빛 문장
+    ell(cl.x, cl.y, 3.3, '#5e6058'); ell(cl.x, cl.y, 3.3, null, '#3a3c34', 4);
+    for (const [r, c] of [[3.0, '#6e7068'], [2.1, '#767870'], [1.2, '#7e8078']]) { ell(cl.x, cl.y, r, c); ell(cl.x, cl.y, r, null, 'rgba(30,30,24,0.6)', 2); }
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, q0 = P(cl.x + Math.cos(a) * 1.2, cl.y + Math.sin(a) * 1.2), q1 = P(cl.x + Math.cos(a) * 3.3, cl.y + Math.sin(a) * 3.3);
+      g.strokeStyle = 'rgba(30,30,24,0.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(q0.x, q0.y); g.lineTo(q1.x, q1.y); g.stroke(); }
+    for (let k = 0; k < 30; k++) { const q = P(cl.x + rand(-3, 3), cl.y + rand(-3, 3)); g.fillStyle = 'rgba(70,110,50,0.45)'; g.beginPath(); g.ellipse(q.x, q.y, 4 + rnd() * 6, 2 + rnd() * 2, 0, 0, Math.PI * 2); g.fill(); }
+    const s = C; g.strokeStyle = 'rgba(255,210,110,0.7)'; g.lineWidth = 3;               // 가운데 방패·검 문장
+    g.beginPath(); g.moveTo(s.x, s.y - 16); g.lineTo(s.x + 18, s.y - 6); g.lineTo(s.x + 14, s.y + 8); g.lineTo(s.x, s.y + 16); g.lineTo(s.x - 14, s.y + 8); g.lineTo(s.x - 18, s.y - 6); g.closePath(); g.stroke();
+    g.beginPath(); g.moveTo(s.x - 26, s.y + 10); g.lineTo(s.x + 26, s.y - 10); g.stroke();
   } else if (A === 'moon') {                              // 달의 성소: 은빛 초승달 문양 + 하얀 꽃잎 길
     ell(cl.x, cl.y, 2.5, 'rgba(220,235,255,0.08)'); ell(cl.x, cl.y, 2.5, null, 'rgba(220,235,255,0.55)', 2.5); ell(cl.x, cl.y, 3.7, null, 'rgba(220,235,255,0.3)', 1.5);
     const s = C; g.fillStyle = 'rgba(235,245,255,0.6)'; g.beginPath(); g.ellipse(s.x, s.y, 30, 15, 0, 0, Math.PI * 2); g.fill();

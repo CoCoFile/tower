@@ -48,6 +48,10 @@ const Game = {
     for (const [type, cnt] of f.spawns) {
       for (let i = 0; i < cnt; i++) {
         const e = createEnemy(type, n);
+        if (f.party && e.data.boss && !e.data.hero) {   // 40층 용사 파티: 앞 보스들을 약하게, 소환 없음
+          e.party = true; e.maxHp = Math.round(e.maxHp * f.party.hp); e.hp = e.maxHp; e.atk *= f.party.atk;
+          e.summoned = (e.data.summon || []).map(() => true);
+        }
         if (e.data.kingAI) {                               // 고블린 킹: 알현실 왼쪽 뒤 벽 가운데 왕좌 (그림처럼 오른쪽 아래를 봄). 왕좌 자리는 부딪힘
           const T = G.map.throne || { x: 2.3, y: CFG.MAP_H / 2 };
           e.x = T.x; e.y = T.y;
@@ -216,6 +220,7 @@ const Game = {
       updateCaveFall(dt);                              // 동굴: 떨어지는 종유석
       updateThroneTreasure(dt);                        // 알현실: 보물 더미 금화 폭탄
       updateArena(dt);                                 // 보스 전장 기믹 (5·10·15·25·30·35층)
+      updateHeroFx(dt);                                // 40층 용사: 검은 불길·검은 화상
       updateTraps(dt);
       resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem && !e.data.fixed) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
       updateAccessory(p, dt);
