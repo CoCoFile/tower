@@ -405,7 +405,13 @@ const HUD = {
     this.show('boss-bar', !!boss);
     if (boss) {
       const nb = G.enemies.filter(e => e.data.boss && !e.dead).length;
-      $('boss-name').textContent = boss.data.name + (nb > 1 ? ` 외 보스 ${nb - 1}` : '');
+      const bz = !!boss.berserk, txt = boss.data.name + (nb > 1 ? ` 외 보스 ${nb - 1}` : ''), nm = $('boss-name');
+      $('boss-bar').classList.toggle('berserk', bz);          // 용사 광폭화: 보라색 불타는 막대 + 피가 떨어지는 이름
+      const hpEl = $('boss-hp'); if (bz && !hpEl.firstChild) hpEl.innerHTML = '<i class="fl f1"></i><i class="fl f2"></i><i class="fl f3"></i><i class="fl em"></i>'; else if (!bz && hpEl.firstChild) hpEl.innerHTML = '';
+      if (nm.dataset.t !== txt + bz) {
+        nm.dataset.t = txt + bz;
+        nm.innerHTML = '<span class="bn">' + txt + (bz ? [[12, 0], [31, 0.7], [52, 0.25], [71, 1.1], [88, 0.45]].map(([l, d]) => `<i class="drip" style="left:${l}%;animation-delay:${d}s"></i>`).join('') : '') + '</span>';
+      }
       $('boss-hp').style.width = (boss.hp / boss.maxHp * 100) + '%';
     }
 
