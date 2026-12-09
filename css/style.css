@@ -569,9 +569,12 @@ body.prepopen #snd-btns, body.prepopen #fs-btn { display: none; }
 .gchip.sel { background: #2e2a16; box-shadow: 0 0 12px #ffe14d; } .gchip.dis { opacity: 0.35; pointer-events: none; }
 #loot-swap .sw-down, #loot-swap .sw-same { text-align: center; }
 body.touch #prep-body { touch-action: pan-y; }
-#prep-body.wide { width: 960px; }
-.pcols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
-#prep-body.wide .gchip { width: 146px; }
+#prep-tabs { display: flex; gap: 6px; width: 640px; max-width: 100%; margin-bottom: 6px; flex-wrap: wrap; }
+#prep-tabs button { flex: 1; padding: 8px 6px; font-size: 16px; white-space: nowrap; }
+#prep-tabs button small { color: #ffd23f; font-size: 12px; }
+#prep-tabs button.on { background: #3a5f8f; border-color: #6fa0d8; color: #fff; }
+#prep-body { width: 640px !important; height: 380px; max-height: none !important; padding-right: 4px; }
+button.mini { padding: 3px 10px; font-size: 13px; margin-left: 8px; }
 #loot-swap .btns { justify-content: center; display: flex; gap: 10px; width: 100%; }
 
 /* 보스 첫 만남 대사 (게임 패널 스타일: 어두운 반투명 창 + 말하는 쪽 색 포인트) */

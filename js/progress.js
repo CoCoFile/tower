@@ -284,6 +284,14 @@ const Gear = {
     if (g.eq.length >= this.slots()) return false;
     g.box = g.box.filter(x => x !== it); g.eq.push(it); Meta.save(); return true;
   },
+  // 자동 장착: 등급(시그 > 영웅) → 남은 횟수 많은 순으로 서로 다른 장비를 칸만큼
+  autoEquip() {
+    const g = this.d(), S = this.slots(), all = g.eq.concat(g.box), sc = it => (ACC_BY_ID[it.id].rarity === 'sig' ? 100 : 50) + (it.uses || 0);
+    all.sort((x, y) => sc(y) - sc(x));
+    const eq = [], ids = new Set();
+    for (const it of all) if (eq.length < S && !ids.has(it.id)) { eq.push(it); ids.add(it.id); }
+    g.eq = eq; g.box = all.filter(it => !eq.includes(it)); Meta.save();
+  },
   trash(it) { const g = this.d(); g.box = g.box.filter(x => x !== it); g.eq = g.eq.filter(x => x !== it); Meta.save(); },
   chip(it, where, i) {
     const a = ACC_BY_ID[it.id], R = RARITY[a.rarity] || RARITY.epic, low = it.uses <= 1;
@@ -359,41 +367,48 @@ const PrepUI = {
     const lc = Meta.load().lastCart || {}, av = Shop.avail(true);   // 지난 출발 때 담은 그대로
     Shop.cart = {}; for (const c of av) if (lc[c.id]) Shop.cart[c.id] = Math.min(c.max, lc[c.id]);
     document.body.classList.add('prepopen'); this.warn = ''; this.trashSel = -1; this.render(); HUD.show('title', false); HUD.show('prep', true); },
+  tab: null,
   render() {
     const m = Meta.load(), left = m.gold - Shop.total();
     $('prep-gold').innerHTML = `💰 <b class="${left < 0 ? 'neg' : ''}">${left}</b>`;
-    let h = '';
-    if (Gear.on() && Gear.any()) {
-      const g = Gear.d(), S = Gear.slots();
-      h += `<div class="psec">보스 장비 <small>장착 ${g.eq.length}/${S} · 장착한 채 출발 시 1회 소모</small></div>
-        <div class="gwrap"><div class="gbox eq">${g.eq.map((it, i) => Gear.chip(it, 'eq', i)).join('')}${'<div class="gchip empty">빈 칸</div>'.repeat(Math.max(0, S - g.eq.length))}</div>
-        <div class="gsub">보관함 ${g.box.length}/${GEAR_BOX}</div>
-        <div class="gbox">${g.box.map((it, i) => Gear.chip(it, 'box', i)).join('') || '<div class="dim">비어 있음</div>'}</div></div>`;
-    }
-    const MO = Mastery.owned();
-    if (MO.length) {
-      const sel = Mastery.pick();
-      h += `<div class="psec">숙련 장신구 <small>1개 들고 출발</small></div><div class="mpick">${MO.map(id => {
-        const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common;
-        return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${a.name}</b><small>${mastPct(Mastery.lv(id)) ? `숙련 +${Math.round(mastPct(Mastery.lv(id)) * 100)}%` : '숙련'}</small></div>`;
-      }).join('')}</div>`;
-    }
-    const h1 = h; h = '';                                 // 왼쪽: 보스 장비·숙련 / 오른쪽: 저주 상쇄·소모품·축복
-    if (Talent.on()) h += `<div class="psec">저주 상쇄 <small>남은 포인트 ${Talent.free()} · 판마다 💰 ${Talent.upkeep()}</small></div>` + Talent.cols(true);
+    const T = [];                                          // 탭: 소모품 · 저주 상쇄 · 보스 장비 · 숙련 · 축복 (넘치면 스크롤)
     const rows = Shop.avail(true).map(c => {
       const n = Shop.cart[c.id] || 0;
       return `<div class="prow"><span class="pic">${c.icon}</span><span class="pn"><b>${c.name}</b><small>${c.desc}</small></span>
         <span class="pq"><button data-dec="${c.id}" ${n ? '' : 'disabled'}>−</button><b>${n}</b><button data-inc="${c.id}" ${n < c.max && left >= c.price ? '' : 'disabled'}>+</button></span>
         <span class="pp">💰 ${c.price}</span></div>`;
     }).join('');
-    if (rows) h += `<div class="psec">소모품</div>${rows}`;
+    if (rows) T.push({ id: 'shop', name: '소모품', badge: Shop.cartCost() ? `💰${Shop.cartCost()}` : '', html: rows });
+    if (Talent.on()) T.push({ id: 'tal', name: '저주 상쇄', badge: Talent.upkeep() ? `💰${Talent.upkeep()}` : (Talent.free() ? `+${Talent.free()}` : ''),
+      html: `<div class="psec">남은 포인트 ${Talent.free()} · 판마다 💰 ${Talent.upkeep()}</div>` + Talent.cols(true) });
+    if (Gear.on() && Gear.any()) {
+      const g = Gear.d(), S = Gear.slots();
+      T.push({ id: 'gear', name: '보스 장비', badge: `${g.eq.length}/${S}`,
+        html: `<div class="psec">장착 ${g.eq.length}/${S} <small>장착한 채 출발 시 1회 소모</small> <button id="gear-auto" class="mini">자동 장착</button></div>
+        <div class="gwrap"><div class="gbox eq">${g.eq.map((it, i) => Gear.chip(it, 'eq', i)).join('')}${'<div class="gchip empty">빈 칸</div>'.repeat(Math.max(0, S - g.eq.length))}</div>
+        <div class="gsub">보관함 ${g.box.length}/${GEAR_BOX}</div>
+        <div class="gbox">${g.box.map((it, i) => Gear.chip(it, 'box', i)).join('') || '<div class="dim">비어 있음</div>'}</div></div>` });
+    }
+    const MO = Mastery.owned();
+    if (MO.length) {
+      const sel = Mastery.pick();
+      T.push({ id: 'mast', name: '숙련', badge: sel ? '1' : '', html: `<div class="psec">1개 들고 출발</div><div class="mpick">${MO.map(id => {
+        const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common;
+        return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${a.name}</b><small>${mastPct(Mastery.lv(id)) ? `숙련 +${Math.round(mastPct(Mastery.lv(id)) * 100)}%` : '숙련'}</small></div>`;
+      }).join('')}</div>` });
+    }
     const B = Shop.bless, bc = BLESS_COST(Shop.blessN);
-    if (Shop.blessOn()) h += `<div class="psec">축복 <small>한 판에 하나</small></div>
+    if (Shop.blessOn()) T.push({ id: 'bless', name: '축복', badge: B ? B.icon : '', html: `<div class="psec">한 판에 하나</div>
       <div class="pbless">${B ? `<span class="pic">${B.icon}</span><span class="pn"><b>${B.name}</b><small>${B.desc}</small></span>` : '<span class="pn"><small>축복 없음</small></span>'}
-        <button id="prep-bless" ${left >= bc ? '' : 'disabled'}>${B ? '다시 뽑기' : '축복 뽑기'} 💰 ${bc}</button></div>`;
-    const body = $('prep-body'), keep = body.scrollTop, two = !!(h1 && h);
-    body.classList.toggle('wide', two);
-    body.innerHTML = two ? `<div class="pcols"><div>${h1}</div><div>${h}</div></div>` : h1 + h; body.scrollTop = keep;
+        <button id="prep-bless" ${left >= bc ? '' : 'disabled'}>${B ? '다시 뽑기' : '축복 뽑기'} 💰 ${bc}</button></div>` });
+    if (!T.find(t => t.id === this.tab)) this.tab = T.length ? T[0].id : null;
+    const tabs = $('prep-tabs');
+    tabs.innerHTML = T.length > 1 ? T.map(t => `<button data-ptab="${t.id}" class="${t.id === this.tab ? 'on' : ''}">${t.name}${t.badge ? ` <small>${t.badge}</small>` : ''}</button>`).join('') : '';
+    tabs.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => { this.tab = b.dataset.ptab; $('prep-body').scrollTop = 0; SFX.play('click'); this.render(); });
+    const cur = T.find(t => t.id === this.tab);
+    const body = $('prep-body'), keep = body.scrollTop;
+    body.innerHTML = cur ? cur.html : ''; body.scrollTop = keep;
+    const ga = $('gear-auto'); if (ga) ga.onclick = () => { Gear.autoEquip(); SFX.play('pick'); this.render(); };
     const re = () => { this.warn = ''; this.render(); };
     body.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const id = b.dataset.inc; Shop.cart[id] = (Shop.cart[id] || 0) + 1; SFX.play('click'); re(); });
     body.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const id = b.dataset.dec; Shop.cart[id] = Math.max(0, (Shop.cart[id] || 0) - 1); SFX.play('click'); re(); });
