@@ -598,3 +598,11 @@ body.touch #prep-body { touch-action: pan-y; }
 .settle-unl { margin: 10px auto 0; max-width: 460px; border-top: 1px solid #333; padding-top: 8px; text-align: left; }
 .settle-unl .su-h { color: #ffd23f; font-weight: bold; margin-bottom: 4px; }
 .settle-unl .su-r { display: flex; gap: 8px; align-items: center; color: #eee; font-size: 14px; margin-top: 2px; }
+
+/* 출발 준비 창: 숙련 장신구 1개 고르기 */
+.mpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.mpc { width: 92px; padding: 6px 4px; border: 1px solid #3a3a3a; border-radius: 6px; background: rgba(255,255,255,.03); cursor: pointer; text-align: center; }
+.mpc .mpi img { width: 40px; height: 40px; image-rendering: pixelated; }
+.mpc b { display: block; font-size: 12px; line-height: 1.2; }
+.mpc small { color: #9a9; font-size: 11px; }
+.mpc.sel { border-color: #ffd23f; box-shadow: 0 0 10px rgba(255,210,63,.35); background: rgba(255,210,63,.08); }

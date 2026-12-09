@@ -111,6 +111,11 @@ const Mastery = {
     if (!this.canBuy(id)) return false;
     const m = Meta.load(); m.gold -= this.cost(id); m.mast[id] = this.lv(id) + 1; Meta.save(); return true;
   },
+  // 출발 때 들고 갈 숙련 장신구 (1개, 고른 것 기억 Meta.d.startMast)
+  owned() { return Story.has('mastery') ? Object.keys(Meta.load().mast || {}).filter(id => this.lv(id) > 0 && ACC_BY_ID[id]) : []; },
+  pick() { const id = Meta.load().startMast; return id && this.lv(id) > 0 && ACC_BY_ID[id] ? id : null; },
+  setPick(id) { const m = Meta.load(); m.startMast = m.startMast === id ? null : id; Meta.save(); },
+  depart(p) { const id = this.pick(); if (id && Story.on('acc')) addAccessory(p, id); },
   html() {
     if (!Story.has('mastery')) return '<div class="mlock">🔒 25층 보스를 쓰러뜨리면 열림</div>';
     const L = this.list();
@@ -301,7 +306,7 @@ const Shop = {
   cart: {}, bless: null, blessN: 0,
   avail(start) { return CONSUMABLES.filter(c => (c.need || []).every(k => start ? Story.has(k) : Story.on(k)) && (start || !c.startOnly)); },
   blessOn() { return Story.has('gold'); },
-  needPrep() { return this.avail(true).length > 0 || this.blessOn() || Talent.on() || (Gear.on() && Gear.any()); },
+  needPrep() { return this.avail(true).length > 0 || this.blessOn() || Talent.on() || (Gear.on() && Gear.any()) || Mastery.owned().length > 0; },
   total() { return this.cartCost() + Talent.upkeep(); },
   cartCost() { return Object.entries(this.cart).reduce((s, [id, n]) => s + CONS_BY_ID[id].price * n, 0); },
   drawBless() {
@@ -352,6 +357,14 @@ const PrepUI = {
         <div class="gsub">보관함 ${g.box.length}/${GEAR_BOX}</div>
         <div class="gbox">${g.box.map((it, i) => Gear.chip(it, 'box', i)).join('') || '<div class="dim">비어 있음</div>'}</div></div>`;
     }
+    const MO = Mastery.owned();
+    if (MO.length) {
+      const sel = Mastery.pick();
+      h += `<div class="psec">숙련 장신구 <small>1개 들고 출발</small></div><div class="mpick">${MO.map(id => {
+        const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common;
+        return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${a.name}</b><small>숙련 +${Math.round(MASTERY_FX * Mastery.lv(id) * 100)}%</small></div>`;
+      }).join('')}</div>`;
+    }
     if (Talent.on()) h += `<div class="psec">저주 상쇄 <small>남은 포인트 ${Talent.free()} · 판마다 💰 ${Talent.upkeep()}</small></div>` + Talent.cols(true);
     const rows = Shop.avail(true).map(c => {
       const n = Shop.cart[c.id] || 0;
@@ -370,6 +383,7 @@ const PrepUI = {
     body.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const id = b.dataset.inc; Shop.cart[id] = (Shop.cart[id] || 0) + 1; SFX.play('click'); re(); });
     body.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const id = b.dataset.dec; Shop.cart[id] = Math.max(0, (Shop.cart[id] || 0) - 1); SFX.play('click'); re(); });
     Talent.bind(body, re);
+    body.querySelectorAll('[data-mp]').forEach(c => c.onclick = () => { Mastery.setPick(c.dataset.mp); SFX.play('pick'); re(); });
     // 장비: 장착 칸을 누르면 보관함으로, 보관함을 누르면 장착 (같은 장비가 장착돼 있으면 맞바꿈). ✕ 두 번 = 폐기
     const g = Gear.d();
     body.querySelectorAll('.gchip[data-w]').forEach(c => c.onclick = ev => {
