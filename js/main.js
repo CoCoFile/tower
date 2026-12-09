@@ -22,7 +22,7 @@ const Game = {
     Gear.depart(G.player);                           // 장착한 보스 장비 (횟수 1 소모)
     Mastery.depart(G.player);                        // 숙련 장신구 1개 들고 출발
     const sf = START_FLOORS.find(f => f.n === Meta.startPick()) || START_FLOORS[0];   // 출발 층 (강화)
-    G.run = { kills: 0, bosses: 0, settled: false, startFloor: sf.n, t0: G.time || 0, win: [], winSum: 0, bestDps: 0, bestHit: 0, fast: 0, noHit: 0, floors: 0 };
+    G.run = { kills: 0, bosses: 0, settled: false, startFloor: sf.n, t0: G.time || 0, win: [], winSum: 0, bestDps: 0, bestHit: 0, fast: 0, noHit: 0, floors: 0, maxed: {} };
     G.floor = sf.n;
     Codex.startRun(G.player);
     if (sf.lv > 1) Meta.boostTo(G.player, sf.lv);

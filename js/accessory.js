@@ -41,7 +41,8 @@ function fxLvl(p, fx) {
 const FX_ACC = {}; for (const a of ACCESSORIES) if (a.fx && (!FX_ACC[a.fx] || ACTIVE_ELEMENTS.includes(a.el))) FX_ACC[a.fx] = a;
 function fxLv(p, fx) { const n = fxLvl(p, fx); return n ? (1 + (FX_ACC[fx] ? accFxStep(FX_ACC[fx]) : ACC_FX_STEP) * (n - 1)) * mastMul(p, FX_ACC[fx]) : 0; }
 // 장신구 숙련 (2026-12-09 개편): 고유 효과에 곱연산 +15%/단계 (판 시작 때 p.mast에 복사)
-function mastMul(p, a) { return a && p && p.mast && p.mast[a.id] ? 1 + MASTERY_FX * p.mast[a.id] : 1; }
+function mastPct(n) { return Math.max(0, (n || 0) - 1) * MASTERY_FX; }   // 숙련 1단계는 0%
+function mastMul(p, a) { return a && p && p.mast && p.mast[a.id] ? 1 + mastPct(p.mast[a.id]) : 1; }
 function lvPow(n, a) { return n ? 1 + (a ? accFxStep(a) : ACC_FX_STEP) * (n - 1) : 0; }
 function hasFx(p, fx) { return fxLvl(p, fx) > 0; }
 function rndN(n) { const f = Math.floor(n); return f + (Math.random() < n - f ? 1 : 0); }   // 소수 중첩은 확률로 반올림
@@ -117,7 +118,7 @@ function accLvUp(p, a, choosing) {
 }
 function accLvLine(p, a) {
   const n = accLv(p, a.id), M = accMaxLv(a), k = x => `×${lvPow(x, a).toFixed(2).replace(/\.?0+$/, '')}`, s = x => `+${Math.round(accStatStep(a) * (x - 1) * 100)}%`;
-  const ms = p && p.mast && p.mast[a.id] ? ` · 숙련 +${Math.round(MASTERY_FX * p.mast[a.id] * 100)}%` : '';
+  const ms = p && p.mast && mastPct(p.mast[a.id]) ? ` · 숙련 +${Math.round(mastPct(p.mast[a.id]) * 100)}%` : '';
   return n ? `Lv${n}/${M} · 효과 ${k(n)} · 능력치 ${s(n)}${ms}` : `Lv0/${M}`;
 }
 function accList(p) { return [...new Set(p.accs || [])].filter(id => !isEquip(id)); }   // 종류 (레벨은 accLv)

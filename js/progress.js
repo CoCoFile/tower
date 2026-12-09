@@ -106,7 +106,10 @@ const Mastery = {
     return Object.keys(c.items || {}).filter(id => c.items[id] === 2 && ACC_BY_ID[id] && !ACC_BY_ID[id].boss).map(id => ({ id }));   // 한 번이라도 얻어 본 장신구
   },
   cost(id) { return (MASTERY_COST[ACC_BY_ID[id].rarity || 'common'] || 60) * (this.lv(id) + 1); },
-  canBuy(id) { return this.lv(id) < this.max(id) && Meta.load().gold >= this.cost(id); },
+  maxRuns(id) { return +((Codex.load().maxed || {})[id] || 0); },     // 최대 레벨을 찍은 판 수
+  need(id) { return this.lv(id); },                                       // 다음 단계에 필요한 최대 레벨 횟수 (처음 = 0)
+  open(id) { return this.lv(id) < this.max(id) && this.maxRuns(id) >= this.need(id); },
+  canBuy(id) { return this.open(id) && Meta.load().gold >= this.cost(id); },
   buy(id) {
     if (!this.canBuy(id)) return false;
     const m = Meta.load(); m.gold -= this.cost(id); m.mast[id] = this.lv(id) + 1; Meta.save(); return true;
@@ -122,11 +125,14 @@ const Mastery = {
     if (!L.length) return '<div class="mlock">얻어 본 장신구가 여기에 나옴</div>';
     return `<div class="mlist">${L.map(({ id }) => {
       const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, n = this.lv(id), M = this.max(id), full = n >= M, c = full ? 0 : this.cost(id);
+      const lock = !full && !this.open(id), pct = k => Math.round(mastPct(k) * 100);
+      const txt = n === 0 ? `들고 출발 <span class="mnext">→ 숙련 시작</span>`
+        : `효과 +${pct(n)}%${full ? '' : lock ? ` <span class="mlk">🔒 최대 Lv ${this.maxRuns(id)}/${this.need(id)}회</span>` : ` <span class="mnext">→ +${pct(n + 1)}%</span>`}`;
       return `<div class="mrow${full ? ' max' : ''}">
         <div class="mic">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div>
         <div class="mname" style="color:${R.color}">${a.name}<div class="mdots">${'●'.repeat(n)}${'○'.repeat(M - n)}</div></div>
-        <div class="mtxt">효과 +${Math.round(MASTERY_FX * n * 100)}%${full ? '' : ` <span class="mnext">→ +${Math.round(MASTERY_FX * (n + 1) * 100)}%</span>`}</div>
-        <button class="mbuy" ${!full && Meta.load().gold >= c ? `data-mast="${id}"` : 'disabled'}>${full ? '최대' : `💰 ${c}`}</button></div>`;
+        <div class="mtxt">${txt}</div>
+        <button class="mbuy" ${!full && !lock && Meta.load().gold >= c ? `data-mast="${id}"` : 'disabled'}>${full ? '최대' : lock ? '🔒' : `💰 ${c}`}</button></div>`;
     }).join('')}</div>`;
   },
 };
@@ -137,7 +143,8 @@ function codexAccProgress(p) {
   if (p !== G.player) return;
   const c = Codex.load(); c.maxed = c.maxed || {};
   let ch = false;
-  for (const id of new Set(p.accs || [])) { const a = ACC_BY_ID[id]; if (!a.boss && !c.maxed[id] && accLv(p, id) >= accMaxLv(a)) { c.maxed[id] = 1; ch = true; } }
+  const rm = (G.run && G.run.maxed) || {};   // 판마다 한 번씩 셈 (숙련 다음 단계 조건)
+  for (const id of new Set(p.accs || [])) { const a = ACC_BY_ID[id]; if (!a.boss && !rm[id] && accLv(p, id) >= accMaxLv(a)) { rm[id] = 1; c.maxed[id] = (+c.maxed[id] || 0) + 1; ch = true; } }
   if (!c.set8) for (const g of Object.keys(Object.assign({}, FIRE_LINES, typeof ICE_LINES !== 'undefined' ? ICE_LINES : {}, typeof VOLT_LINES !== 'undefined' ? VOLT_LINES : {}))) if (comboCount(p, g) >= 8) { c.set8 = 1; ch = true; break; }
   if (ch) Codex.saveSoon();
   Ach.watch();
@@ -362,7 +369,7 @@ const PrepUI = {
       const sel = Mastery.pick();
       h += `<div class="psec">숙련 장신구 <small>1개 들고 출발</small></div><div class="mpick">${MO.map(id => {
         const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common;
-        return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${a.name}</b><small>숙련 +${Math.round(MASTERY_FX * Mastery.lv(id) * 100)}%</small></div>`;
+        return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${a.name}</b><small>${mastPct(Mastery.lv(id)) ? `숙련 +${Math.round(mastPct(Mastery.lv(id)) * 100)}%` : '숙련'}</small></div>`;
       }).join('')}</div>`;
     }
     if (Talent.on()) h += `<div class="psec">저주 상쇄 <small>남은 포인트 ${Talent.free()} · 판마다 💰 ${Talent.upkeep()}</small></div>` + Talent.cols(true);
