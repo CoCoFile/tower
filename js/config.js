@@ -38,8 +38,8 @@ const CFG = {
   FLOOR_SCALE: 0.08, FLOOR_SCALE_LATE: { from: 35, rate: 0.02 },   // 35층 뒤로는 층마다 +2%만 (36~40층이 갑자기 너무 셌음)     // 층마다 적 능력치 ×1.08 (복리, 2026-12-08 — 전엔 1층 기준 +12%씩 더하기라 높은 층에선 거의 안 올랐음)
   ENEMY_HP_MUL: 1.6,     // 난이도: 모든 적 HP·공격력 배율 (2026-12-04 첫 판 5층 샤먼을 아슬아슬하게 깨는 정도로)
   ENEMY_ATK_MUL: 2.2,
-  // 초반 완화 (2026-12-09, 강화 없이 시작하므로): [층, HP·방어 배율, 공격 배율] 사이는 직선으로 잇고 30층부터 ×1
-  EARLY_EASE: [[5, 0.5, 0.4], [10, 0.6, 0.5], [15, 0.6, 0.5], [20, 0.5, 0.45], [25, 0.85, 0.75], [30, 1, 1]],
+  // 초반 완화 (2026-12-09, 강화 없이 시작하므로): [층, HP·방어 배율, 공격 배율] 사이는 직선으로 잇고 마지막 값 유지 (보스 첫 처치마다 받는 저주 상쇄 포인트 기준)
+  EARLY_EASE: [[5, 0.5, 0.4], [10, 0.6, 0.5], [15, 0.6, 0.5], [20, 0.5, 0.45], [25, 0.42, 0.38], [30, 0.25, 0.25], [35, 0.2, 0.2], [40, 0.27, 0.27]],
   FLOOR_EXP_SCALE: 0.1,  // 층마다 적 EXP +10%
   BOSS_STUN_MUL: 0.5,    // 보스는 기절 시간 절반
 };
@@ -319,12 +319,12 @@ const ENEMIES = {
   // 30층 보스: 리자드맨 사냥꾼 — 활 평타 · 멀어지면 기 모아 쏘기 · 붙으면 확률로 뒤로 도약 · 공중 폭격(플레이어 주변 장판에 화살비) (ai.js hunterPick)
   lizard_hunter_boss: {
     name: '리자드맨 사냥꾼', icon: '사', color: '#3a5a3a', size: 1.5, boss: true,
-    hp: 980, atk: 18, def: 22, spd: 3.0, atkSpd: 0.8, range: 7, windup: 0.55, keepDist: 4.5, projSpeed: 11,
+    hp: 980, atk: 14, def: 22, spd: 3.0, atkSpd: 0.6, range: 7, windup: 0.55, keepDist: 4.5, projSpeed: 11,
     exp: 650, attackType: 'arrow',
     hunter: {
       leap:  { near: 2.4, chance: 0.6, cd: 3.5, recheck: 0.8, dur: 0.6, dist: 4.5 },                     // 붙으면 60% 확률로 뒤로 도약
-      snipe: { first: 2, cd: 5, cd2: 3.5, min: 5, windup: 1.0, speed: 22, mult: 2.4, w: 0.45, len: 15 },  // 5칸 이상 멀면 기 모아 쏘기 (긴 띠 예고, 후반 방향 고정)
-      rain:  { first: 5, cd: 9, cd2: 6.5, windup: 0.7, warn: 0.9, dur: 1.4, r: 2.2, tick: 0.25, mult: 0.45, n: 1, n2: 2 },   // 공중 폭격: 하늘로 쏜 뒤 플레이어 자리에 원 → 화살비
+      snipe: { first: 2, cd: 6.5, cd2: 4.5, min: 5, windup: 1.0, speed: 22, mult: 1.8, w: 0.45, len: 15 },  // 5칸 이상 멀면 기 모아 쏘기 (긴 띠 예고, 후반 방향 고정)
+      rain:  { first: 5, cd: 9, cd2: 6.5, windup: 0.7, warn: 0.9, dur: 1.4, r: 2.2, tick: 0.25, mult: 0.32, n: 1, n2: 2 },   // 공중 폭격: 하늘로 쏜 뒤 플레이어 자리에 원 → 화살비
     },
     summon: [{ at: 0.5, type: 'lizard_assassin', n: 2 }, { at: 0.5, type: 'lizard_dart', n: 1 }],
     summonText: '사냥을 시작하지!',

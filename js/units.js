@@ -38,7 +38,7 @@ function earlyEase(floor) {
     const [f0, h0, a0] = K[i - 1], [f1, h1, a1] = K[i], k = (floor - f0) / (f1 - f0);
     return { hp: h0 + (h1 - h0) * k, atk: a0 + (a1 - a0) * k };
   }
-  return { hp: 1, atk: 1 };
+  const Z = K[K.length - 1]; return { hp: Z[1], atk: Z[2] };
 }
 function createEnemy(type, floor) {
   Codex.meet(type);
