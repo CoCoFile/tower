@@ -98,12 +98,18 @@ function addAccessory(p, id) {
 // ---------------- 칸 제한 (영구 강화) ----------------
 // 레벨업 장신구는 장신구 칸(p.accSlots), 보스 드랍은 장비 칸(META.EQUIP_SLOTS) — 따로 셈
 function isEquip(id) { return !!ACC_BY_ID[id].boss; }
-// 이름 옆 레벨 표시: 고르는 중이면 'Lv2 → Lv3', 아니면 'Lv3' (Lv1·보스 장비는 표시 안 함)
+// 이름 옆 레벨 표시: 세트처럼 칸으로 — 최대 레벨만큼 칸, 지금 레벨 채움, 고르는 중이면 오를 칸이 반짝 (보스 장비는 표시 안 함)
+function accLvPips(n, M, up) {
+  let s = '';
+  for (let k = 1; k <= M; k++) s += `<i class="${k <= n ? 'on' : up && k === n + 1 ? 'new' : ''}"></i>`;
+  return s;
+}
 function accLvUp(p, a, choosing) {
   if (a.boss) return '';
-  const n = accLv(p, a.id);
-  if (choosing === false) return n > 1 ? ` <span class="lvtag">Lv${n}</span>` : '';
-  return n ? ` <span class="lvtag up">Lv${n} → Lv${n + 1}${n + 1 >= accMaxLv(a) ? ' (최대)' : ''}</span>` : ` <span class="lvtag new">NEW</span>`;
+  const n = accLv(p, a.id), M = accMaxLv(a);
+  if (choosing === false) return ` <span class="lvpips" title="Lv${n}/${M}">${accLvPips(n, M, false)}${n ? `<b>Lv${n}</b>` : ""}</span>`;
+  if (!n) return ` <span class="lvpips">${accLvPips(0, M, true)}<b class="new">NEW</b></span>`;
+  return ` <span class="lvpips">${accLvPips(n, M, true)}<b>Lv${n} → ${n + 1}${n + 1 >= M ? ' 최대' : ''}</b></span>`;
 }
 function accLvLine(p, a) {
   const n = accLv(p, a.id), M = accMaxLv(a), k = x => `×${lvPow(x, a).toFixed(2).replace(/\.?0+$/, '')}`, s = x => `+${Math.round(accStatStep(a) * (x - 1) * 100)}%`;
