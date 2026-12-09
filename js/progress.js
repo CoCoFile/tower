@@ -132,12 +132,13 @@ function codexAccProgress(p) {
   Ach.watch();
 }
 
-// ---------------- 특성 포인트 (공격·방어·속도, 각 20단계, 5포인트마다 능력) ----------------
+// ---------------- 저주 상쇄 (공격·방어·속도, 각 20칸, 5포인트마다 능력) ----------------
+// 2026-12-09: 20층 고블린 킹 처치로 해금, 포인트는 공짜(20 → 40층 용사 처치 시 40). 대신 찍은 만큼 판마다 유지비, 다시 찍기 공짜
 const TALENT = {
-  get maxPts() { return Story.has('gold') ? 40 : 20; },   // 고블린 킹 전엔 저주 20겹까지만
+  get maxPts() { return Story.has('hero') ? 40 : 20; },
   maxEach: 20,
-  cost: n => 40 + 15 * n,            // n = 이미 산 포인트 수
-  resetCost: 100,
+  tierCost: [2, 5, 10, 20],          // 한 트리에서 1~5칸 · 6~10 · 11~15 · 16~20칸, 포인트당 판마다 골드
+  upkeepOf(n) { let c = 0; for (let k = 1; k <= n; k++) c += this.tierCost[Math.min(3, Math.floor((k - 1) / 5))]; return c; },
   trees: [
     { id: 'atk', name: '이빨', sub: '공격', icon: '⚔', color: '#ff7a5a', per: '공격력 +1.5%',
       tiers: ['치명타 +5%', '공격 시 15% 확률 추가 피해 ATK 50%', '치명타 피해 +30%', '보스에게 주는 피해 +15%'] },
@@ -148,16 +149,25 @@ const TALENT = {
   ],
 };
 const Talent = {
-  d() { const m = Meta.load(); m.tal = m.tal || { atk: 0, def: 0, spd: 0 }; m.talPts = m.talPts || 0; return m; },
+  d() {
+    const m = Meta.load(); m.tal = m.tal || { atk: 0, def: 0, spd: 0 };
+    if (!m.talV2) {                                   // 옛 방식(골드로 포인트 구매) 환급
+      let back = 0; for (let n = 0; n < (m.talPts || 0); n++) back += 40 + 15 * n;
+      if (back) { m.gold += back; m.refund = (m.refund || 0) + back; }
+      m.talPts = 0; m.talV2 = 1; m.tal = { atk: 0, def: 0, spd: 0 }; Meta.save();
+    }
+    return m;
+  },
+  on() { return Story.has('gold'); },
   pts(t) { return this.d().tal[t] || 0; },
-  owned() { return this.d().talPts; },
-  free() { const m = this.d(); return m.talPts - (m.tal.atk + m.tal.def + m.tal.spd); },
-  canBuyPt() { const m = this.d(); return m.talPts < TALENT.maxPts && m.gold >= TALENT.cost(m.talPts); },
-  buyPt() { if (!this.canBuyPt()) return false; const m = this.d(); m.gold -= TALENT.cost(m.talPts); m.talPts++; Meta.save(); return true; },
+  used() { const t = this.d().tal; return t.atk + t.def + t.spd; },
+  free() { return this.on() ? Math.max(0, TALENT.maxPts - this.used()) : 0; },
+  upkeep() { const t = this.d().tal; return this.on() ? TALENT.trees.reduce((s, x) => s + TALENT.upkeepOf(t[x.id] || 0), 0) : 0; },
   add(t) { const m = this.d(); if (this.free() <= 0 || m.tal[t] >= TALENT.maxEach) return false; m.tal[t]++; Meta.save(); return true; },
-  canReset() { const m = this.d(); return (m.tal.atk + m.tal.def + m.tal.spd) > 0 && m.gold >= TALENT.resetCost; },
-  reset() { if (!this.canReset()) return false; const m = this.d(); m.gold -= TALENT.resetCost; m.tal = { atk: 0, def: 0, spd: 0 }; Meta.save(); return true; },
+  sub(t) { const m = this.d(); if (!(m.tal[t] > 0)) return false; m.tal[t]--; Meta.save(); return true; },
+  reset() { const m = this.d(); m.tal = { atk: 0, def: 0, spd: 0 }; Meta.save(); return true; },
   applyTo(p) {
+    if (!Story.on('gold')) return;
     const a = this.pts('atk'), d = this.pts('def'), s = this.pts('spd'), T = n => Math.floor(n / 5);
     p.atk *= 1 + 0.015 * a; p.maxHp = Math.round(p.maxHp * (1 + 0.015 * d)); p.hp = p.maxHp; p.atkSpd *= 1 + 0.01 * s;
     const ta = T(a), td = T(d), ts = T(s);
@@ -169,24 +179,98 @@ const Talent = {
     if (ts >= 2) p.cdRed = (p.cdRed || 0) + 0.08;
     p.dodgeCdRed = ts >= 3 ? 0.15 : 0; p.talRush = ts >= 4;
   },
-  html() {
+  // 트리 칸 (강화 창 · 출발 준비 창 공용)
+  cols(small) {
     const m = this.d(), free = this.free();
-    const head = `<div class="tal-head">
-      <span>상쇄한 저주 <b>${m.talPts}</b> / ${TALENT.maxPts}겹${TALENT.maxPts < 40 ? ' <small>(고블린 킹 처치 시 40겹)</small>' : ''} · 남은 힘 <b class="${free ? 'hl' : ''}">${free}</b></span>
-      <button id="tal-buy" ${this.canBuyPt() ? '' : 'disabled'}>${m.talPts >= TALENT.maxPts ? '최대' : `저주 한 겹 상쇄 💰 ${TALENT.cost(m.talPts)}`}</button>
-      <button id="tal-reset" ${this.canReset() ? '' : 'disabled'}>초기화 💰 ${TALENT.resetCost}</button></div>`;
-    const cols = TALENT.trees.map(t => {
+    return `<div class="tal-cols${small ? ' small' : ''}">${TALENT.trees.map(t => {
       const n = m.tal[t.id] || 0;
       let cells = '';
       for (let k = 1; k <= TALENT.maxEach; k++) cells += `<i class="${k <= n ? 'on' : ''}${k % 5 === 0 ? ' mk' : ''}"></i>`;
       return `<div class="tal-col" style="--c:${t.color}">
         <div class="tal-h">${t.icon} ${t.name} <small>${t.sub}</small> <b>${n}</b>/${TALENT.maxEach}</div>
-        <div class="tal-per">포인트당 ${t.per}</div>
+        ${small ? '' : `<div class="tal-per">포인트당 ${t.per}</div>`}
         <div class="tal-bar">${cells}</div>
-        <div class="tal-tiers">${t.tiers.map((x, i) => `<div class="${n >= (i + 1) * 5 ? 'on' : ''}"><b>${(i + 1) * 5}</b> ${x}</div>`).join('')}</div>
-        <button class="tal-add" data-tal="${t.id}" ${free > 0 && n < TALENT.maxEach ? '' : 'disabled'}>+1</button></div>`;
-    }).join('');
-    return head + `<div class="tal-cols">${cols}</div>`;
+        ${small ? `<div class="tal-now">${t.tiers.filter((x, i) => n >= (i + 1) * 5).map(x => `<div>✔ ${x}</div>`).join('') || '<div class="dim">능력 없음</div>'}</div>`
+          : `<div class="tal-tiers">${t.tiers.map((x, i) => `<div class="${n >= (i + 1) * 5 ? 'on' : ''}"><b>${(i + 1) * 5}</b> ${x}</div>`).join('')}</div>`}
+        <div class="tal-btns"><button class="tal-sub" data-tsub="${t.id}" ${n > 0 ? '' : 'disabled'}>−1</button><button class="tal-add" data-tal="${t.id}" ${free > 0 && n < TALENT.maxEach ? '' : 'disabled'}>+1</button></div>
+        <div class="tal-cost">판마다 💰 ${TALENT.upkeepOf(n)}</div></div>`;
+    }).join('')}</div>`;
+  },
+  html() {
+    if (!this.on()) return '<div class="mlock">🔒 20층 고블린 킹을 쓰러뜨리면 열림</div>';
+    const free = this.free();
+    return `<div class="tal-head">
+      <span>포인트 <b>${this.used()}</b> / ${TALENT.maxPts}${TALENT.maxPts < 40 ? ' <small>(40층 보스 처치 시 40)</small>' : ''} · 남은 포인트 <b class="${free ? 'hl' : ''}">${free}</b></span>
+      <span>판마다 유지비 <b>💰 ${this.upkeep()}</b></span>
+      <button id="tal-reset" ${this.used() ? '' : 'disabled'}>초기화</button></div>
+      <div class="tal-note">출발할 때 찍은 포인트만큼 골드 소모 · 깊이 찍을수록 비쌈 (칸당 2 · 5 · 10 · 20) · 다시 찍기 무료</div>` + this.cols(false);
+  },
+  bind(root, re) {
+    root.querySelectorAll('[data-tal]').forEach(b => b.onclick = () => { if (this.add(b.dataset.tal)) { SFX.play('click'); re(); } });
+    root.querySelectorAll('[data-tsub]').forEach(b => b.onclick = () => { if (this.sub(b.dataset.tsub)) { SFX.play('click'); re(); } });
+    const r = root.querySelector('#tal-reset'); if (r) r.onclick = () => { this.reset(); SFX.play('click'); re(); };
+  },
+};
+
+// ---------------- 보스 장비 보관 (장착 칸 · 보관함 8칸 · 사용 횟수) ----------------
+//  Meta.d.gear = { eq: [{id, uses, k}], box: [...] }. 같은 장비가 또 떨어지면 따로 한 칸
+//  장착한 채 출발하면 1 소모(판 중에 새로 장착해도 그 판에 1), 0이 되면 판이 끝날 때 부서짐
+const Gear = {
+  d() { const m = Meta.load(); m.gear = m.gear || { eq: [], box: [] }; return m.gear; },
+  on() { return Story.has('equip'); },
+  slots() { return G.player && G.state !== 'title' && G.player.equipSlots ? G.player.equipSlots : (Story.has('hero') ? 4 : 3); },
+  full(it) { return GEAR_USES[ACC_BY_ID[it.id].rarity] || 5; },
+  make(id) { return { id, uses: GEAR_USES[ACC_BY_ID[id].rarity] || 5, k: Date.now() + Math.random() }; },
+  any() { const g = this.d(); return g.eq.length + g.box.length > 0; },
+  // 출발: 장착한 장비 적용 + 횟수 1 소모
+  depart(p) {
+    const g = this.d(); this.purge();
+    if (!Story.on('equip')) return;
+    g.eq = g.eq.slice(0, p.equipSlots || 3);
+    const seen = new Set();
+    for (const it of g.eq) {
+      if (seen.has(it.id)) continue; seen.add(it.id);
+      it.uses--; it.run = 1;
+      addAccessory(p, it.id);
+    }
+    Meta.save();
+  },
+  purge() { const g = this.d(); g.eq = g.eq.filter(x => x.uses > 0); g.box = g.box.filter(x => x.uses > 0); for (const x of [...g.eq, ...g.box]) delete x.run; },
+  endRun() { this.purge(); Meta.save(); },
+  usesTxt(it) { return it.uses > 0 ? `${it.uses}회` : (it.run ? '마지막 판' : '부서짐'); },
+  // 판 중: 장착 (target = 장착 칸에서 뺄 것, 없으면 빈칸에) → 뺀 건 보관함, 보관함이 꽉 차면 폐기
+  equipNow(p, it, target) {
+    const g = this.d();
+    if (target) {
+      g.eq = g.eq.filter(x => x !== target);
+      removeAccessory(p, target.id);
+      if (g.box.length < GEAR_BOX) g.box.push(target); else addText(p, `${ACC_BY_ID[target.id].name} 폐기`, '#ff7a6a', false, -60);
+    }
+    if (!it.run) { it.uses--; it.run = 1; }
+    g.eq.push(it);
+    if (!(p.accs || []).includes(it.id)) addAccessory(p, it.id);
+    Meta.save(); HUD.refreshMode();
+  },
+  store(it, replace) {
+    const g = this.d();
+    if (replace) g.box = g.box.filter(x => x !== replace);
+    if (g.box.length >= GEAR_BOX) return false;
+    g.box.push(it); Meta.save(); return true;
+  },
+  // 출발 준비 창: 장착 ↔ 보관
+  toBox(it) { const g = this.d(); if (g.box.length >= GEAR_BOX) return false; g.eq = g.eq.filter(x => x !== it); g.box.push(it); Meta.save(); return true; },
+  toEq(it) {
+    const g = this.d(), same = g.eq.find(x => x.id === it.id);
+    if (same) { g.eq = g.eq.map(x => x === same ? it : x); g.box = g.box.map(x => x === it ? same : x); Meta.save(); return true; }
+    if (g.eq.length >= this.slots()) return false;
+    g.box = g.box.filter(x => x !== it); g.eq.push(it); Meta.save(); return true;
+  },
+  trash(it) { const g = this.d(); g.box = g.box.filter(x => x !== it); g.eq = g.eq.filter(x => x !== it); Meta.save(); },
+  chip(it, where, i) {
+    const a = ACC_BY_ID[it.id], R = RARITY[a.rarity] || RARITY.epic, low = it.uses <= 1;
+    return `<div class="gchip" data-w="${where}" data-i="${i}" style="border-color:${R.color}">
+      ${a.icon ? `<img src="${a.icon}" alt="">` : ''}<span class="gn" style="color:${R.color}">${a.name}</span>
+      <span class="gu${low ? ' low' : ''}">${this.usesTxt(it)}</span>${where === 'box' ? `<button class="gx" data-x="${i}">✕</button>` : ''}</div>`;
   },
 };
 // 특성 효과 (매 프레임): 낮은 HP 회복 · 처치 공속
@@ -210,11 +294,12 @@ const Shop = {
   cart: {}, bless: null, blessN: 0,
   avail(start) { return CONSUMABLES.filter(c => (c.need || []).every(k => start ? Story.has(k) : Story.on(k)) && (start || !c.startOnly)); },
   blessOn() { return Story.has('gold'); },
-  needPrep() { return this.avail(true).length > 0 || this.blessOn(); },
+  needPrep() { return this.avail(true).length > 0 || this.blessOn() || Talent.on() || (Gear.on() && Gear.any()); },
+  total() { return this.cartCost() + Talent.upkeep(); },
   cartCost() { return Object.entries(this.cart).reduce((s, [id, n]) => s + CONS_BY_ID[id].price * n, 0); },
   drawBless() {
     const m = Meta.load(), c = BLESS_COST(this.blessN);
-    if (m.gold - this.cartCost() < c) return false;
+    if (m.gold - this.total() < c) return false;
     m.gold -= c; Meta.save(); this.blessN++;
     const pool = BLESSINGS.filter(b => !this.bless || b.id !== this.bless.id);
     this.bless = pool[Math.floor(Math.random() * pool.length)];
@@ -222,7 +307,7 @@ const Shop = {
   },
   // 출발할 때: 장바구니 결제 + 플레이어에 넣기
   applyRun(p) {
-    const m = Meta.load(), cost = this.cartCost();
+    const m = Meta.load(), cost = this.total();
     if (cost && m.gold >= cost) { m.gold -= cost; Meta.save(); } else if (cost) this.cart = {};
     const n = id => this.cart[id] || 0;
     p.potions = n('potion'); p.maxPotions = n('potion') ? CONS_BY_ID.potion.max : 0;
@@ -244,32 +329,63 @@ const Shop = {
   },
 };
 
-// 출발 준비 창 (직업 고른 뒤): 소모품 담기 + 축복 뽑기 → 출발
+// 출발 준비 창 (직업 고른 뒤): 보스 장비 장착 · 저주 상쇄 · 소모품 · 축복 → 출발
 const PrepUI = {
-  cls: null, build: null,
-  open(cls, build) { this.cls = cls; this.build = build; Shop.cart = {}; this.render(); HUD.show('title', false); HUD.show('prep', true); },
+  cls: null, build: null, warn: '', trashSel: -1,
+  open(cls, build) { this.cls = cls; this.build = build; Shop.cart = {}; this.warn = ''; this.trashSel = -1; this.render(); HUD.show('title', false); HUD.show('prep', true); },
   render() {
-    const m = Meta.load(), left = m.gold - Shop.cartCost();
-    $('prep-gold').innerHTML = `💰 <b>${left}</b>`;
+    const m = Meta.load(), left = m.gold - Shop.total();
+    $('prep-gold').innerHTML = `💰 <b class="${left < 0 ? 'neg' : ''}">${left}</b>`;
+    let h = '';
+    if (Gear.on() && Gear.any()) {
+      const g = Gear.d(), S = Gear.slots();
+      h += `<div class="psec">보스 장비 <small>장착 ${g.eq.length}/${S} · 장착한 채 출발 시 1회 소모</small></div>
+        <div class="gwrap"><div class="gbox eq">${g.eq.map((it, i) => Gear.chip(it, 'eq', i)).join('')}${'<div class="gchip empty">빈 칸</div>'.repeat(Math.max(0, S - g.eq.length))}</div>
+        <div class="gsub">보관함 ${g.box.length}/${GEAR_BOX}</div>
+        <div class="gbox">${g.box.map((it, i) => Gear.chip(it, 'box', i)).join('') || '<div class="dim">비어 있음</div>'}</div></div>`;
+    }
+    if (Talent.on()) h += `<div class="psec">저주 상쇄 <small>남은 포인트 ${Talent.free()} · 판마다 💰 ${Talent.upkeep()}</small></div>` + Talent.cols(true);
     const rows = Shop.avail(true).map(c => {
       const n = Shop.cart[c.id] || 0;
       return `<div class="prow"><span class="pic">${c.icon}</span><span class="pn"><b>${c.name}</b><small>${c.desc}</small></span>
         <span class="pq"><button data-dec="${c.id}" ${n ? '' : 'disabled'}>−</button><b>${n}</b><button data-inc="${c.id}" ${n < c.max && left >= c.price ? '' : 'disabled'}>+</button></span>
         <span class="pp">💰 ${c.price}</span></div>`;
     }).join('');
+    if (rows) h += `<div class="psec">소모품</div>${rows}`;
     const B = Shop.bless, bc = BLESS_COST(Shop.blessN);
-    const bless = Shop.blessOn() ? `<div class="psec">축복 <small>한 판에 하나</small></div>
+    if (Shop.blessOn()) h += `<div class="psec">축복 <small>한 판에 하나</small></div>
       <div class="pbless">${B ? `<span class="pic">${B.icon}</span><span class="pn"><b>${B.name}</b><small>${B.desc}</small></span>` : '<span class="pn"><small>축복 없음</small></span>'}
-        <button id="prep-bless" ${left >= bc ? '' : 'disabled'}>${B ? '다시 뽑기' : '축복 뽑기'} 💰 ${bc}</button></div>` : '';
-    $('prep-body').innerHTML = (rows ? `<div class="psec">소모품</div>${rows}` : '') + bless;
-    $('prep-body').querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const id = b.dataset.inc; Shop.cart[id] = (Shop.cart[id] || 0) + 1; SFX.play('click'); this.render(); });
-    $('prep-body').querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const id = b.dataset.dec; Shop.cart[id] = Math.max(0, (Shop.cart[id] || 0) - 1); SFX.play('click'); this.render(); });
-    const bb = $('prep-bless'); if (bb) bb.onclick = () => { if (Shop.drawBless()) { SFX.play('loot'); this.render(); } };
-    const cost = Shop.cartCost();
+        <button id="prep-bless" ${left >= bc ? '' : 'disabled'}>${B ? '다시 뽑기' : '축복 뽑기'} 💰 ${bc}</button></div>`;
+    const body = $('prep-body'), keep = body.scrollTop;
+    body.innerHTML = h; body.scrollTop = keep;
+    const re = () => { this.warn = ''; this.render(); };
+    body.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const id = b.dataset.inc; Shop.cart[id] = (Shop.cart[id] || 0) + 1; SFX.play('click'); re(); });
+    body.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const id = b.dataset.dec; Shop.cart[id] = Math.max(0, (Shop.cart[id] || 0) - 1); SFX.play('click'); re(); });
+    Talent.bind(body, re);
+    // 장비: 장착 칸을 누르면 보관함으로, 보관함을 누르면 장착 (같은 장비가 장착돼 있으면 맞바꿈). ✕ 두 번 = 폐기
+    const g = Gear.d();
+    body.querySelectorAll('.gchip[data-w]').forEach(c => c.onclick = ev => {
+      if (ev.target.classList.contains('gx')) return;
+      const it = (c.dataset.w === 'eq' ? g.eq : g.box)[+c.dataset.i];
+      const ok = c.dataset.w === 'eq' ? Gear.toBox(it) : Gear.toEq(it);
+      this.trashSel = -1;
+      if (ok) { SFX.play('pick'); re(); } else { SFX.play('click'); this.warn = c.dataset.w === 'eq' ? '보관함이 꽉 참' : '장착 칸이 꽉 참'; this.render(); }
+    });
+    body.querySelectorAll('.gx').forEach(b => {
+      const i = +b.dataset.x;
+      if (this.trashSel === i) { b.textContent = '폐기?'; b.classList.add('sure'); }
+      b.onclick = () => { if (this.trashSel === i) { Gear.trash(g.box[i]); this.trashSel = -1; SFX.play('click'); re(); } else { this.trashSel = i; this.render(); } };
+    });
+    const bb = $('prep-bless'); if (bb) bb.onclick = () => { if (Shop.drawBless()) { SFX.play('loot'); re(); } };
+    const cost = Shop.total();
     $('prep-go').textContent = cost ? `출발 (💰 ${cost})` : '출발';
+    $('prep-warn').textContent = this.warn;
     if (typeof fitOverlay === 'function') fitOverlay($('prep'));
   },
-  go() { HUD.show('prep', false); Game.start(this.cls, this.build); },
+  go() {
+    if (Meta.load().gold < Shop.total()) { this.warn = '골드 부족 · 저주 상쇄나 소모품을 줄여야 출발 가능'; SFX.play('click'); this.render(); return; }
+    HUD.show('prep', false); Game.start(this.cls, this.build);
+  },
   back() { Shop.cart = {}; HUD.show('prep', false); Game.toTitle(); },
 };
 

@@ -518,7 +518,12 @@ body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12
 .tal-bar i.on { background: var(--c); }
 .tal-bar i.mk::after { content: ''; position: absolute; right: -2px; top: -3px; bottom: -3px; width: 2px; background: #999; }
 .tal-tiers div { font-size: 13px; color: #777; margin: 3px 0; } .tal-tiers div.on { color: #eee; } .tal-tiers b { color: var(--c); margin-right: 4px; }
-.tal-add { width: 100%; margin-top: 8px; padding: 7px; font-size: 16px; }
+.tal-btns { display: flex; gap: 6px; margin-top: 8px; } .tal-btns button { flex: 1; padding: 7px; font-size: 16px; }
+.tal-cost { font-size: 12px; color: #c9a94a; margin-top: 4px; text-align: center; }
+.tal-note { font-size: 12px; color: #888; text-align: center; margin: -4px 0 10px; }
+.tal-cols.small { gap: 6px; } .tal-cols.small .tal-col { padding: 7px; } .tal-cols.small .tal-h { font-size: 15px; }
+.tal-cols.small .tal-btns button { padding: 4px; font-size: 14px; } .tal-cols.small .tal-bar { margin-bottom: 4px; }
+.tal-now div { font-size: 11px; color: #ddd; margin: 1px 0; } .tal-now .dim { color: #666; }
 #prep-body, #shop-body { width: 560px; max-width: 92vw; text-align: left; }
 .psec { margin: 10px 0 4px; color: #ffd23f; font-size: 15px; } .psec small { color: #888; margin-left: 6px; }
 .prow, .pbless { display: flex; align-items: center; gap: 10px; padding: 8px; border-bottom: 1px solid #2c2c2c; }
@@ -537,3 +542,26 @@ body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12
 #title-note { margin: 10px auto 0; max-width: 680px; text-align: left; font-size: 14px; color: #ddd; background: rgba(255,210,63,.08); border: 1px solid rgba(255,210,63,.35); border-radius: 8px; padding: 8px 12px; }
 #title-note div { margin: 3px 0; } #title-note b { color: #ffd23f; }
 .tal-h small { font-size: 12px; color: #999; font-weight: normal; }
+
+/* 보스 장비 장착·보관 (출발 준비 창) */
+#prep-body { max-height: 62vh; overflow-y: auto; }
+.gbox { display: flex; flex-wrap: wrap; gap: 6px; }
+.gsub { font-size: 13px; color: #999; margin: 8px 0 4px; }
+.gchip { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border: 2px solid #444; border-radius: 8px; background: #1c1c1c; cursor: pointer; width: 168px; box-sizing: border-box; }
+.gchip img { width: 34px; height: 34px; }
+.gchip .gn { font-size: 13px; flex: 1; line-height: 1.15; }
+.gchip.empty { border-style: dashed; color: #555; justify-content: center; height: 46px; cursor: default; font-size: 13px; }
+.gbox.eq .gchip:not(.empty) { box-shadow: 0 0 8px rgba(255, 225, 77, 0.25); }
+.gu { font-size: 12px; color: #9cd; white-space: nowrap; } .gu.low { color: #ff8a6a; }
+.gx { position: absolute; top: -8px; right: -8px; padding: 0 5px; font-size: 11px; line-height: 18px; min-width: 0; border-radius: 9px; background: #3a2222; color: #f99; border: 1px solid #844; }
+.gx.sure { background: #a33; color: #fff; }
+.pwarn { color: #ff7a6a; min-height: 18px; font-size: 14px; margin-top: 6px; }
+.neg { color: #ff7a6a !important; }
+.loot-slots { margin-top: 8px; font-size: 13px; color: #aaa; text-align: center; }
+.gpick { justify-content: center; max-width: 720px; margin: 8px auto; }
+.gchip.big { width: 340px; padding: 6px 10px 6px 6px; } .gchip.big img { width: 52px; height: 52px; }
+.gchip.big .gn { font-size: 16px; } .gchip.big .gn small { display: block; font-size: 12px; color: #ccc; margin-top: 2px; }
+.gchip.sel { background: #2e2a16; box-shadow: 0 0 12px #ffe14d; } .gchip.dis { opacity: 0.35; pointer-events: none; }
+#loot-swap .sw-down, #loot-swap .sw-same { text-align: center; }
+body.touch #prep-body { touch-action: pan-y; }
+#loot-swap .btns { justify-content: center; display: flex; gap: 10px; width: 100%; }

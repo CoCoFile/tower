@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/app/icon_192.png">
 <title>십이지 탑 (가제)</title>
-<link rel="stylesheet" href="css/style.css?v=20261209135638">
-<script>window.BUILD_VER = '20261209135638';</script>
+<link rel="stylesheet" href="css/style.css?v=20261209144232">
+<script>window.BUILD_VER = '20261209144232';</script>
 </head>
 <body class="booting">
 <div id="boot"><div class="bt">십이지 탑</div><div class="bs">불러오는 중</div><div class="bb"><i></i></div></div>
@@ -92,6 +92,7 @@
   <div id="prep" class="overlay hidden">
     <h1>출발 준비 <small id="prep-gold"></small></h1>
     <div id="prep-body"></div>
+    <div id="prep-warn" class="pwarn"></div>
     <div class="btns"><button id="prep-go">출발</button><button id="prep-back">뒤로</button></div>
   </div>
 
@@ -140,7 +141,7 @@
     <h1 id="loot-title">보스 장비 획득</h1>
     <div id="loot-card"></div>
     <div id="loot-swap"></div>
-    <div class="btns"><button id="loot-ok">확인</button><button class="detail-btn">자세히 보기 ▾</button></div>
+    <div class="btns" id="loot-btns"><button id="loot-store">보관</button><button id="loot-equip">장착</button><button id="loot-drop">폐기</button><button class="detail-btn">자세히 보기 ▾</button></div>
     <div id="loot-auto" class="sub"></div>
   </div>
 
@@ -180,30 +181,30 @@
   <button id="fs-btn" class="hidden">⛶<span class="lb"> 전체화면</span></button>
 </div>
 
-<script src="js/config.js?v=20261209135638"></script>
-<script src="js/short.js?v=20261209135638"></script>
-<script src="js/util.js?v=20261209135638"></script>
-<script src="js/audio.js?v=20261209135638"></script>
-<script src="js/map.js?v=20261209135638"></script>
-<script src="js/assets.js?v=20261209135638"></script>
-<script src="js/units.js?v=20261209135638"></script>
-<script src="js/combat.js?v=20261209135638"></script>
-<script src="js/vfx.js?v=20261209135638"></script>
-<script src="js/volt.js?v=20261209135638"></script>
-<script src="js/ice.js?v=20261209135638"></script>
-<script src="js/accessory.js?v=20261209135638"></script>
-<script src="js/codex.js?v=20261209135638"></script>
-<script src="js/firebase-config.js?v=20261209135638"></script>
-<script src="js/meta.js?v=20261209135638"></script>
-<script src="js/progress.js?v=20261209135638"></script>
-<script src="js/cloud.js?v=20261209135638"></script>
-<script src="js/player.js?v=20261209135638"></script>
-<script src="js/hero.js?v=20261209135638"></script>
-<script src="js/arena.js?v=20261209135638"></script>
-<script src="js/ai.js?v=20261209135638"></script>
-<script src="js/render.js?v=20261209135638"></script>
-<script src="js/input.js?v=20261209135638"></script>
-<script src="js/hud.js?v=20261209135638"></script>
-<script src="js/main.js?v=20261209135638"></script>
+<script src="js/config.js?v=20261209144232"></script>
+<script src="js/short.js?v=20261209144232"></script>
+<script src="js/util.js?v=20261209144232"></script>
+<script src="js/audio.js?v=20261209144232"></script>
+<script src="js/map.js?v=20261209144232"></script>
+<script src="js/assets.js?v=20261209144232"></script>
+<script src="js/units.js?v=20261209144232"></script>
+<script src="js/combat.js?v=20261209144232"></script>
+<script src="js/vfx.js?v=20261209144232"></script>
+<script src="js/volt.js?v=20261209144232"></script>
+<script src="js/ice.js?v=20261209144232"></script>
+<script src="js/accessory.js?v=20261209144232"></script>
+<script src="js/codex.js?v=20261209144232"></script>
+<script src="js/firebase-config.js?v=20261209144232"></script>
+<script src="js/meta.js?v=20261209144232"></script>
+<script src="js/progress.js?v=20261209144232"></script>
+<script src="js/cloud.js?v=20261209144232"></script>
+<script src="js/player.js?v=20261209144232"></script>
+<script src="js/hero.js?v=20261209144232"></script>
+<script src="js/arena.js?v=20261209144232"></script>
+<script src="js/ai.js?v=20261209144232"></script>
+<script src="js/render.js?v=20261209144232"></script>
+<script src="js/input.js?v=20261209144232"></script>
+<script src="js/hud.js?v=20261209144232"></script>
+<script src="js/main.js?v=20261209144232"></script>
 </body>
 </html>

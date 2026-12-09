@@ -584,9 +584,9 @@ function updateAllies(dt) {
 // ---------------- 보스 드랍 ----------------
 function dropBossItem(e) {
   if (!e.data.drop || !Story.on('equip')) return;   // 보스 장비는 15층 보스를 넘은 다음 판부터
-  const p = G.player, pool = e.data.drop.filter(id => !(p.accs || []).includes(id));
+  const p = G.player, pool = e.data.drop;   // 같은 장비도 또 나옴 (보관함에 따로 한 칸)
   if (!pool.length) return;
-  // 확률 드랍: weight = 그 장비가 나올 확률(%). 0~100 한 번 굴려 어느 칸에도 안 걸리면 드랍 없음 (가진 장비 칸은 빈칸)
+  // 확률 드랍: weight = 그 장비가 나올 확률(%). 0~100 한 번 굴려 어느 칸에도 안 걸리면 드랍 없음 
   let r = Math.random() * 100 / (p.dropMul || 1), id = null;   // 보물의 축복: 확률 2배
   for (const k of pool) { r -= ACC_BY_ID[k].weight; if (r < 0) { id = k; break; } }
   if (!id) return;
@@ -607,12 +607,8 @@ function updateDrops(dt) {
   G.drops = G.drops.filter(d => !d.got);
 }
 function pickBossItem(p, id) {
-  const a = ACC_BY_ID[id];
-  const full = slotsFull(p, true);
-  if (!full) addAccessory(p, id);
-  HUD.openLoot(a, full);
+  HUD.openLoot(Gear.make(id));                 // 보관 · 장착 · 폐기
   addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.8, color: '#ffe14d', r: 1.8 });
-  HUD.refreshMode();
 }
 
 // ============================================================

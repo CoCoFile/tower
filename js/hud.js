@@ -54,7 +54,9 @@ const HUD = {
     $('autoset-btn2').onclick = () => { SFX.play('click'); Game.openAutoSet(); };
     $('autoset-close').onclick = () => { SFX.play('click'); Game.closeAutoSet(); };
     $('autoset-clear').onclick = () => { SFX.play('click'); setAutoSets([]); AutoSetUI.render(); };
-    $('loot-ok').onclick = () => this.closeLoot();
+    $('loot-store').onclick = () => this.lootStore();
+    $('loot-equip').onclick = () => this.lootEquip();
+    $('loot-drop').onclick = () => this.lootDo('drop');
     $('quit-yes').onclick = () => { this.show('quit', false); const r = Meta.settle(false); Game.toTitle(); if (r) this.banner(`💰 +${r.sum} 골드`, '중단 정산'); };
     $('quit-no').onclick = () => { this.show('quit', false); if (G.state === 'paused') G.state = G.prevState || 'play'; };
     $('pick-auto-chk').onchange = e => Game.setAccAuto(e.target.checked);
@@ -300,45 +302,84 @@ const HUD = {
     G.state = 'play';
     if (out) { removeAccessory(p, out); addAccessory(p, id); addText(p, `${ACC_BY_ID[out].name} → ${ACC_BY_ID[id].name}`, '#ffe14d', false, -44); }
   },
-  // ---------- 보스 장신구 획득 카드 ----------
-  openLoot(a, full) {
+  // ---------- 보스 장비 획득: 보관 · 장착 · 폐기 ----------
+  openLoot(it) {
     SFX.play('loot');
-    G.lootNew = full ? a.id : null;
-    const p = G.player, R = RARITY[a.rarity] || RARITY.epic, E = comboDef(groupOf(a)), n = comboCount(p, groupOf(a));
-    G.lootPrev = G.state; G.state = 'loot'; G.lootT = 2.5;
+    const a = ACC_BY_ID[it.id], R = RARITY[a.rarity] || RARITY.epic, g = Gear.d();
+    G.lootIt = it; G.lootMode = null;
+    if (G.state !== 'loot') G.lootPrev = G.state;
+    G.state = 'loot'; G.lootT = 2.5;
     $('loot-title').textContent = '보스 장비 획득';
     $('loot-card').innerHTML = `<div class="pick-card loot-card" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 24 : 14}px ${R.color}">
       ${a.icon ? `<img class="loot-icon" src="${a.icon}" alt="">` : ''}
-      <div class="el" style="color:${E.color}">${E.icon} ${E.name} (${n})</div>
       <div class="nm" style="color:${R.color}">${a.name}</div>
-      <div class="rar" style="color:${R.color}">${R.name} · 보스 장비</div>
+      <div class="rar" style="color:${R.color}">${R.name} · 사용 ${it.uses}회</div>
       <div class="st">${accStatText(a)}</div>
       <div class="fx"><span class="s">${shortOf(a.id, a.udesc)}</span><span class="l">${a.udesc || a.desc || ''}</span></div>
-      ${a.active ? '<div class="up">[T] 사용</div>' : ''}</div>`;
-    $('loot-swap').innerHTML = full ? this.swapHtml(G.player, a.id) : '';
-    $('loot-card').classList.toggle('hidden', !!full);
-    if (full) $('loot-title').textContent = '장비 교체';
-    $('loot-ok').classList.toggle('hidden', !!full);
-    $('loot').classList.toggle('swapping', !!full);
-    if (full) { G.lootT = 3; this.bindSwap($('loot-swap'), out => this.lootSwap(out)); }
-    else { const c = $('loot-card').querySelector('.loot-card'); if (c) { c.style.cursor = 'pointer'; c.onclick = () => this.closeLoot(); } }   // 카드를 누르면 바로 획득
+      ${a.active ? '<div class="up">[T] 사용</div>' : ''}</div>
+      <div class="loot-slots">장착 ${g.eq.length}/${Gear.slots()} · 보관함 ${g.box.length}/${GEAR_BOX}</div>`;
+    $('loot-card').classList.remove('hidden'); $('loot-swap').innerHTML = '';
+    $('loot-btns').classList.remove('hidden');
+    $('loot').classList.remove('swapping');
     this.show('loot', true);
-    if (full) setTimeout(refitSoon, 300);
   },
-  // 장비 칸이 꽉 찼을 때: out = 버릴 장비 (null = 새 장비 버림)
-  lootSwap(out) {
-    const p = G.player, id = G.lootNew;
-    G.lootNew = null;
-    if (id && out) { removeAccessory(p, out); addAccessory(p, id); addText(p, `${ACC_BY_ID[out].name} → ${ACC_BY_ID[id].name}`, '#ffe14d', false, -44); HUD.refreshMode(); }
-    this.show('loot', false); $('loot-ok').classList.remove('hidden');
+  // 보관/장착할 자리가 없으면 고르기: mode 'store' = 보관함에서 버릴 것, 'equip' = 장착 칸에서 뺄 것
+  lootChoose(mode) {
+    const it = G.lootIt, g = Gear.d();
+    const same = mode === 'equip' && g.eq.find(x => x.id === it.id);
+    const list = mode === 'store' ? g.box : g.eq;
+    G.lootMode = mode; G.lootT = 99; G.swapSel = null;
+    const head = mode === 'store' ? `보관함이 꽉 참 · 폐기할 장비 선택` : same ? `같은 장비는 하나만 장착 · 바꿀 장비` : `장착 칸이 꽉 참 · 뺄 장비 선택`;
+    const note = mode === 'equip' && g.box.length >= GEAR_BOX ? '<div class="sw-down">보관함이 꽉 차 있어 뺀 장비는 폐기</div>' : mode === 'equip' ? '<div class="sw-same">뺀 장비는 보관함으로</div>' : '';
+    $('loot-card').classList.add('hidden'); $('loot-btns').classList.add('hidden');
+    $('loot').classList.add('swapping');
+    $('loot-swap').innerHTML = `<div class="swap-h">${head}</div><div class="gbox gpick">${list.map((x, i) => {
+      const A = ACC_BY_ID[x.id], RR = RARITY[A.rarity] || RARITY.epic, dis = same && x !== same;
+      return `<div class="gchip big${dis ? ' dis' : ''}" data-i="${i}" style="border-color:${RR.color}">
+        ${A.icon ? `<img src="${A.icon}" alt="">` : ''}<span class="gn" style="color:${RR.color}">${A.name}<small>${shortOf(x.id, A.udesc || A.desc || '')}</small></span><span class="gu${x.uses <= 1 ? ' low' : ''}">${Gear.usesTxt(x)}</span></div>`;
+    }).join('')}</div>${note}
+      <div class="btns"><button class="swap-ok" disabled>${mode === 'store' ? '폐기하고 보관' : '교체'}</button><button class="swap-back">← 뒤로</button></div>`;
+    const root = $('loot-swap'), ok = root.querySelector('.swap-ok');
+    root.querySelectorAll('.gchip:not(.dis)').forEach(r => r.onclick = () => {
+      SFX.play('click'); root.querySelectorAll('.gchip.sel').forEach(x => x.classList.remove('sel'));
+      r.classList.add('sel'); G.swapSel = list[+r.dataset.i]; ok.disabled = false;
+    });
+    ok.onclick = () => { if (G.swapSel) this.lootDo(mode, G.swapSel); };
+    root.querySelector('.swap-back').onclick = () => { SFX.play('click'); this.openLoot(it); G.lootT = 99; };
+    setTimeout(refitSoon, 300);
+  },
+  lootStore() {
+    const g = Gear.d();
+    if (g.box.length >= GEAR_BOX) return this.lootChoose('store');
+    this.lootDo('store');
+  },
+  lootEquip() {
+    const g = Gear.d(), it = G.lootIt;
+    if (g.eq.some(x => x.id === it.id) || g.eq.length >= Gear.slots()) return this.lootChoose('equip');
+    this.lootDo('equip');
+  },
+  lootDo(mode, target) {
+    const p = G.player, it = G.lootIt, a = ACC_BY_ID[it.id];
+    if (mode === 'store') { Gear.store(it, target); addText(p, `${a.name} 보관`, '#ffe14d', false, -44); }
+    else if (mode === 'equip') { Gear.equipNow(p, it, target); addText(p, `${a.name} 장착`, '#ffe14d', false, -44); }
+    else addText(p, `${a.name} 폐기`, '#aaa', false, -44);
+    SFX.play(mode === 'drop' ? 'click' : 'pick');
+    this.closeLootUI();
+  },
+  closeLootUI() {
+    G.lootIt = null; G.lootMode = null; G.swapSel = null;
+    this.show('loot', false);
     if (G.state === 'loot') G.state = G.lootPrev === 'pick' ? 'pick' : 'play';
   },
+  // Enter·자동: 장착 칸이 비었으면 장착, 아니면 보관, 보관함도 꽉 차면 폐기
   closeLoot() {
-    if (G.lootNew && G.swapSel) { const s = G.swapSel; G.swapSel = null; return this.lootSwap(s); }   // Enter = 고른 것으로 확인
-    if (G.lootNew && !G.accAuto) return;                                // 수동이면 확인을 눌러야 바뀜
-    if (G.lootNew) return this.lootSwap(autoSwapOut(G.player, G.lootNew));
-    this.show('loot', false);                       // 상태가 어긋나도 창은 항상 닫힘
-    if (G.state === 'loot') G.state = G.lootPrev === 'pick' ? 'pick' : 'play';
+    const it = G.lootIt;
+    if (!it) return this.closeLootUI();
+    if (G.lootMode) { if (G.swapSel) this.lootDo(G.lootMode, G.swapSel); return; }
+    const g = Gear.d();
+    if (!g.eq.some(x => x.id === it.id) && g.eq.length < Gear.slots()) return this.lootDo('equip');
+    if (g.box.length < GEAR_BOX) return this.lootDo('store');
+    this.lootDo('drop');
   },
 
   choosePick(a) {
@@ -476,7 +517,7 @@ const HUD = {
         (equipList(p).length ? `<div class="acc-list"><small>장비 ${equipList(p).length}/${META.EQUIP_SLOTS}</small> ${equipList(p).map(id => { const a = ACC_BY_ID[id];
         return `<span title="${a.udesc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>` : '');
     }
-    $('loot-auto').textContent = G.state === 'loot' && G.accAuto ? `자동 진행: ${Math.ceil(Math.max(0, G.lootT))}초 뒤 닫힘` : '';
+    $('loot-auto').textContent = G.state === 'loot' && G.accAuto && !G.lootMode ? `자동 진행: ${Math.ceil(Math.max(0, G.lootT))}초 뒤 닫힘` : '';
     if (G.state === 'pick' && G.accAuto) $('pick-auto').textContent = `자동 선택: ${Math.ceil(Math.max(0, G.pickT))}초 뒤 (카드를 누르면 직접 선택)`;
     else $('pick-auto').textContent = '';
   },

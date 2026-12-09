@@ -42,17 +42,18 @@ const Meta = {
     p.atk += this.val('atk'); p.def += this.val('def');
     p.maxHp += this.val('hp'); p.hp = p.maxHp;
     p.crit += this.val('crit');
-    p.accSlots = META.BASE_SLOTS + this.val('slots');
-    p.bonusCharges = this.val('dodge');
+    // 스토리 해금 (30층 사냥꾼 구르기 2회 · 35층 대드루이드 장신구 12칸·카드 4장 · 40층 용사 장신구 20칸·장비 4칸)
+    p.accSlots = Story.on('hero') ? 20 : Story.on('slots12') ? 12 : META.BASE_SLOTS;
+    p.bonusCharges = Story.on('dodge2') ? 1 : 0;
     p.revives = 0; p.rerolls = 0; p.potions = 0; p.maxPotions = 0;   // 소모품은 출발 준비 창에서 (Shop.applyRun)
-    p.cardN = 3 + this.val('cards');
+    p.cardN = Story.on('slots12') ? 4 : 3;
     p.luck = this.val('luck');
     p.focus = this.val('focus');       // 세트 집중: 카드 1장을 가장 많이 모은 세트에서
     p.floorHeal = CFG.FLOOR_HEAL + this.val('floorHeal');
     p.expUp = this.val('exp');
     p.blockUp = this.val('block');
     p.cdRed = (p.cdRed || 0) + this.val('skillCd');
-    p.equipSlots = META.EQUIP_SLOTS + this.val('equip');
+    p.equipSlots = Story.on('hero') ? 4 : META.EQUIP_SLOTS;
     Talent.applyTo(p);                 // 특성 포인트
   },
   // 물약·다시 뽑기를 최대로 강화했으면 보스를 잡을 때마다 다시 채움
@@ -75,6 +76,7 @@ const Meta = {
     const r = G.run;
     if (!r || r.settled) return null;
     r.settled = true;
+    Gear.endRun();                     // 횟수 다 쓴 보스 장비는 부서짐
     const floors = Math.max(0, (clear ? FLOORS.length + 1 : G.floor) - (r.startFloor || 1));   // 이번 판에 직접 오른 층만
     const g = META.GOLD;
     const parts = [['처치', r.kills, r.kills * g.kill], ['보스', r.bosses, r.bosses * g.boss], ['오른 층', floors, floors * g.floor]];
@@ -140,6 +142,7 @@ const MetaUI = {
     Game.toTitle();
   },
   render() {
+    Talent.d();                        // 옛 특성 포인트 환급 처리
     const d = Meta.load();
     $('meta-gold').innerHTML = `💰 <b>${d.gold}</b> 골드` + (d.refund ? ` <span class="mrefund">강화 개편 환급 +${d.refund}</span>` : '');
     const row = u => {
@@ -158,7 +161,7 @@ const MetaUI = {
     const canBuy = u => Meta.canBuy(u);
     const tabs = [['talent', '저주 상쇄'], ['mastery', '숙련'], ['ach', '기록']];
     $('meta-tabs').innerHTML = tabs.map(([id, name]) => {
-      const n = id === 'talent' ? Talent.free() + (Talent.canBuyPt() ? 1 : 0) : id === 'ach' ? Ach.claimable().length : id === 'mastery' ? Mastery.list().filter(x => Mastery.canBuy(x.id)).length : META_UPGRADES.filter(u => u.cat === id && canBuy(u)).length;
+      const n = id === 'talent' ? Talent.free() : id === 'ach' ? Ach.claimable().length : id === 'mastery' ? Mastery.list().filter(x => Mastery.canBuy(x.id)).length : META_UPGRADES.filter(u => u.cat === id && canBuy(u)).length;
       return `<button data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${name}${n ? ` <span class="mtab-n">${n}</span>` : ''}</button>`;
     }).join('');
     $('meta-tabs').querySelectorAll('button').forEach(b => b.onclick = () => {
@@ -175,9 +178,7 @@ const MetaUI = {
       if (Meta.buy(b.dataset.id)) { SFX.play('levelup'); this.render(); }
     });
     body.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { if (Ach.claim(b.dataset.claim)) { SFX.play('loot'); this.render(); } });
-    body.querySelectorAll('[data-tal]').forEach(b => b.onclick = () => { if (Talent.add(b.dataset.tal)) { SFX.play('click'); this.render(); } });
-    if ($('tal-buy')) $('tal-buy').onclick = () => { if (Talent.buyPt()) { SFX.play('levelup'); this.render(); } };
-    if ($('tal-reset')) $('tal-reset').onclick = () => { if (Talent.reset()) { SFX.play('click'); this.render(); } };
+    Talent.bind(body, () => this.render());
     body.querySelectorAll('[data-mast]').forEach(b => b.onclick = () => { if (Mastery.buy(b.dataset.mast)) { SFX.play('levelup'); this.render(); } });
     if (typeof fitOverlay === 'function') fitOverlay($('meta'));
   },

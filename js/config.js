@@ -550,8 +550,11 @@ const STORY_UNLOCKS = [
   { id: 'acc',     boss: 'goblin_shaman',        icon: '💍', name: '장신구',      text: '샤먼이 쥐고 있던 저주 매듭이 풀렸다. 장신구에 깃든 힘을 다룰 수 있다' },
   { id: 'shop',    boss: 'hobgoblin',            icon: '🎒', name: '보급 상점',    text: '족장의 보급품 창고를 차지했다. 출발 전과 보스를 넘을 때 소모품을 살 수 있다' },
   { id: 'equip',   floor: 15,                    icon: '🛡', name: '보스 장비',    text: '전리품을 다루는 법을 익혔다. 쓰러뜨린 보스의 장비를 거둘 수 있다' },
-  { id: 'gold',    boss: 'goblin_king',          icon: '👑', name: '황금 제단 확장', text: '왕의 황금 일부가 손에 들어왔다. 저주를 40겹까지 상쇄하고 축복을 뽑을 수 있다' },
+  { id: 'gold',    boss: 'goblin_king',          icon: '👑', name: '저주 상쇄',    text: '왕의 황금 일부가 손에 들어왔다. 저주를 20포인트 상쇄하고 축복을 뽑을 수 있다' },
   { id: 'mastery', boss: 'lizard_assassin_boss', icon: '🔨', name: '장신구 숙련',  text: '그림자 무리의 기술을 엿보았다. 다룬 적 있는 장신구를 처음부터 더 강하게 쓸 수 있다' },
+  { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '구르기 2회',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 구르기를 2번 이어서 쓸 수 있다' },
+  { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },
+  { id: 'hero',    boss: 'lizard_hero',          icon: '⚔', name: '저주 상쇄 40 · 장신구 칸 20 · 장비 칸 4', text: '용사가 실력을 인정했다. 남은 저주를 끊어 낼 힘이 생겼다' },
 ];
 
 // 소모품 (판마다 사서 씀): 출발 준비 창 · 보스를 잡고 다음 구역으로 갈 때 상점
@@ -563,6 +566,9 @@ const CONSUMABLES = [
 ];
 
 // 축복 뽑기 (출발 준비 창, 한 판에 하나): 뽑을 때마다 골드, 다시 뽑을수록 비쌈
+// 보스 장비: 장착 칸(판 밖에서도 유지) · 보관함 8칸, 사용 횟수 = 장착한 채 출발할 때 1씩 (0이면 부서짐)
+const GEAR_USES = { epic: 5, sig: 3 };
+const GEAR_BOX = 8;
 const BLESS_COST = n => 60 + 30 * n;
 const BLESSINGS = [
   { id: 'fire',  icon: '🔥', name: '화기의 축복',   desc: '화기 속성 +25',     apply: p => { p.fireAtk = (p.fireAtk || 0) + 25; } },
