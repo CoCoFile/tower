@@ -43,9 +43,9 @@ function earlyEase(floor) {
 function createEnemy(type, floor) {
   Codex.meet(type);
   const e = ENEMIES[type];
-  const s = floorScale(floor);
+  const s = floorScale(floor), LB = CFG.LATE_BOSS, lb = e.boss && LB && floor >= LB.from;
   return makeUnit(
-    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL * earlyEase(floor).hp), atk: e.atk * s * CFG.ENEMY_ATK_MUL * earlyEase(floor).atk, def: e.def * s * earlyEase(floor).hp, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
+    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL * earlyEase(floor).hp * (lb ? LB.hp : 1)), atk: e.atk * s * CFG.ENEMY_ATK_MUL * earlyEase(floor).atk * (lb ? LB.atk : 1), def: e.def * s * earlyEase(floor).hp, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
     {
       team: 'enemy', kind: type, type, data: e,
       windupT: 0, windupMax: e.windup,
