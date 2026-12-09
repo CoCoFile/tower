@@ -403,11 +403,12 @@ const HUD = {
 
     const boss = G.enemies.find(e => e.data.boss && !e.dead);
     this.show('boss-bar', !!boss);
+    if (!boss) BossFlame.step(false);
     if (boss) {
       const nb = G.enemies.filter(e => e.data.boss && !e.dead).length;
       const bz = !!boss.berserk, txt = boss.data.name + (nb > 1 ? ` 외 보스 ${nb - 1}` : ''), nm = $('boss-name');
       $('boss-bar').classList.toggle('berserk', bz);          // 용사 광폭화: 보라색 불타는 막대 + 피가 떨어지는 이름
-      const hpEl = $('boss-hp'); if (bz && !hpEl.firstChild) hpEl.innerHTML = '<i class="fl f1"></i><i class="fl f2"></i><i class="fl f3"></i><i class="fl em"></i>'; else if (!bz && hpEl.firstChild) hpEl.innerHTML = '';
+      BossFlame.step(bz);
       if (nm.dataset.t !== txt + bz) {
         nm.dataset.t = txt + bz;
         nm.innerHTML = '<span class="bn">' + txt + (bz ? [[12, 0], [31, 0.7], [52, 0.25], [71, 1.1], [88, 0.45]].map(([l, d]) => `<i class="drip" style="left:${l}%;animation-delay:${d}s"></i>`).join('') : '') + '</span>';
@@ -481,3 +482,68 @@ function slotCd(id, cd, max) {
   el.querySelector('.cd').style.height = (k * 100) + '%';
   el.querySelector('.cdt').textContent = cd > 0 ? String(Math.ceil(cd)) : '';
 }
+
+// 용사 광폭화 보스 막대: 막대 테두리를 따라 검보라 불길이 피어오름 (캔버스 입자)
+const BossFlame = {
+  cv: null, ctx: null, ps: [], last: 0, on: false,
+  M: 34, W: 360, H: 14,                               // 막대 바깥 여백·막대 크기
+  init() {
+    const bar = document.querySelector('#boss-bar .bar.boss'); if (!bar) return false;
+    const cv = document.createElement('canvas'); cv.id = 'boss-flame';
+    cv.width = (this.W + this.M * 2) * 2; cv.height = (this.H + this.M * 2) * 2;
+    bar.appendChild(cv); this.cv = cv; this.ctx = cv.getContext('2d'); this.ctx.scale(2, 2);
+    return true;
+  },
+  spawn() {
+    const { M, W, H } = this, r = Math.random();
+    let x, y, vx = 0, vy;
+    if (r < 0.72) { x = M + Math.random() * W; y = M + 1 + Math.random() * 2; vy = -(26 + Math.random() * 34); }         // 위 테두리
+    else if (r < 0.92) { const left = Math.random() < 0.5; x = left ? M - 1 : M + W + 1; y = M + Math.random() * H; vx = (left ? -1 : 1) * (6 + Math.random() * 10); vy = -(14 + Math.random() * 18); } // 양 끝
+    else { x = M + Math.random() * W; y = M + H; vy = -(4 + Math.random() * 6); vx = (Math.random() - 0.5) * 8; }    // 아래 테두리 (살짝)
+    const dark = Math.random() < 0.45;
+    this.ps.push({ x, y, vx, vy, t: 0, life: 0.5 + Math.random() * 0.6, s: (dark ? 7 : 5) + Math.random() * 5, dark, ph: Math.random() * 6.28, sp: Math.random() < 0.06 });
+  },
+  step(on) {
+    if (!on) { if (this.on && this.cv) { this.ctx.clearRect(0, 0, 9999, 9999); this.cv.style.display = 'none'; this.ps.length = 0; } this.on = false; return; }
+    if (!this.cv && !this.init()) return;
+    const now = performance.now() / 1000, dt = Math.min(0.05, this.last ? now - this.last : 0.016); this.last = now;
+    if (!this.on) { this.cv.style.display = ''; this.on = true; }
+    const n = Math.round(dt * 340); for (let i = 0; i < n; i++) this.spawn();
+    const { ctx, M, W, H } = this;
+    ctx.clearRect(0, 0, W + M * 2, H + M * 2);
+    const keep = [];
+    for (const q of this.ps) {
+      q.t += dt; if (q.t >= q.life) continue;
+      q.ph += dt * 9;
+      q.vx += Math.sin(q.ph + q.x * 0.08) * 40 * dt; q.vx *= 0.94; q.vy -= 10 * dt;
+      q.x += q.vx * dt; q.y += q.vy * dt; keep.push(q);
+    }
+    this.ps = keep;
+    // 1) 검은 불꽃 몸통 (어두운 덩어리)
+    ctx.globalCompositeOperation = 'source-over';
+    for (const q of this.ps) if (q.dark) {
+      const k = q.t / q.life, r = q.s * (1 - k * 0.7), a = (1 - k) * 0.75;
+      const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+      g.addColorStop(0, `rgba(20,4,34,${a})`); g.addColorStop(0.6, `rgba(55,12,95,${a * 0.6})`); g.addColorStop(1, 'rgba(40,8,70,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 0.75, r * 1.25, 0, 0, 6.283); ctx.fill();
+    }
+    // 2) 보랏빛 불길·불티 (더하기 혼합)
+    ctx.globalCompositeOperation = 'lighter';
+    for (const q of this.ps) if (!q.dark) {
+      const k = q.t / q.life;
+      if (q.sp) { ctx.fillStyle = `rgba(230,190,255,${1 - k})`; ctx.fillRect(q.x, q.y, 1.4, 1.4); continue; }
+      const r = q.s * (1 - k * 0.8), a = (1 - k) * (1 - k * 0.6) * 0.7;
+      const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, r);
+      g.addColorStop(0, `rgba(225,175,255,${a})`); g.addColorStop(0.45, `rgba(150,60,235,${a * 0.7})`); g.addColorStop(1, 'rgba(90,20,170,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 0.7, r * 1.3, 0, 0, 6.283); ctx.fill();
+    }
+    // 3) 막대 테두리를 감싸는 은은한 빛 (일렁임)
+    const fl = 0.55 + Math.sin(now * 11) * 0.1 + Math.sin(now * 17.3) * 0.08;
+    ctx.shadowColor = '#a050ff'; ctx.shadowBlur = 10; ctx.strokeStyle = `rgba(170,90,255,${fl * 0.6})`; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect(M - 1, M - 1, W + 2, H + 2, 5); ctx.stroke(); ctx.shadowBlur = 0;
+    // 막대 안쪽은 불이 덮지 않게 대부분 지움 (HP가 보이게)
+    ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = 'rgba(0,0,0,0.85)';
+    ctx.beginPath(); ctx.roundRect(M, M, W, H, 4); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+  },
+};

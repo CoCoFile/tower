@@ -471,19 +471,11 @@ body.detail .sw-tx .sw-desc { white-space: normal; }
 #p-shield { position: absolute; top: 0; height: 100%; width: 0; background: linear-gradient(#d0d0d0, #8e8e8e); transition: width .15s, left .15s; }
 
 /* 40층 용사 광폭화: 보스 막대가 보라색으로 불타고, 이름은 보라색 피가 뚝뚝 */
-#boss-bar.berserk .bar.boss { overflow: visible; background: #14061e; box-shadow: 0 0 12px #8a2ad0, 0 0 3px #c080ff; }
+#boss-bar.berserk .bar.boss { overflow: visible; margin-top: 22px; background: #14061e; box-shadow: 0 0 12px #8a2ad0, 0 0 3px #c080ff; }
 #boss-bar.berserk #boss-hp { position: relative; border-radius: 4px; background: linear-gradient(90deg, #2a0a40, #6a1aa8 35%, #b060ff 55%, #6a1aa8 75%, #2a0a40); background-size: 200% 100%; animation: bzFlow 1.1s linear infinite; box-shadow: 0 0 8px #a050ff; }
-#boss-hp .fl { position: absolute; left: 0; right: 0; bottom: 55%; pointer-events: none; transform-origin: bottom; background-repeat: repeat-x; }
-#boss-hp .f1 { height: 24px; filter: blur(.5px); background-image: radial-gradient(ellipse 45% 100% at 50% 100%, rgba(215,160,255,.95) 0 18%, rgba(140,60,230,.8) 38%, rgba(50,10,90,.45) 62%, transparent 75%); background-size: 23px 24px; animation: bzF1 .5s ease-in-out infinite alternate; }
-#boss-hp .f2 { height: 17px; background-image: radial-gradient(ellipse 40% 100% at 50% 100%, rgba(16,3,26,.95) 0 30%, rgba(80,20,150,.7) 55%, transparent 76%); background-size: 15px 17px; background-position: 7px 0; animation: bzF2 .37s ease-in-out infinite alternate; }
-#boss-hp .f3 { height: 30px; opacity: .7; filter: blur(1px); background-image: radial-gradient(ellipse 35% 100% at 50% 100%, rgba(180,110,255,.8) 0 15%, rgba(90,30,170,.45) 45%, transparent 72%); background-size: 41px 30px; background-position: 19px 0; animation: bzF3 .63s ease-in-out infinite alternate; }
-#boss-hp .em { bottom: 100%; height: 26px; background-image: radial-gradient(circle, #d9a8ff 0 1.2px, transparent 1.8px), radial-gradient(circle, #8a3ad0 0 1px, transparent 1.6px); background-size: 37px 26px, 23px 26px; background-position: 0 26px, 11px 26px; animation: bzEm 1.3s linear infinite; }
-@keyframes bzF1 { from { transform: scaleY(.6) skewX(-4deg); background-position: 0 0; } to { transform: scaleY(1.15) skewX(5deg); background-position: 9px 0; } }
-@keyframes bzF2 { from { transform: scaleY(1.2) skewX(4deg); background-position: 7px 0; } to { transform: scaleY(.55) skewX(-3deg); background-position: -2px 0; } }
-@keyframes bzF3 { from { transform: scaleY(.7); background-position: 19px 0; } to { transform: scaleY(1.25); background-position: 5px 0; } }
-@keyframes bzEm { from { background-position: 0 26px, 11px 26px; opacity: 1; } to { background-position: 8px -6px, 3px -8px; opacity: .2; } }
+#boss-flame { position: absolute; left: -34px; top: -34px; width: 428px; height: 82px; pointer-events: none; z-index: 2; }
 @keyframes bzFlow { to { background-position: -200% 0; } }
-#boss-bar.berserk #boss-name { margin-bottom: 16px; font-size: 15px; color: #c97aff; text-shadow: 0 0 6px #6a1aa8, 0 1px 0 #2a0a40; font-weight: bold; }
+#boss-bar.berserk #boss-name { margin-bottom: 4px; font-size: 15px; color: #c97aff; text-shadow: 0 0 6px #6a1aa8, 0 1px 0 #2a0a40; font-weight: bold; }
 #boss-name .bn { position: relative; display: inline-block; }
 #boss-name .drip { position: absolute; top: 85%; width: 3px; z-index: 2; height: 3px; border-radius: 1px 1px 3px 3px; background: linear-gradient(#c97aff, #6a1aa8); box-shadow: 0 0 3px #8a2ad0; animation: bzDrip 1.6s ease-in infinite; }
 @keyframes bzDrip { 0% { height: 2px; transform: translateY(0); opacity: 1; } 55% { height: 9px; transform: translateY(0); opacity: 1; } 75% { height: 5px; transform: translateY(8px); opacity: .9; } 100% { height: 4px; transform: translateY(18px); opacity: 0; } }
