@@ -552,7 +552,7 @@ const STORY_UNLOCKS = [
   { id: 'acc',     boss: 'goblin_shaman',        icon: '💍', name: '장신구 · 저주 상쇄 5',      text: '샤먼이 쥐고 있던 저주 매듭이 풀렸다. 장신구에 깃든 힘을 다룰 수 있다' },
   { id: 'shop',    boss: 'hobgoblin',            icon: '🎒', name: '보급 상점 · 저주 상쇄 10',    text: '족장의 보급품 창고를 차지했다. 출발 전과 보스를 넘을 때 소모품을 살 수 있다' },
   { id: 'equip',   floor: 15,                    icon: '🛡', name: '보스 장비 · 저주 상쇄 15',    text: '전리품을 다루는 법을 익혔다. 쓰러뜨린 보스의 장비를 거둘 수 있다' },
-  { id: 'gold',    boss: 'goblin_king',          icon: '👑', name: '축복 · 부활 깃털 · 저주 상쇄 20',    text: '왕의 황금 일부가 손에 들어왔다. 축복을 뽑고 부활 깃털을 쓸 수 있다' },
+  { id: 'gold',    boss: 'goblin_king',          icon: '👑', name: '시그니처·공용 장신구 · 축복 · 부활 깃털 · 저주 상쇄 20',    text: '왕의 황금 일부가 손에 들어왔다. 시그니처·공용 장신구가 나오고, 축복을 뽑고 부활 깃털을 쓸 수 있다' },
   { id: 'mastery', boss: 'lizard_assassin_boss', icon: '🔨', name: '장신구 숙련 · 저주 상쇄 25',  text: '그림자 무리의 기술을 엿보았다. 다룬 적 있는 장신구를 처음부터 더 강하게 쓸 수 있다' },
   { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '구르기 2회 · 저주 상쇄 30',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 구르기를 2번 이어서 쓸 수 있다' },
   { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장 · 저주 상쇄 35', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },

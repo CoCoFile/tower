@@ -164,7 +164,9 @@ function autoSwapOut(p, newId) {
 //  가장 많이 모은 속성 하나는 우선 끼워 줌 (콤보 노리기 쉽게). 희귀·시그니처는 잘 안 나옴
 function rollAccChoices(p) {
   const owned = p.accs || [];
-  const pool = ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) && owned.filter(x => x === a.id).length < accMaxLv(a));
+  const rare = Story.on('gold');   // 시그니처·공용(불사조·뿔피리·북)은 20층 고블린 킹을 쓰러뜨린 다음 판부터
+  const pool = ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) && owned.filter(x => x === a.id).length < accMaxLv(a)
+    && (rare || !(a.rarity === 'sig' || a.allFire || a.allIce || a.allVolt)));
   const w = a => (RARITY[a.rarity] || RARITY.common).weight * (a.rarity && a.rarity !== 'common' ? 1 + (p.luck || 0) : 1);   // 행운 강화
   const pick = list => {
     let r = Math.random() * list.reduce((s, a) => s + w(a), 0);
