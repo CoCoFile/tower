@@ -80,7 +80,7 @@ const Meta = {
     Gear.endRun();                     // 횟수 다 쓴 보스 장비는 부서짐
     const floors = Math.max(0, (clear ? FLOORS.length + 1 : G.floor) - (r.startFloor || 1));   // 이번 판에 직접 오른 층만
     const g = META.GOLD;
-    const parts = [['처치', r.kills, r.kills * g.kill], ['보스', r.bosses, r.bosses * g.boss], ['오른 층', floors, floors * g.floor]];
+    const parts = [['사냥 (받음)', r.kills, r.hunt || 0], ['오른 층', floors, floors * g.floor]];   // 사냥 골드는 이미 받음
     if (clear) parts.push([FLOORS.length + '층 돌파', 1, g.clear]);
     // 보너스
     const B = META.BONUS, rec = this.records(), best = [];
@@ -99,7 +99,7 @@ const Meta = {
     let sum = parts.reduce((s, x) => s + x[2], 0);
     const gu = this.val('goldUp');
     if (gu) { const b = Math.round(sum * gu); parts.push(['골드 강화', `+${Math.round(gu * 100)}%`, b]); sum += b; }
-    const d = this.load(); d.gold += sum; d.total += sum; this.save();
+    const d = this.load(), add = sum - (r.hunt || 0); d.gold += add; d.total += add; this.save();
     return { sum, parts, unl: r.unl || [] };
   },
   records() { try { return JSON.parse(localStorage.getItem('tower.records')) || {}; } catch (e) { return {}; } },
@@ -228,7 +228,7 @@ const EquipUI = {
       [p.expUp > 0, '경험치', '+' + pct(p.expUp)],
       [p.maxPotions > 0, '회복 물약', `${p.potions}/${p.maxPotions}`],
       [Meta.lv('revive') > 0, '부활', p.revives > 0 ? `${p.revives}회` : '사용함'],
-      [Meta.lv('reroll') > 0, '다시 뽑기', `${p.rerolls || 0}회`],
+      [!!p.rerollRefill, '다시 뽑기', `${p.rerolls || 0}회`],
     ].filter(x => x[0]);
     const skills = p.skills.map((s, i) => { const k = SKILLS[s.id];
       return `<div class="eq-sk">${skillIconImg(s.id, 'eq-ic')}<span><b>${i ? 'E' : 'Q'}</b> ${k.name}</span><small>${Math.round(skillCdOf(p, i))}초</small></div>`; }).join('');

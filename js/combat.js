@@ -124,6 +124,15 @@ function applyHit(src, tgt, mult, opt) {
   return dmg;
 }
 
+// 사냥 골드: 처치하면 바로 보유 골드에 더함 (보급 상점에서 바로 씀)
+function huntGold(u) {
+  const g = META.GOLD, n = u.data.boss ? g.boss : Math.round(g.kill + g.killPer * (G.floor - 1));
+  if (!n) return;
+  const d = Meta.load(); d.gold += n; d.total += n; Meta.save();
+  G.run.hunt = (G.run.hunt || 0) + n;
+  addText(u, `+${n}💰`, '#ffd23f', !!u.data.boss, -34);
+  spawnParticles(u.x, u.y, { n: u.data.boss ? 18 : 5, color: ['#ffd23f', '#fff2a8'], speed: 2.2, up: 4, size: 2, life: 0.6 });
+}
 function onDeath(u, src) {
   if (heroImmortal(u)) {                               // 40층 용사: 동료가 살아 있으면 HP 1 아래로 안 떨어짐 (즉사 없음)
     u.hp = 1; u.dead = false;
@@ -134,7 +143,11 @@ function onDeath(u, src) {
   u.dead = true;
   if (u.team === 'minion') { minionDied(G.player, u); return; }
   if (u.team === 'enemy') {
-    if (G.run && !u.data.totem) { G.run.kills++; talentOnKill(G.player); if (u.data.boss) { G.run.bosses++; setTimeout(() => Ach.watch(), 0); } }
+    if (G.run && !u.data.totem) {
+      G.run.kills++; talentOnKill(G.player);
+      if (!u.summon) huntGold(u);                         // 사냥 골드 (소환몹 없음)
+      if (u.data.boss) { G.run.bosses++; const p = G.player; if (p && p.rerollRefill) p.rerolls = 3; setTimeout(() => Ach.watch(), 0); }
+    }
     SFX.play(u.data.boss ? 'bossDie' : 'kill');
     Codex.kill(u.kind);
     if (u.data.hero) {                                  // 40층 용사: 쓰러지는 장면 재생 후 마지막 장면이 그 층에 남음

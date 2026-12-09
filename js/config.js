@@ -506,7 +506,7 @@ const META = {
   BASE_SLOTS: 8,                        // 장신구 칸 (레벨업 장신구만 셈)
   EQUIP_SLOTS: 3,                       // 장비 칸 (보스 드랍 = 장비, 장신구와 따로 쌓임)
   REVIVE_HP: 0.5,                       // 부활 강화: HP 50%로 일어남
-  GOLD: { kill: 1, boss: 20, floor: 10, clear: 150 },
+  GOLD: { kill: 1, killPer: 0.2, boss: 20, floor: 10, clear: 150 },   // 처치 골드는 사냥 중 바로 (1 + 층×0.2, 소환몹 없음)
   // 정산 보너스: 빠른 클리어(일반 30초·보스 60초 안) 층마다 · 무피격 층마다 · 최고 DPS(5초) · 최고 한 방 · 돌파 시간(층당 60초 기준보다 빠른 만큼)
   BONUS: { par: 30, parBoss: 60, fast: 5, noHit: 5, dpsWin: 5, dpsPer: 20, dpsMax: 150, hitPer: 50, hitMax: 50, timePer: 60, timeDiv: 3, timeMax: 200 },   // 처치 1 · 보스 처치 20 · 오른 층마다 10 · 끝 층 돌파 +150
   RETRY: false,                         // 죽으면 그 층 다시 도전 (false = 판 끝)
@@ -572,8 +572,8 @@ const STORY_UNLOCKS = [
 // 소모품 (판마다 사서 씀): 출발 준비 창 · 보스를 잡고 다음 구역으로 갈 때 상점
 const CONSUMABLES = [
   { id: 'potion',   icon: '🧪', name: '회복 물약',   desc: '[H] HP 40% 회복',         price: 40,  max: 3, need: ['shop'] },
-  { id: 'reroll',   icon: '🔄', name: '다시 뽑기',   desc: '레벨업 카드 새로 뽑기',   price: 40,  max: 3, need: ['shop', 'acc'] },
-  { id: 'focus',    icon: '🎯', name: '집중의 부적', desc: '주력 세트 카드 확률 +20%', price: 50,  max: 3, need: ['shop', 'acc'] },   // 세트 집중: 1개 20% · 2개 40% · 3개 60%
+  { id: 'reroll',   icon: '🔄', name: '다시 뽑기',   desc: '레벨업 카드 새로 뽑기 3회 · 보스 처치 시 3회로 충전', price: 120, max: 1, need: ['shop', 'acc'], startOnly: true },
+  { id: 'focus',    icon: '🎯', name: '집중의 부적', desc: '주력 세트 카드 확률 +20% · 판 끝까지', price: 50,  max: 3, need: ['shop', 'acc'], startOnly: true },   // 세트 집중: 1개 20% · 2개 40% · 3개 60%
   { id: 'revive',   icon: '✚', name: '부활 깃털',   desc: '사망 시 HP 50%로 부활',  price: 200, max: 1, need: ['gold'] },
   { id: 'startAcc', icon: '🎁', name: '시작 장신구', desc: '1층 시작 시 장신구 1개',  price: 80,  max: 1, need: ['gold', 'acc'], startOnly: true },
 ];

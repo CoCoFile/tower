@@ -605,7 +605,7 @@ function bossLogic(e, dt) {
       for (let k = 0; k < s.n; k++) {
         const m = createEnemy(s.type, G.floor);
         m.x = e.x + rand(-1.5, 1.5); m.y = e.y + rand(-1.5, 1.5);
-        clampToMap(m);
+        clampToMap(m); m.summon = true;   // 소환몹: 골드 없음
         G.enemies.push(m);
         addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#c06bff', r: 0.8 });
       }
@@ -647,7 +647,7 @@ function updateKing(e, dt) {
     G.shake = Math.max(G.shake || 0, 0.3); SFX.play('warcry');
     const put = (type, x, y) => {                         // 알현실 사방(벽 쪽)에서 금빛 연기와 함께 등장
       const g = createEnemy(type, G.floor);
-      g.x = x; g.y = y; clampToMap(g); resolveObstacles(g, 0.35);
+      g.x = x; g.y = y; clampToMap(g); resolveObstacles(g, 0.35); g.summon = true;
       G.enemies.push(g);
       addEffect({ type: 'puff', x: g.x, y: g.y, max: 0.5, color: '#ffd23f', r: type === 'hob_guard' ? 1.1 : 0.8 });
       spawnParticles(g.x, g.y, { n: 10, color: ['#ffd23f', '#fff2b0', '#c9a23a'], speed: 1.8, up: 3 });
@@ -704,7 +704,7 @@ function kingRelease(e) {
       const m = createEnemy(type, G.floor);
       if (G.map && G.map.throne) { m.x = rand(3, CFG.MAP_W - 2); m.y = Math.random() < 0.5 ? 0.8 : CFG.MAP_H - 0.8; }   // 알현실: 양옆 벽에서
       else if (Math.random() < 0.5) { m.x = rand(1, CFG.MAP_W - 1); m.y = 0.8; } else { m.x = 0.8; m.y = rand(1, CFG.MAP_H - 1); }
-      G.enemies.push(m);
+      m.summon = true; G.enemies.push(m);
       addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#ff9f43', r: 0.8 });
     }
   } else if (e.curAtk === 'majesty') {                 // 왕좌의 위엄: 주변 충격파 + 밀쳐냄

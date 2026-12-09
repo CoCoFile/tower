@@ -330,7 +330,7 @@ const Shop = {
     if (cost && m.gold >= cost) { m.gold -= cost; Meta.save(); } else if (cost) this.cart = {};
     const n = id => this.cart[id] || 0;
     p.potions = n('potion'); p.maxPotions = n('potion') ? CONS_BY_ID.potion.max : 0;
-    p.rerolls = n('reroll'); p.revives = n('revive'); p.focus = 0.2 * n('focus');
+    p.rerolls = n('reroll') ? 3 : 0; p.rerollRefill = !!n('reroll'); p.revives = n('revive'); p.focus = 0.2 * n('focus');
     if (n('startAcc')) p.pendingPicks = (p.pendingPicks || 0) + 1;
     if (this.bless) { this.bless.apply(p); p.blessing = this.bless; addText(p, this.bless.name, '#ffe68a', true, -60); }
     this.cart = {}; this.bless = null; this.blessN = 0;
