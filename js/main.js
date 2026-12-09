@@ -85,7 +85,7 @@ const Game = {
   },
 
   onFloorCleared() {
-    if (G.rescue) { Rescue.onCleared(); return; }      // 특별층: 계단 없음
+    if (G.rescue) { Rescue.onCleared(); return; }      // 봉인된 방: 계단 없음
     if (shamanStory()) return;                       // 샤먼 첫 처치: 그 판은 여기서 끝
     const r = G.run;
     if (r && r.floorT0 != null) {                     // 정산 보너스: 빠른 클리어·무피격 층
@@ -108,7 +108,7 @@ const Game = {
 
   nextFloor() {
     if (G.floor >= FLOORS.length) {
-      if (Rescue.avail()) { Rescue.enter(); return; }  // 40층 첫 돌파: 특별층(봉인된 뱀의 방)
+      if (Rescue.avail()) { Rescue.enter(); return; }  // 40층 첫 돌파: 봉인된 방(뱀의 영웅)
       this.victory();
       return;
     }
@@ -241,7 +241,7 @@ const Game = {
       updatePoison(dt);
       updateCaveFall(dt);                              // 동굴: 떨어지는 종유석
       updateThroneTreasure(dt);
-      Rescue.update(dt);                               // 특별층: 봉인석 저주·리자드맨 잔당                        // 알현실: 보물 더미 금화 폭탄
+      Rescue.update(dt);                               // 봉인된 방: 마법진 연출                        // 알현실: 보물 더미 금화 폭탄
       updateArena(dt);                                 // 보스 전장 기믹 (5·10·15·25·30·35층)
       updateHeroFx(dt);                                // 40층 용사: 검은 불길·검은 화상
       updateTraps(dt);
@@ -258,7 +258,7 @@ const Game = {
       const alive = G.enemies.some(e => !e.dead);
       if (!alive && !G.stairs) this.onFloorCleared();
       if (G.state !== 'play') return;                  // 이번 프레임에 카드(보스템·레벨업)가 열렸으면 계단 처리 안 함
-      if (G.stairs && dist(p, G.stairs) < 0.7 && !G.drops.length) this.nextFloor();   // 보스 드랍을 먹기 전엔 안 넘어감
+      if (G.stairs && dist(p, G.stairs) < 0.7 && !G.drops.length) { if (G.rescue) Rescue.reach(); else this.nextFloor(); }   // 보스 드랍을 먹기 전엔 안 넘어감
       else if (p.pendingPicks > 0 && !p.dead && G.state === 'play') HUD.openPick(p);
     }
     updateFx(dt);

@@ -453,9 +453,9 @@ const HUD = {
     $('p-exp-t').textContent = `EXP ${Math.floor(p.exp)} / ${Math.round(need)}`;
     $('p-stat').textContent = `공격 ${Math.round(p.atk)} · 방어 ${Math.round(p.def)} · 치명 ${Math.round(p.crit * 100)}%`;
 
-    $('floor').textContent = G.rescue ? '특별층' : `${G.floor}F / ${FLOORS.length}F`;
+    $('floor').textContent = G.rescue ? '봉인된 방' : `${G.floor}F / ${FLOORS.length}F`;
     const left = G.enemies.filter(e => !e.dead).length;
-    $('enemies').textContent = G.rescue ? `남은 봉인석 ${G.enemies.filter(e => e.seal && !e.dead).length}` : left ? `남은 적 ${left}` : '계단으로 이동!';
+    $('enemies').textContent = G.rescue ? (G.rescue.phase === 'wait' ? '뱀 무희에게 다가가기' : '봉인 해제') : left ? `남은 적 ${left}` : '계단으로 이동!';
 
     const boss = G.enemies.find(e => e.data.boss && !e.dead);
     this.show('boss-bar', !!boss);

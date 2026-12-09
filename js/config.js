@@ -414,12 +414,6 @@ const ENEMIES = {
     healRadius: 4, healTick: 1, healPct: 0.012, bossHealMul: 0.5,   // 1초마다 4칸 안 아군 최대HP 1.2% (보스는 절반)
   },
 };
-// 특별층 봉인석: 뱀의 영웅을 묶어 둔 흡수 주술 (움직이지 않음, 몇 초마다 저주 낙인)
-ENEMIES.seal_stone = {
-  name: '흡수의 봉인석', icon: '봉', color: '#9a5aff', size: 1.3, totem: true, fixed: true, seal: true,
-  hp: 420, atk: 16, def: 16, spd: 0, atkSpd: 0, range: 0, windup: 0,
-  exp: 120, attackType: 'none', spawnDur: 0, healRadius: 0, healTick: 99, healPct: 0, bossHealMul: 0,
-};
 // 황금 고블린 샤먼: 킹의 근위대 (샤먼 그림 + 금색, 마법탄만 — 토템·소환·드랍 없음)
 ENEMIES.royal_shaman = Object.assign({}, ENEMIES.goblin_shaman, {
   name: '황금 고블린 샤먼', icon: '샤', color: '#d9b04a', size: 1.25, boss: false,
@@ -994,17 +988,16 @@ const BOSS_TALKS = {
   ],
 };
 
-// ---------------- 특별층: 봉인된 뱀의 영웅 (40층 첫 돌파 뒤 딱 한 번, rescue.js) ----------------
+// ---------------- 봉인된 방: 뱀의 영웅 (40층 첫 돌파 뒤 딱 한 번, rescue.js) ----------------
 const RESCUE = {
-  seals: 4, ring: 2.8,                       // 봉인석 4개, 뱀 무희 둘레 반지름
-  curse: { first: 3, cd: 5.5, r: 0.85, warn: 1.0, mult: 1.1 },   // 살아 있는 봉인석이 번갈아 저주 낙인
-  wave: { first: 4, cd: 11, n: [2, 3], max: 7, types: ['lizard_spear', 'lizard_dart', 'lizard_assassin', 'lizard_druid', 'lizard_hunter'] },
-  freeDur: 1.8,
+  map: 8,                                     // 수정 동굴 배치를 깔고 가운데를 비움
+  r: 3.6,                                     // 바닥 마법진 반지름
+  freeDur: 1.8,                               // 해방(사슬 끊기) 시트 길이
 };
 const RESCUE_TALK_IN = [
   ['snake_dancer', '…누구야? 거기 누구 있어?'],
   ['me', '찍! 구하러 왔어. 조금만 버텨.'],
-  ['snake_dancer', '봉인석이 내 힘을 빨아들이고 있어. 저것부터 부숴 줘!'],
+  ['snake_dancer', '이 마법진이 내 힘을 빨아들이고 있어. 가까이 와서 사슬을 끊어 줘!'],
 ];
 const RESCUE_TALK_OUT = [
   ['snake_dancer', '…풀렸다. 정말 쥐 한 마리가 여기까지 올라왔구나.'],

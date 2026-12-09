@@ -508,7 +508,7 @@ const Render = {
   // 맵 안 장애물 (캐릭터와 깊이 정렬). 플레이어가 나무 뒤에 있으면 나무를 반투명하게
   drawObstacle(o) {
     if (o.throne) { if (o.corpse) this.drawKingCorpse(o); return; }
-    if (o.type === 'rescue_npc') { Rescue.drawNpc(this.ctx, o); return; }   // 특별층: 묶인 뱀 무희
+    if (o.type === 'rescue_npc') { Rescue.drawNpc(this.ctx, o); return; }   // 봉인된 방: 묶인 뱀 무희
     if (o.type === 'herocorpse') { drawHeroCorpse(this.ctx, o); return; }   // 40층 용사 쓰러진 모습   // 왕좌는 킹 그림에 포함. 쓰러지면 쓰러진 모습이 남음
     const ctx = this.ctx, s = ISO.toScreen(o.x, o.y), sc = o.s, p = G.player, M = G.map;
     const behind = p && !p.dead && (p.x + p.y) < (o.x + o.y) && Math.hypot(p.x - o.x, p.y - o.y) < 2.2;
@@ -657,10 +657,11 @@ const Render = {
     const g = c.getContext('2d');
     const TW = CFG.TILE_W, TH = CFG.TILE_H;
     const done = () => { if (G.map && G.map.arena) drawArenaDecor(g); this.floorCache = c; };   // 보스 전장 바닥 장식
-    if (FLOOR_THEME(G.floor) === 'grass') { this.buildGrassFloor(c); done(); return; }
+    const TH0 = (G.rescue && G.rescue.theme) || FLOOR_THEME(G.floor);   // 봉인된 방은 동굴
+    if (TH0 === 'grass') { this.buildGrassFloor(c); done(); return; }
     if (G.map && G.map.layout === 'throne') { this.buildThroneFloor(c); done(); return; }
-    if (FLOOR_THEME(G.floor) === 'cave') { this.buildCaveFloor(c); done(); return; }
-    if (FLOOR_THEME(G.floor) === 'swamp') { this.buildSwampFloor(c); done(); return; }
+    if (TH0 === 'cave') { this.buildCaveFloor(c); done(); return; }
+    if (TH0 === 'swamp') { this.buildSwampFloor(c); done(); return; }
     const tint = ['#3b3f36', '#363a31', '#3f3a33', '#34382f', '#3d3d38'][(G.floor - 1) % 5];
 
     // 바닥 두께(앞면)
@@ -696,7 +697,7 @@ const Render = {
 
   frame() {
     const ctx = this.ctx;
-    const TH_ = FLOOR_THEME(G.floor);
+    const TH_ = (G.rescue && G.rescue.theme) || FLOOR_THEME(G.floor);
     ctx.fillStyle = TH_ === 'grass' ? '#142016' : TH_ === 'cave' ? '#0a0908' : TH_ === 'swamp' ? '#0e1612' : '#121212';   // 늪: 짙은 녹색   // 초원: 짙은 숲 / 동굴: 거의 검정
     ctx.fillRect(0, 0, this.W, this.H);
     ctx.save();
@@ -705,13 +706,13 @@ const Render = {
     ctx.drawImage(this.floorCache, 0, 0);
 
     if (TH_ === 'swamp' && G.map && G.map.pools) this.drawSwampWater();
-    if (G.stairs) this.drawStairs(G.stairs);
+    if (G.stairs && !G.rescue) this.drawStairs(G.stairs);
     for (const d of G.decals) { const a = Math.min(1, d.t / d.max * 1.5); isoEllipse(this.ctx, d.x, d.y, d.r, d.ice ? `rgba(225,245,255,${0.45 * a})` : d.volt ? `rgba(40,20,80,${0.45 * a})` : `rgba(20,12,8,${0.5 * a})`, d.ice ? `rgba(255,255,255,${0.6 * a})` : null, d.ice ? 1.5 : 0); }   // 그을린 자국
     for (const t of G.traps) this.drawTrap(t);
     for (const f of G.firePatches) this.drawLava(f);
     for (const c of G.clouds || []) this.drawPoisonCloud(c);
     this.drawGround();
-    Rescue.drawChains(ctx);
+    Rescue.drawCircle(ctx);                           // 봉인된 방: 바닥 마법진·사슬
 
     // 깊이 정렬 (x+y 작은 것 = 뒤)
     const list = [];
@@ -774,6 +775,7 @@ const Render = {
     for (const m of p.minions || []) if (!m.dead) { const q = ISO.toScreen(m.x, m.y); hole(q.x, q.y - 20, 70, 0.5); }   // 망자는 은은히 빛남
     for (const e of G.effects) if (e.type === 'fireblast' || e.type === 'sunsword' || e.type === 'frostwave' || e.type === 'iceburst' || e.type === 'voltburst' || e.type === 'skybolt') { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 20, 160, 0.9); }
     if (G.stairs) { const q = ISO.toScreen(G.stairs.x, G.stairs.y); hole(q.x, q.y - 20, 110, 0.8); }
+    if (G.rescue) { const R = G.rescue, q = ISO.toScreen(R.c.x, R.c.y), a = 0.85 * (1 - R.fade * 0.5); hole(q.x, q.y - 20, 330, a); hole(q.x, q.y - 40, 160, 0.9); }   // 봉인된 방: 마법진이 밝힘
     if (G.map.arena) {                                                   // 보스 전장: 공터·장치·장판이 보이게
       const cl = G.map.clearing; if (cl) { const q = ISO.toScreen(cl.x, cl.y); hole(q.x, q.y, 300, 0.75); }
       for (const o of G.map.obstacles) if (o.type === 'wardrum' || o.type === 'banner' || o.type === 'rockpillar') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 30, 120, 0.6); }
@@ -1073,8 +1075,7 @@ const Render = {
   drawUnit(u) {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
     if (u.dive && (u.dive.ph === 'under' || u.dive.ph === 'warn')) { this.drawRipple(u, s); return; }   // 물속: 물결만
-    if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }
-    if (u.data && u.data.seal) { Rescue.drawSeal(ctx, u); return; }              // 특별층: 흡수의 봉인석                          // 은신: 눈빛만
+    if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }                          // 은신: 눈빛만
     const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
     const size = isP ? 1 : info.size;
