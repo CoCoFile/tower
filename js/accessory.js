@@ -583,7 +583,7 @@ function updateAllies(dt) {
 
 // ---------------- 보스 드랍 ----------------
 function dropBossItem(e) {
-  if (!e.data.drop) return;
+  if (!e.data.drop || !Story.on('equip')) return;   // 보스 장비는 15층 보스를 넘은 다음 판부터
   const p = G.player, pool = e.data.drop.filter(id => !(p.accs || []).includes(id));
   if (!pool.length) return;
   // 확률 드랍: weight = 그 장비가 나올 확률(%). 0~100 한 번 굴려 어느 칸에도 안 걸리면 드랍 없음 (가진 장비 칸은 빈칸)

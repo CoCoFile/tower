@@ -69,6 +69,7 @@ const HUD = {
     $('btn-meta-dead').onclick = () => MetaUI.open('dead');
     $('btn-meta-win').onclick = () => MetaUI.open('victory');
     $('meta-close').onclick = () => { SFX.play('click'); const d = Meta.load(); if (d.refund) { delete d.refund; Meta.save(); } MetaUI.close(); };
+    $('story-go').onclick = () => { SFX.play('click'); storyEnd(); };
     $('prep-go').onclick = () => { SFX.play('click'); PrepUI.go(); };
     $('prep-back').onclick = () => { SFX.play('click'); PrepUI.back(); };
     $('shop-go').onclick = () => { SFX.play('click'); ShopUI.close(); };

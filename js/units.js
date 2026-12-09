@@ -67,7 +67,7 @@ function levelUp(p) {
   if (p.maxMp) { p.maxMp += g.mp || 0; p.mp = Math.min(p.maxMp, p.mp + p.maxMp * CFG.LEVELUP_HEAL); }
   p.hp = Math.min(p.maxHp, p.hp + g.hp + p.maxHp * CFG.LEVELUP_HEAL);
   addText(p, 'LEVEL UP!', '#ffe14d', true, -30);
-  p.pendingPicks = (p.pendingPicks || 0) + 1;
+  if (Story.on('acc')) p.pendingPicks = (p.pendingPicks || 0) + 1;   // 장신구는 샤먼을 쓰러뜨린 다음 판부터
   SFX.play('levelup');     // 장신구 선택 (안전할 때 화면 열림)
   addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.7, color: '#ffe14d', r: 1.4 });
 }

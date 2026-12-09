@@ -11,8 +11,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/app/icon_192.png">
 <title>십이지 탑 (가제)</title>
-<link rel="stylesheet" href="css/style.css?v=20261209135014">
-<script>window.BUILD_VER = '20261209135014';</script>
+<link rel="stylesheet" href="css/style.css?v=20261209135638">
+<script>window.BUILD_VER = '20261209135638';</script>
 </head>
 <body class="booting">
 <div id="boot"><div class="bt">십이지 탑</div><div class="bs">불러오는 중</div><div class="bb"><i></i></div></div>
@@ -67,17 +67,25 @@
     <h1>십이지 탑 <small>(가제)</small></h1>
     <p class="sub">직업 선택 · 40층 보스 처치 시 클리어</p>
     <div id="class-list"></div>
+    <div id="title-note" class="hidden"></div>
     <div id="start-floor" class="hidden"></div>
-    <div class="btns"><button id="meta-btn">⚒ 강화 <span id="title-gold"></span></button><button id="codex-btn">📖 도감</button><button id="autoset-btn2">⚙ 오토 설정</button></div>
+    <div class="btns"><button id="meta-btn">⚒ 황금 제단 <span id="title-gold"></span></button><button id="codex-btn">📖 도감</button><button id="autoset-btn2">⚙ 오토 설정</button></div>
   </div>
 
   <!-- 영구 강화 -->
   <div id="meta" class="overlay hidden">
-    <h1>강화 <small id="meta-gold"></small></h1>
-    <p class="sub">판 종료 시 골드 정산</p>
+    <h1>황금 제단 <small id="meta-gold"></small></h1>
+    <p class="sub">왕의 황금을 바쳐 저주를 상쇄</p>
     <div id="meta-tabs"></div>
     <div id="meta-body"></div>
     <div class="btns"><button id="meta-close">처음으로</button></div>
+  </div>
+
+  <!-- 스토리 장면 (샤먼 첫 처치) -->
+  <div id="story" class="overlay hidden">
+    <div id="story-text"></div>
+    <p id="story-sub" class="sub"></p>
+    <div class="btns"><button id="story-go" class="hidden">계속</button></div>
   </div>
 
   <!-- 출발 준비 (소모품·축복) -->
@@ -157,9 +165,9 @@
   </div>
 
   <div id="dead" class="overlay hidden">
-    <h1>쓰러졌습니다</h1>
+    <h1 id="dead-title">쓰러졌습니다</h1>
     <div id="dead-info" class="sub"></div>
-    <div class="btns"><button id="btn-retry">이 층 다시 도전</button><button id="btn-meta-dead">⚒ 강화하러 가기</button><button id="btn-restart">처음으로</button></div>
+    <div class="btns"><button id="btn-retry">이 층 다시 도전</button><button id="btn-meta-dead">⚒ 황금 제단</button><button id="btn-restart">처음으로</button></div>
   </div>
 
   <div id="victory" class="overlay hidden">
@@ -172,30 +180,30 @@
   <button id="fs-btn" class="hidden">⛶<span class="lb"> 전체화면</span></button>
 </div>
 
-<script src="js/config.js?v=20261209135014"></script>
-<script src="js/short.js?v=20261209135014"></script>
-<script src="js/util.js?v=20261209135014"></script>
-<script src="js/audio.js?v=20261209135014"></script>
-<script src="js/map.js?v=20261209135014"></script>
-<script src="js/assets.js?v=20261209135014"></script>
-<script src="js/units.js?v=20261209135014"></script>
-<script src="js/combat.js?v=20261209135014"></script>
-<script src="js/vfx.js?v=20261209135014"></script>
-<script src="js/volt.js?v=20261209135014"></script>
-<script src="js/ice.js?v=20261209135014"></script>
-<script src="js/accessory.js?v=20261209135014"></script>
-<script src="js/codex.js?v=20261209135014"></script>
-<script src="js/firebase-config.js?v=20261209135014"></script>
-<script src="js/meta.js?v=20261209135014"></script>
-<script src="js/progress.js?v=20261209135014"></script>
-<script src="js/cloud.js?v=20261209135014"></script>
-<script src="js/player.js?v=20261209135014"></script>
-<script src="js/hero.js?v=20261209135014"></script>
-<script src="js/arena.js?v=20261209135014"></script>
-<script src="js/ai.js?v=20261209135014"></script>
-<script src="js/render.js?v=20261209135014"></script>
-<script src="js/input.js?v=20261209135014"></script>
-<script src="js/hud.js?v=20261209135014"></script>
-<script src="js/main.js?v=20261209135014"></script>
+<script src="js/config.js?v=20261209135638"></script>
+<script src="js/short.js?v=20261209135638"></script>
+<script src="js/util.js?v=20261209135638"></script>
+<script src="js/audio.js?v=20261209135638"></script>
+<script src="js/map.js?v=20261209135638"></script>
+<script src="js/assets.js?v=20261209135638"></script>
+<script src="js/units.js?v=20261209135638"></script>
+<script src="js/combat.js?v=20261209135638"></script>
+<script src="js/vfx.js?v=20261209135638"></script>
+<script src="js/volt.js?v=20261209135638"></script>
+<script src="js/ice.js?v=20261209135638"></script>
+<script src="js/accessory.js?v=20261209135638"></script>
+<script src="js/codex.js?v=20261209135638"></script>
+<script src="js/firebase-config.js?v=20261209135638"></script>
+<script src="js/meta.js?v=20261209135638"></script>
+<script src="js/progress.js?v=20261209135638"></script>
+<script src="js/cloud.js?v=20261209135638"></script>
+<script src="js/player.js?v=20261209135638"></script>
+<script src="js/hero.js?v=20261209135638"></script>
+<script src="js/arena.js?v=20261209135638"></script>
+<script src="js/ai.js?v=20261209135638"></script>
+<script src="js/render.js?v=20261209135638"></script>
+<script src="js/input.js?v=20261209135638"></script>
+<script src="js/hud.js?v=20261209135638"></script>
+<script src="js/main.js?v=20261209135638"></script>
 </body>
 </html>

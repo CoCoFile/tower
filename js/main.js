@@ -16,6 +16,7 @@ const Game = {
   // build: { q, e, dodge, support } — 시작 화면에서 고른 기술 (없으면 직업 기본값)
   start(cls, build) {
     G.player = createPlayer(cls, build);
+    G.unlock = Story.snapshot();                     // 스토리 해금은 판을 시작할 때 기준 (새로 연 건 다음 판부터)
     Meta.applyTo(G.player);                          // 영구 강화 적용 (특성 포함)
     Shop.applyRun(G.player);                         // 소모품·축복 (출발 준비 창)
     const sf = START_FLOORS.find(f => f.n === Meta.startPick()) || START_FLOORS[0];   // 출발 층 (강화)
@@ -81,6 +82,7 @@ const Game = {
   },
 
   onFloorCleared() {
+    if (shamanStory()) return;                       // 샤먼 첫 처치: 그 판은 여기서 끝
     const r = G.run;
     if (r && r.floorT0 != null) {                     // 정산 보너스: 빠른 클리어·무피격 층
       const f = FLOORS[G.floor - 1], par = f && f.boss ? META.BONUS.parBoss : META.BONUS.par;
@@ -102,7 +104,7 @@ const Game = {
       return;
     }
     const cf = FLOORS[G.floor - 1];
-    if (cf && cf.boss && !G.shopDone && Shop.avail(false).length) { ShopUI.open(); return; }   // 보스 잡고 다음 구역: 보급 상점
+    if (cf && cf.boss && !G.shopDone && Story.on('shop') && Shop.avail(false).length) { ShopUI.open(); return; }   // 보스 잡고 다음 구역: 보급 상점
     G.state = 'transition'; SFX.play('stairs');
     const p = G.player;
     p.hp = Math.min(p.maxHp, p.hp + p.maxHp * (p.floorHeal || CFG.FLOOR_HEAL));
@@ -114,11 +116,12 @@ const Game = {
     }, 450);
   },
 
-  onPlayerDead() {
+  onPlayerDead(story) {
     G.state = 'dead';
     $('btn-retry').classList.toggle('hidden', !META.RETRY);
-    $('dead-info').innerHTML = META.RETRY ? '' : `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${G.floor}층에서 쓰러짐` + Meta.settleHtml(Meta.settle(false));
-    setTimeout(() => HUD.show('dead', true), 600);
+    $('dead-title').textContent = story ? story.title : '쓰러졌습니다';
+    $('dead-info').innerHTML = META.RETRY ? '' : (story ? story.info : `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${G.floor}층에서 쓰러짐`) + Meta.settleHtml(Meta.settle(false));
+    setTimeout(() => HUD.show('dead', true), story ? 0 : 600);
   },
 
   retryFloor() {
@@ -135,6 +138,9 @@ const Game = {
     HUD.refreshTitleGold && HUD.refreshTitleGold();
     HUD.show('title', true);
     G.state = 'title';
+    const nu = Story.fresh();                        // 새로 열린 것 알림
+    $('title-note').innerHTML = nu.map(u => `<div>${u.icon} <b>${u.name} 해금</b> — ${u.text}</div>`).join('');
+    $('title-note').classList.toggle('hidden', !nu.length);
     BGM.play('title');
   },
 

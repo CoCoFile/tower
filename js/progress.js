@@ -6,6 +6,27 @@
 const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
 const CONS_BY_ID = Object.fromEntries(CONSUMABLES.map(c => [c.id, c]));
 
+// ---------------- 스토리 해금 ----------------
+// Story.has = 지금 기록 기준(타이틀·준비 창), G.unlock = 판을 시작할 때 기준(판 중에는 안 바뀜 → 다음 판부터)
+const Story = {
+  has(id) {
+    const u = STORY_UNLOCKS.find(x => x.id === id); if (!u) return true;
+    const c = Codex.load();
+    if (u.boss) return !!(c.mobs[u.boss] && c.mobs[u.boss].kill > 0);
+    if (u.floor) return (c.best || 0) > u.floor;
+    return false;
+  },
+  snapshot() { const o = {}; for (const u of STORY_UNLOCKS) o[u.id] = this.has(u.id); return o; },
+  on(id) { return G.unlock ? !!G.unlock[id] : this.has(id); },     // 판 중
+  // 타이틀로 돌아올 때 새로 열린 것 알림 (한 번만)
+  fresh() {
+    const m = Meta.load(); m.seenUnl = m.seenUnl || [];
+    const n = STORY_UNLOCKS.filter(u => this.has(u.id) && !m.seenUnl.includes(u.id));
+    if (n.length) { m.seenUnl.push(...n.map(u => u.id)); Meta.save(); }
+    return n;
+  },
+};
+
 // ---------------- 업적 ----------------
 const Ach = {
   stat(k) {
@@ -36,7 +57,7 @@ const Ach = {
     if (!this.seen) { this.seen = new Set(ACHIEVEMENTS.filter(a => this.done(a.id)).map(a => a.id)); return; }
     for (const a of ACHIEVEMENTS) if (!this.seen.has(a.id) && this.done(a.id)) {
       this.seen.add(a.id);
-      HUD.banner(`업적 달성 · ${a.name}`, a.unlock.length ? '새 항목 해금 · 강화 창에서 보상 받기' : '강화 창에서 보상 받기');
+      HUD.banner(`기록 달성 · ${a.name}`, '황금 제단에서 보상 받기');
       SFX.play('levelup');
     }
   },
@@ -70,7 +91,7 @@ const Mastery = {
   lv(id) { return (Meta.load().mast || {})[id] || 0; },
   max(id) { return Math.max(0, accMaxLv(ACC_BY_ID[id]) - 1); },
   list() {
-    if (!Ach.unlocked('mastery')) return [];
+    if (!Story.has('mastery')) return [];
     const c = Codex.load();
     return Object.keys(c.maxed || {}).filter(id => ACC_BY_ID[id] && !ACC_BY_ID[id].boss).map(id => ({ id }));
   },
@@ -81,7 +102,7 @@ const Mastery = {
     const m = Meta.load(); m.gold -= this.cost(id); m.mast[id] = this.lv(id) + 1; Meta.save(); return true;
   },
   html() {
-    if (!Ach.unlocked('mastery')) return `<div class="mlock">🔒 업적 <b>${ACH_BY_ID.master1.name}</b> — ${ACH_BY_ID.master1.desc}</div>`;
+    if (!Story.has('mastery')) return '<div class="mlock">🔒 25층 보스를 쓰러뜨리면 열림</div>';
     const L = this.list();
     if (!L.length) return '<div class="mlock">최대 레벨을 찍어 본 장신구가 여기에 나옴</div>';
     return `<div class="mlist">${L.map(({ id }) => {
@@ -113,15 +134,16 @@ function codexAccProgress(p) {
 
 // ---------------- 특성 포인트 (공격·방어·속도, 각 20단계, 5포인트마다 능력) ----------------
 const TALENT = {
-  maxPts: 40, maxEach: 20,
+  get maxPts() { return Story.has('gold') ? 40 : 20; },   // 고블린 킹 전엔 저주 20겹까지만
+  maxEach: 20,
   cost: n => 40 + 15 * n,            // n = 이미 산 포인트 수
   resetCost: 100,
   trees: [
-    { id: 'atk', name: '공격', icon: '⚔', color: '#ff7a5a', per: '공격력 +1.5%',
+    { id: 'atk', name: '이빨', sub: '공격', icon: '⚔', color: '#ff7a5a', per: '공격력 +1.5%',
       tiers: ['치명타 +5%', '공격 시 15% 확률 추가 피해 ATK 50%', '치명타 피해 +30%', '보스에게 주는 피해 +15%'] },
-    { id: 'def', name: '방어', icon: '🛡', color: '#6fb6ff', per: '최대 HP +1.5%',
+    { id: 'def', name: '털가죽', sub: '방어', icon: '🛡', color: '#6fb6ff', per: '최대 HP +1.5%',
       tiers: ['방어력 +10%', '받는 피해 -8%', 'HP 30% 이하 시 초당 HP 2% 회복', '층마다 1회 치명상 버티기 (HP 1)'] },
-    { id: 'spd', name: '속도', icon: '👟', color: '#7dffb0', per: '공격 속도 +1%',
+    { id: 'spd', name: '날렵함', sub: '속도', icon: '👟', color: '#7dffb0', per: '공격 속도 +1%',
       tiers: ['이동 속도 +8%', '스킬 쿨타임 -8%', '회피 쿨타임 -15%', '처치 시 2초 공격 속도 +25%'] },
   ],
 };
@@ -150,15 +172,15 @@ const Talent = {
   html() {
     const m = this.d(), free = this.free();
     const head = `<div class="tal-head">
-      <span>포인트 <b>${m.talPts}</b> / ${TALENT.maxPts} · 남은 포인트 <b class="${free ? 'hl' : ''}">${free}</b></span>
-      <button id="tal-buy" ${this.canBuyPt() ? '' : 'disabled'}>${m.talPts >= TALENT.maxPts ? '최대' : `포인트 구매 💰 ${TALENT.cost(m.talPts)}`}</button>
+      <span>상쇄한 저주 <b>${m.talPts}</b> / ${TALENT.maxPts}겹${TALENT.maxPts < 40 ? ' <small>(고블린 킹 처치 시 40겹)</small>' : ''} · 남은 힘 <b class="${free ? 'hl' : ''}">${free}</b></span>
+      <button id="tal-buy" ${this.canBuyPt() ? '' : 'disabled'}>${m.talPts >= TALENT.maxPts ? '최대' : `저주 한 겹 상쇄 💰 ${TALENT.cost(m.talPts)}`}</button>
       <button id="tal-reset" ${this.canReset() ? '' : 'disabled'}>초기화 💰 ${TALENT.resetCost}</button></div>`;
     const cols = TALENT.trees.map(t => {
       const n = m.tal[t.id] || 0;
       let cells = '';
       for (let k = 1; k <= TALENT.maxEach; k++) cells += `<i class="${k <= n ? 'on' : ''}${k % 5 === 0 ? ' mk' : ''}"></i>`;
       return `<div class="tal-col" style="--c:${t.color}">
-        <div class="tal-h">${t.icon} ${t.name} <b>${n}</b>/${TALENT.maxEach}</div>
+        <div class="tal-h">${t.icon} ${t.name} <small>${t.sub}</small> <b>${n}</b>/${TALENT.maxEach}</div>
         <div class="tal-per">포인트당 ${t.per}</div>
         <div class="tal-bar">${cells}</div>
         <div class="tal-tiers">${t.tiers.map((x, i) => `<div class="${n >= (i + 1) * 5 ? 'on' : ''}"><b>${(i + 1) * 5}</b> ${x}</div>`).join('')}</div>
@@ -186,8 +208,8 @@ function talentLastStand(p) {
 // ---------------- 소모품 · 축복 ----------------
 const Shop = {
   cart: {}, bless: null, blessN: 0,
-  avail(start) { return CONSUMABLES.filter(c => Ach.unlocked('item:' + c.id) && (start || !c.startOnly)); },
-  blessOn() { return Ach.unlocked('bless'); },
+  avail(start) { return CONSUMABLES.filter(c => (c.need || []).every(k => start ? Story.has(k) : Story.on(k)) && (start || !c.startOnly)); },
+  blessOn() { return Story.has('gold'); },
   needPrep() { return this.avail(true).length > 0 || this.blessOn(); },
   cartCost() { return Object.entries(this.cart).reduce((s, [id, n]) => s + CONS_BY_ID[id].price * n, 0); },
   drawBless() {
@@ -267,3 +289,23 @@ const ShopUI = {
   },
   close() { HUD.show('shop', false); G.state = 'play'; G.shopDone = true; Game.nextFloor(); },
 };
+
+// 샤먼 첫 처치: 황금의 저주에 이끌려 1층으로 (딱 한 번, 판이 끝남)
+function shamanStory() {
+  const m = Meta.load(); m.story = m.story || {};
+  if (m.story.shaman || G.floor !== 5) return false;
+  m.story.shaman = 1; Meta.save();
+  G.state = 'story'; BGM.stop(); SFX.play('bossDie');
+  $('story-text').innerHTML = '<p>"매듭이… 풀린다…"</p><p>"하지만 왕의 황금은… 너를 놓아주지 않는다…"</p>';
+  $('story-sub').textContent = '황금의 저주가 몸을 휘감는다';
+  $('story').classList.add('gold');
+  HUD.show('story', true);
+  $('story-go').classList.add('hidden');
+  setTimeout(() => $('story-go').classList.remove('hidden'), 2200);
+  return true;
+}
+function storyEnd() {
+  HUD.show('story', false);
+  $('story').classList.remove('gold');
+  Game.onPlayerDead({ title: '황금의 저주에 이끌려 1층으로', info: '샤먼의 저주 매듭이 풀렸다 · 다음 도전부터 장신구 해금' });
+}

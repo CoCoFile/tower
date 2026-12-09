@@ -156,7 +156,7 @@ const MetaUI = {
     };
     // 탭: 기본 능력치 / 특수 강화 (탭 이름 옆 숫자 = 지금 살 수 있는 개수)
     const canBuy = u => Meta.canBuy(u);
-    const tabs = [['talent', '특성'], ['mastery', '숙련'], ['ach', '업적']];
+    const tabs = [['talent', '저주 상쇄'], ['mastery', '숙련'], ['ach', '기록']];
     $('meta-tabs').innerHTML = tabs.map(([id, name]) => {
       const n = id === 'talent' ? Talent.free() + (Talent.canBuyPt() ? 1 : 0) : id === 'ach' ? Ach.claimable().length : id === 'mastery' ? Mastery.list().filter(x => Mastery.canBuy(x.id)).length : META_UPGRADES.filter(u => u.cat === id && canBuy(u)).length;
       return `<button data-tab="${id}" class="${this.tab === id ? 'on' : ''}">${name}${n ? ` <span class="mtab-n">${n}</span>` : ''}</button>`;

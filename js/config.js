@@ -529,15 +529,15 @@ const META_UPGRADES = [];
 //  unlock: 'up:<강화 id>' · 'item:<소모품 id>' · 'bless' · 'mastery'
 // ============================================================
 const ACHIEVEMENTS = [
-  { id: 'boss1',    icon: '👑', name: '첫 보스',       desc: '보스 처치 1회',             stat: 'bosses', goal: 1,   gold: 50,  unlock: ['item:potion'] },
-  { id: 'floor10',  icon: '🗼', name: '10층 돌파',     desc: '10층 보스를 넘어 11층 도달', stat: 'floor',  goal: 10,  gold: 100, unlock: ['item:reroll'] },
+  { id: 'boss1',    icon: '👑', name: '첫 보스',       desc: '보스 처치 1회',             stat: 'bosses', goal: 1,   gold: 50,  unlock: [] },
+  { id: 'floor10',  icon: '🗼', name: '10층 돌파',     desc: '10층 보스를 넘어 11층 도달', stat: 'floor',  goal: 10,  gold: 100, unlock: [] },
   { id: 'runs10',   icon: '🔁', name: '끈기',          desc: '탑에 10번 도전',            stat: 'runs',   goal: 10,  gold: 100, unlock: [] },
   { id: 'boss10',   icon: '⚔', name: '보스 사냥꾼',   desc: '보스 처치 누적 10회',        stat: 'bosses', goal: 10,  gold: 150, unlock: [] },
   { id: 'set8',     icon: '✦', name: '세트 완성',     desc: '한 세트 8개 단계 달성',      stat: 'set8',   goal: 1,   gold: 150, unlock: [] },
-  { id: 'sig1',     icon: '🌟', name: '시그니처',      desc: '시그니처 장신구 획득',       stat: 'sig',    goal: 1,   gold: 150, unlock: ['item:startAcc'] },
-  { id: 'master1',  icon: '🔨', name: '장인',          desc: '장신구 하나를 최대 레벨까지', stat: 'master', goal: 1,   gold: 100, unlock: ['mastery'] },
+  { id: 'sig1',     icon: '🌟', name: '시그니처',      desc: '시그니처 장신구 획득',       stat: 'sig',    goal: 1,   gold: 150, unlock: [] },
+  { id: 'master1',  icon: '🔨', name: '장인',          desc: '장신구 하나를 최대 레벨까지', stat: 'master', goal: 1,   gold: 100, unlock: [] },
   { id: 'kills500', icon: '💀', name: '학살자',        desc: '몬스터 처치 누적 500',       stat: 'kills',  goal: 500, gold: 150, unlock: [] },
-  { id: 'floor20',  icon: '🏰', name: '20층 돌파',     desc: '고블린 킹을 넘어 21층 도달', stat: 'floor',  goal: 20,  gold: 200, unlock: ['bless', 'item:revive'] },
+  { id: 'floor20',  icon: '🏰', name: '20층 돌파',     desc: '고블린 킹을 넘어 21층 도달', stat: 'floor',  goal: 20,  gold: 200, unlock: [] },
   { id: 'equip3',   icon: '🎒', name: '보스 장비 수집', desc: '보스 장비 3종 획득',        stat: 'equip',  goal: 3,   gold: 200, unlock: [] },
   { id: 'master5',  icon: '⚒', name: '숙련가',        desc: '장신구 5종을 최대 레벨까지', stat: 'master', goal: 5,   gold: 200, unlock: [] },
   { id: 'boss30',   icon: '🐉', name: '보스 정복자',   desc: '보스 처치 누적 30회',        stat: 'bosses', goal: 30,  gold: 300, unlock: [] },
@@ -545,12 +545,21 @@ const ACHIEVEMENTS = [
   { id: 'clear',    icon: '🏆', name: '탑 정복',       desc: '마지막 층 보스 처치',        stat: 'clears', goal: 1,   gold: 500, unlock: [] },
 ];
 
+// 스토리 해금 (2026-12-09): 보스를 처음 쓰러뜨리면 다음 판부터 열림. 샤먼 첫 처치만 그 판이 끝남(황금의 저주 장면)
+const STORY_UNLOCKS = [
+  { id: 'acc',     boss: 'goblin_shaman',        icon: '💍', name: '장신구',      text: '샤먼이 쥐고 있던 저주 매듭이 풀렸다. 장신구에 깃든 힘을 다룰 수 있다' },
+  { id: 'shop',    boss: 'hobgoblin',            icon: '🎒', name: '보급 상점',    text: '족장의 보급품 창고를 차지했다. 출발 전과 보스를 넘을 때 소모품을 살 수 있다' },
+  { id: 'equip',   floor: 15,                    icon: '🛡', name: '보스 장비',    text: '전리품을 다루는 법을 익혔다. 쓰러뜨린 보스의 장비를 거둘 수 있다' },
+  { id: 'gold',    boss: 'goblin_king',          icon: '👑', name: '황금 제단 확장', text: '왕의 황금 일부가 손에 들어왔다. 저주를 40겹까지 상쇄하고 축복을 뽑을 수 있다' },
+  { id: 'mastery', boss: 'lizard_assassin_boss', icon: '🔨', name: '장신구 숙련',  text: '그림자 무리의 기술을 엿보았다. 다룬 적 있는 장신구를 처음부터 더 강하게 쓸 수 있다' },
+];
+
 // 소모품 (판마다 사서 씀): 출발 준비 창 · 보스를 잡고 다음 구역으로 갈 때 상점
 const CONSUMABLES = [
-  { id: 'potion',   icon: '🧪', name: '회복 물약',   desc: '[R] HP 40% 회복',         price: 40,  max: 3 },
-  { id: 'reroll',   icon: '🔄', name: '다시 뽑기',   desc: '레벨업 카드 새로 뽑기',   price: 40,  max: 3 },
-  { id: 'revive',   icon: '✚', name: '부활 깃털',   desc: '사망 시 HP 50%로 부활',  price: 200, max: 1 },
-  { id: 'startAcc', icon: '🎁', name: '시작 장신구', desc: '1층 시작 시 장신구 1개',  price: 80,  max: 1, startOnly: true },
+  { id: 'potion',   icon: '🧪', name: '회복 물약',   desc: '[R] HP 40% 회복',         price: 40,  max: 3, need: ['shop'] },
+  { id: 'reroll',   icon: '🔄', name: '다시 뽑기',   desc: '레벨업 카드 새로 뽑기',   price: 40,  max: 3, need: ['shop', 'acc'] },
+  { id: 'revive',   icon: '✚', name: '부활 깃털',   desc: '사망 시 HP 50%로 부활',  price: 200, max: 1, need: ['gold'] },
+  { id: 'startAcc', icon: '🎁', name: '시작 장신구', desc: '1층 시작 시 장신구 1개',  price: 80,  max: 1, need: ['gold', 'acc'], startOnly: true },
 ];
 
 // 축복 뽑기 (출발 준비 창, 한 판에 하나): 뽑을 때마다 골드, 다시 뽑을수록 비쌈

@@ -527,3 +527,13 @@ body.touch .bar.exp { height: 12px; } body.touch .bar.exp span { line-height: 12
 .pq { display: flex; align-items: center; gap: 8px; } .pq b { min-width: 18px; text-align: center; }
 .pq button { width: 34px; padding: 4px 0; }
 .pp { width: 70px; text-align: right; color: #ffd23f; }
+
+/* 스토리 장면 · 타이틀 해금 알림 */
+#story { background: rgba(0,0,0,.78); }
+#story.gold { animation: storyGold 2.2s ease-out forwards; }
+@keyframes storyGold { 0% { background: rgba(0,0,0,.4); } 60% { background: radial-gradient(circle, rgba(255,210,80,.55), rgba(60,40,0,.92)); } 100% { background: radial-gradient(circle, rgba(255,200,60,.35), rgba(20,14,0,.95)); } }
+#story-text p { font-size: 26px; color: #ffe6a0; margin: 10px 0; text-shadow: 0 0 12px rgba(255,200,60,.6); }
+#story-sub { color: #ffd23f; font-size: 17px; }
+#title-note { margin: 10px auto 0; max-width: 680px; text-align: left; font-size: 14px; color: #ddd; background: rgba(255,210,63,.08); border: 1px solid rgba(255,210,63,.35); border-radius: 8px; padding: 8px 12px; }
+#title-note div { margin: 3px 0; } #title-note b { color: #ffd23f; }
+.tal-h small { font-size: 12px; color: #999; font-weight: normal; }
