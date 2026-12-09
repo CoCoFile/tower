@@ -1655,7 +1655,7 @@ function drawRootVines(ctx, s, H, t) {
 }
 
 // 보스 기운: 발밑에서 맥동하는 빛 + 천천히 도는 룬 고리 두 겹 + 위로 피어오르는 빛 알갱이 (보스마다 색)
-const BOSS_AURA = { snake_dancer: '#5fe0c8', lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
+const BOSS_AURA = { snake_dancer: '#5fe0c8', snake_bound: '#b98aff', lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
   lizard_assassin_boss: '#a070ff', lizard_hunter_boss: '#ff9f43', lizard_druid_boss: '#bff6e8' };
 function drawBossAura(ctx, e) {
   const col = e.berserk ? '#7a2ad0' : BOSS_AURA[e.kind] || '#ff5a5a', s = ISO.toScreen(e.x, e.y), R = 0.85 * (e.data.size || 1.5) * CFG.TILE_W / Math.SQRT2, t = G.time;

@@ -932,6 +932,7 @@ const TALK_FACE = {
   lizard_druid_boss:    { crop: [90, 10, 126, 115] },
   lizard_hero:          { crop: [54, 15, 132, 120] },
   snake_dancer:         { src: 'assets/units/snake_dancer/portrait.png', name: '뱀 무희', pixel: true },
+  snake_bound:          { src: 'assets/units/snake_dancer/portrait_bound.png', name: '뱀 무희', pixel: true },   // 사슬에 묶여 있을 때
 };
 const BOSS_TALKS = {
   5: [
@@ -995,9 +996,9 @@ const RESCUE = {
   freeDur: 1.8,                               // 해방(사슬 끊기) 시트 길이
 };
 const RESCUE_TALK_IN = [
-  ['snake_dancer', '…누구야? 거기 누구 있어?'],
+  ['snake_bound', '…누구야? 거기 누구 있어?'],
   ['me', '찍! 구하러 왔어. 조금만 버텨.'],
-  ['snake_dancer', '이 마법진이 내 힘을 빨아들이고 있어. 가까이 와서 사슬을 끊어 줘!'],
+  ['snake_bound', '이 마법진이 내 힘을 빨아들이고 있어. 가까이 와서 사슬을 끊어 줘!'],
 ];
 const RESCUE_TALK_OUT = [
   ['snake_dancer', '…풀렸다. 정말 쥐 한 마리가 여기까지 올라왔구나.'],
