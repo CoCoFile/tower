@@ -508,6 +508,7 @@ const Render = {
   // 맵 안 장애물 (캐릭터와 깊이 정렬). 플레이어가 나무 뒤에 있으면 나무를 반투명하게
   drawObstacle(o) {
     if (o.throne) { if (o.corpse) this.drawKingCorpse(o); return; }
+    if (o.type === 'rescue_npc') { Rescue.drawNpc(this.ctx, o); return; }   // 특별층: 묶인 뱀 무희
     if (o.type === 'herocorpse') { drawHeroCorpse(this.ctx, o); return; }   // 40층 용사 쓰러진 모습   // 왕좌는 킹 그림에 포함. 쓰러지면 쓰러진 모습이 남음
     const ctx = this.ctx, s = ISO.toScreen(o.x, o.y), sc = o.s, p = G.player, M = G.map;
     const behind = p && !p.dead && (p.x + p.y) < (o.x + o.y) && Math.hypot(p.x - o.x, p.y - o.y) < 2.2;
@@ -710,6 +711,7 @@ const Render = {
     for (const f of G.firePatches) this.drawLava(f);
     for (const c of G.clouds || []) this.drawPoisonCloud(c);
     this.drawGround();
+    Rescue.drawChains(ctx);
 
     // 깊이 정렬 (x+y 작은 것 = 뒤)
     const list = [];
@@ -946,7 +948,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor >= FLOORS.length ? '탈출' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor >= FLOORS.length ? (Rescue.avail() ? '봉인된 방 ▲' : '탈출') : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임
@@ -1071,7 +1073,8 @@ const Render = {
   drawUnit(u) {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
     if (u.dive && (u.dive.ph === 'under' || u.dive.ph === 'warn')) { this.drawRipple(u, s); return; }   // 물속: 물결만
-    if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }                          // 은신: 눈빛만
+    if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }
+    if (u.data && u.data.seal) { Rescue.drawSeal(ctx, u); return; }              // 특별층: 흡수의 봉인석                          // 은신: 눈빛만
     const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
     const size = isP ? 1 : info.size;
@@ -1651,7 +1654,7 @@ function drawRootVines(ctx, s, H, t) {
 }
 
 // 보스 기운: 발밑에서 맥동하는 빛 + 천천히 도는 룬 고리 두 겹 + 위로 피어오르는 빛 알갱이 (보스마다 색)
-const BOSS_AURA = { lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
+const BOSS_AURA = { snake_dancer: '#5fe0c8', lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
   lizard_assassin_boss: '#a070ff', lizard_hunter_boss: '#ff9f43', lizard_druid_boss: '#bff6e8' };
 function drawBossAura(ctx, e) {
   const col = e.berserk ? '#7a2ad0' : BOSS_AURA[e.kind] || '#ff5a5a', s = ISO.toScreen(e.x, e.y), R = 0.85 * (e.data.size || 1.5) * CFG.TILE_W / Math.SQRT2, t = G.time;

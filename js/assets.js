@@ -18,6 +18,8 @@ const SPRITE_FILES = {
   lizard_hunter_boss: 'assets/units/lizard_hunter_boss/base.png',
   lizard_hunter: 'assets/units/lizard_hunter/base.png',
   lizard_hero: 'assets/units/lizard_hero/base.png',
+  snake_dancer: 'assets/units/snake_dancer/base.png',
+  snake_shed: 'assets/units/snake_dancer/shed.png',
   lizard_druid: 'assets/units/lizard_druid/base.png',
   lizard_druid_boss: 'assets/units/lizard_druid_boss/base.png',
   lizard_dart: 'assets/units/lizard_dart/base.png',
@@ -55,6 +57,16 @@ const SPRITE_FILES = {
 //  모든 애니메이션은 정지/걷기 이미지와 같은 배율로 그려짐 → 시트끼리 픽셀 크기를 맞춰 만들 것
 //  시트가 없으면 정지 이미지로 대체 모션 (걷기: 통통 튀기 / 구르기: 한 바퀴 회전)
 const SPRITE_ANIMS = {
+  snake_dancer: {   // 뱀 무희 (원본 art/units/기녀/, 처리 /home/claude/snake/proc.py — 초록 배경 빼고 삿갓 너비로 크기 맞춤, 대쉬·탈피 앞 3장은 왼쪽을 봐서 뒤집음)
+    walk: { file: 'assets/units/snake_dancer/walk.png', frames: 8, fps: 10, pad: 10 },
+    attack: { file: 'assets/units/snake_dancer/attack.png', frames: 8, windup: 2, dur: 0.5, pad: 15 },
+    attack2: { file: 'assets/units/snake_dancer/attack2.png', frames: 7, windup: 2, dur: 0.6, pad: 25 },
+    dodge: { file: 'assets/units/snake_dancer/dash.png', frames: 8, pad: 10 },
+    molt: { file: 'assets/units/snake_dancer/molt.png', frames: 8, pad: 15 },
+    dance: { file: 'assets/units/snake_dancer/dance.png', frames: 8, fps: 10, pad: 15 },
+    bound: { file: 'assets/units/snake_dancer/bound.png', frames: 8, fps: 6, pad: 15 },
+    free: { file: 'assets/units/snake_dancer/free.png', frames: 8, pad: 18 },
+  },
   warrior: {
     walk: { file: 'assets/units/warrior/walk.png', frames: 30, fps: 12 },
     attack: { file: 'assets/units/warrior/attack.png', frames: 18, dur: 0.55 },
@@ -153,7 +165,7 @@ const SPRITE_PIXEL = {};   // 예) goblin: true
 const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
-  warrior: 84, archer: 72, mage: 72, rogue: 72,
+  warrior: 84, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
   goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 175, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 146, lizard_hunter: 66, lizard_hero: 185, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 

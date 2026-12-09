@@ -493,13 +493,18 @@ const Talk = {
   seen(n) { const m = Meta.load(); return !!(m.talks && m.talks[n]); },
   maybe(n) {
     if (!BOSS_TALKS[n] || this.seen(n)) return false;
-    this.lines = BOSS_TALKS[n]; this.i = 0; this.floor = n;
+    this.lines = BOSS_TALKS[n]; this.i = 0; this.floor = n; this.onEnd = null;
+    G.talkPrev = G.state; G.state = 'talk';
+    HUD.show('talk', true); this.draw(); return true;
+  },
+  play(lines, onEnd) {                                 // 층과 상관없는 대화 (특별층 등)
+    this.lines = lines; this.i = 0; this.floor = null; this.onEnd = onEnd || null;
     G.talkPrev = G.state; G.state = 'talk';
     HUD.show('talk', true); this.draw(); return true;
   },
   face(who) {
     const kind = who === 'me' ? (G.player ? G.player.cls : 'warrior') : who;
-    return { kind, f: TALK_FACE[kind] || {}, name: who === 'me' ? ((TALK_FACE[kind] || {}).name || CLASSES[kind].name) : (ENEMIES[kind] ? ENEMIES[kind].name : kind) };
+    return { kind, f: TALK_FACE[kind] || {}, name: (TALK_FACE[kind] || {}).name || (who === 'me' ? CLASSES[kind].name : ENEMIES[kind] ? ENEMIES[kind].name : kind) };
   },
   portrait(kind, f) {
     const cv = $('talk-face'), c = cv.getContext('2d');
@@ -538,8 +543,9 @@ const Talk = {
     this.end();
   },
   end() {
-    const m = Meta.load(); m.talks = m.talks || {}; m.talks[this.floor] = 1; Meta.save();
+    if (this.floor != null) { const m = Meta.load(); m.talks = m.talks || {}; m.talks[this.floor] = 1; Meta.save(); }
     this.lines = null; HUD.show('talk', false);
     if (G.state === 'talk') G.state = 'play';
+    const cb = this.onEnd; this.onEnd = null; if (cb) cb();
   },
 };

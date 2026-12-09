@@ -37,7 +37,7 @@ const Game = {
     G.floor = n;
     Codex.floor(n);
     G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0);
-    G.stairs = null; G.shopDone = false;
+    G.stairs = null; G.shopDone = false; G.rescue = null;
     const p = G.player;
     p.lastUsed = false; Ach.watch();
     G.map = genFloorMap(n);                            // 층마다 다른 배치 + 장애물
@@ -85,6 +85,7 @@ const Game = {
   },
 
   onFloorCleared() {
+    if (G.rescue) { Rescue.onCleared(); return; }      // 특별층: 계단 없음
     if (shamanStory()) return;                       // 샤먼 첫 처치: 그 판은 여기서 끝
     const r = G.run;
     if (r && r.floorT0 != null) {                     // 정산 보너스: 빠른 클리어·무피격 층
@@ -95,15 +96,20 @@ const Game = {
     }
     G.stairs = G.map && G.map.stairs ? { x: G.map.stairs.x, y: G.map.stairs.y } : { x: 1.5, y: 1.5 };
     SFX.play('clear');
-    HUD.banner('CLEAR!', G.floor >= FLOORS.length ? '탈출구가 열렸다' : '계단이 나타났다');
+    HUD.banner('CLEAR!', G.floor >= FLOORS.length ? (Rescue.avail() ? '봉인된 방이 열렸다' : '탈출구가 열렸다') : '계단이 나타났다');
+  },
+
+  victory(title) {
+    G.state = 'victory'; SFX.play('victory'); BGM.stop(); Codex.clear();
+    $('victory-title').textContent = title || `탑 ${FLOORS.length}층 돌파!`;
+    $('victory-info').innerHTML = `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${FLOORS.length}층 돌파` + Meta.settleHtml(Meta.settle(true));
+    HUD.show('victory', true);
   },
 
   nextFloor() {
     if (G.floor >= FLOORS.length) {
-      G.state = 'victory'; SFX.play('victory'); BGM.stop(); Codex.clear();
-      $('victory-title').textContent = `탑 ${FLOORS.length}층 돌파!`;
-      $('victory-info').innerHTML = `${CLASSES[G.player.cls].name} Lv.${G.player.lv} · ${FLOORS.length}층 돌파` + Meta.settleHtml(Meta.settle(true));
-      HUD.show('victory', true);
+      if (Rescue.avail()) { Rescue.enter(); return; }  // 40층 첫 돌파: 특별층(봉인된 뱀의 방)
+      this.victory();
       return;
     }
     const cf = FLOORS[G.floor - 1];
@@ -234,7 +240,8 @@ const Game = {
       updateProjectiles(dt);
       updatePoison(dt);
       updateCaveFall(dt);                              // 동굴: 떨어지는 종유석
-      updateThroneTreasure(dt);                        // 알현실: 보물 더미 금화 폭탄
+      updateThroneTreasure(dt);
+      Rescue.update(dt);                               // 특별층: 봉인석 저주·리자드맨 잔당                        // 알현실: 보물 더미 금화 폭탄
       updateArena(dt);                                 // 보스 전장 기믹 (5·10·15·25·30·35층)
       updateHeroFx(dt);                                // 40층 용사: 검은 불길·검은 화상
       updateTraps(dt);
