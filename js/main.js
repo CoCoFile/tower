@@ -174,7 +174,7 @@ const Game = {
     G.prevState = G.state === 'pick' ? 'pick' : 'play';
     G.state = 'paused';
     const p = G.player;
-    $('quit-info').textContent = `${CLASSES[p.cls].name} Lv.${p.lv} · ${G.floor}층까지 올라옴 · 중단해도 지금까지 기록으로 골드를 정산해요`;
+    $('quit-info').textContent = `${CLASSES[p.cls].name} Lv.${p.lv} · ${G.floor}층 · 중단 시 현재 기록으로 골드 정산`;
     HUD.show('quit', true);
   },
   // 장신구 선택 자동/수동 (조작 모드와 별개, 브라우저에 기억)

@@ -244,7 +244,7 @@ const HUD = {
         <div class="fx">${shortOf(A.id, A.udesc || A.desc || '')}</div></div></div>`;
     return `${newRow}<div class="swap-h">교체할 ${kind} 선택 <span>${list.length}/${slotsOf(p, equip)}</span></div>
       <div class="swap-list sw-rows">${list.map(row).join('')}</div>
-      <div class="sw-confirm"><div class="swc-body"><div class="sw-same">교체할 ${kind}를 누르면 세트 효과 변화가 여기에 나와요</div></div></div>
+      <div class="sw-confirm"><div class="swc-body"><div class="sw-same">교체할 ${kind} 선택 시 세트 효과 변화 표시</div></div></div>
       <div class="btns"><button class="swap-ok" disabled>교체</button><button class="swap-skip">획득 안 함</button>${equip ? '' : '<button class="swap-back">← 다른 카드</button>'}</div>`;
   },
   // 불사조 깃털·혹한의 뿔피리 같은 '모든 ○○ 세트 +1' 장신구: 세트 셋을 한 줄씩 n → n±1

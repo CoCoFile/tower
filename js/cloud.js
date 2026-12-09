@@ -55,12 +55,12 @@ const Cloud = {
       this.form = false; this.msg = '';
     } catch (e) {
       const c = (e && e.code) || '';
-      this.msg = c === 'auth/email-already-in-use' ? '이미 있는 아이디예요'
-        : c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials' ? '아이디나 비밀번호가 틀렸어요'
-        : c === 'auth/too-many-requests' ? '시도가 너무 많아요. 잠시 뒤에 다시'
-        : c === 'auth/network-request-failed' ? '인터넷 연결을 확인해 주세요'
-        : c === 'auth/operation-not-allowed' ? '서버에서 아이디 로그인이 아직 꺼져 있어요'
-        : '실패했어요 (' + c.replace('auth/', '') + ')';
+      this.msg = c === 'auth/email-already-in-use' ? '이미 사용 중인 아이디'
+        : c === 'auth/invalid-credential' || c === 'auth/wrong-password' || c === 'auth/user-not-found' || c === 'auth/invalid-login-credentials' ? '아이디 또는 비밀번호 오류'
+        : c === 'auth/too-many-requests' ? '시도 횟수 초과. 잠시 후 다시 시도'
+        : c === 'auth/network-request-failed' ? '인터넷 연결 확인'
+        : c === 'auth/operation-not-allowed' ? '서버 로그인 비활성화 상태'
+        : '실패 (' + c.replace('auth/', '') + ')';
     }
     this.render();
   },
@@ -125,7 +125,7 @@ const Cloud = {
           <input id="acct-id" placeholder="아이디 (한글·영문·숫자 2~12자)" maxlength="12" autocomplete="username" autocapitalize="off" spellcheck="false">
           <input id="acct-pw" type="password" placeholder="비밀번호 (6자 이상)" autocomplete="current-password">
           <div class="acct-btns"><button id="acct-in">로그인</button><button id="acct-new">새 계정 만들기</button><button id="acct-x">닫기</button></div>
-          <div class="acct-msg">${this.msg || '아이디를 잊으면 찾을 수 없어요. 꼭 기억해 두세요'}</div></div>`;
+          <div class="acct-msg">${this.msg || '아이디 분실 시 복구 불가'}</div></div>`;
       el.querySelector('#acct-id').value = idv; el.querySelector('#acct-pw').value = pwv;
       el.querySelector('#acct-in').onclick = () => { SFX.play('click'); this.submit('in'); };
       el.querySelector('#acct-new').onclick = () => { SFX.play('click'); this.submit('new'); };
@@ -134,7 +134,7 @@ const Cloud = {
       return;
     }
     if (!this.user) {
-      el.innerHTML = `<button id="acct-login">👤 로그인</button><span class="acct-st">로그인하면 강화·도감이 계정에 저장돼요</span>`;
+      el.innerHTML = `<button id="acct-login">👤 로그인</button><span class="acct-st">로그인 시 강화·도감 계정 저장</span>`;
       el.querySelector('#acct-login').onclick = () => { SFX.play('click'); this.form = true; this.msg = ''; this.render(); setTimeout(() => { const i = document.getElementById(document.getElementById('acct-id').value ? 'acct-pw' : 'acct-id'); i && i.focus(); }, 0); };
     } else {
       const n = this.userId().replace(/[<>&]/g, '');
