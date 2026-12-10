@@ -36,6 +36,7 @@ const HUD = {
           + skRow('molt', IS_TOUCH ? '보조' : '우클릭', c.molt.name, shortOf('molt', '')) : '') + '</div>'
         + (CLASS_LOCK[id] ? `<div class="cc-lock">🔒 ${CLASS_LOCK[id].text}</div>` : '');
       card.dataset.cls = id;
+      if (classLocked(id)) card.classList.add('locked');   // 처음 켤 때(타이틀이 HUD.show를 안 거치고 뜰 때)도 잠금 표시
       card.onclick = () => { if (classLocked(id)) return; SKILL_SELECT ? this.openSetup(id) : this.quickStart(id); };
       wrap.appendChild(card);
     });
@@ -128,6 +129,7 @@ const HUD = {
 
   // ---------- 레벨업 장신구 선택 ----------
   refreshTitleGold() {
+    document.querySelectorAll('.class-card[data-cls]').forEach(c => c.classList.toggle('locked', classLocked(c.dataset.cls)));   // 클라우드 불러온 뒤에도 잠금 다시 확인
     $('title-gold').innerHTML = `💰 ${Meta.load().gold}`;
     const fl = Meta.startFloors(), cur = Meta.startPick();       // 출발 층 고르기 (강화로 열림)
     $('start-floor').classList.toggle('hidden', fl.length < 2);
