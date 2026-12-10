@@ -33,8 +33,7 @@ const HUD = {
           return d ? skRow(id, lb, d.name, shortOf(id, d.desc)) : '';
         }).join('') : '') +
         (c.molt ? skRow('slide', IS_TOUCH ? '회피' : 'Space', c.dodge.name, shortOf('snake_dancer_dodge', ''))
-          + skRow('molt', IS_TOUCH ? '보조' : '우클릭', c.molt.name, shortOf('molt', '')) : '') + '</div>'
-        + (CLASS_LOCK[id] ? `<div class="cc-lock">🔒 ${CLASS_LOCK[id].text}</div>` : '');
+          + skRow('molt', IS_TOUCH ? '보조' : '우클릭', c.molt.name, shortOf('molt', '')) : '') + '</div>';
       card.dataset.cls = id;
       if (classLocked(id)) card.classList.add('locked');   // 처음 켤 때(타이틀이 HUD.show를 안 거치고 뜰 때)도 잠금 표시
       card.onclick = () => { if (classLocked(id)) return; SKILL_SELECT ? this.openSetup(id) : this.quickStart(id); };
