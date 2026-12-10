@@ -901,7 +901,7 @@ const MINION = { ratio: 0.5, skel: 0.4, boss: 0.3, def: 0.5, cap: 0.9, skelCd: 1
 // 얼음 결정: 하나 = 최대 HP 8% 임시 체력
 const CRYSTAL = { pct: 0.07, regen: 6, regen4: 5, reflect: 0.2, reflect6: 0.4, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20 };
 const FROST_HORN = { cd: 35, mult: 1.5, chill: 5, killCd: 1 };
-const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
+const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5, gainCap: 4 };   // gainCap: 적마다 1초에 쌓이는 화상 최대 (2026-12-10)
 
 const ACC_STAT_TEXT = {
   atk: v => `공격 +${Math.round(v)}`, fireAtk: v => `화기 속성 +${Math.round(v)}`, iceAtk: v => `냉기 속성 +${Math.round(v)}`, voltAtk: v => `뇌기 속성 +${Math.round(v)}`, def: v => `방어 +${Math.round(v)}`, hp: v => `최대 HP +${Math.round(v)}`, crit: v => `치명 +${Math.round(v * 100)}%`,
