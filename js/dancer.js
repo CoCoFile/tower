@@ -60,6 +60,7 @@ function updateDancer(p, dt) {
       spawnParticles(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, { n: 1, color: ['#ff9eb5', '#ffd0dc', '#fff'], speed: 0.8, up: 1.2, z: 0.5, grav: 1, life: 0.5, size: 3 });
     }
     if (p.petalT <= 0) { p.petalT = 0; if (p.anim && p.anim.key === 'dance') p.anim = null; }
+    else if (!(p.dodgeT > 0) && (!p.anim || G.time - p.anim.t0 >= p.anim.dur)) p.anim = { key: 'dance', t0: G.time, dur: p.petalT, loop: true };   // 회피·탈피 뒤 다시 춤
   }
 }
 

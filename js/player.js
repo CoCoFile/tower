@@ -201,7 +201,7 @@ function consumeStealth(p, isSkill) {
 }
 
 function tryBasicAttack(p, t) {
-  if (p.atkCd > 0 || p.blocking || !t || t.dead) return false;
+  if (p.atkCd > 0 || p.blocking || !t || t.dead || p.petalT > 0) return false;   // 꽃잎 춤 중엔 평타 없음 (이동·회피는 됨)
   if (dist(p, t) > p.range + 0.05) return false;
   const c = CLASSES[p.cls];
   p.atkCd = 1 / (p.atkSpd * accAtkSpdMul(p) * (p.talRushT > 0 ? 1.25 : 1));
