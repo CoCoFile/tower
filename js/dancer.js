@@ -58,7 +58,7 @@ function updateDancer(p, dt) {
     if (p.petalTick <= 0) {
       p.petalTick += sk.tick;
       let any = false;
-      // 1초마다 한 번 크게 (2026-12-10 사용자: 0.25초 잦은 타격은 장신구 적중 효과가 너무 많이 붙음)
+      // 0.5초마다 (2026-12-10 사용자: 1초 → 0.5초 텀)
       for (const e of G.enemies) if (!e.dead && !e.submerged && dist(e, w) <= sk.aoe + 0.3 * (e.data.size || 1)) {
         applyHit(p, e, sk.mult * (p.petalM || 1));
         any = true;
