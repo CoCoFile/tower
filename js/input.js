@@ -134,6 +134,8 @@ const Input = {
       if (G.state === 'talk' && e.code === 'Escape') { Talk.end(); return; }
       if (G.state === 'loot' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); HUD.closeLoot(); return; }
       if (G.state === 'pick' && e.code === 'KeyR' && !G.detailOpen) { HUD.rerollPick(); return; }   // 레벨업 창: R = 다시 뽑기
+      { const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code);   // 레벨업 창: 1~4 = 그 번호 카드 선택 (2026-12-10)
+        if (m && G.state === 'pick' && !G.detailOpen && !G.swapNew && G.pickChoices && G.pickChoices[+m[1] - 1]) { e.preventDefault(); if (!HUD.guarded()) HUD.choosePick(G.pickChoices[+m[1] - 1]); return; } }
       if (e.code === 'KeyI') { if (G.equipOpen) Game.closeEquip(); else Game.openEquip(); return; }
       if (G.equipOpen && e.code === 'Escape') { Game.closeEquip(); return; }
       if (G.state !== 'play') return;

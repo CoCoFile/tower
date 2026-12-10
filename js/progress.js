@@ -480,10 +480,24 @@ const PrepUI = {
     const MO = Mastery.owned().sort((x, y) => (Fav.mast(y) ? 1 : 0) - (Fav.mast(x) ? 1 : 0));
     if (MO.length) {
       const sel = Mastery.pick();
-      T.push({ id: 'mast', name: '숙련', badge: sel ? '1' : '', html: `<div class="psec">1개 들고 출발 <small>${document.body.classList.contains('touch') ? '꾹 누르면' : '우클릭'} 자세히</small></div><div class="mpick">${MO.map(id => {
+      // 속성 하위 탭(화기·냉기·뇌기) + 세트별 묶음 (2026-12-10 사용자: "카테고리별로 나누고")
+      const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기']].filter(([k]) => MO.some(id => ACC_BY_ID[id].el === k));
+      if (!ELS.some(([k]) => k === this.mel)) this.mel = (sel && ELS.find(([k]) => ACC_BY_ID[sel].el === k) || ELS[0])[0];
+      const LINES = Object.assign({}, FIRE_LINES, ICE_LINES, VOLT_LINES), order = Object.keys(LINES), RO = { sig: 0, epic: 1, rare: 2, common: 3 };
+      const list = MO.filter(id => ACC_BY_ID[id].el === this.mel).sort((x, y) => {
+        const fa = Fav.mast(x) ? 0 : 1, fb = Fav.mast(y) ? 0 : 1, a = ACC_BY_ID[x], b = ACC_BY_ID[y];
+        return fa - fb || (a.line ? order.indexOf(a.line) : 99) - (b.line ? order.indexOf(b.line) : 99) || (RO[a.rarity] ?? 4) - (RO[b.rarity] ?? 4);
+      });
+      const groups = [];
+      for (const id of list) { const k = Fav.mast(id) ? 'fav' : ACC_BY_ID[id].line || 'shared'; let g = groups.find(q => q.k === k); if (!g) groups.push(g = { k, ids: [] }); g.ids.push(id); }
+      const card = id => {
         const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common;
         return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${Fav.mark(Fav.mast(id))}${a.name}</b><small>${mastPct(Mastery.lv(id)) ? `숙련 +${Math.round(mastPct(Mastery.lv(id)) * 100)}%` : '숙련'}</small></div>`;
-      }).join('')}</div>` });
+      };
+      const selTxt = sel ? `<b style="color:${(RARITY[ACC_BY_ID[sel].rarity] || RARITY.common).color}">${ACC_BY_ID[sel].name}</b>` : '없음';
+      T.push({ id: 'mast', name: '숙련', badge: sel ? '1' : '', html: `<div class="psec">1개 들고 출발 · 선택 ${selTxt} <small>${document.body.classList.contains('touch') ? '꾹 누르면' : '우클릭'} 자세히</small></div>`
+        + (ELS.length > 1 ? `<div class="msub">${ELS.map(([k, nm]) => `<button data-pmel="${k}" class="${this.mel === k ? 'on' : ''}">${nm} <span class="msub-c">${MO.filter(id => ACC_BY_ID[id].el === k).length}</span>${sel && ACC_BY_ID[sel].el === k ? ' <span class="mtab-n">✔</span>' : ''}</button>`).join('')}</div>` : '')
+        + groups.map(g => `<div class="mline">${g.k === 'fav' ? '★ 즐겨찾기' : LINES[g.k] ? `${LINES[g.k].icon || ''} ${LINES[g.k].name}` : '공용'}</div><div class="mpick">${g.ids.map(card).join('')}</div>`).join('') });
     }
     const B = Shop.bless, bc = BLESS_COST(Shop.blessN);
     if (Shop.blessOn()) T.push({ id: 'bless', name: '축복', badge: B ? B.icon : '', html: `<div class="psec">한 판에 하나</div>
@@ -501,6 +515,7 @@ const PrepUI = {
     body.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const id = b.dataset.inc; Shop.cart[id] = (Shop.cart[id] || 0) + 1; SFX.play('click'); re(); });
     body.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const id = b.dataset.dec; Shop.cart[id] = Math.max(0, (Shop.cart[id] || 0) - 1); SFX.play('click'); re(); });
     Talent.bind(body, re);
+    body.querySelectorAll('[data-pmel]').forEach(b => b.onclick = () => { if (this.mel === b.dataset.pmel) return; this.mel = b.dataset.pmel; body.scrollTop = 0; SFX.play('click'); this.render(); });
     body.querySelectorAll('[data-mp]').forEach(c => bindPress(c, () => { Mastery.setPick(c.dataset.mp); SFX.play('pick'); re(); },
       () => { SFX.play('click'); ItemDetail.mast(c.dataset.mp, () => this.render(), true); }));
     // 장비: 왼쪽 클릭 = 장착 칸 ↔ 보관함, 오른쪽 클릭(꾹) = 자세히 (즐겨찾기·폐기는 그 창에서)

@@ -172,7 +172,7 @@ const HUD = {
     $('pick-list').innerHTML = G.pickChoices.map((a, i) => {
       const R = RARITY[a.rarity] || RARITY.common;
       return `<div class="pick-card pick-row rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${R.color}">
-        <div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.comboBadge(p, a)}</div>
+        ${document.body.classList.contains('touch') ? '' : `<span class="pick-key">${i + 1}</span>`}<div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.comboBadge(p, a)}</div>
         <div class="pr-body">
           <div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a)}</div>
           <div class="st">${accStatText(a)}</div>
