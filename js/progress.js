@@ -391,6 +391,15 @@ const Shop = {
 };
 
 // 출발 준비 창 (직업 고른 뒤): 보스 장비 장착 · 저주 상쇄 · 소모품 · 축복 → 출발
+// 왼쪽 클릭 = 원래 동작, 오른쪽 클릭(폰은 꾹 누르기) = 자세히
+function bindPress(el, onClick, onDetail) {
+  let lp = 0, fired = 0;
+  const detail = e => { if (e) e.preventDefault(); if (Date.now() - fired < 600) return; fired = Date.now(); onDetail(); };
+  el.oncontextmenu = detail;
+  el.addEventListener('touchstart', () => { clearTimeout(lp); lp = setTimeout(() => detail(), 450); }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach(t => el.addEventListener(t, () => clearTimeout(lp), { passive: true }));
+  el.onclick = e => { if (Date.now() - fired < 600) return; onClick(e); };
+}
 // 즐겨찾기: 숙련 장신구 = Meta.d.fav[id], 보스 장비 = 장비마다 it.fav. 목록 맨 앞으로
 const Fav = {
   mast(id) { return !!(Meta.load().fav || {})[id]; },
@@ -463,7 +472,7 @@ const PrepUI = {
       const g = Gear.d(), S = Gear.slots();
       g.box.sort((x, y) => (y.fav ? 1 : 0) - (x.fav ? 1 : 0));   // 즐겨찾기 먼저
       T.push({ id: 'gear', name: '보스 장비', badge: `${g.eq.length}/${S}`,
-        html: `<div class="psec">장착 ${g.eq.length}/${S} <small>장착한 채 출발 시 1회 소모 · 누르면 자세히</small> <button id="gear-auto" class="mini">자동 장착</button></div>
+        html: `<div class="psec">장착 ${g.eq.length}/${S} <small>장착한 채 출발 시 1회 소모 · ${document.body.classList.contains('touch') ? '꾹 누르면' : '우클릭'} 자세히</small> <button id="gear-auto" class="mini">자동 장착</button></div>
         <div class="gwrap"><div class="gbox eq">${g.eq.map((it, i) => Gear.chip(it, 'eq', i)).join('')}${'<div class="gchip empty">빈 칸</div>'.repeat(Math.max(0, S - g.eq.length))}</div>
         <div class="gsub">보관함 ${g.box.length}/${GEAR_BOX}</div>
         <div class="gbox">${g.box.map((it, i) => Gear.chip(it, 'box', i)).join('') || '<div class="dim">비어 있음</div>'}</div></div>` });
@@ -471,7 +480,7 @@ const PrepUI = {
     const MO = Mastery.owned().sort((x, y) => (Fav.mast(y) ? 1 : 0) - (Fav.mast(x) ? 1 : 0));
     if (MO.length) {
       const sel = Mastery.pick();
-      T.push({ id: 'mast', name: '숙련', badge: sel ? '1' : '', html: `<div class="psec">1개 들고 출발 <small>누르면 자세히</small></div><div class="mpick">${MO.map(id => {
+      T.push({ id: 'mast', name: '숙련', badge: sel ? '1' : '', html: `<div class="psec">1개 들고 출발 <small>${document.body.classList.contains('touch') ? '꾹 누르면' : '우클릭'} 자세히</small></div><div class="mpick">${MO.map(id => {
         const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common;
         return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${Fav.mark(Fav.mast(id))}${a.name}</b><small>${mastPct(Mastery.lv(id)) ? `숙련 +${Math.round(mastPct(Mastery.lv(id)) * 100)}%` : '숙련'}</small></div>`;
       }).join('')}</div>` });
@@ -492,13 +501,17 @@ const PrepUI = {
     body.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const id = b.dataset.inc; Shop.cart[id] = (Shop.cart[id] || 0) + 1; SFX.play('click'); re(); });
     body.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const id = b.dataset.dec; Shop.cart[id] = Math.max(0, (Shop.cart[id] || 0) - 1); SFX.play('click'); re(); });
     Talent.bind(body, re);
-    body.querySelectorAll('[data-mp]').forEach(c => c.onclick = () => { SFX.play('click'); ItemDetail.mast(c.dataset.mp, () => this.render(), true); });
-    // 장비: 누르면 자세히 (장착·보관·즐겨찾기·폐기는 그 창에서)
+    body.querySelectorAll('[data-mp]').forEach(c => bindPress(c, () => { Mastery.setPick(c.dataset.mp); SFX.play('pick'); re(); },
+      () => { SFX.play('click'); ItemDetail.mast(c.dataset.mp, () => this.render(), true); }));
+    // 장비: 왼쪽 클릭 = 장착 칸 ↔ 보관함, 오른쪽 클릭(꾹) = 자세히 (즐겨찾기·폐기는 그 창에서)
     const g = Gear.d();
-    body.querySelectorAll('.gchip[data-w]').forEach(c => c.onclick = () => {
+    body.querySelectorAll('.gchip[data-w]').forEach(c => {
       const it = (c.dataset.w === 'eq' ? g.eq : g.box)[+c.dataset.i];
       if (!it) return;
-      this.warn = ''; SFX.play('click'); ItemDetail.gear(it, () => this.render());
+      bindPress(c, () => {
+        const ok = c.dataset.w === 'eq' ? Gear.toBox(it) : Gear.toEq(it);
+        if (ok) { SFX.play('pick'); re(); } else { SFX.play('click'); this.warn = c.dataset.w === 'eq' ? '보관함이 꽉 참' : '장착 칸이 꽉 참'; this.render(); }
+      }, () => { this.warn = ''; SFX.play('click'); ItemDetail.gear(it, () => this.render()); });
     });
     const bb = $('prep-bless'); if (bb) bb.onclick = () => { if (Shop.drawBless()) { SFX.play('loot'); re(); } };
     const cost = Shop.total();
