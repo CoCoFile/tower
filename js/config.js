@@ -71,7 +71,7 @@ const CLASSES = {
     // 무거운 갑옷: 쿨 길고, 느리고 짧게 구르며, 반응이 늦음
     // 완벽 막기: 공격이 닿기 0.2초 안에 막기를 시작하면 피해 0 + 공격한 근접 적 1초 기절
     perfectBlock: { window: 0.2, stun: 1.0 },
-    dodge: { name: '돌진', type: 'roll', cd: 3.0, dur: 0.4, dist: 2.0, iframe: 0.25, react: 0.55, timing: { melee: 0.12, proj: 0.18 } },
+    dodge: { name: '도약', type: 'roll', cd: 3.0, dur: 0.4, dist: 2.0, iframe: 0.25, react: 0.55, timing: { melee: 0.12, proj: 0.18 } },
     growth: { hp: 22, atk: 2.2, def: 2.5 },
     desc: '높은 체력과 방어력. 근접 탱커.',
   },
@@ -239,9 +239,9 @@ const SKILL_LV = { dmg: 0.15, cd: 0.05, max: 5 };
 // 회피기 (Space) — 장착식(현재 전사만). 없는 값은 CFG.DODGE 기본값
 // ------------------------------------------------------------
 const DODGES = {
-  roll:         { name: '돌진', type: 'roll', cd: 2.0, dur: 0.4, dist: 2.2, iframe: 0.35, react: 0.55, timing: { melee: 0.12, proj: 0.18 },
+  roll:         { name: '도약', type: 'roll', cd: 2.0, dur: 0.4, dist: 2.2, iframe: 0.35, react: 0.55, timing: { melee: 0.12, proj: 0.18 },
                   riposte: { window: 1.5, mult: 1.8, cdCut: 1.0 },
-                  desc: '2.2칸 돌진, 무적 0.35초. 돌진 후 1.5초 안 다음 평타 ATK 180% + Q·E 쿨타임 1초 감소' },
+                  desc: '2.2칸 도약, 무적 0.35초. 도약 후 1.5초 안 다음 평타 ATK 180% + Q·E 쿨타임 1초 감소' },
   breakthrough: { name: '돌파', type: 'dash', cd: 2.5, dur: 0.3, dist: 3.0, iframe: 0, guard: 0.5, push: 1.2, react: 0.6, timing: { melee: 0.2, proj: 0.25 },
                   desc: '3칸 돌진, 경로의 적 넉백. 무적 대신 받는 피해 50% 감소' },
   fortress:     { name: '철벽', type: 'fortress', cd: 4.0, dur: 0.6, dist: 0, iframe: 0.6, radius: 1.8, push: 1.2, mult: 0.6, react: 0.6, timing: { melee: 0.3, proj: 0.4 },
@@ -593,7 +593,7 @@ const STORY_UNLOCKS = [
   { id: 'equip',   floor: 15,                    icon: '🛡', name: '보스 장비 · 저주 상쇄 15',    text: '전리품을 다루는 법을 익혔다. 쓰러뜨린 보스의 장비를 거둘 수 있다' },
   { id: 'gold',    boss: 'goblin_king',          icon: '👑', name: '시그니처·공용 장신구 · 축복 · 부활 깃털 · 저주 상쇄 20',    text: '왕의 황금 일부가 손에 들어왔다. 시그니처·공용 장신구가 나오고, 축복을 뽑고 부활 깃털을 쓸 수 있다' },
   { id: 'mastery', boss: 'lizard_assassin_boss', icon: '🔨', name: '장신구 숙련 · 저주 상쇄 25',  text: '그림자 무리의 기술을 엿보았다. 다뤄 본 장신구의 효과를 영구히 끌어올릴 수 있다' },
-  { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '돌진 2회 · 저주 상쇄 30',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 돌진을 2번 이어서 쓸 수 있다' },
+  { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '도약 2회 · 저주 상쇄 30',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 도약을 2번 이어서 쓸 수 있다' },
   { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장 · 저주 상쇄 35', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },
   { id: 'hero',    boss: 'lizard_hero',          icon: '⚔', name: '저주 상쇄 40 · 장신구 칸 20 · 장비 칸 4', text: '용사가 실력을 인정했다. 남은 저주를 끊어 낼 힘이 생겼다' },
 ];
