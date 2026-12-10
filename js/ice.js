@@ -64,7 +64,7 @@ function freezeEnemy(p, e) {
 function storeChillDmg(e, dmg, opt) {
   const p = G.player;
   if (!p || opt.stored || !hasFx(p, 'absZero')) return;
-  e.chillStore = Math.min((e.chillStore || 0) + dmg * 0.5 * fxLv(p, 'absZero'), p.atk * 3 * fxLv(p, 'absZero'));   // 상한: 내 공격력 3배
+  e.chillStore = Math.min((e.chillStore || 0) + dmg * 0.3 * fxLv(p, 'absZero'), p.atk * 2 * fxLv(p, 'absZero'));   // 상한: 내 공격력 3배
 }
 // 냉기 피해 직접 주기 (반사·저장 폭발 등 정해진 양)
 function dealIce(p, t, amount, opt) {
@@ -133,7 +133,7 @@ function iceOnSkill(p, t) {
     const near = G.enemies.filter(e => !e.dead && !e.data.totem && dist(e, p) <= 6).sort((a, b) => dist(a, p) - dist(b, p));
     for (let i = 0, ni = Math.round(3 * fxLv(p, 'icicle')); i < ni && near.length; i++) {
       const e = near[i % near.length];
-      G.delayed.push({ t: 0.06 * i, fn: () => { if (!e.dead) fireProjectile(p, { target: e, speed: 12, mult: 0.4, kind: 'icicle', color: '#cfefff', size: 5, hitOpt: { fx: true, ice: true, chill: 1 } }); } });
+      G.delayed.push({ t: 0.06 * i, fn: () => { if (!e.dead) fireProjectile(p, { target: e, speed: 12, mult: 0.2, kind: 'icicle', color: '#cfefff', size: 5, hitOpt: { fx: true, ice: true, chill: 1 } }); } });
     }
   }
   if (hasFx(p, 'frostGrip') && !(G.time < (p.gripNext || 0)) && (p.minions || []).filter(m => !m.dead).length < minionCap(p)) {

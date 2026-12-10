@@ -735,7 +735,7 @@ const ACCESSORIES = [
   //      화염과 같은 구조: 세트마다 일반 4 · 레어 3 · 영웅 1 + 시그니처 1. 세트끼리 직접 연계 없음 (한기만 같이 씀)
   // ① 절대영도: 한기를 쌓아 느리게 → 얼리고 → 깨뜨림
   { id: 'frost_ring',   el: 'ice', line: 'zero', rarity: 'common', name: '서리 반지',     stat: { def: 3 }, fx: 'frostEdge',
-    desc: '한기 오라 안의 적에게 1초마다 냉기 피해 ATK 15%' },
+    desc: '한기 오라 안의 적에게 1초마다 냉기 피해 ATK 10%' },
   { id: 'ice_crystal',  el: 'ice', line: 'zero', rarity: 'common', name: '얼음 결정',     stat: { atk: 1, iceAtk: 30 },
     desc: '냉기 속성 +30 (냉기 속성 1당 내 냉기 피해 +1%: 오라·깨짐·반사·뿔피리 포함, 망자 피해는 제외)' },
   { id: 'chill_charm',  el: 'ice', line: 'zero', rarity: 'common', name: '한기 부적',     stat: { hp: 20 }, fx: 'chillBasic',
@@ -743,7 +743,7 @@ const ACCESSORIES = [
   { id: 'freeze_stone', el: 'ice', line: 'zero', rarity: 'common', name: '빙결석',        stat: { crit: 0.04 }, fx: 'freezeStone',
     desc: '한기 최대 중첩 10 → 8 (깨짐·서리 균열 조건도 8중첩으로)' },
   { id: 'icicle_pouch', el: 'ice', line: 'zero', rarity: 'rare',   name: '고드름 주머니', stat: { skillDmg: 0.08 }, fx: 'icicle',
-    desc: '스킬 사용 시 주변 적에게 고드름 3발 (각 ATK 40% 냉기 + 한기 1중첩)' },
+    desc: '스킬 사용 시 주변 적에게 고드름 3발 (각 ATK 20% 냉기 + 한기 1중첩)' },
   { id: 'frost_mist',   el: 'ice', line: 'zero', rarity: 'rare',   name: '서리 안개',     stat: { atk: 2 }, fx: 'frostMist',
     desc: '한기 5중첩 이상인 적 주변 2칸의 다른 적에게 1초마다 한기 1중첩 전이' },
   { id: 'ice_mail',     el: 'ice', line: 'zero', rarity: 'rare',   name: '서리 흉갑',     stat: { def: 4 }, fx: 'iceMail',
@@ -751,7 +751,7 @@ const ACCESSORIES = [
   { id: 'winter_king_ring', el: 'ice', line: 'zero', rarity: 'epic', name: '겨울 왕의 반지', stat: { atk: 3 }, fx: 'winterRing',
     desc: '깨짐 피해 +30%, 빙결 시간 0.5 → 0.8초' },
   { id: 'absolute_zero', el: 'ice', line: 'zero', rarity: 'sig',   name: '절대영도',      stat: { atk: 3 }, fx: 'absZero', sig: true,
-    desc: '단독으로 깨짐 활성화. 한기가 쌓여 있는 동안 받은 피해의 50%를 저장했다가 깨질 때 추가로 폭발, 깨짐 범위 +1칸, 주변 적 한기 3 → 5중첩' },
+    desc: '단독으로 깨짐 활성화. 한기가 쌓여 있는 동안 받은 피해의 30%를 저장했다가 깨질 때 추가로 폭발, 깨짐 범위 +1칸, 주변 적 한기 3 → 5중첩' },
   // ② 서리 군주: 한기로 쓰러뜨린 적을 망자로 일으킴 (시간 제한 없음, 다음 층에도 따라옴)
   { id: 'frost_tomb',   el: 'ice', line: 'lord', rarity: 'common', name: '서리 묘비',     stat: { hp: 25 }, fx: 'tomb',
     desc: '망자 HP +30%' },
@@ -864,9 +864,9 @@ const FIRE_LINES = {
 const ICE_LINES = {
   zero:    { name: '절대영도', color: '#9fe8ff', icon: '❄',
     tiers: [ { n: 2, desc: '한기 오라: 내 주변 2칸 적에게 1초마다 한기 1중첩 (안 쌓이면 1초에 1씩 빠짐), 냉기 속성 +20' },
-             { n: 4, desc: '깨짐 활성화: 한기가 최대로 쌓인 적은 0.5초 빙결 후 깨지며 주변 1.5칸에 ATK 150% 냉기 피해 + 주변 적 한기 3중첩 (연쇄)' },
+             { n: 4, desc: '깨짐 활성화: 한기가 최대로 쌓인 적은 0.5초 빙결 후 깨지며 주변 1.5칸에 ATK 60% 냉기 피해 + 주변 적 한기 3중첩 (연쇄)' },
              { n: 6, desc: '오라 +1칸 · 1초마다 한기 2중첩, 서리 균열(한기 최대인 적 받는 피해 +20%), 한기 1중첩마다 적 공격 예고 +5%' },
-             { n: 8, desc: '대붕괴: 깨짐 피해 1.5배, 범위 +1칸' } ] },
+             { n: 8, desc: '대붕괴: 깨짐 피해 1.2배, 범위 +1칸' } ] },
   lord:    { name: '서리 군주', color: '#7ab8ff', icon: '☠',
     tiers: [ { n: 2, desc: '망자 소환: 15초마다 얼음 해골 1기 (최대 2기), 한기 5중첩 이상인 적 처치 시 그 적이 망자로 일어남. 망자 최대 2' },
              { n: 4, desc: '망자 최대 3, 망자 HP·공격력 +50%' },
@@ -901,7 +901,7 @@ const VOLT_LINES = {
 const VOLT = { overEvery: 10, overDur: 4, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, echo: 1.0, chain: { mult: 0.8, mult4: 1.05, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8, perTarget: 3 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩, 4초 (쌓을 때마다 갱신)
 //  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
-const CHILL = { per: 0.07, max: 10, dur: 1.5, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5, auraR: 2, ringMult: 0.15, bigMul: 1.5, bigImm: 5, bigSide: 0.34 };   // dur: 마지막으로 쌓인 뒤 이만큼 지나면 1초에 1씩 빠짐
+const CHILL = { per: 0.07, max: 10, dur: 1.5, bossMul: 0.5, freeze: 0.5, shatterMult: 0.6, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5, auraR: 2, ringMult: 0.1, bigMul: 1.2, bigImm: 5, bigSide: 0.34 };   // dur: 마지막으로 쌓인 뒤 이만큼 지나면 1초에 1씩 빠짐
 // 망자: 원래 적보다 약하게 (사용자: 체력·딜 둘 다). 세트·장신구 보정은 배율에 곱해 더함, 원래 적의 90% 상한
 const MINION = { ratio: 0.5, skel: 0.4, boss: 0.3, def: 0.5, cap: 0.9, skelCd: 15, skelMax: 2, floorHeal: 0.3, revive: 10, gripCd: 3 };
 // 얼음 결정: 하나 = 최대 HP 8% 임시 체력
