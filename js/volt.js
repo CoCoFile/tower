@@ -97,26 +97,32 @@ function chainLightning(p, t, scale) {
   skyBoltFx(t.x, t.y, false);
   applyHit(p, t, m0, Object.assign({ fx: true, volt: true }, hasFx(p, 'residual') ? { dot: 0.1 * fxLv(p, 'residual'), dotDur: 2 } : {}));   // 처음 맞힌 적에 먼저
   SFX.play('zap', 0.5);
+  const cnt = new Map([[t, 1]]);                                       // 한 번 연쇄에 같은 적은 최대 C.perTarget번 (8개 다시 튀기 제한)
   for (let b = 0; b < branches; b++) {
     let cur = t, mult = C.mult * scale * (b ? 0.5 * fxLv(p, 'forkBolt') : 1) * (sig ? 1 : 1 - C.decay), prev = null;   // 두 번째 갈래는 절반
     const hit = new Set([t]);
+    const re = tier >= 4;                                              // 8개: 같은 적에게 다시 튐 (혼자면 그 적에게 다시 떨어짐)
+    const pick = c => G.enemies.filter(e => !e.dead && !e.data.totem && e !== c && (re ? (cnt.get(e) || 0) < C.perTarget : !hit.has(e)) && dist(e, c) <= R);
     for (let i = 0; i < jumps; i++) {
-      let cand = G.enemies.filter(e => !e.dead && !e.data.totem && e !== cur && e !== prev && !hit.has(e) && dist(e, cur) <= R);
+      let cand = pick(cur);
+      if (re && cand.length > 1 && prev) cand = cand.filter(e => e !== prev);   // 바로 직전 적으로는 안 돌아감 (다른 적이 있으면)
+      if (re && !cand.length && !cur.dead && (cnt.get(cur) || 0) < C.perTarget) cand = [cur];   // 혼자 남으면 같은 적에게 다시
       if (b === 1 && i === 0) cand = cand.slice().reverse();               // 두 번째 갈래는 다른 쪽으로
       if (!cand.length) break;
       cand.sort((a, c) => (hasFx(p, 'lightningRod') ? (c.data.boss ? 1 : 0) - (a.data.boss ? 1 : 0) : 0) || dist(a, cur) - dist(c, cur));
       const nx = b === 1 && i === 0 && cand.length > 1 ? cand[1] : cand[0];
       const from = cur, to = nx, m = mult * (hasFx(p, 'lightningRod') && nx.data.boss ? 1 + 0.2 * fxLv(p, 'lightningRod') : 1), last = i === jumps - 1;
-      G.delayed.push({ t: 0.05 * (i + 1), fn: () => {
+      G.delayed.push({ t: 0.07 * (i + 1), fn: () => {
         if (to.dead) return;
-        addEffect({ type: 'bolt', x: from.x, y: from.y, x2: to.x, y2: to.y, max: 0.26, color: Math.random() < 0.5 ? '#ffffff' : VOLT_COLOR, r: 0, w: 1.1 });
+        if (from === to) skyBoltFx(to.x, to.y, false);                    // 같은 적에게 다시: 위에서 내리꽂힘
+        else addEffect({ type: 'bolt', x: from.x, y: from.y, x2: to.x, y2: to.y, max: 0.26, color: Math.random() < 0.5 ? '#ffffff' : VOLT_COLOR, r: 0, w: 1.1 });
         applyHit(p, to, m, Object.assign({ fx: true, volt: true }, hasFx(p, 'residual') ? { dot: 0.1 * fxLv(p, 'residual'), dotDur: 2 } : {}));
       } });
-      hit.add(nx); prev = cur; cur = nx;
-      mult = sig ? mult * (1 + 0.1 * fxLv(p, 'thunderChain')) : tier >= 4 ? mult : mult * (1 - C.decay);   // 8개: 감소 없음
-      if (i === jumps - 1 || !G.enemies.some(e => !e.dead && e !== cur && !hit.has(e) && dist(e, cur) <= R)) {
+      hit.add(nx); cnt.set(nx, (cnt.get(nx) || 0) + 1); prev = cur; cur = nx;
+      mult = sig ? mult * (1 + 0.1 * fxLv(p, 'thunderChain')) : mult * (1 - C.decay);
+      if (i === jumps - 1 || !pick(cur).length && !(re && (cnt.get(cur) || 0) < C.perTarget)) {
         const end = cur, em = mult;
-        G.delayed.push({ t: 0.05 * (i + 2), fn: () => {
+        G.delayed.push({ t: 0.07 * (i + 2), fn: () => {
           if (tier >= 3 && !b) {                                       // 6개: 끝 자리 폭발 (첫 갈래만)
             voltBurstFx(end.x, end.y, 1.5, 0.5, true);
             for (const e of G.enemies) if (!e.dead && dist(e, end) <= 1.5) applyHit(p, e, C.endBurst * scale, { fx: true, volt: true });

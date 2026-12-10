@@ -889,7 +889,7 @@ const VOLT_LINES = {
     tiers: [ { n: 2, desc: '스킬이 처음 맞힌 적에 번개 ATK 80% → 주변 2.5칸 적에게 차례로 4번 튐 (튈 때마다 -15%, 스킬 한 번에 1번)' },
              { n: 4, desc: '연쇄 위력 80% → 105%, 튀는 횟수 +2' },
              { n: 6, desc: '연쇄가 끝나는 적 자리에서 번개 폭발 (주변 1.5칸 ATK 80%)' },
-             { n: 8, desc: '튈 때 피해 감소 없음' } ] },
+             { n: 8, desc: '같은 적에게도 다시 튐 (연쇄 한 번에 같은 적은 최대 3번, 적이 하나뿐이면 그 적에게 다시 떨어짐)' } ] },
   gale:  { name: '질풍', color: '#9fd8ff', icon: '💨',
     tiers: [ { n: 2, desc: '회피가 번개 돌진으로 바뀜 (앞으로 3칸, 0.2초): 지나간 적 ATK 60% 뇌기' },
              { n: 4, desc: '회피 쿨타임 -25%, 돌진 후 2초 이동 속도 +20%' },
@@ -898,7 +898,7 @@ const VOLT_LINES = {
 };
 // 과부하: overEvery초마다 저절로 overDur초, 스킬에 맞은 적마다 낙뢰 overBolt (2026-12-10 전하 없앰)
 // 연쇄 번개: 스킬 한 번에 1번 — 처음 맞힌 적 mult → jumps번 튐(decay씩 감소), 4개 mult4, 6개 끝 폭발 endBurst
-const VOLT = { overEvery: 10, overDur: 4, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, echo: 1.0, chain: { mult: 0.8, mult4: 1.05, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
+const VOLT = { overEvery: 10, overDur: 4, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, echo: 1.0, chain: { mult: 0.8, mult4: 1.05, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8, perTarget: 3 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩, 4초 (쌓을 때마다 갱신)
 //  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
 const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5 };
