@@ -57,7 +57,7 @@ const SPRITE_FILES = {
 //  모든 애니메이션은 정지/걷기 이미지와 같은 배율로 그려짐 → 시트끼리 픽셀 크기를 맞춰 만들 것
 //  시트가 없으면 정지 이미지로 대체 모션 (걷기: 통통 튀기 / 구르기: 한 바퀴 회전)
 const SPRITE_ANIMS = {
-  snake_dancer: {   // 뱀 무희 (원본 art/units/기녀/, 처리 /home/claude/snake/proc.py — 초록 배경 빼고 삿갓 너비로 크기 맞춤, 대쉬·탈피 앞 3장은 왼쪽을 봐서 뒤집음)
+  snake_dancer: {   // 뱀 무희 (원본 art/units/snake_dancer/, 처리 /home/claude/snake/proc.py — 초록 배경 빼고 삿갓 너비로 크기 맞춤, 대쉬·탈피 앞 3장은 왼쪽을 봐서 뒤집음)
     walk: { file: 'assets/units/snake_dancer/walk.png', frames: 8, fps: 10, pad: 10 },
     attack: { file: 'assets/units/snake_dancer/attack.png', frames: 8, windup: 2, dur: 0.5, pad: 15 },
     attack2: { file: 'assets/units/snake_dancer/attack2.png', frames: 7, windup: 2, dur: 0.6, pad: 25 },
