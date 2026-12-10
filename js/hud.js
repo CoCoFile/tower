@@ -60,9 +60,9 @@ const HUD = {
     $('autoset-clear').onclick = () => { SFX.play('click'); setAutoSets([]); AutoSetUI.render(); };
     $('talk-skip').onclick = e => { e.stopPropagation(); SFX.play('click'); Talk.end(); };
     $('talk-box').onclick = () => Talk.next();
-    $('loot-store').onclick = () => this.lootStore();
-    $('loot-equip').onclick = () => this.lootEquip();
-    $('loot-drop').onclick = () => this.lootDo('drop');
+    $('loot-store').onclick = () => { if (!this.guarded()) this.lootStore(); };
+    $('loot-equip').onclick = () => { if (!this.guarded()) this.lootEquip(); };
+    $('loot-drop').onclick = () => { if (!this.guarded()) this.lootDo('drop'); };
     $('quit-yes').onclick = () => { this.show('quit', false); const r = Meta.settle(false); Game.toTitle(); if (r) this.banner(`💰 +${r.sum} 골드`, '중단 정산'); };
     $('quit-no').onclick = () => { this.show('quit', false); if (G.state === 'paused') G.state = G.prevState || 'play'; };
     $('pick-auto-chk').onchange = e => Game.setAccAuto(e.target.checked);
@@ -73,7 +73,7 @@ const HUD = {
     $('pick-reroll').onclick = () => this.rerollPick();
     $('pick-skip').onclick = () => this.skipPick();
     $('accd-close').onclick = () => this.closeAccDetail();
-    $('accd-pick').onclick = () => { const a = G.detailAcc; this.closeAccDetail(); if (a && G.state === 'pick') this.choosePick(a); };
+    $('accd-pick').onclick = () => { if (this.guarded()) return; const a = G.detailAcc; this.closeAccDetail(); if (a && G.state === 'pick') this.choosePick(a); };
     $('btn-meta-dead').onclick = () => MetaUI.open('dead');
     $('btn-meta-win').onclick = () => MetaUI.open('victory');
     $('meta-close').onclick = () => { SFX.play('click'); const d = Meta.load(); if (d.refund) { delete d.refund; Meta.save(); } MetaUI.close(); };
@@ -134,7 +134,11 @@ const HUD = {
     $('start-floor').innerHTML = '출발 층 ' + fl.map(f => `<button data-n="${f.n}" class="${f.n === cur ? 'on' : ''}">${f.n}층${f.lv > 1 ? ` <small>Lv${f.lv}</small>` : ''}</button>`).join('');
     $('start-floor').querySelectorAll('button').forEach(b => b.onclick = () => { SFX.play('click'); Meta.setStart(+b.dataset.n); this.refreshTitleGold(); });
   },
+  // 창이 막 뜬 직후의 누름은 무시 (화면을 연타하다 카드가 잘못 골리는 것 막기)
+  guardOn(el) { this.guardAt = performance.now(); if (el) { el.classList.add('guard'); setTimeout(() => el.classList.remove('guard'), CFG.PICK_GUARD * 1000); } },
+  guarded() { return performance.now() - (this.guardAt || 0) < CFG.PICK_GUARD * 1000; },
   openPick(p) {
+    this.guardOn($('pick'));
     G.state = 'pick';
     G.pickChoices = rollAccChoices(p);
     G.swapNew = null;
@@ -176,7 +180,7 @@ const HUD = {
         <button class="pr-more" data-i="${i}">자세히</button></div>`;
     }).join('');
     $('pick-list').querySelectorAll('.pr-more').forEach(b => b.onclick = e => { e.stopPropagation(); SFX.play('click'); this.openAccDetail(G.pickChoices[+b.dataset.i]); });
-    $('pick-list').querySelectorAll('.pick-card').forEach(el => el.onclick = () => this.choosePick(G.pickChoices[+el.dataset.i]));
+    $('pick-list').querySelectorAll('.pick-card').forEach(el => el.onclick = () => { if (!this.guarded()) this.choosePick(G.pickChoices[+el.dataset.i]); });
     $('pick-swap').innerHTML = ''; $('pick-list').classList.remove('hidden'); $('pick-sub').classList.remove('hidden');
     if (typeof fitOverlay === 'function') fitOverlay($('pick'));
   },
@@ -310,7 +314,7 @@ const HUD = {
   },
   // ---------- 보스 장비 획득: 보관 · 장착 · 폐기 ----------
   openLoot(it) {
-    SFX.play('loot');
+    SFX.play('loot'); if (G.state !== 'loot') this.guardOn($('loot'));
     const a = ACC_BY_ID[it.id], R = RARITY[a.rarity] || RARITY.epic, g = Gear.d();
     G.lootIt = it; G.lootMode = null;
     if (G.state !== 'loot') G.lootPrev = G.state;

@@ -21,7 +21,8 @@ const CFG = {
   AUTO_AWARE: { block: 0.65, blockProj: 0.55, aoe: 0.7, curse: 0.45, raid: 0.7, dodgeShare: 0.5, delay: 0.15 },
   POOL_SLOW: 0.7,                      // 늪 물웅덩이 안 이동 속도 (리자드맨 빼고)
   MOVE_ATK_SLOW: 1,           // 수동: 움직이며 평타 휘두르는 동안 이동 속도 (2026-12-08 사용자: 감속 없앰)
-  AUTO_BASIC_R: 1.0,          // 수동 조작: 서 있을 때 사거리 + 이 거리 안 적을 자동으로 평타
+  AUTO_BASIC_R: 1.0,
+  PICK_GUARD: 0.7,            // 레벨업·보스 장비 창이 뜬 직후 이 시간(초) 동안은 눌러도 안 골림          // 수동 조작: 서 있을 때 사거리 + 이 거리 안 적을 자동으로 평타
   // 쿼터뷰 타일 크기 (화면 픽셀)
   TILE_W: 64,
   TILE_H: 32,
@@ -223,8 +224,8 @@ const SKILLS = {
     desc: '부채를 크게 펼쳐 앞쪽 부채꼴 4.6칸에 ATK 140% + 적을 한곳으로 몰아 모음',
   },
   petal: {
-    id: 'petal', name: '꽃잎 춤', mult: 0.35, cd: 11, range: 5.5, aoe: 2.1, self: true, dur: 3, tick: 0.25, chaseR: 9, chaseSpd: 1.35,
-    desc: '3초 동안 춤추며 적을 쫓아감(이속 +35%), 몸 둘레 2.1칸 꽃잎 회오리 0.25초마다 ATK 35%',
+    id: 'petal', name: '꽃잎 춤', mult: 0.35, cd: 11, range: 5.5, aoe: 1.5, self: true, dur: 3.5, tick: 0.25, chaseR: 9, chaseSpd: 5,
+    desc: '3.5초 동안 춤추면 꽃잎 바람이 따로 적을 쫓아가며 1.5칸 안을 0.25초마다 ATK 35% (춤추는 동안 이동·회피 가능, 평타 없음)',
   },
 };
 

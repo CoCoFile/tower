@@ -223,8 +223,6 @@ function autoControl(p, dt) {
     if ((threat.kind === 'melee' && (p.dodgeCd > 0 || !mpOk)) || threat.kind === 'aoe') { moveAway(p, threat.away || threat.src, dt); return; }   // 못 구르면 뒤로 물러남 (장판은 걸어서라도 빠짐)   // 못 구르면 뒤로 물러남
   }
 
-  // 뱀 무희 꽃잎 춤: 위협 처리(회피·탈피) 뒤에 적을 쫓아감, HP가 낮으면 쫓지 않고 거리 유지
-  if (p.petalT > 0 && p.hp > p.maxHp * 0.45 && petalChase(p, dt)) return;
   // 원거리 직업은 방어/회피 모드에서 근접 적과 거리 유지(카이팅)
   if (ranged && mode !== 'atk') {
     let near = null, nd = 2.2;

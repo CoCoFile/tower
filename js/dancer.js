@@ -45,37 +45,30 @@ function updateDancer(p, dt) {
     }
     G.sheds = G.sheds.filter(s => s.t > -0.4);
   }
-  if (p.petalT > 0) {                                  // 꽃잎 춤: 몸 둘레 꽃잎 회오리
-    const sk = SKILLS.petal;
+  if (p.petalT > 0) {                                  // 꽃잎 춤: 무희는 제자리에서 춤, 꽃잎 바람이 따로 적을 쫓아가며 벰
+    const sk = SKILLS.petal, w = p.petalW || (p.petalW = { x: p.x, y: p.y });
     p.petalT -= dt; p.petalTick -= dt;
+    // 쫓을 적: 고정 타겟 → 지금 대상 → 바람에서 가장 가까운 적 (무희에게서 chaseR 안)
+    const ok = e => e && !e.dead && !e.submerged && !e.hidden && dist(e, p) <= sk.chaseR;
+    let t = w.tgt;
+    if (!ok(t)) { t = (typeof lockOf === 'function' && lockOf(p)) || p.target; if (!ok(t)) { t = null; let bd = 1e9; for (const e of G.enemies) if (ok(e) && !e.data.totem) { const d = dist(e, w); if (d < bd) { bd = d; t = e; } } } w.tgt = t; }
+    const gx = t ? t.x : p.x, gy = t ? t.y : p.y, n = norm(gx - w.x, gy - w.y);
+    const step = Math.min(n.l, sk.chaseSpd * dt);
+    if (n.l > (t ? 0.15 : 0.8)) { w.x += n.x * step; w.y += n.y * step; }
     if (p.petalTick <= 0) {
       p.petalTick += sk.tick;
       p.skillWin = Math.max(p.skillWin || 0, 0.3);     // 스킬 적중으로 셈
       let any = false;
-      for (const e of G.enemies) if (!e.dead && !e.submerged && dist(e, p) <= sk.aoe) { applyHit(p, e, sk.mult * (p.petalM || 1)); any = true; }
+      for (const e of G.enemies) if (!e.dead && !e.submerged && dist(e, w) <= sk.aoe + 0.3 * (e.data.size || 1)) { applyHit(p, e, sk.mult * (p.petalM || 1)); any = true; }
       if (any) SFX.play('swing', 0.4);
     }
     if (Math.random() < dt * 30) {
-      const a = Math.random() * Math.PI * 2, r = sk.aoe * (0.4 + Math.random() * 0.6);
-      spawnParticles(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, { n: 1, color: ['#ff9eb5', '#ffd0dc', '#fff'], speed: 0.8, up: 1.2, z: 0.5, grav: 1, life: 0.5, size: 3 });
+      const a = Math.random() * Math.PI * 2, r = sk.aoe * (0.3 + Math.random() * 0.7);
+      spawnParticles(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r, { n: 1, color: ['#ff9eb5', '#ffd0dc', '#fff'], speed: 0.8, up: 1.6, z: 0.5, grav: 0.6, life: 0.5, size: 3 });
     }
-    if (p.petalT <= 0) { p.petalT = 0; if (p.anim && p.anim.key === 'dance') p.anim = null; }
+    if (p.petalT <= 0) { p.petalT = 0; p.petalW = null; if (p.anim && p.anim.key === 'dance') p.anim = null; }
     else if (!(p.dodgeT > 0) && (!p.anim || G.time - p.anim.t0 >= p.anim.dur)) p.anim = { key: 'dance', t0: G.time, dur: p.petalT, loop: true };   // 회피·탈피 뒤 다시 춤
   }
-}
-
-// 꽃잎 춤 중 추격: 고정 타겟 → 지금 대상 → 가까운 적 쪽으로 빠르게 따라붙음 (직접 이동 입력이 있으면 그쪽이 우선)
-function petalChase(p, dt) {
-  if (!(p.petalT > 0) || p.rootT > 0) return false;
-  const ok = e => e && !e.dead && !e.submerged && !e.hidden && dist(e, p) <= SKILLS.petal.chaseR;
-  let t = (typeof lockOf === 'function' && lockOf(p)) || p.target;
-  if (!ok(t)) t = nearestEnemy(p, SKILLS.petal.chaseR);
-  if (!ok(t)) return false;
-  const s0 = p.spd; p.spd = s0 * SKILLS.petal.chaseSpd;
-  moveToward(p, t.x, t.y, dt, 0.6);
-  p.spd = s0;
-  p.face = faceFrom(t.x - p.x, t.y - p.y);
-  return true;
 }
 
 // 스킬: player.js tryCastSkill에서 부름
@@ -104,9 +97,9 @@ function dancerCast(p, sk, t, M, aim) {
     return;
   }
   if (sk.id === 'petal') {                             // 꽃잎 춤
-    p.petalT = sk.dur; p.petalTick = 0; p.petalM = M / sk.mult;
+    p.petalT = sk.dur; p.petalTick = 0; p.petalM = M / sk.mult; p.petalW = { x: p.x, y: p.y, tgt: null };
     p.anim = { key: 'dance', t0: G.time, dur: sk.dur, loop: true };
-    addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.4, color: 'rgba(255,170,190,0.8)', r: sk.aoe });
+    addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.4, color: 'rgba(255,170,190,0.8)', r: 1.2 });
   }
 }
 
@@ -126,20 +119,22 @@ function drawSheds(ctx) {
   }
 }
 function drawPetalAura(ctx, p) {
-  if (!(p.petalT > 0)) return;
-  const sk = SKILLS.petal, t = G.time, fade = Math.min(1, p.petalT / 0.3);
+  if (!(p.petalT > 0) || !p.petalW) return;
+  const sk = SKILLS.petal, t = G.time, fade = Math.min(1, p.petalT / 0.3), w = p.petalW;
+  const q = ISO.toScreen(w.x, w.y);
   ctx.save(); ctx.globalAlpha = fade;
-  for (let i = 0; i < 18; i++) {                       // 몸 둘레를 도는 꽃잎
-    const a = t * 4 + i / 18 * Math.PI * 2, r = sk.aoe * (0.55 + 0.4 * ((i * 37) % 10) / 10);
-    const q = ISO.toScreen(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r), h = 18 + 14 * Math.sin(t * 3 + i);
-    ctx.save(); ctx.translate(q.x, q.y - h); ctx.rotate(a * 2 + i);
+  ctx.strokeStyle = 'rgba(191,245,232,0.5)'; ctx.lineWidth = 2;          // 바닥 바람 고리
+  for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.ellipse(q.x, q.y, sk.aoe * 32 * (0.7 + 0.3 * k), sk.aoe * 16 * (0.7 + 0.3 * k), 0, t * 4 + k, t * 4 + k + 4.2); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(232,255,248,0.35)'; ctx.lineWidth = 3;         // 위로 감겨 오르는 회오리 결
+  for (let k = 0; k < 4; k++) { const h = 14 + k * 16, rr = (0.45 + k * 0.17) * sk.aoe; ctx.beginPath(); ctx.ellipse(q.x, q.y - h, rr * 26, rr * 9, 0, t * 6 + k * 1.3, t * 6 + k * 1.3 + 3.6); ctx.stroke(); }
+  for (let i = 0; i < 22; i++) {                       // 회오리를 도는 꽃잎
+    const a = t * 5 + i / 22 * Math.PI * 2, f = ((i * 37) % 10) / 10, r = sk.aoe * (0.35 + 0.6 * f);
+    const s2 = ISO.toScreen(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r), h = 10 + 56 * ((i * 53 % 17) / 17) + 6 * Math.sin(t * 3 + i);
+    ctx.save(); ctx.translate(s2.x, s2.y - h); ctx.rotate(a * 2 + i);
     ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ff9eb5' : '#ffc6d4';
     ctx.beginPath(); ctx.ellipse(0, 0, 5, 2.4, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
-  const q = ISO.toScreen(p.x, p.y);                    // 바닥 바람 고리
-  ctx.strokeStyle = 'rgba(191,245,232,0.45)'; ctx.lineWidth = 2;
-  for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.ellipse(q.x, q.y, sk.aoe * 32 * (0.7 + 0.3 * k), sk.aoe * 16 * (0.7 + 0.3 * k), 0, t * 3 + k, t * 3 + k + 4.2); ctx.stroke(); }
   ctx.restore();
 }
 // 부채 바람 칼날 (평타 투사체)

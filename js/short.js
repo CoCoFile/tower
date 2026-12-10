@@ -44,7 +44,7 @@ const SHORT = {
   // ----- 전사 기술 -----
   smash: '내려찍기 + 기절', spin: '주변 범위 베기', rage: 'HP 소모 강타', bloodwhirl: '흡혈 범위 베기',
   bash: '전방 강타 + 기절', shieldthrow: '방패 투척', charge: '돌진 + 넉백', flurry: '4연타',
-  gust: '부채꼴 바람 + 적 몰아 모음', petal: '꽃잎 회오리를 두르고 적 추격', snake_dancer_dodge: '빠르게 미끄러져 회피', molt: '허물을 미끼로 두고 빠짐',
+  gust: '부채꼴 바람 + 적 몰아 모음', petal: '꽃잎 바람이 적을 쫓아가며 벰', snake_dancer_dodge: '빠르게 미끄러져 회피', molt: '허물을 미끼로 두고 빠짐',
   roll: '회피 + 다음 평타 강화', breakthrough: '돌진 + 넉백', fortress: '무적 후 주변 넉백', slashdash: '회피하며 베기',
   block: '받는 피해 70% 감소 · 패링', warcry: '6초간 공격력 증가', counter: '방어 성공 시 자동 반격', duel: '대상 1명에게 주는 피해 증가',
 };

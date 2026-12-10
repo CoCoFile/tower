@@ -123,7 +123,31 @@ const Mastery = {
     if (!Story.has('mastery')) return '<div class="mlock">🔒 25층 보스를 쓰러뜨리면 열림</div>';
     const L = this.list();
     if (!L.length) return '<div class="mlock">얻어 본 장신구가 여기에 나옴</div>';
-    return `<div class="mlist">${L.map(({ id }) => {
+    // 하위 탭: 화기 / 냉기 / 뇌기 (옆 숫자 = 지금 숙련할 수 있는 개수), 안에서는 세트별로 묶고 레어도 높은 순
+    const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기']];
+    if (!ELS.some(([k]) => k === this.el)) this.el = (ELS.find(([k]) => L.some(x => ACC_BY_ID[x.id].el === k)) || ELS[0])[0];
+    const sub = `<div class="msub">${ELS.map(([k, nm]) => {
+      const mine = L.filter(x => ACC_BY_ID[x.id].el === k), n = mine.filter(x => this.canBuy(x.id)).length;
+      return `<button data-mel="${k}" class="${this.el === k ? 'on' : ''}">${nm} <span class="msub-c">${mine.length}</span>${n ? ` <span class="mtab-n">${n}</span>` : ''}</button>`;
+    }).join('')}</div>`;
+    const LINES = Object.assign({}, FIRE_LINES, ICE_LINES, VOLT_LINES), RO = { sig: 0, epic: 1, rare: 2, common: 3 };
+    const order = Object.keys(LINES);
+    const mine = L.filter(x => ACC_BY_ID[x.id].el === this.el).sort((x, y) => {
+      const a = ACC_BY_ID[x.id], b = ACC_BY_ID[y.id];
+      const la = a.line ? order.indexOf(a.line) : 99, lb = b.line ? order.indexOf(b.line) : 99;
+      return la - lb || (RO[a.rarity] ?? 4) - (RO[b.rarity] ?? 4);
+    });
+    if (!mine.length) return sub + '<div class="mlock">이 속성은 아직 얻어 본 장신구 없음</div>';
+    let lastLine = '';
+    return sub + `<div class="mlist">${mine.map(({ id }) => {
+      const ln = ACC_BY_ID[id].line || 'shared';
+      const head = ln !== lastLine ? `<div class="mline">${LINES[ln] ? `${LINES[ln].icon || ''} ${LINES[ln].name}` : '공용'}</div>` : '';
+      lastLine = ln;
+      return head + this.row(id);
+    }).join('')}</div>`;
+  },
+  row(id) {
+    {
       const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, n = this.lv(id), M = this.max(id), full = n >= M, c = full ? 0 : this.cost(id);
       const lock = !full && !this.open(id), pct = k => Math.round(mastPct(k) * 100);
       const txt = n === 0 ? `들고 출발 <span class="mnext">→ 숙련 시작</span>`
@@ -133,7 +157,7 @@ const Mastery = {
         <div class="mname" style="color:${R.color}">${a.name}<div class="mdots">${'●'.repeat(n)}${'○'.repeat(M - n)}</div></div>
         <div class="mtxt">${txt}</div>
         <button class="mbuy" ${!full && !lock && Meta.load().gold >= c ? `data-mast="${id}"` : 'disabled'}>${full ? '최대' : lock ? '🔒' : `💰 ${c}`}</button></div>`;
-    }).join('')}</div>`;
+    }
   },
 };
 // 장신구를 처음 얻을 때 숙련만큼 레벨을 더 줌 (accessory.js addAccessory에서 부름)

@@ -638,7 +638,6 @@ function manualControl(p, dt) {
   }
 }
 function manualAct(p, dt) {
-  if (p.petalT > 0 && !Input.moveDir() && petalChase(p, dt)) return;   // 꽃잎 춤: 직접 안 움직이면 적을 쫓아감
 
   // 사거리 밖에서 스킬 누른 경우: 다가가서 사용
   if (p.pendingSkill) {
@@ -672,13 +671,13 @@ function manualAct(p, dt) {
     if (p.moveTarget && moveToward(p, p.moveTarget.x, p.moveTarget.y, dt)) p.moveTarget = null;
     return;
   }
-  // 자동 평타: 직접 움직이지 않고 서 있을 때 주변(사거리 + 1칸) 적이 있으면 알아서 붙어서 때림
+  // 자동 평타: 서 있을 때 사거리 안 적만 그 자리에서 때림 (다가가지 않음, 바라보는 방향만 바뀜 — 2026-12-10 사용자: 빨려 들어가서 조작감이 나쁨)
   if (!p.target && !p.moveTarget && !(p.castT > 0)) {
-    const near = lk && dist(p, lk) <= p.range + CFG.AUTO_BASIC_R ? lk : nearestEnemy(p, p.range + CFG.AUTO_BASIC_R);
+    const near = lk && dist(p, lk) <= p.range ? lk : nearestEnemy(p, p.range);
     if (near) { p.target = near; p.autoTgt = near; }
   }
-  // 자동으로 잡은 적이 멀어지면(궁수가 물러남 등) 쫓아가지 않고 놓음 — 직접 찍은 적은 계속 쫓음
-  if (p.target && p.target === p.autoTgt && dist(p, p.target) > p.range + CFG.AUTO_BASIC_R + 0.6) { p.target = null; p.autoTgt = null; }
+  // 자동으로 잡은 적이 사거리 밖으로 나가면 바로 놓음 — 직접 찍은 적만 쫓아감
+  if (p.target && p.target === p.autoTgt && dist(p, p.target) > p.range + 0.05) { p.target = null; p.autoTgt = null; }
   if (p.target) {
     if (dist(p, p.target) > p.range) moveToward(p, p.target.x, p.target.y, dt, p.range * 0.9);
     else tryBasicAttack(p, p.target);

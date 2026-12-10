@@ -714,7 +714,6 @@ const Render = {
     this.drawGround();
     Rescue.drawCircle(ctx);                           // 봉인된 방: 바닥 마법진·사슬
     drawSheds(ctx);                                    // 뱀 무희 탈피 허물
-    if (G.player && G.player.petalT > 0) drawPetalAura(ctx, G.player);
 
     // 깊이 정렬 (x+y 작은 것 = 뒤)
     const list = [];
@@ -735,6 +734,7 @@ const Render = {
     if (TH_ === 'swamp') this.drawSwampMist();
     drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
+    if (G.player && G.player.petalT > 0) drawPetalAura(ctx, G.player);    // 뱀 무희 꽃잎 바람 (유닛 위)
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
   },
