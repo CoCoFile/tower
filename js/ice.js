@@ -446,7 +446,6 @@ function updateCrystals(p, dt) {
     if (p.crystHp > max * size) p.crystHp = max * size;
     if ((p.crystHp || 0) < max * size - 0.5) {
       const t = comboTier(p, 'crystal');
-      if (G.time - (p.crystHitAt || -99) < CRYSTAL.hitPause) p.crystT = Math.max(p.crystT || 0, 0.5);   // 맞는 중엔 재생 멈춤
       p.crystT = (p.crystT === undefined ? 1 : p.crystT) - dt;
       if (p.crystT <= 0) {
         p.crystT = Math.max(1.5, (t >= 2 ? CRYSTAL.regen4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
