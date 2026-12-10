@@ -1117,7 +1117,7 @@ const Render = {
     if (u.dodgeT > 0 && u.team === 'player' && dodgeStat(u, 'type') === 'leap') {
       const k = clamp(1 - u.dodgeT / (u.dodgeDur || CFG.DODGE.dur), 0, 1);
       bobY = -Math.sin(k * Math.PI) * 26;                 // 도약: 포물선으로 뛰어오름
-    } else if (u.dodgeT > 0 && u.team === 'player' && ['evade', 'dash', 'slash', 'bolt'].includes(dodgeStat(u, 'type'))) {
+    } else if (u.dodgeT > 0 && u.team === 'player' && ['evade', 'dash', 'slash', 'bolt'].includes(dodgeStat(u, 'type')) && !(u.cls === 'snake_dancer' && dodgeStat(u, 'type') === 'evade')) {   // 뱀 무희 회피는 시트만 (잔상 없음, 무적 동안 반투명)
       tilt = 0.35;                                         // 몸을 앞으로 숙이고 빠짐
       if (Math.random() < 0.5) addEffect({ type: 'ghost', x: u.x, y: u.y, max: 0.18, color: (CLASSES[u.cls] || {}).color || '#fff', r: H });
     } else if (u.dodgeT > 0 && u.team === 'player' && dodgeStat(u, 'type') === 'fortress') {
