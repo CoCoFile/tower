@@ -625,3 +625,4 @@ button.mini { padding: 3px 10px; font-size: 13px; margin-left: 8px; }
 .class-card.locked .cc-left, .class-card.locked .cc-portrait { visibility: visible; }
 .class-card.locked .cc-left > :not(.cc-portrait) { visibility: hidden; }
 .class-card.locked .cc-portrait { filter: brightness(0); opacity: .85; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 190px; width: auto; }
+.class-card.locked::after { content: '?'; visibility: visible; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -58%); font-size: 150px; font-weight: 900; line-height: 1; color: #e8d9a8; text-shadow: 0 0 18px rgba(0,0,0,.9), 0 4px 0 #3a3020; pointer-events: none; opacity: .92; }
