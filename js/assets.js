@@ -71,10 +71,10 @@ const SPRITE_ANIMS = {
   },
   warrior: {
     // 2026-12-10 갓 쓴 선비 쥐 (원본 art/units/warrior/, 처리 /home/claude/ratnew/proc.py — 갓 챙 너비로 크기 맞춤). 옛 빨간 두건 그림은 art/_old/warrior_hood/
-    walk: { file: 'assets/units/warrior/walk.png', frames: 4, fps: 8, pad: 10 },
+    walk: { file: 'assets/units/warrior/walk.png', frames: 8, fps: 10, pad: 10 },
     attack: { file: 'assets/units/warrior/attack.png', frames: 4, dur: 0.42, pad: 10 },   // 평타 = 도약 시트 4~7번째 장(내려베기)
     leap: { file: 'assets/units/warrior/leap.png', frames: 8, pad: 10 },                  // Q 일도양단
-    dodge: { file: 'assets/units/warrior/dodge.png', frames: 7, pad: 10 },                // Space 도약 (원본 art/units/warrior/walk.png = 사실 도약 그림)
+    dodge: { file: 'assets/units/warrior/dodge.png', frames: 7, pad: 10 },                // Space 도약 (원본 art/units/warrior/dodge.png)
     stance: { file: 'assets/units/warrior/stance.png', frames: 6, pad: 10 },              // E 난필: 발도 자세 → 잔상
     stanceEnd: { file: 'assets/units/warrior/stance_end.png', frames: 1, pad: 10 },       // E: 다시 나타난 자세
   },
