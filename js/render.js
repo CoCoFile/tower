@@ -1636,17 +1636,53 @@ function drawIceEncase(ctx, u, s, H) {
   ctx.restore();
 }
 // 과부하: 몸 주위를 감도는 번개
+// 과부하: 몸을 감고 위아래로 흐르는 전류 줄기 4개(끊김 없이 이어짐) + 줄기 머리에서 가끔 튀는 짧은 스파크 + 옅은 보랏빛
+const OVER_SPARKS = [];
 function drawOverloadArcs(ctx, s, H) {
+  const t = G.time, cx = s.x, cy = s.y - H * 0.5;
   ctx.save();
-  ctx.globalAlpha = 0.35 + 0.15 * Math.sin(G.time * 20);
-  const g = ctx.createRadialGradient(s.x, s.y - H * 0.5, 4, s.x, s.y - H * 0.5, H * 0.8);
-  g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(0.5, 'rgba(180,156,255,0.35)'); g.addColorStop(1, 'rgba(180,156,255,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(s.x, s.y - H * 0.5, H * 0.65, H * 0.75, 0, 0, Math.PI * 2); ctx.fill();
-  for (let i = 0; i < 3; i++) {
-    if (Math.random() < 0.3) continue;
-    const a1 = rand(0, Math.PI * 2), a2 = a1 + rand(0.8, 1.8), rx = H * 0.45, ry = H * 0.55, cy = s.y - H * 0.5;
-    ctx.globalAlpha = 0.9;
-    strokeBolt(ctx, s.x + Math.cos(a1) * rx, cy + Math.sin(a1) * ry, s.x + Math.cos(a2) * rx, cy + Math.sin(a2) * ry, i ? '#b49cff' : '#ffffff', 0.55, 6);
+  ctx.globalAlpha = 0.26 + 0.06 * Math.sin(t * 3.5);                      // 은은한 보랏빛 (빠른 깜빡임 없음)
+  const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, H * 0.8);
+  g.addColorStop(0, 'rgba(255,255,255,0.45)'); g.addColorStop(0.5, 'rgba(180,156,255,0.3)'); g.addColorStop(1, 'rgba(180,156,255,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, H * 0.62, H * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const rx = H * 0.36, heads = [];
+  for (let i = 0; i < 4; i++) {
+    const sp = (i % 2 ? -1 : 1) * (4.2 + i * 0.6), ph = i * 1.7;           // 줄기마다 도는 방향·속도 다름
+    const head = t * sp + ph, N = 16, span = 2.1;                          // 꼬리 길이(라디안)
+    const pts = [];
+    for (let k = 0; k <= N; k++) {
+      const a = head - Math.sign(sp) * span * (1 - k / N);
+      const tt = t - (1 - k / N) * 0.35;                                   // 꼬리는 조금 전 높이 → 위아래로 흐름
+      const yb = Math.sin(tt * (1.3 + i * 0.25) + ph) * H * 0.36;          // 몸을 타고 오르내림
+      const wob = 1 + 0.1 * Math.sin(a * 5 + t * 7 + i) + 0.05 * Math.sin(a * 17 - t * 23 + i * 3);   // 지직거리는 결(매끄럽게)
+      pts.push([cx + Math.cos(a) * rx * wob, cy + yb + Math.sin(a) * rx * 0.32 * wob, Math.sin(a)]);
+    }
+    for (let k = 1; k <= N; k++) {                                         // 꼬리 → 머리로 갈수록 굵고 밝게, 몸 뒤쪽은 흐리게
+      const q = k / N, [x0, y0] = pts[k - 1], [x1, y1, back] = pts[k], dim = back < 0 ? 0.35 : 1;
+      ctx.globalAlpha = q * 0.55 * dim; ctx.strokeStyle = '#9a7bff'; ctx.lineWidth = 1 + q * 4.5;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      ctx.globalAlpha = q * 0.95 * dim; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.6 + q * 1.6;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    }
+    const h = pts[N]; heads.push(h);
+    if (h[2] >= 0) {                                                       // 앞쪽에 있을 때 머리 빛
+      ctx.globalAlpha = 0.8; const hg = ctx.createRadialGradient(h[0], h[1], 0, h[0], h[1], 7);
+      hg.addColorStop(0, 'rgba(255,255,255,1)'); hg.addColorStop(1, 'rgba(180,156,255,0)');
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(h[0], h[1], 7, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // 짧은 스파크: 줄기 머리에서 바깥으로 툭 튀고 0.12초 동안 같은 모양 유지
+  if (Math.random() < 0.22) {
+    const h = heads[(Math.random() * heads.length) | 0], a = Math.atan2(h[1] - cy, h[0] - cx) + rand(-0.6, 0.6), L = rand(8, 16), pts = [[0, 0]];
+    for (let k = 1; k <= 3; k++) pts.push([Math.cos(a) * L * k / 3 + rand(-3, 3), Math.sin(a) * L * k / 3 + rand(-3, 3)]);
+    OVER_SPARKS.push({ ox: h[0] - cx, oy: h[1] - cy, pts, t0: t, back: h[2] < 0 });
+  }
+  for (let i = OVER_SPARKS.length - 1; i >= 0; i--) {
+    const sp = OVER_SPARKS[i], age = t - sp.t0;
+    if (age > 0.12 || age < 0) { OVER_SPARKS.splice(i, 1); continue; }
+    ctx.globalAlpha = (1 - age / 0.12) * (sp.back ? 0.35 : 0.9); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); sp.pts.forEach(([x, y], k) => k ? ctx.lineTo(cx + sp.ox + x, cy + sp.oy + y) : ctx.moveTo(cx + sp.ox + x, cy + sp.oy + y)); ctx.stroke();
   }
   ctx.restore();
 }
