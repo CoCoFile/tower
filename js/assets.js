@@ -72,7 +72,7 @@ const SPRITE_ANIMS = {
     walk: { file: 'assets/units/warrior/walk.png', frames: 7, fps: 10, pad: 10 },
     attack: { file: 'assets/units/warrior/attack.png', frames: 4, dur: 0.42, pad: 10 },   // 평타 = 도약 시트 4~7번째 장(내려베기)
     leap: { file: 'assets/units/warrior/leap.png', frames: 8, pad: 10 },                  // Q 일도양단
-    stance: { file: 'assets/units/warrior/stance.png', frames: 6, pad: 10 },              // E 칼바람 난도: 발도 자세 → 잔상
+    stance: { file: 'assets/units/warrior/stance.png', frames: 6, pad: 10 },              // E 난필: 발도 자세 → 잔상
     stanceEnd: { file: 'assets/units/warrior/stance_end.png', frames: 1, pad: 10 },       // E: 다시 나타난 자세
   },
   goblin: {

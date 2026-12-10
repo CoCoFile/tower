@@ -142,7 +142,7 @@ const SKILLS = {
     desc: '4.5칸 안 대상에게 도약해 내려찍음: 착지 2.6칸 안 적 전체 ATK 220% (대상 1초·주변 0.4초 기절), 나는 동안 무적',
   },
   spin: {
-    id: 'spin', name: '칼바람 난도', mult: 2.6, cd: 11, range: 3, aoe: 3, self: true,
+    id: 'spin', name: '난필', mult: 2.6, cd: 11, range: 3, aoe: 3, self: true,
     stance: 0.4, gone: 0.7, back: 0.3, strokes: 26,   // 자세 → 사라짐(무적) → 획 26개 → 한 번에 터짐 → 다시 나타남
     desc: '발도 자세 뒤 사라져 주변 3칸을 먹 획으로 베고, 한 번에 적 전체 ATK 260% (사라진 동안 무적)',
   },

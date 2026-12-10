@@ -1,7 +1,7 @@
 // ============================================================
 // 쥐 전사(갓 쓴 선비 검객) 먹 기술 (2026-12-10)
 //  Q 일도양단: 도약하며 칼끝에서 먹 꼬리 → 내려찍는 순간 넓게 번지는 먹 폭발
-//  E 칼바람 난도: 발도 자세 → 사라짐 → 원 안에 지그재그 먹 획 26개 → 한 번에 터짐 → 다시 나타남
+//  E 난필: 발도 자세 → 사라짐 → 원 안에 지그재그 먹 획 26개 → 한 번에 터짐 → 다시 나타남
 //  그림 원본 art/units/warrior/ (처리 /home/claude/ratnew/proc.py), 이펙트 시안 /home/claude/inkfx/*.html
 // ============================================================
 const INK = '#141216';
@@ -54,7 +54,7 @@ function ildoImpact(p, L) {
   G.shake = Math.max(G.shake || 0, 0.28); hitStop(0.07);
 }
 
-// ---------------- E 칼바람 난도 ----------------
+// ---------------- E 난필 ----------------
 function castKalbaram(p, sk, M, slot) {
   const R = sk.aoe, N = sk.strokes, segs = [];
   // 원 둘레를 황금각(약 137°)씩 돌며 튕기는 점들 → 구간마다 한쪽으로 휜 곡선 (원 안 고르게 빽빽)
@@ -150,7 +150,7 @@ function drawInkFx(ctx, e, k, s) {
     }
     return true;
   }
-  if (e.type === 'inkslash') {                  // 칼바람 난도: 예고 원 → 획이 이어 그려짐 → 한 번에 터짐 → 자국
+  if (e.type === 'inkslash') {                  // 난필: 예고 원 → 획이 이어 그려짐 → 한 번에 터짐 → 자국
     const cp = inkCellPx(), R = e.R * cp, sc = R / 250, burstT = e.stance + e.gone, N = e.segs.length;
     const P = sg => u => { const ax = sg.a.dx, ay = sg.a.dy, bx = sg.b.dx, by = sg.b.dy, cx = sg.c.dx, cy = sg.c.dy;
       const wx = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * cx + u * u * bx, wy = (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * cy + u * u * by;

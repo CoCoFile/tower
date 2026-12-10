@@ -1081,7 +1081,7 @@ const Render = {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
     if (u.dive && (u.dive.ph === 'under' || u.dive.ph === 'warn')) { this.drawRipple(u, s); return; }   // 물속: 물결만
     if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }
-    if (u.vanished) return;                                                                            // 칼바람 난도: 사라진 동안                          // 은신: 눈빛만
+    if (u.vanished) return;                                                                            // 난필: 사라진 동안                          // 은신: 눈빛만
     const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
     const size = isP ? 1 : info.size;

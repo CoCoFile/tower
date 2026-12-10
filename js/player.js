@@ -267,7 +267,7 @@ function tryCastSkill(p, t, slot) {
     case 'gust': case 'petal': dancerCast(p, sk, t, M, aim); break;
     // ---------- 전사 ----------
     case 'smash': castIldo(p, sk, t, M, aim, slot); break;          // 일도양단 (js/inkblade.js)
-    case 'spin': castKalbaram(p, sk, M, slot); break;               // 칼바람 난도
+    case 'spin': castKalbaram(p, sk, M, slot); break;               // 난필
 
     case 'charge': {
       const sx = p.x, sy = p.y;
