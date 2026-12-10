@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 JS = r"""
 (accs) => {
   Game.toTitle(); localStorage.setItem('tower.meta','{"gold":0,"up":{}}'); Meta.d=null;
-  Game.start('warrior',{q:'smash',e:'spin',dodge:'roll',support:'block'}); Game.setMode('def'); G.accAuto=true;
+  Game.start('warrior',{q:'smash',e:'spin',dodge:'roll',support:'mukhyang'}); Game.setMode('def'); G.accAuto=true;
   const p=G.player; while(p.lv<7) levelUp(p); p.pendingPicks=0; p.hp=p.maxHp;
   for (const id of accs) addAccessory(p,id);
   G.enemies=[]; G.hazards=[];

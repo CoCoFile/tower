@@ -1,8 +1,8 @@
 // ============================================================
 // volt.js — 뇌기 장신구 (2026-12-07)
-//  공통 상태 = 전하(p.charge): 적이 아니라 내 몸에 쌓임 (최대 10, 싸우지 않으면 빠짐)
-//  ① 과부하: 전하 10 → 몸이 하얗게 빛나며 딜 상승 → 끝나면 전하 0
-//  ② 연쇄 번개: 적중 시 번개가 적에서 적으로 (전하가 많을수록 더 많이)
+//  2026-12-10 개편: 전하 없앰, 뇌기는 '스킬 사용'에 맞춤 (스킬 한 번에 적마다 1번 → 다단 히트 스킬이 유리하지 않게)
+//  ① 과부하: 일정 시간마다 저절로 켜짐 → 과부하 중 스킬에 맞은 적마다 낙뢰
+//  ② 연쇄 번개: 스킬이 처음 맞힌 적에 번개 → 주변 적에게 차례로 튐 (스킬 한 번에 1번)
 //  ③ 질풍: 구르기가 번개 돌진으로
 //  공용: 뇌신의 북 [G] 폭풍
 // ============================================================
@@ -12,83 +12,79 @@ function voltMul(p) { return 1 + voltAtk(p) / 100; }
 function voltOn(p) { return comboTier(p, 'over') >= 1 || comboTier(p, 'chain') >= 1 || comboTier(p, 'gale') >= 1 || hasFx(p, 'thunderDrum'); }
 function galeOn(p) { return comboTier(p, 'gale') >= 1; }
 
-// 전하 얻기 (과부하 중엔 안 쌓임)
-function addCharge(p, n) {
-  if (!voltOn(p) || p.overT > 0) return;
-  p.chargeIdle = 0;
-  p.charge = Math.min(VOLT.max, (p.charge || 0) + n * (1 + 0.5 * fxLv(p, 'capacitor')));
-  if (p.charge >= VOLT.max && comboTier(p, 'over') >= 1) startOverload(p);
-}
+// ---------------- 과부하: 일정 시간마다 저절로 켜짐 ----------------
+function overEvery(p) { return Math.max(4, VOLT.overEvery - (comboTier(p, 'over') >= 3 ? 2 : 0) - 2 * fxLv(p, 'capacitor')); }   // 6개: -2초 · 축전기 -2초
+function overDur(p) { return VOLT.overDur + (comboTier(p, 'over') >= 3 ? 2 : 0) + 2 * fxLv(p, 'insulGlove'); }   // 6개: +2초 · 절연 장갑 +2초
 function startOverload(p) {
-  p.overT = VOLT.overDur + 2 * fxLv(p, 'insulGlove'); p.overExt = 0;
+  p.overT = overDur(p);
   addText(p, '과부하!', '#ffffff', true, -56);
   SFX.play('zap', 1); G.shake = Math.max(G.shake || 0, 0.15);
-  voltBurstFx(p.x, p.y, comboTier(p, 'over') >= 3 ? 2 : 1.2, comboTier(p, 'over') >= 3 ? 0.8 : 0.4);
+  voltBurstFx(p.x, p.y, 1.4, 0.5);
   skyBoltFx(p.x, p.y, true);
-  if (comboTier(p, 'over') >= 3) {                                   // 6개: 켜지는 순간 폭발
-    for (const e of G.enemies) if (!e.dead && dist(e, p) <= 2) applyHit(p, e, 1.2, { fx: true, volt: true, stun: 0.5 });
-  }
 }
-function endOverload(p) {
-  p.overT = 0; p.charge = 0;
-  if (comboTier(p, 'over') >= 4) {                                   // 8개: 끝날 때 방전
-    addText(p, '방전!', '#ffffff', true, -56);
-    voltBurstFx(p.x, p.y, 3, 1);
-    SFX.play('zap', 1);
-    for (const e of G.enemies) if (!e.dead && dist(e, p) <= 3) {
-      addEffect({ type: 'bolt', x: p.x, y: p.y, x2: e.x, y2: e.y, max: 0.3, color: '#ffffff', r: 0, w: 1.4 });
-      applyHit(p, e, 2.0, { fx: true, volt: true });
-    }
-  }
-}
-function voltDmgMul(p, tgt) {
-  let m = 1;
-  if (p.overT > 0) m *= 1 + (hasFx(p, 'rampage') ? 0.4 * fxLv(p, 'rampage') : VOLT.overDmg);
-  return m;
-}
+function endOverload(p) { p.overT = 0; p.overWait = overEvery(p); }
+// 과부하 낙뢰 배율: 기본 80%, 4개 ×1.5, 폭주 회로 +100%/Lv
+function overBoltMult(p) { return VOLT.overBolt * (comboTier(p, 'over') >= 2 ? 1.5 : 1) * (1 + 0.8 * fxLv(p, 'rampage')); }
+function voltDmgMul(p, tgt) { return 1; }   // 과부하 피해 +20%는 없앰 (낙뢰로)
 function voltAtkSpdMul(p) {
-  return (p.overT > 0 && comboTier(p, 'over') >= 2 ? 1.2 : 1) * (p.drumT > 0 ? 1.3 : 1) * (hasFx(p, 'sprint') && p.moving ? 1 + 0.15 * fxLv(p, 'sprint') : 1);
+  return (p.drumT > 0 ? 1.3 : 1) * (hasFx(p, 'sprint') && p.moving ? 1 + 0.15 * fxLv(p, 'sprint') : 1);
 }
 function voltSpdMul(p) { return (p.drumT > 0 ? 1.3 : 1) * (p.galeSpdT > 0 ? 1.2 : 1); }
 function voltCritBonus(p) { return p.overT > 0 && hasFx(p, 'hvCoil') ? 0.2 * fxLv(p, 'hvCoil') : 0; }
 
 // 적중 (평타·스킬)
 function voltOnHit(p, t) {
-  if (!voltOn(p)) return;
-  if (comboTier(p, 'over') >= 1 || comboTier(p, 'chain') >= 1) addCharge(p, 1);
-  if (t.dead) return;
-  if (hasFx(p, 'voltEdge') && !(G.time < (p.voltEdgeNext || 0))) {   // 전기 반지
-    p.voltEdgeNext = G.time + 0.3;
-    applyHit(p, t, 0.25 * fxLv(p, 'voltEdge'), { fx: true, volt: true });
-  }
-  if (p.overT > 0 && hasFx(p, 'shortCircuit') && !(G.time < (p.leakNext || 0))) {   // 누전
-    const o = G.enemies.filter(e => !e.dead && e !== t && dist(e, t) <= 2);
-    if (o.length) {
-      p.leakNext = G.time + 0.3;
-      const e = o[Math.floor(Math.random() * o.length)];
-      addEffect({ type: 'bolt', x: t.x, y: t.y, x2: e.x, y2: e.y, max: 0.15, color: '#ffffff', r: 0 });
-      applyHit(p, e, 0.3 * fxLv(p, 'shortCircuit'), { fx: true, volt: true });
-    }
-  }
-  if (comboTier(p, 'chain') >= 1 && !t.dead && !(G.time < (p.chainNext || 0))) {
-    p.chainNext = G.time + (hasFx(p, 'stormCore') ? 0.8 - 0.15 * fxLv(p, 'stormCore') : 0.8);
-    chainLightning(p, t);
-  }
-  if (p.counterT > 0 && hasFx(p, 'counterBolt') && !t.dead) {          // 역습의 뇌전
+  if (!voltOn(p) || t.dead) return;
+  if (p.counterT > 0 && hasFx(p, 'counterBolt')) {                     // 역습의 뇌전
     p.counterT = 0;
     applyHit(p, t, 2.0 * fxLv(p, 'counterBolt'), { fx: true, volt: true });
     addText(t, '역습!', '#ffffff', false, -36);
   }
 }
+// 스킬로 맞힌 적 — 스킬 한 번(p.castId)에 적마다 1번
+function voltOnSkillHit(p, t) {
+  if (!voltOn(p) || !t || t.dead || t.voltCast === p.castId) return;
+  t.voltCast = p.castId;
+  if (hasFx(p, 'voltEdge')) applyHit(p, t, 0.4 * fxLv(p, 'voltEdge'), { fx: true, volt: true });   // 전기 반지
+  if (p.overT > 0 && comboTier(p, 'over') >= 1) {                    // 과부하 낙뢰
+    const m = overBoltMult(p), extra = Math.round(fxLv(p, 'thunderHeart'));   // 뇌신의 심장: 낙뢰 1번 더 (Lv2 2번)
+    for (let i = 0; i <= extra; i++) G.delayed.push({ t: 0.05 + 0.15 * i, fn: () => {
+      if (t.dead) return;
+      skyBoltFx(t.x, t.y, i === 0); SFX.play('zap', 0.7);
+      applyHit(p, t, m, { fx: true, volt: true });
+    } });
+  }
+  if (comboTier(p, 'chain') >= 1 && p.chainCast !== p.castId) {      // 연쇄 번개: 스킬이 처음 맞힌 적에서
+    p.chainCast = p.castId;
+    chainLightning(p, t);
+    if (hasFx(p, 'dischargeBand')) {                                 // 방전 팔찌: 한 번 더 (Lv4부터 두 번 더)
+      const n = fxLvl(p, 'dischargeBand') >= 4 ? 2 : 1;
+      for (let i = 1; i <= n; i++) G.delayed.push({ t: 0.25 * i, fn: () => { if (!t.dead) chainLightning(p, t, 0.5 * fxLv(p, 'dischargeBand')); } });
+    }
+  }
+  if (p.overT > 0 && hasFx(p, 'shortCircuit') && p.leakCast !== p.castId) {   // 누전: 과부하 중 스킬마다 주변 3명 스파크
+    p.leakCast = p.castId;
+    const o = G.enemies.filter(e => !e.dead && dist(e, p) <= 3).sort(() => Math.random() - 0.5).slice(0, 3);
+    o.forEach((e, i) => G.delayed.push({ t: 0.08 * i, fn: () => {
+      if (e.dead) return;
+      addEffect({ type: 'bolt', x: p.x, y: p.y, x2: e.x, y2: e.y, max: 0.18, color: '#ffffff', r: 0 });
+      applyHit(p, e, 0.5 * fxLv(p, 'shortCircuit'), { fx: true, volt: true });
+    } }));
+  }
+}
 // 연쇄 번개: t에서 시작해 주변 적에게 차례로 튐
-function chainLightning(p, t) {
-  const tier = comboTier(p, 'chain');
-  const jumps = Math.min(6, 2 + Math.round(fxLv(p, 'copperNeck')) + (tier >= 2 ? Math.floor((p.charge || 0) / 3) : 0));   // 최대 6번
-  const R = 2.5 + fxLv(p, 'conductor'), sig = hasFx(p, 'thunderChain');
+function chainLightning(p, t, scale) {
+  const C = VOLT.chain, tier = comboTier(p, 'chain');
+  scale = (scale || 1) * (1 + 0.4 * fxLv(p, 'stormCore')) * (tier >= 2 ? C.mult4 / C.mult : 1);   // 폭풍의 핵 +40%/Lv · 4개: 위력 증가
+  const jumps = C.jumps + Math.round(fxLv(p, 'copperNeck')) + (tier >= 2 ? 2 : 0);
+  const R = C.r + fxLv(p, 'conductor'), sig = hasFx(p, 'thunderChain');
   const branches = hasFx(p, 'forkBolt') ? 2 : 1;
+  const m0 = C.mult * scale * (hasFx(p, 'lightningRod') && t.data.boss ? 1 + 0.2 * fxLv(p, 'lightningRod') : 1);
+  skyBoltFx(t.x, t.y, false);
+  applyHit(p, t, m0, Object.assign({ fx: true, volt: true }, hasFx(p, 'residual') ? { dot: 0.1 * fxLv(p, 'residual'), dotDur: 2 } : {}));   // 처음 맞힌 적에 먼저
   SFX.play('zap', 0.5);
   for (let b = 0; b < branches; b++) {
-    let cur = t, mult = (b ? 0.15 : 0.25) * (b ? fxLv(p, 'forkBolt') : 1), prev = null;   // 두 번째 갈래는 절반
+    let cur = t, mult = C.mult * scale * (b ? 0.5 * fxLv(p, 'forkBolt') : 1) * (sig ? 1 : 1 - C.decay), prev = null;   // 두 번째 갈래는 절반
     const hit = new Set([t]);
     for (let i = 0; i < jumps; i++) {
       let cand = G.enemies.filter(e => !e.dead && !e.data.totem && e !== cur && e !== prev && !hit.has(e) && dist(e, cur) <= R);
@@ -103,13 +99,13 @@ function chainLightning(p, t) {
         applyHit(p, to, m, Object.assign({ fx: true, volt: true }, hasFx(p, 'residual') ? { dot: 0.1 * fxLv(p, 'residual'), dotDur: 2 } : {}));
       } });
       hit.add(nx); prev = cur; cur = nx;
-      mult = sig ? mult * (1 + 0.1 * fxLv(p, 'thunderChain')) : tier >= 4 ? mult * 0.9 : mult * 0.8;
+      mult = sig ? mult * (1 + 0.1 * fxLv(p, 'thunderChain')) : tier >= 4 ? mult : mult * (1 - C.decay);   // 8개: 감소 없음
       if (i === jumps - 1 || !G.enemies.some(e => !e.dead && e !== cur && !hit.has(e) && dist(e, cur) <= R)) {
         const end = cur, em = mult;
         G.delayed.push({ t: 0.05 * (i + 2), fn: () => {
           if (tier >= 3 && !b) {                                       // 6개: 끝 자리 폭발 (첫 갈래만)
-            voltBurstFx(end.x, end.y, 1.2, 0.3, true);
-            for (const e of G.enemies) if (!e.dead && dist(e, end) <= 1.2) applyHit(p, e, 0.3, { fx: true, volt: true });
+            voltBurstFx(end.x, end.y, 1.5, 0.5, true);
+            for (const e of G.enemies) if (!e.dead && dist(e, end) <= 1.5) applyHit(p, e, C.endBurst * scale, { fx: true, volt: true });
           }
           if (sig && !end.dead) {                                      // 천둥의 사슬: 마지막 적에 낙뢰
             skyBoltFx(end.x, end.y, true); G.shake = Math.max(G.shake || 0, 0.12);
@@ -121,20 +117,12 @@ function chainLightning(p, t) {
     }
   }
 }
-function voltOnSkill(p, t) {
-  if (hasFx(p, 'dischargeBand') && t && !t.dead && comboTier(p, 'chain') >= 1) {   // 방전 팔찌
-    chainLightning(p, t);
-    G.delayed.push({ t: 0.15, fn: () => { if (!t.dead) chainLightning(p, t); } });
-    if (fxLvl(p, 'dischargeBand') >= 4) G.delayed.push({ t: 0.3, fn: () => { if (!t.dead) chainLightning(p, t); } });   // Lv4부터 3번
-  }
-}
-function voltOnKill(p, v) {
-  if (p.overT > 0 && hasFx(p, 'thunderHeart') && (p.overExt || 0) < 6 * fxLv(p, 'thunderHeart')) { p.overT += 1; p.overExt = (p.overExt || 0) + 1; }   // 뇌신의 심장
-}
+function voltOnSkill(p, t) {}
+function voltOnKill(p, v) {}
 function voltOnHurt(p, src) {
   if (!hasFx(p, 'staticCloak') || G.time < (p.cloakNext || 0)) return;   // 정전기 망토
   p.cloakNext = G.time + 0.5;
-  addCharge(p, 2);
+  if (!(p.overT > 0) && p.overWait > 0) p.overWait -= 0.5 * fxLv(p, 'staticCloak');   // 다음 과부하 앞당김
   addEffect({ type: 'bolt', x: p.x, y: p.y, x2: src.x, y2: src.y, max: 0.15, color: VOLT_COLOR, r: 0 });
   applyHit(p, src, 0.5 * fxLv(p, 'staticCloak'), { fx: true, volt: true });
 }
@@ -154,7 +142,6 @@ function galeStat(p, key, base) {
 }
 function voltDashStart(p) {
   p.boltHit = new Set(); p.boltDash = true; p.boltFrom = { x: p.x, y: p.y };
-  addCharge(p, 2);
   SFX.play('zap', 0.7);
   if (hasFx(p, 'afterimage')) {                                       // 번개 잔상
     const x = p.x, y = p.y;
@@ -214,26 +201,28 @@ function updateVolt(p, dt) {
   if (p.dead) return;
   if (p.galeSpdT > 0) p.galeSpdT -= dt;
   if (p.counterT > 0) p.counterT -= dt;
-  if (!voltOn(p)) { p.charge = 0; p.overT = 0; return; }
+  if (!voltOn(p)) { p.overT = 0; return; }
   updateVoltDash(p);
-  if (p.drumT > 0) {                                                 // 폭풍: 쿨 2배 빠르게 + 전하 가득
+  const over = comboTier(p, 'over') >= 1;
+  if (p.drumT > 0) {                                                 // 폭풍: 쿨 2배 빠르게 + 과부하 유지
     p.drumT -= dt;
     for (const sk of p.skills) if (sk.cd > 0) sk.cd -= dt;
     if (p.dodgeCd > 0) p.dodgeCd -= dt;
-    if (!(p.overT > 0)) { p.charge = VOLT.max; if (comboTier(p, 'over') >= 1) startOverload(p); }
+    if (over) { if (!(p.overT > 0)) startOverload(p); p.overT = Math.max(p.overT, 0.3); }
   }
   if (p.overT > 0) {
     p.overT -= dt;
+    if (comboTier(p, 'over') >= 4) for (const sk of p.skills) if (sk.cd > 0) sk.cd -= dt;   // 8개: 과부하 중 Q·E 쿨 2배
     if (Math.random() < dt * 14) spawnParticles(p.x + rand(-0.3, 0.3), p.y + rand(-0.3, 0.3), { n: 1, color: ['#ffffff', '#d6c8ff'], speed: 0.6, up: 2.5, grav: 0, life: 0.4, z: 0.6, size: 2 });
     if (p.overT <= 0) endOverload(p);
-    return;
+  } else if (over) {
+    if (p.overWait === undefined) p.overWait = overEvery(p);
+    if (G.enemies.some(e => !e.dead && !e.data.totem)) p.overWait -= dt;   // 싸우는 중에만
+    if (p.overWait <= 0) startOverload(p);
   }
-  if (hasFx(p, 'staticShoes')) {                                     // 정전기 신발: 3칸마다 전하 1
+  if (hasFx(p, 'staticShoes') && p.dodgeCd > 0) {                    // 정전기 신발: 3칸 이동마다 회피 쿨 -0.3초
     if (p.lastSx !== undefined) p.moveAcc = (p.moveAcc || 0) + Math.min(1, Math.hypot(p.x - p.lastSx, p.y - p.lastSy));
-    p.lastSx = p.x; p.lastSy = p.y;
-    if (p.moveAcc >= 3) { p.moveAcc -= 3; addCharge(p, fxLv(p, 'staticShoes')); }
+    if (p.moveAcc >= 3) { p.moveAcc -= 3; p.dodgeCd = Math.max(0, p.dodgeCd - 0.3 * fxLv(p, 'staticShoes')); }
   }
-  p.chargeIdle = (p.chargeIdle || 0) + dt;
-  if (p.chargeIdle > VOLT.idle && p.charge > 0) p.charge = Math.max(0, p.charge - VOLT.decay * dt);
-  if (p.charge > 0 && Math.random() < dt * p.charge * 0.8) spawnParticles(p.x + rand(-0.25, 0.25), p.y + rand(-0.25, 0.25), { n: 1, color: [VOLT_COLOR, '#ffffff'], speed: 1, up: 1.5, life: 0.25, z: 0.6, size: 2 });
+  p.lastSx = p.x; p.lastSy = p.y;
 }

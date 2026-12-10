@@ -252,7 +252,8 @@ function tryCastSkill(p, t, slot) {
   p.atkAnimT = 0; p.swingT = 0;                         // 평타 모션 중이어도 즉시 끊고 스킬
   p.skillLockT = 0.3;                                   // 스킬 모션 동안 막기·구르기·다른 스킬 안 끊김 (아래에서 모션 길이로 늘림)
   st.cd = skillCdOf(p, slot);
-  p.skillWin = 1.0;                                     // 이 시간 안의 피해 = 스킬 적중
+  p.skillWin = Math.max(1.0, (sk.stance || 0) + (sk.gone || 0) + 0.4);   // 이 시간 안의 피해 = 스킬 적중 (난필처럼 늦게 터지는 스킬까지)
+  p.castId = (p.castId || 0) + 1;                       // 스킬 한 번 = castId 하나 (뇌기: 스킬 한 번에 적마다 1번)
   SFX.play('skill');
   accOnSkill(p, t, slot);
   accOnAction(p);

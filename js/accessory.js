@@ -385,6 +385,7 @@ function accOnDodge(p, fromX, fromY, teleport) {
 }
 // 스킬로 맞힌 적 (스킬 사용 후 1초 안의 스킬 피해)
 function accOnSkillHit(p, t) {
+  voltOnSkillHit(p, t);
   if (hasFx(p, 'flameSkill') && !t.dead) addBurn(p, t, 2 * fxLv(p, 'flameSkill'));
   if (hasFx(p, 'brand') && !t.dead) {                                      // 업화의 낙인
     if (!(t.brandT > 0)) addText(t, '낙인', '#ff4a2a', false, -36);
