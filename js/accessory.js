@@ -623,12 +623,7 @@ function pickBossItem(p, id) {
 function addBurn(p, t, n) {
   if (!t || t.dead) return;
   const max = BURN.max + Math.round(5 * fxLv(p, 'overheat')) + (t.brandT > 0 ? 5 : 0);
-  // 화상 상승 제한: 적마다 1초 동안 쌓이는 양은 BURN.gainCap까지 (출처 상관없이)
-  if (!(G.time < (t.burnWinT || 0))) { t.burnWinT = G.time + 1; t.burnWin = 0; }
-  const add = Math.min(rndN(n), Math.max(0, BURN.gainCap - (t.burnWin || 0)));
-  if (add <= 0) return;
-  t.burnWin = (t.burnWin || 0) + add;
-  t.burnStacks = Math.min(max, (t.burnStacks || 0) + add);
+  t.burnStacks = Math.min(max, (t.burnStacks || 0) + rndN(n));
   t.burnT = comboTier(p, 'blade') >= 2 ? BURN.durTier : BURN.dur;
   t.burnSrc = p;
   if (!(t.burnTick > 0)) t.burnTick = BURN.tick;
