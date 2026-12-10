@@ -1126,6 +1126,8 @@ const Render = {
       if (Math.random() < 0.5) addEffect({ type: 'ghost', x: u.x, y: u.y, max: 0.18, color: (CLASSES[u.cls] || {}).color || '#fff', r: H });
     } else if (u.dodgeT > 0 && u.team === 'player' && dodgeStat(u, 'type') === 'fortress') {
       /* 철벽: 제자리 (아래에서 보호막 그림) */
+    } else if (u.dodgeT > 0 && isP && dodgeStat(u, 'type') === 'roll') {
+      /* 쥐 전사 돌진: 회전 없이 걷기 자세 그대로 (2026-12-10) */
     } else if (u.dodgeT > 0 && !(anims.dodge && dodgeImg)) {
       roll = clamp(1 - u.dodgeT / (u.dodgeDur || CFG.DODGE.dur), 0, 1) * Math.PI * 2;
     } else if (u.moving && !(anims.walk && walkImg)) {
