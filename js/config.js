@@ -884,7 +884,7 @@ const VOLT_LINES = {
     tiers: [ { n: 2, desc: '10초마다 저절로 과부하 4초: 과부하 중 스킬에 맞은 적마다 낙뢰 ATK 60% 뇌기 (스킬 한 번에 적마다 1번)' },
              { n: 4, desc: '뇌기 속성 +20, 과부하 낙뢰 위력 ×1.5, 과부하 간격 -2초' },
              { n: 6, desc: '과부하 중 모든 공격이 뇌기로 바뀌고 피해 +30%' },
-             { n: 8, desc: '과부하 지속 +2초, 과부하 중 평타 3번마다 낙뢰' } ] },
+             { n: 8, desc: '과부하 지속 +2초, 번개 메아리: 과부하 중 스킬에 맞은 적마다 0.4초 뒤 그 스킬 위력 100%의 뇌기 피해로 한 번 더' } ] },
   chain: { name: '연쇄 번개', color: '#b49cff', icon: '⚡',
     tiers: [ { n: 2, desc: '스킬이 처음 맞힌 적에 번개 ATK 80% → 주변 2.5칸 적에게 차례로 4번 튐 (튈 때마다 -15%, 스킬 한 번에 1번)' },
              { n: 4, desc: '연쇄 위력 80% → 105%, 튀는 횟수 +2' },
@@ -898,7 +898,7 @@ const VOLT_LINES = {
 };
 // 과부하: overEvery초마다 저절로 overDur초, 스킬에 맞은 적마다 낙뢰 overBolt (2026-12-10 전하 없앰)
 // 연쇄 번개: 스킬 한 번에 1번 — 처음 맞힌 적 mult → jumps번 튐(decay씩 감소), 4개 mult4, 6개 끝 폭발 endBurst
-const VOLT = { overEvery: 10, overDur: 4, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, chain: { mult: 0.8, mult4: 1.05, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
+const VOLT = { overEvery: 10, overDur: 4, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, echo: 1.0, chain: { mult: 0.8, mult4: 1.05, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩, 4초 (쌓을 때마다 갱신)
 //  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
 const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5 };

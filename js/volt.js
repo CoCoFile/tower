@@ -41,14 +41,7 @@ function voltOnHit(p, t) {
     addText(t, '역습!', '#ffffff', false, -36);
   }
 }
-// 평타 (과부하 8개: 과부하 중 평타 3번마다 낙뢰)
-function voltOnBasicHit(p, t) {
-  if (!(p.overT > 0) || comboTier(p, 'over') < 4 || t.dead) return;
-  p.overBasicN = (p.overBasicN || 0) + 1;
-  if (p.overBasicN % 3) return;
-  skyBoltFx(t.x, t.y, false); SFX.play('zap', 0.6);
-  applyHit(p, t, overBoltMult(p), { fx: true, volt: true });
-}
+function voltOnBasicHit(p, t) {}
 // 스킬 사용 (뇌신의 심장: 과부하 중 스킬을 쓰면 확률로 그 스킬 쿨 즉시 초기화)
 function voltOnCast(p, st) {
   if (!(p.overT > 0) || !hasFx(p, 'thunderHeart') || Math.random() >= VOLT.heartChance * fxLv(p, 'thunderHeart')) return;
@@ -65,6 +58,14 @@ function voltOnSkillHit(p, t) {
       if (t.dead) return;
       skyBoltFx(t.x, t.y, true); SFX.play('zap', 0.7);
       applyHit(p, t, m, { fx: true, volt: true });
+    } });
+  }
+  if (p.overT > 0 && comboTier(p, 'over') >= 4) {                   // 8개: 번개 메아리 — 0.4초 뒤 그 스킬 위력 그대로(VOLT.echo) 뇌기로 한 번 더
+    const em = (p.castMult || 1) * VOLT.echo;
+    G.delayed.push({ t: 0.4, fn: () => {
+      if (t.dead) return;
+      voltBurstFx(t.x, t.y, 0.9, 0.35, true); addEffect({ type: 'ghost', x: t.x, y: t.y, max: 0.3, color: '#ffffff', r: 60 });
+      applyHit(p, t, em, { fx: true, volt: true });
     } });
   }
   if (comboTier(p, 'chain') >= 1 && p.chainCast !== p.castId) {      // 연쇄 번개: 스킬이 처음 맞힌 적에서
