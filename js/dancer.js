@@ -58,11 +58,9 @@ function updateDancer(p, dt) {
     if (p.petalTick <= 0) {
       p.petalTick += sk.tick;
       let any = false;
-      // 장신구 적중 효과(화상·점화·연쇄 등)는 적마다 1초에 한 번만 — 0.25초마다 다 붙으면 점화 폭발이 끝없이 이어짐 (2026-12-10 사용자)
+      // 1초마다 한 번 크게 (2026-12-10 사용자: 0.25초 잦은 타격은 장신구 적중 효과가 너무 많이 붙음)
       for (const e of G.enemies) if (!e.dead && !e.submerged && dist(e, w) <= sk.aoe + 0.3 * (e.data.size || 1)) {
-        const proc = G.time >= (e.petalProc || 0);
-        if (proc) e.petalProc = G.time + sk.procGap;
-        applyHit(p, e, sk.mult * (p.petalM || 1), proc ? {} : { fx: true });
+        applyHit(p, e, sk.mult * (p.petalM || 1));
         any = true;
       }
       if (any) SFX.play('swing', 0.4);
@@ -102,7 +100,7 @@ function dancerCast(p, sk, t, M, aim) {
     return;
   }
   if (sk.id === 'petal') {                             // 꽃잎 춤
-    p.petalT = sk.dur; p.petalTick = 0; p.petalM = M / sk.mult; p.petalW = { x: p.x, y: p.y, tgt: null };
+    p.petalT = sk.dur; p.petalTick = sk.first || 0; p.petalM = M / sk.mult; p.petalW = { x: p.x, y: p.y, tgt: null };
     p.anim = { key: 'dance', t0: G.time, dur: sk.dur, loop: true };
     addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.4, color: 'rgba(255,170,190,0.8)', r: 1.2 });
   }
