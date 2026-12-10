@@ -172,9 +172,13 @@ function updateVoltDash(p) {
     for (const e of G.enemies) if (!e.dead && !p.boltHit.has(e) && dist(e, p) < 0.9) {
       p.boltHit.add(e);
       applyHit(p, e, 0.6, Object.assign({ fx: true, volt: true }, hasFx(p, 'breach') ? { stun: 0.5 * fxLv(p, 'breach') } : {}));
-      if (hasFx(p, 'boltStep') && (p.stepChain || 0) < 2 + fxLvl(p, 'boltStep') && !p.stepUsed) {   // 번개 걸음: 쿨 초기화
-        p.stepUsed = true; p.stepChain = (p.stepChain || 0) + 1;
-        G.delayed.push({ t: 0.21, fn: () => { p.dodgeCd = 0; addText(p, '번개 걸음', '#ffffff', false, -40); } });
+      if (hasFx(p, 'boltStep')) {                                   // 번개 걸음: 지나가며 맞은 적에게 연속 낙뢰 (2026-12-10, 전엔 회피 쿨 초기화)
+        const B = VOLT.boltStep;
+        for (let i = 0; i < B.n; i++) G.delayed.push({ t: B.first + B.gap * i, fn: () => {
+          if (e.dead) return;
+          skyBoltFx(e.x, e.y, i === B.n - 1); SFX.play('zap', 0.6);
+          applyHit(p, e, B.mult * fxLv(p, 'boltStep'), { fx: true, volt: true });
+        } });
       }
     }
     return;
@@ -182,8 +186,6 @@ function updateVoltDash(p) {
   if (p.boltDash) {                                                   // 돌진 끝
     p.boltDash = false;
     if (p.boltFrom) addEffect({ type: 'bolt', x: p.boltFrom.x, y: p.boltFrom.y, x2: p.x, y2: p.y, max: 0.3, color: VOLT_COLOR, r: 0, w: 1.3 });   // 지나간 길에 번개
-    if (!p.stepUsed) p.stepChain = 0;
-    p.stepUsed = false;
     if (comboTier(p, 'gale') >= 2) p.galeSpdT = 2;
     if (hasFx(p, 'counterBolt')) p.counterT = 1.5;
     if (comboTier(p, 'gale') >= 4) {                                  // 8개: 번개 착지

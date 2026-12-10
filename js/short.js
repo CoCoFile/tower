@@ -35,7 +35,7 @@ const SHORT = {
   copper_neck: '연쇄 횟수 +1', conductor_ring: '연쇄 거리 증가', thunder_charm: '모든 뇌기 피해 강화', lightning_rod: '연쇄가 보스 우선 · 보스 피해 증가',
   fork_bolt: '연쇄가 두 갈래로', residual_current: '연쇄 맞은 적 지속 피해', discharge_band: '스킬 사용 시 연쇄 2번', storm_core: '연쇄 간격 감소', thunder_chain: '튈수록 강해지는 연쇄 + 낙뢰',
   bolt_boots: '돌진 거리 증가', gale_feather: '회피 쿨타임 감소', static_shoes: '이동 시 전하 획득', wind_cloak: '돌진 무적 시간 증가',
-  bolt_afterimage: '돌진 시작 자리 잔상 폭발', counter_bolt: '돌진 직후 평타 강화', sprint_instinct: '이동 중 공속 증가', thunder_breach: '돌진 거리 증가 · 기절', bolt_step: '적 통과 시 회피 쿨 초기화',
+  bolt_afterimage: '돌진 시작 자리 잔상 폭발', counter_bolt: '돌진 직후 평타 강화', sprint_instinct: '이동 중 공속 증가', thunder_breach: '돌진 거리 증가 · 기절', bolt_step: '돌진에 맞은 적에게 연속 낙뢰',
   thunder_drum: '[G] 폭풍 (공속·이속·쿨 가속)',
   // ----- 보스 장신구 -----
   hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',

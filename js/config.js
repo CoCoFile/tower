@@ -820,7 +820,7 @@ const ACCESSORIES = [
   { id: 'counter_bolt',    el: 'volt', line: 'gale', rarity: 'rare',   name: '역습의 뇌전', stat: { crit: 0.04 }, fx: 'counterBolt', desc: '돌진 직후 1.5초 안의 첫 평타에 뇌기 추가타 ATK 200%' },
   { id: 'sprint_instinct', el: 'volt', line: 'gale', rarity: 'rare',   name: '질주 본능',   stat: { spd: 0.06 }, fx: 'sprint', desc: '이동 중 공격 속도 +15%' },
   { id: 'thunder_breach',  el: 'volt', line: 'gale', rarity: 'epic',   name: '천둥 돌파',   stat: { def: 4 }, fx: 'breach', desc: '번개 돌진 거리 +1.5칸, 돌진에 맞은 적 0.5초 기절 (보스 절반)' },
-  { id: 'bolt_step',       el: 'volt', line: 'gale', rarity: 'sig',    name: '번개 걸음',   stat: { spd: 0.06 }, fx: 'boltStep', sig: true, desc: '돌진으로 적을 통과하면 회피 쿨타임 초기화 (최대 3연속)' },
+  { id: 'bolt_step',       el: 'volt', line: 'gale', rarity: 'sig',    name: '번개 걸음',   stat: { spd: 0.06 }, fx: 'boltStep', sig: true, desc: '돌진에 맞은 적에게 낙뢰 3연속 (각 ATK 50% 뇌기, 0.15초 간격)' },
   { id: 'thunder_drum',    el: 'volt', rarity: 'epic', name: '뇌신의 북', stat: {}, fx: 'thunderDrum', allVolt: true,
     desc: '모든 뇌기 세트(과부하·연쇄 번개·질풍) 개수 +1. [G] 폭풍 (쿨 40초): 8초 동안 공격·이동 속도 +30%, 스킬·회피 쿨타임 2배 빠르게, 전하 가득 유지' },
   { id: 'glacier_neck', el: 'frost',   name: '빙하 목걸이',   stat: { hp: 25 } },
@@ -897,7 +897,7 @@ const VOLT_LINES = {
              { n: 8, desc: '돌진이 끝나는 지점에 번개 착지 (주변 1.5칸 ATK 150% + 0.5초 기절)' } ] },
 };
 // 전하: 최대 10, 3초 동안 적중이 없으면 초당 2씩 빠짐. 과부하 6초 (끝나면 0)
-const VOLT = { max: 10, idle: 3, decay: 2, overDur: 6, overDmg: 0.2, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8 };
+const VOLT = { max: 10, idle: 3, decay: 2, overDur: 6, overDmg: 0.2, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩, 4초 (쌓을 때마다 갱신)
 //  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
 const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5 };
