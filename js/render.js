@@ -1587,8 +1587,8 @@ function iceCrystalPrism(ctx, x0, y0, rx, h, tip, a, tilt, seed) {
   return { left: x0 - rx, right: x0 + rx, top: top - tip };
 }
 function drawIceEncase(ctx, u, s, H) {
-  const prison = u.prisonT > 0, max = Math.max(1, crystalMax(u)), n = crystalCount(u);
-  const f = prison ? 1 : clamp(u.crystHp / (max * crystalSize(u)), 0, 1);
+  const prison = u.prisonT > 0, max = Math.max(1, crystalMaxEff(u)), n = crystalCount(u);
+  const f = prison ? 1 : clamp(u.crystHp / Math.max(1, crystalCap(u)), 0, 1);
   const hit = clamp(1 - (G.time - (u.crystHitAt || -9)) / 0.25, 0, 1);
   const W = H * 0.4 + 8, x0 = s.x, y0 = s.y + 4;
   const a = (prison ? 1.25 : 0.6 + 0.4 * f) * (1 + 0.5 * hit);

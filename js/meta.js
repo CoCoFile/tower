@@ -218,7 +218,7 @@ const EquipUI = {
       [fireAtk(p) > 0, '화기 속성', fireAtk(p)],
       [iceAtk(p) > 0, '냉기 속성', iceAtk(p)],
       [voltAtk(p) > 0, '뇌기 속성', voltAtk(p)],
-      [crystalMax(p) > 0, '얼음 결정', `${crystalCount(p)}/${crystalMax(p)}`],
+      [crystalMax(p) > 0, '얼음 결정', `${crystalCount(p)}/${crystalMaxEff(p)}`],
       [minionCap(p) > 0, '망자', `${(p.minions || []).filter(m => !m.dead).length}/${minionCap(p)}`],
       [p.skillDmg > 0, '스킬 피해', '+' + pct(p.skillDmg)],
       [p.cdRed > 0, '스킬 쿨타임', '-' + pct(p.cdRed)],

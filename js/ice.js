@@ -387,11 +387,18 @@ function crystalMax(p) {
   return [0, 2, 4, 4, 6][t] + Math.round(fxLv(p, 'frostGem'));
 }
 function crystalSize(p) { return p.maxHp * (CRYSTAL.pct + 0.03 * fxLv(p, 'thickIce')); }
+// 2026-12-10 사용자 "중첩되면 안 죽음": 결정 합계는 최대 HP의 crystCap(50%)까지, 재생은 최소 3초 + 초당 최대 HP 2.5%를 넘지 않게
+function crystalCap(p) { return Math.min(crystalMax(p) * crystalSize(p), p.maxHp * CRYSTAL.cap); }
+function crystalMaxEff(p) { const z = crystalSize(p); return z > 0 ? Math.ceil(crystalCap(p) / z - 1e-6) : 0; }   // 상한 반영한 실제 최대 개수
+function crystalRegenT(p) {
+  const base = (comboTier(p, 'crystal') >= 2 ? CRYSTAL.regen4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze');
+  return Math.max(CRYSTAL.regenMin, base, crystalSize(p) / (p.maxHp * CRYSTAL.regenRate));
+}
 function crystalCount(p) { return p.crystHp > 0 ? Math.ceil(p.crystHp / crystalSize(p) - 1e-6) : 0; }
 // 피해를 결정이 먼저 받음 → 남은 피해 반환
 function crystalAbsorb(p, src, dmg) {
   const size = crystalSize(p), max = crystalMax(p);
-  const before = crystalCount(p), full = before >= max && max > 0;
+  const before = crystalCount(p), full = max > 0 && p.crystHp >= crystalCap(p) - 0.5;
   const take = Math.min(dmg, p.crystHp);
   p.crystHp -= take; p.crystHitAt = G.time;
   if (p.crystHp < 0.5) p.crystHp = 0;
@@ -443,17 +450,18 @@ function updateCrystals(p, dt) {
   const max = crystalMax(p), size = crystalSize(p);
   if (!max) { p.crystHp = 0; }
   else {
-    if (p.crystHp > max * size) p.crystHp = max * size;
-    if ((p.crystHp || 0) < max * size - 0.5) {
+    const cap = crystalCap(p);
+    if (p.crystHp > cap) p.crystHp = cap;
+    if ((p.crystHp || 0) < cap - 0.5) {
       const t = comboTier(p, 'crystal');
       p.crystT = (p.crystT === undefined ? 1 : p.crystT) - dt;
       if (p.crystT <= 0) {
-        p.crystT = Math.max(1.5, (t >= 2 ? CRYSTAL.regen4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
-        p.crystHp = Math.min(max * size, (p.crystHp || 0) + size);   // 결정 하나만큼 채움 (전엔 깎인 결정까지 채우고 하나 더)
+        p.crystT = crystalRegenT(p);
+        p.crystHp = Math.min(cap, (p.crystHp || 0) + size);   // 결정 하나만큼 채움 (전엔 깎인 결정까지 채우고 하나 더)
         spawnParticles(p.x, p.y, { n: 6, color: ['#ffffff', '#bfe6ff'], speed: 1, up: 2.5, life: 0.5 });
         if (hasFx(p, 'eternalWinter')) for (const e of G.enemies) if (!e.dead && dist(e, p) <= 2) addChill(p, e, fxLv(p, 'eternalWinter'));
       }
-    } else p.crystT = Math.max(1.5, (comboTier(p, 'crystal') >= 2 ? CRYSTAL.regen4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
+    } else p.crystT = crystalRegenT(p);
   }
   const want = hasFx(p, 'firmFrost') && crystalCount(p) >= 3 ? Math.round(15 * fxLv(p, 'firmFrost')) : 0;   // 굳건한 서리: 방어 +15
   if ((p.firmDef || 0) !== want) { p.def += want - (p.firmDef || 0); p.firmDef = want; }

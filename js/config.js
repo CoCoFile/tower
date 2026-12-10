@@ -904,7 +904,7 @@ const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMu
 // 망자: 원래 적보다 약하게 (사용자: 체력·딜 둘 다). 세트·장신구 보정은 배율에 곱해 더함, 원래 적의 90% 상한
 const MINION = { ratio: 0.5, skel: 0.4, boss: 0.3, def: 0.5, cap: 0.9, skelCd: 15, skelMax: 2, floorHeal: 0.3, revive: 10, gripCd: 3 };
 // 얼음 결정: 하나 = 최대 HP 8% 임시 체력
-const CRYSTAL = { pct: 0.07, regen: 6, regen4: 5, reflect: 0.2, reflect6: 0.4, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20, prisonCut: 0.5 };
+const CRYSTAL = { pct: 0.07, regen: 6, regen4: 5, reflect: 0.2, reflect6: 0.4, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20, prisonCut: 0.5, cap: 0.5, regenMin: 3, regenRate: 0.025 };
 const FROST_HORN = { cd: 35, mult: 1.5, chill: 5, killCd: 1 };
 const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 
