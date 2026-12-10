@@ -71,7 +71,7 @@ const CLASSES = {
     // 무거운 갑옷: 쿨 길고, 느리고 짧게 구르며, 반응이 늦음
     // 완벽 막기: 공격이 닿기 0.2초 안에 막기를 시작하면 피해 0 + 공격한 근접 적 1초 기절
     perfectBlock: { window: 0.2, stun: 1.0 },
-    dodge: { name: '도약', type: 'roll', cd: 3.0, dur: 0.4, dist: 2.0, iframe: 0.25, react: 0.55, timing: { melee: 0.12, proj: 0.18 } },
+    dodge: { name: '도약', type: 'roll', cd: 3.0, dur: 0.4, dist: 4.5, iframe: 0.25, react: 0.55, timing: { melee: 0.12, proj: 0.18 } },
     growth: { hp: 22, atk: 2.2, def: 2.5 },
     desc: '높은 체력과 방어력. 근접 탱커.',
   },
@@ -136,10 +136,10 @@ const SKILLS = {
   // ===== 전사 =====
   // 2026-12-10 쥐 전사 리메이크(갓 쓴 선비 검객): id는 그대로 smash·spin, 내용은 먹 기술 (js/inkblade.js)
   smash: {
-    id: 'smash', name: '일도양단', mult: 2.2, cd: 8, range: 4.5, aoe: 2.6, stun: 1.0, stunAoe: 0.4,
+    id: 'smash', name: '일도양단', mult: 2.2, cd: 8, range: 8, aoe: 2.6, stun: 1.0, stunAoe: 0.4,
     dur: 0.7, flyFrom: 0.2, impactAt: 0.62,   // 도약 시트 8장: 2번째 장부터 날고, 6번째 장(62%)에 내려찍음
     aoeMult: 1.0, knockback: 0,
-    desc: '4.5칸 안 대상에게 도약해 내려찍음: 착지 2.6칸 안 적 전체 ATK 220% (대상 1초·주변 0.4초 기절), 나는 동안 무적',
+    desc: '8칸 안 대상에게 도약해 내려찍음: 착지 2.6칸 안 적 전체 ATK 220% (대상 1초·주변 0.4초 기절), 나는 동안 무적',
   },
   spin: {
     id: 'spin', name: '난필', mult: 2.6, cd: 11, range: 3, aoe: 3, self: true,
@@ -239,9 +239,9 @@ const SKILL_LV = { dmg: 0.15, cd: 0.05, max: 5 };
 // 회피기 (Space) — 장착식(현재 전사만). 없는 값은 CFG.DODGE 기본값
 // ------------------------------------------------------------
 const DODGES = {
-  roll:         { name: '도약', type: 'roll', cd: 2.0, dur: 0.4, dist: 2.2, iframe: 0.35, react: 0.55, timing: { melee: 0.12, proj: 0.18 },
+  roll:         { name: '도약', type: 'roll', cd: 2.0, dur: 0.4, dist: 4.5, iframe: 0.35, react: 0.55, timing: { melee: 0.12, proj: 0.18 },
                   riposte: { window: 1.5, mult: 1.8, cdCut: 1.0 },
-                  desc: '2.2칸 도약, 무적 0.35초. 도약 후 1.5초 안 다음 평타 ATK 180% + Q·E 쿨타임 1초 감소' },
+                  desc: '4.5칸 도약, 무적 0.35초. 도약 후 1.5초 안 다음 평타 ATK 180% + Q·E 쿨타임 1초 감소' },
   breakthrough: { name: '돌파', type: 'dash', cd: 2.5, dur: 0.3, dist: 3.0, iframe: 0, guard: 0.5, push: 1.2, react: 0.6, timing: { melee: 0.2, proj: 0.25 },
                   desc: '3칸 돌진, 경로의 적 넉백. 무적 대신 받는 피해 50% 감소' },
   fortress:     { name: '철벽', type: 'fortress', cd: 4.0, dur: 0.6, dist: 0, iframe: 0.6, radius: 1.8, push: 1.2, mult: 0.6, react: 0.6, timing: { melee: 0.3, proj: 0.4 },
