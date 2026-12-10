@@ -596,7 +596,7 @@ const Talk = {
     c.clearRect(0, 0, cv.width, cv.height);
     const src = f.src || SPRITE_FILES[kind];
     let im = this.imgs[src];
-    if (!im) { im = this.imgs[src] = new Image(); im.onload = () => this.portrait(kind, f); im.src = src; return; }
+    if (!im) { im = this.imgs[src] = new Image(); im.onload = () => this.portrait(kind, f); im.src = vurl(src); return; }
     if (!im.complete || !im.naturalWidth) return;
     const [x, y, w, h] = f.crop || [0, 0, im.naturalWidth, im.naturalHeight];
     const k = Math.min(cv.width / w, cv.height / h), dw = w * k, dh = h * k;

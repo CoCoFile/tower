@@ -79,5 +79,5 @@ document.addEventListener('click', e => { if (e.target.classList && e.target.cla
 
 // 스킬 아이콘 (assets/skills/<id>.png) — 있는 기술만. 없으면 글자만 보임
 const SKILL_ICON = { smash: 1, spin: 1, roll: 1, block: 1, mukhyang: 1, gust: 1, petal: 1, slide: 1, molt: 1 };
-function skillIconSrc(id) { return SKILL_ICON[id] ? `assets/skills/${id}.png` : ''; }
+function skillIconSrc(id) { return SKILL_ICON[id] ? vurl(`assets/skills/${id}.png`) : ''; }
 function skillIconImg(id, cls) { const s = skillIconSrc(id); return s ? `<img class="${cls || 'ski'}" src="${s}" alt="">` : ''; }

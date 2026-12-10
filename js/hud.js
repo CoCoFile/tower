@@ -15,7 +15,7 @@ const HUD = {
       card.className = 'class-card';
       const skRow = (id, label, name, desc) => `<div class="cc-skill">${skillIconImg(id, 'cc-ic')}<span><b>${label} ${name}</b><br>${desc}</span></div>`;
       card.innerHTML = `<div class="cc-left">
-        <img class="cc-portrait" src="assets/units/${id}/portrait.png" alt=""
+        <img class="cc-portrait" src="${vurl(`assets/units/${id}/portrait.png`)}" alt=""
              onload="this.nextElementSibling.style.display='none'" onerror="this.remove()">
         <div class="cc-icon" style="background:${c.color}">${c.icon}</div>
         <div class="cc-name">${c.name}</div>

@@ -1,3 +1,5 @@
+// 그림 주소에 빌드 버전을 붙임 → 그림을 바꿔도 폰 브라우저가 옛 그림을 캐시에서 안 씀 (2026-12-10, 쥐 전사 새 그림인데 옛 빨간 두건 시트가 나온 버그)
+function vurl(src) { return src && window.BUILD_VER && !/^(data:|blob:)/.test(src) && !src.includes('?') ? src + '?v=' + window.BUILD_VER : src; }
 // ============================================================
 // assets.js — 이미지 슬롯
 // 게임이 읽는 그림은 assets/ 아래 (규칙은 assets/README.txt):
@@ -182,6 +184,6 @@ function loadSprites(onDone) {
     const img = new Image();
     img.onload = () => { SPRITES[k] = img; if (--left === 0) onDone && onDone(); };
     img.onerror = () => { if (--left === 0) onDone && onDone(); };
-    img.src = files[k];
+    img.src = vurl(files[k]);
   });
 }
