@@ -772,7 +772,7 @@ const ACCESSORIES = [
   { id: 'quick_freeze', el: 'ice', line: 'crystal', rarity: 'common', name: '빠른 결빙',   stat: { spd: 0.06 }, fx: 'quickFreeze',
     desc: '얼음 결정 재생 간격 -1초' },
   { id: 'thick_ice',    el: 'ice', line: 'crystal', rarity: 'common', name: '두꺼운 얼음', stat: { hp: 25 }, fx: 'thickIce',
-    desc: '얼음 결정 하나의 임시 체력 최대 HP 8% → 11%' },
+    desc: '얼음 결정 하나의 임시 체력 최대 HP 6% → 9%' },
   { id: 'cold_breath',  el: 'ice', line: 'crystal', rarity: 'common', name: '차가운 숨결', stat: { atk: 1, iceAtk: 20 },
     desc: '냉기 속성 +20 (반사 피해에도 적용)' },
   { id: 'crystal_absorb', el: 'ice', line: 'crystal', rarity: 'rare', name: '결정 흡수',  stat: { hp: 25 }, fx: 'crystAbsorb',
@@ -782,7 +782,7 @@ const ACCESSORIES = [
   { id: 'firm_frost',   el: 'ice', line: 'crystal', rarity: 'rare',   name: '굳건한 서리', stat: { def: 4 }, fx: 'firmFrost',
     desc: '얼음 결정 3개 이상이면 방어 +15, 넉백 거리 절반' },
   { id: 'eternal_winter', el: 'ice', line: 'crystal', rarity: 'epic', name: '영원한 겨울', stat: { hp: 30 }, fx: 'eternalWinter',
-    desc: '얼음 결정이 가득일 때 반사 2배, 결정이 생길 때 주변 2칸 적에게 한기 1중첩' },
+    desc: '얼음 결정이 가득일 때 반사 1.5배, 결정이 생길 때 주변 2칸 적에게 한기 1중첩' },
   { id: 'ice_prison',   el: 'ice', line: 'crystal', rarity: 'sig',    name: '얼음 감옥',   stat: { def: 4 }, fx: 'icePrison', sig: true,
     desc: '얼음 결정이 모두 깨지면 2초 동안 얼음 감옥 (무적, 받은 피해 100% 냉기 반사) → 풀릴 때 주변 3칸 ATK 150% 냉기 + 한기 5중첩 (20초마다 한 번)' },
   // 냉기 (모든 냉기 세트 개수 +1)
@@ -868,9 +868,9 @@ const ICE_LINES = {
              { n: 6, desc: '망자 최대 4, 망자 사망 시 냉기 폭발 (주변 1.5칸 ATK 80% + 한기 3중첩)' },
              { n: 8, desc: '보스 처치 시 보스 망자 부활 (칸이 꽉 찼으면 가장 약한 망자와 교체)' } ] },
   crystal: { name: '빙정 갑주', color: '#bfe6ff', icon: '💎',
-    tiers: [ { n: 2, desc: '얼음 결정 2개 (5초마다 1개 재생): 결정 1개 = 최대 HP 8% 임시 체력, 결정이 막은 피해의 30%를 공격한 적에게 냉기 반사. 깨질 때 주변 1.5칸 한기 2중첩' },
-             { n: 4, desc: '얼음 결정 최대 4개, 재생 4초' },
-             { n: 6, desc: '반사 30% → 60%, 반사 시 한기 2중첩' },
+    tiers: [ { n: 2, desc: '얼음 결정 2개 (6초마다 1개 재생, 피격 후 2.5초 동안 재생 멈춤): 결정 1개 = 최대 HP 6% 임시 체력, 결정이 막은 피해의 20%를 공격한 적에게 냉기 반사. 깨질 때 주변 1.5칸 한기 2중첩' },
+             { n: 4, desc: '얼음 결정 최대 4개, 재생 5초' },
+             { n: 6, desc: '반사 20% → 40%, 반사 시 한기 2중첩' },
              { n: 8, desc: '얼음 결정 최대 6개, 결정이 깨질 때 얼음 파편 (주변 1.5칸 ATK 50% 냉기)' } ] },
 };
 // 뇌기 세트 (2026-12-07) — 공통 상태 = 내 몸의 전하
@@ -899,7 +899,7 @@ const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMu
 // 망자: 원래 적보다 약하게 (사용자: 체력·딜 둘 다). 세트·장신구 보정은 배율에 곱해 더함, 원래 적의 90% 상한
 const MINION = { ratio: 0.5, skel: 0.4, boss: 0.3, def: 0.5, cap: 0.9, skelCd: 15, skelMax: 2, floorHeal: 0.3, revive: 10, gripCd: 3 };
 // 얼음 결정: 하나 = 최대 HP 8% 임시 체력
-const CRYSTAL = { pct: 0.08, regen: 5, reflect: 0.3, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20 };
+const CRYSTAL = { pct: 0.06, regen: 6, regen4: 5, hitPause: 2.5, reflect: 0.2, reflect6: 0.4, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20 };
 const FROST_HORN = { cd: 35, mult: 1.5, chill: 5, killCd: 1 };
 const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 

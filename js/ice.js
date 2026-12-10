@@ -400,7 +400,7 @@ function crystalAbsorb(p, src, dmg) {
   // 반사: 막은 피해의 30% (6개 60% + 한기 2, 가득이면 영원한 겨울 2배)
   if (src && src.team === 'enemy' && !src.dead) {
     const t = comboTier(p, 'crystal');
-    const k = (t >= 3 ? 0.6 : CRYSTAL.reflect) * (full && hasFx(p, 'eternalWinter') ? 1 + fxLv(p, 'eternalWinter') : 1);
+    const k = (t >= 3 ? CRYSTAL.reflect6 : CRYSTAL.reflect) * (full && hasFx(p, 'eternalWinter') ? 1 + 0.5 * fxLv(p, 'eternalWinter') : 1);
     const amt = take * k;
     addEffect({ type: 'bolt', x: p.x, y: p.y, x2: src.x, y2: src.y, max: 0.18, color: '#bfe6ff', r: 0 });
     if (hasFx(p, 'sharpCryst')) for (const o of G.enemies) if (!o.dead && o !== src && dist(o, src) <= 1.5) dealIce(p, o, amt * 0.5 * fxLv(p, 'sharpCryst'), { chill: t >= 3 ? 2 : 0 });
@@ -446,14 +446,15 @@ function updateCrystals(p, dt) {
     if (p.crystHp > max * size) p.crystHp = max * size;
     if ((p.crystHp || 0) < max * size - 0.5) {
       const t = comboTier(p, 'crystal');
+      if (G.time - (p.crystHitAt || -99) < CRYSTAL.hitPause) p.crystT = Math.max(p.crystT || 0, 0.5);   // 맞는 중엔 재생 멈춤
       p.crystT = (p.crystT === undefined ? 1 : p.crystT) - dt;
       if (p.crystT <= 0) {
-        p.crystT = Math.max(1.5, (t >= 2 ? 4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
-        p.crystHp = Math.min(max * size, (crystalCount(p) + 1) * size);   // 깎인 결정까지 채우고 하나 더
+        p.crystT = Math.max(1.5, (t >= 2 ? CRYSTAL.regen4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
+        p.crystHp = Math.min(max * size, (p.crystHp || 0) + size);   // 결정 하나만큼 채움 (전엔 깎인 결정까지 채우고 하나 더)
         spawnParticles(p.x, p.y, { n: 6, color: ['#ffffff', '#bfe6ff'], speed: 1, up: 2.5, life: 0.5 });
         if (hasFx(p, 'eternalWinter')) for (const e of G.enemies) if (!e.dead && dist(e, p) <= 2) addChill(p, e, fxLv(p, 'eternalWinter'));
       }
-    } else p.crystT = Math.max(1.5, (comboTier(p, 'crystal') >= 2 ? 4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
+    } else p.crystT = Math.max(1.5, (comboTier(p, 'crystal') >= 2 ? CRYSTAL.regen4 : CRYSTAL.regen) - fxLv(p, 'quickFreeze'));
   }
   const want = hasFx(p, 'firmFrost') && crystalCount(p) >= 3 ? Math.round(15 * fxLv(p, 'firmFrost')) : 0;   // 굳건한 서리: 방어 +15
   if ((p.firmDef || 0) !== want) { p.def += want - (p.firmDef || 0); p.firmDef = want; }

@@ -27,7 +27,7 @@ const SHORT = {
   // ----- 장신구: 빙정 갑주 -----
   frost_gem: '얼음 결정 최대 +1', quick_freeze: '얼음 결정 재생 빠르게', thick_ice: '얼음 결정 임시 체력 증가',
   cold_breath: '모든 냉기 피해 강화', crystal_absorb: '결정이 깨질 때 HP 회복', sharp_crystal: '반사 피해가 주변에도',
-  firm_frost: '결정 3개 이상 시 방어 증가', eternal_winter: '결정 가득 시 반사 2배 · 생성 시 한기', ice_prison: '결정이 모두 깨지면 얼음 감옥',
+  firm_frost: '결정 3개 이상 시 방어 증가', eternal_winter: '결정 가득 시 반사 1.5배 · 생성 시 한기', ice_prison: '결정이 모두 깨지면 얼음 감옥',
   frost_horn: '[F] 맵 전체 한파',
   // ----- 장신구: 뇌기 -----
   volt_ring: '공격 시 뇌기 추가 피해', thunder_crystal: '모든 뇌기 피해 강화', capacitor: '전하 획득량 증가', insul_glove: '과부하 지속 시간 증가',
