@@ -57,9 +57,14 @@ function updateDancer(p, dt) {
     if (n.l > (t ? 0.15 : 0.8)) { w.x += n.x * step; w.y += n.y * step; }
     if (p.petalTick <= 0) {
       p.petalTick += sk.tick;
-      p.skillWin = Math.max(p.skillWin || 0, 0.3);     // 스킬 적중으로 셈
       let any = false;
-      for (const e of G.enemies) if (!e.dead && !e.submerged && dist(e, w) <= sk.aoe + 0.3 * (e.data.size || 1)) { applyHit(p, e, sk.mult * (p.petalM || 1)); any = true; }
+      // 장신구 적중 효과(화상·점화·연쇄 등)는 적마다 1초에 한 번만 — 0.25초마다 다 붙으면 점화 폭발이 끝없이 이어짐 (2026-12-10 사용자)
+      for (const e of G.enemies) if (!e.dead && !e.submerged && dist(e, w) <= sk.aoe + 0.3 * (e.data.size || 1)) {
+        const proc = G.time >= (e.petalProc || 0);
+        if (proc) e.petalProc = G.time + sk.procGap;
+        applyHit(p, e, sk.mult * (p.petalM || 1), proc ? {} : { fx: true });
+        any = true;
+      }
       if (any) SFX.play('swing', 0.4);
     }
     if (Math.random() < dt * 30) {
