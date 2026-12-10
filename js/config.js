@@ -802,7 +802,7 @@ const ACCESSORIES = [
   { id: 'short_circuit',   el: 'volt', line: 'over', rarity: 'rare',   name: '누전',        stat: { atkSpd: 0.06 }, fx: 'shortCircuit', desc: '과부하 중 스킬 사용 시 주변 3칸 적 3명에게 스파크 (ATK 50% 뇌기)' },
   { id: 'static_cloak',    el: 'volt', line: 'over', rarity: 'rare',   name: '정전기 망토', stat: { def: 4 }, fx: 'staticCloak', desc: '피격 시 다음 과부하까지 -0.5초, 공격한 적에게 뇌기 반격 ATK 50% (0.5초마다)' },
   { id: 'rampage_circuit', el: 'volt', line: 'over', rarity: 'epic',   name: '폭주 회로',   stat: { atk: 3 }, fx: 'rampage', desc: '과부하 낙뢰 위력 +80%' },
-  { id: 'thunder_heart',   el: 'volt', line: 'over', rarity: 'sig',    name: '뇌신의 심장', stat: { atk: 3 }, fx: 'thunderHeart', sig: true, desc: '과부하 낙뢰가 한 번 더 떨어짐' },
+  { id: 'thunder_heart',   el: 'volt', line: 'over', rarity: 'sig',    name: '뇌신의 심장', stat: { atk: 3 }, fx: 'thunderHeart', sig: true, desc: '과부하 중 스킬 사용 시 30% 확률로 그 스킬 쿨타임 즉시 초기화' },
   { id: 'copper_neck',     el: 'volt', line: 'chain', rarity: 'common', name: '구리 목걸이', stat: { hp: 20 }, fx: 'copperNeck', desc: '연쇄 번개가 튀는 횟수 +1' },
   { id: 'conductor_ring',  el: 'volt', line: 'chain', rarity: 'common', name: '도체 반지',   stat: { def: 3 }, fx: 'conductor', desc: '연쇄 번개가 튀는 거리 +1칸' },
   { id: 'thunder_charm',   el: 'volt', line: 'chain', rarity: 'common', name: '뇌기 부적',   stat: { atk: 1, voltAtk: 20 }, desc: '뇌기 속성 +20' },
@@ -882,9 +882,9 @@ const ICE_LINES = {
 const VOLT_LINES = {
   over:  { name: '과부하', color: '#d6c8ff', icon: '💥',
     tiers: [ { n: 2, desc: '10초마다 저절로 과부하 4초: 과부하 중 스킬에 맞은 적마다 낙뢰 ATK 60% 뇌기 (스킬 한 번에 적마다 1번)' },
-             { n: 4, desc: '뇌기 속성 +20, 과부하 낙뢰 위력 ×1.5' },
-             { n: 6, desc: '과부하 지속 +2초, 과부하 간격 -2초' },
-             { n: 8, desc: '과부하 중 Q·E 쿨타임 2배 빠르게' } ] },
+             { n: 4, desc: '뇌기 속성 +20, 과부하 낙뢰 위력 ×1.5, 과부하 간격 -2초' },
+             { n: 6, desc: '과부하 중 모든 공격이 뇌기로 바뀌고 피해 +30%' },
+             { n: 8, desc: '과부하 지속 +2초, 과부하 중 평타 3번마다 낙뢰' } ] },
   chain: { name: '연쇄 번개', color: '#b49cff', icon: '⚡',
     tiers: [ { n: 2, desc: '스킬이 처음 맞힌 적에 번개 ATK 80% → 주변 2.5칸 적에게 차례로 4번 튐 (튈 때마다 -15%, 스킬 한 번에 1번)' },
              { n: 4, desc: '연쇄 위력 80% → 105%, 튀는 횟수 +2' },
@@ -898,7 +898,7 @@ const VOLT_LINES = {
 };
 // 과부하: overEvery초마다 저절로 overDur초, 스킬에 맞은 적마다 낙뢰 overBolt (2026-12-10 전하 없앰)
 // 연쇄 번개: 스킬 한 번에 1번 — 처음 맞힌 적 mult → jumps번 튐(decay씩 감소), 4개 mult4, 6개 끝 폭발 endBurst
-const VOLT = { overEvery: 10, overDur: 4, overBolt: 0.6, chain: { mult: 0.8, mult4: 1.05, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
+const VOLT = { overEvery: 10, overDur: 4, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, chain: { mult: 0.8, mult4: 1.05, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩, 4초 (쌓을 때마다 갱신)
 //  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
 const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5 };

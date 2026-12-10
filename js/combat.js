@@ -15,6 +15,8 @@ function applyHit(src, tgt, mult, opt) {
   opt = opt || {};
   const baseMult = mult;
   if (!tgt || tgt.dead) return;
+  if (src && src.overT > 0 && src.team === 'player' && tgt.team === 'enemy' && !opt.fire && !opt.ice && !opt.volt && comboTier(src, 'over') >= 3)
+    opt = Object.assign({}, opt, { volt: true, overAll: true });   // 과부하 6개: 모든 공격이 뇌기 + 추가 피해
   if (tgt.submerged) return 0;                         // 물속 (암살자 잠수)
   if (tgt.invulnT > 0 && !opt.raid) { addText(tgt, '회피', '#8fd3ff'); return; }   // 레이드 기믹(반쪽·안전지대·엄폐)은 구르기로 못 넘김
   if (tgt.prisonT > 0) { prisonReflect(tgt, src, calcDamage(src, tgt, mult, opt).dmg * CRYSTAL.prisonCut); mult *= 1 - CRYSTAL.prisonCut; }   // 얼음 감옥: 받는 피해 절반, 막은 만큼 반사
@@ -35,6 +37,7 @@ function applyHit(src, tgt, mult, opt) {
     }
   }
   if (src && src.team === 'player' && tgt.team === 'enemy') {
+    if (opt.overAll) mult *= 1 + VOLT.overAll;
     mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.3 : 1) : 1) * (opt.ice ? iceMul(src) : 1) * (opt.volt ? voltMul(src) : 1);
     const vc = voltCritBonus(src); if (vc) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + vc });   // 고전압 코일
     if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 * fxLv(src, 'scorchCrit') });   // 그을린 손잡이

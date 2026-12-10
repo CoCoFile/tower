@@ -285,6 +285,7 @@ function accLifesteal(p) { return (p.lifesteal || 0) + (elemTier(p, 'nature') >=
 // 평타 적중 (근접·원거리 공통)
 function accOnBasicHit(p, t) {
   if (!p.accs || !p.accs.length || t.dead) return;
+  voltOnBasicHit(p, t);
   if (elemTier(p, 'earth') >= 2 && Math.random() < 0.15) {
     t.stunT = Math.max(t.stunT, 0.7 * (t.data.boss ? CFG.BOSS_STUN_MUL : 1)); t.windupT = 0;
     addText(t, '기절', ELEMENTS.earth.color, false, -30);

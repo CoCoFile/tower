@@ -31,7 +31,7 @@ const SHORT = {
   frost_horn: '[F] 맵 전체 한파',
   // ----- 장신구: 뇌기 -----
   volt_ring: '스킬 적중 시 뇌기 추가 피해', thunder_crystal: '모든 뇌기 피해 강화', capacitor: '과부하 간격 감소', insul_glove: '과부하 지속 시간 증가',
-  hv_coil: '과부하 중 치명 증가', short_circuit: '과부하 중 스킬 시 주변 스파크', static_cloak: '피격 시 과부하 앞당김 + 반격', rampage_circuit: '과부하 낙뢰 강화', thunder_heart: '과부하 낙뢰 한 번 더',
+  hv_coil: '과부하 중 치명 증가', short_circuit: '과부하 중 스킬 시 주변 스파크', static_cloak: '피격 시 과부하 앞당김 + 반격', rampage_circuit: '과부하 낙뢰 강화', thunder_heart: '과부하 중 스킬 쿨 확률 초기화',
   copper_neck: '연쇄 횟수 +1', conductor_ring: '연쇄 거리 증가', thunder_charm: '모든 뇌기 피해 강화', lightning_rod: '연쇄가 보스 우선 · 보스 피해 증가',
   fork_bolt: '연쇄가 두 갈래로', residual_current: '연쇄 맞은 적 지속 피해', discharge_band: '연쇄 번개 한 번 더', storm_core: '연쇄 번개 피해 증가', thunder_chain: '튈수록 강해지는 연쇄 + 낙뢰',
   bolt_boots: '돌진 거리 증가', gale_feather: '회피 쿨타임 감소', static_shoes: '이동 시 회피 쿨 감소', wind_cloak: '돌진 무적 시간 증가',
@@ -57,7 +57,7 @@ const SHORT_TIER = {
   lava:   ['주기적 용암 생성', '용암 지속·취약 부여', '용암 범위 증가·화상 2중첩', '주기적 화산 분출'],
   zero:    ['공격 시 한기', '냉기 속성 +20 · 예고 지연', '최대 한기 적 피해 증가', '깨짐'],
   lord:    ['망자 소환', '망자 최대 3 · 강화', '망자 최대 4 · 사망 시 폭발', '보스 망자 부활'],
-  over:    ['자동 과부하 · 스킬 낙뢰', '뇌기 속성 +20 · 낙뢰 강화', '과부하 연장 · 자주', '과부하 중 쿨 가속'],
+  over:    ['자동 과부하 · 스킬 낙뢰', '낙뢰 강화 · 과부하 자주', '모든 공격 뇌기화 · 피해 증가', '과부하 연장 · 평타 낙뢰'],
   chain:   ['스킬 연쇄 번개', '연쇄 강화 · 횟수 증가', '연쇄 끝 폭발', '연쇄 피해 감소 없음'],
   gale:    ['번개 돌진', '회피 쿨 감소 · 이속 증가', '회피 충전 +1', '돌진 착지 폭발'],
   crystal: ['얼음 결정 2개 · 반사', '결정 최대 4 · 재생 빠르게', '반사 60% · 반사에 한기', '결정 최대 6 · 깨질 때 파편'],

@@ -13,8 +13,8 @@ function voltOn(p) { return comboTier(p, 'over') >= 1 || comboTier(p, 'chain') >
 function galeOn(p) { return comboTier(p, 'gale') >= 1; }
 
 // ---------------- 과부하: 일정 시간마다 저절로 켜짐 ----------------
-function overEvery(p) { return Math.max(4, VOLT.overEvery - (comboTier(p, 'over') >= 3 ? 2 : 0) - 2 * fxLv(p, 'capacitor')); }   // 6개: -2초 · 축전기 -2초
-function overDur(p) { return VOLT.overDur + (comboTier(p, 'over') >= 3 ? 2 : 0) + 2 * fxLv(p, 'insulGlove'); }   // 6개: +2초 · 절연 장갑 +2초
+function overEvery(p) { return Math.max(4, VOLT.overEvery - (comboTier(p, 'over') >= 2 ? 2 : 0) - 2 * fxLv(p, 'capacitor')); }   // 4개: -2초 · 축전기 -2초
+function overDur(p) { return VOLT.overDur + (comboTier(p, 'over') >= 4 ? 2 : 0) + 2 * fxLv(p, 'insulGlove'); }   // 8개: +2초 · 절연 장갑 +2초
 function startOverload(p) {
   p.overT = overDur(p);
   addText(p, '과부하!', '#ffffff', true, -56);
@@ -41,16 +41,29 @@ function voltOnHit(p, t) {
     addText(t, '역습!', '#ffffff', false, -36);
   }
 }
+// 평타 (과부하 8개: 과부하 중 평타 3번마다 낙뢰)
+function voltOnBasicHit(p, t) {
+  if (!(p.overT > 0) || comboTier(p, 'over') < 4 || t.dead) return;
+  p.overBasicN = (p.overBasicN || 0) + 1;
+  if (p.overBasicN % 3) return;
+  skyBoltFx(t.x, t.y, false); SFX.play('zap', 0.6);
+  applyHit(p, t, overBoltMult(p), { fx: true, volt: true });
+}
+// 스킬 사용 (뇌신의 심장: 과부하 중 스킬을 쓰면 확률로 그 스킬 쿨 즉시 초기화)
+function voltOnCast(p, st) {
+  if (!(p.overT > 0) || !hasFx(p, 'thunderHeart') || Math.random() >= VOLT.heartChance * fxLv(p, 'thunderHeart')) return;
+  G.delayed.push({ t: 0.05, fn: () => { st.cd = 0; addText(p, '쿨 초기화', '#ffffff', true, -60); voltBurstFx(p.x, p.y, 0.8, 0.3, true); } });
+}
 // 스킬로 맞힌 적 — 스킬 한 번(p.castId)에 적마다 1번
 function voltOnSkillHit(p, t) {
   if (!voltOn(p) || !t || t.dead || t.voltCast === p.castId) return;
   t.voltCast = p.castId;
   if (hasFx(p, 'voltEdge')) applyHit(p, t, 0.4 * fxLv(p, 'voltEdge'), { fx: true, volt: true });   // 전기 반지
   if (p.overT > 0 && comboTier(p, 'over') >= 1) {                    // 과부하 낙뢰
-    const m = overBoltMult(p), extra = Math.round(fxLv(p, 'thunderHeart'));   // 뇌신의 심장: 낙뢰 1번 더 (Lv2 2번)
-    for (let i = 0; i <= extra; i++) G.delayed.push({ t: 0.05 + 0.15 * i, fn: () => {
+    const m = overBoltMult(p);
+    G.delayed.push({ t: 0.05, fn: () => {
       if (t.dead) return;
-      skyBoltFx(t.x, t.y, i === 0); SFX.play('zap', 0.7);
+      skyBoltFx(t.x, t.y, true); SFX.play('zap', 0.7);
       applyHit(p, t, m, { fx: true, volt: true });
     } });
   }
@@ -212,7 +225,6 @@ function updateVolt(p, dt) {
   }
   if (p.overT > 0) {
     p.overT -= dt;
-    if (comboTier(p, 'over') >= 4) for (const sk of p.skills) if (sk.cd > 0) sk.cd -= dt;   // 8개: 과부하 중 Q·E 쿨 2배
     if (Math.random() < dt * 14) spawnParticles(p.x + rand(-0.3, 0.3), p.y + rand(-0.3, 0.3), { n: 1, color: ['#ffffff', '#d6c8ff'], speed: 0.6, up: 2.5, grav: 0, life: 0.4, z: 0.6, size: 2 });
     if (p.overT <= 0) endOverload(p);
   } else if (over) {
