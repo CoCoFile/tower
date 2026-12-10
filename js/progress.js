@@ -236,7 +236,9 @@ const Talent = {
         <div class="tal-bar">${cells}</div>
         ${small ? `<div class="tal-now">능력 <b>${Math.floor(n / 5)}</b>/4</div>`
           : `<div class="tal-tiers">${t.tiers.map((x, i) => `<div class="${n >= (i + 1) * 5 ? 'on' : ''}"><b>${(i + 1) * 5}</b> ${x}</div>`).join('')}</div>`}
-        <div class="tal-btns"><button class="tal-sub" data-tsub="${t.id}" ${n > 0 ? '' : 'disabled'}>−1</button><button class="tal-add" data-tal="${t.id}" ${free > 0 && n < TALENT.maxEach ? '' : 'disabled'}>+1</button></div>
+        <div class="tal-btns">${[[-99, '0'], [-5, '−5'], [-1, '−1'], [1, '+1'], [5, '+5'], [99, 'Max']].map(([d, l]) => {
+          const ok = d < 0 ? n > 0 : free > 0 && n < TALENT.maxEach;
+          return `<button class="${d < 0 ? 'tal-sub' : 'tal-add'}${Math.abs(d) > 1 ? ' tal-x' : ''}" data-tstep="${t.id}:${d}" ${ok ? '' : 'disabled'}>${l}</button>`; }).join('')}</div>
         <div class="tal-cost">판마다 💰 ${TALENT.upkeepOf(n)}</div></div>`;
     }).join('')}</div>`;
   },
@@ -250,8 +252,12 @@ const Talent = {
       <div class="tal-note">출발할 때 찍은 포인트만큼 골드 소모 · 깊이 찍을수록 비쌈 (칸당 2 · 5 · 10 · 20) · 다시 찍기 무료</div>` + this.cols(false);
   },
   bind(root, re) {
-    root.querySelectorAll('[data-tal]').forEach(b => b.onclick = () => { if (this.add(b.dataset.tal)) { SFX.play('click'); re(); } });
-    root.querySelectorAll('[data-tsub]').forEach(b => b.onclick = () => { if (this.sub(b.dataset.tsub)) { SFX.play('click'); re(); } });
+    // 0 · −5 · −1 · +1 · +5 · Max (남은 포인트·트리 최대까지만)
+    root.querySelectorAll('[data-tstep]').forEach(b => b.onclick = () => {
+      const [id, d] = b.dataset.tstep.split(':'), k = +d; let ch = 0;
+      for (let i = 0; i < Math.abs(k); i++) { if (k > 0 ? this.add(id) : this.sub(id)) ch++; else break; }
+      if (ch) { SFX.play('click'); re(); }
+    });
     const r = root.querySelector('#tal-reset'); if (r) r.onclick = () => { this.reset(); SFX.play('click'); re(); };
   },
 };
