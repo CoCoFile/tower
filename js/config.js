@@ -789,7 +789,7 @@ const ACCESSORIES = [
   { id: 'eternal_winter', el: 'ice', line: 'crystal', rarity: 'epic', name: '영원한 겨울', stat: { hp: 30 }, fx: 'eternalWinter',
     desc: '얼음 결정이 가득일 때 반사 1.5배, 결정이 생길 때 주변 2칸 적에게 한기 1중첩' },
   { id: 'ice_prison',   el: 'ice', line: 'crystal', rarity: 'sig',    name: '얼음 감옥',   stat: { def: 4 }, fx: 'icePrison', sig: true,
-    desc: '얼음 결정이 모두 깨지면 2초 동안 얼음 감옥 (무적, 받은 피해 100% 냉기 반사) → 풀릴 때 주변 3칸 ATK 150% 냉기 + 한기 5중첩 (20초마다 한 번)' },
+    desc: '얼음 결정이 모두 깨지면 2초 동안 얼음 감옥 (받는 피해 50% 감소, 막은 피해 냉기 반사) → 풀릴 때 주변 3칸 ATK 150% 냉기 + 한기 5중첩 (20초마다 한 번)' },
   // 냉기 (모든 냉기 세트 개수 +1)
   { id: 'frost_horn',   el: 'ice', rarity: 'epic', name: '혹한의 뿔피리', stat: {}, fx: 'frostHorn', allIce: true,
     desc: '모든 냉기 세트(절대영도·서리 군주·빙정 갑주) 개수 +1. [F] 한파 (쿨 35초, 적 처치마다 쿨 -1초): 맵의 모든 적에게 ATK 150% 냉기 피해 + 한기 5중첩' },
@@ -904,7 +904,7 @@ const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMu
 // 망자: 원래 적보다 약하게 (사용자: 체력·딜 둘 다). 세트·장신구 보정은 배율에 곱해 더함, 원래 적의 90% 상한
 const MINION = { ratio: 0.5, skel: 0.4, boss: 0.3, def: 0.5, cap: 0.9, skelCd: 15, skelMax: 2, floorHeal: 0.3, revive: 10, gripCd: 3 };
 // 얼음 결정: 하나 = 최대 HP 8% 임시 체력
-const CRYSTAL = { pct: 0.07, regen: 6, regen4: 5, reflect: 0.2, reflect6: 0.4, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20 };
+const CRYSTAL = { pct: 0.07, regen: 6, regen4: 5, reflect: 0.2, reflect6: 0.4, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20, prisonCut: 0.5 };
 const FROST_HORN = { cd: 35, mult: 1.5, chill: 5, killCd: 1 };
 const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 

@@ -17,7 +17,7 @@ function applyHit(src, tgt, mult, opt) {
   if (!tgt || tgt.dead) return;
   if (tgt.submerged) return 0;                         // 물속 (암살자 잠수)
   if (tgt.invulnT > 0 && !opt.raid) { addText(tgt, '회피', '#8fd3ff'); return; }   // 레이드 기믹(반쪽·안전지대·엄폐)은 구르기로 못 넘김
-  if (tgt.prisonT > 0) { prisonReflect(tgt, src, calcDamage(src, tgt, mult, opt).dmg); return 0; }   // 얼음 감옥: 받은 피해 전부 반사
+  if (tgt.prisonT > 0) { prisonReflect(tgt, src, calcDamage(src, tgt, mult, opt).dmg * CRYSTAL.prisonCut); mult *= 1 - CRYSTAL.prisonCut; }   // 얼음 감옥: 받는 피해 절반, 막은 만큼 반사
   if (tgt.shielded) { if (!(tgt.shieldTxtT > G.time)) { addText(tgt, '보호막', '#ffd23f'); tgt.shieldTxtT = G.time + 0.4; } return 0; }
   if (tgt.stealthT > 0) breakStealth(tgt);
   const sc = src && src.cls && CLASSES[src.cls];

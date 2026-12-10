@@ -420,7 +420,7 @@ function crystalBreak(p) {
   }
   if (hasFx(p, 'crystAbsorb')) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02 * fxLv(p, 'crystAbsorb'));   // 결정 흡수
 }
-// 얼음 감옥 (시그): 결정이 모두 깨지면 2초 무적 + 받은 피해 전부 반사
+// 얼음 감옥 (시그): 결정이 모두 깨지면 2초 동안 받는 피해 절반 + 막은 만큼 반사
 function tryPrison(p) {
   if (!hasFx(p, 'icePrison') || p.prisonCd > 0 || p.dead) return;
   p.prisonT = CRYSTAL.prisonDur; p.prisonCd = CRYSTAL.prisonCd;
