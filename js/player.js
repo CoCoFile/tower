@@ -6,7 +6,7 @@
 function supportOf(p) { return p.loadout && p.loadout.support ? SUPPORTS[p.loadout.support] : null; }
 // 누르고 있는 막기를 쓰는 상태인지 (다른 직업은 고유 보조기가 있으면 막기 없음)
 function canHoldBlock(p) {
-  if (hasStealth(p) || hasShield(p) || hasTrap(p)) return false;
+  if (hasStealth(p) || hasShield(p) || hasTrap(p) || hasMolt(p)) return false;
   const s = supportOf(p);
   return !s || s.type === 'hold';
 }
@@ -224,6 +224,9 @@ function tryBasicAttack(p, t) {
     SFX.play('swing');
     applyHit(p, t, sb * (rp ? rp.mult : 1), { basic: true });
     addEffect({ type: 'slash', x: t.x, y: t.y, max: 0.18, color: '#fff', r: 0.6 });
+  } else if (c.attackType === 'wind') {                                 // 뱀 무희: 부채 바람 칼날
+    SFX.play('swing', 0.5);
+    fireProjectile(p, { target: t, speed: c.projSpeed, mult: 1, kind: 'wind', color: '#bff5e8', size: 7, hitOpt: { basic: true } });
   } else if (c.attackType === 'arrow') {
     fireProjectile(p, { target: t, speed: c.projSpeed, mult: 1, kind: 'arrow', color: '#e8e0c0', size: 4, hitOpt: { basic: true } });
   } else {
@@ -257,6 +260,8 @@ function tryCastSkill(p, t, slot) {
   const M = sk.mult * lvm * consumeStealth(p, true);   // 레벨 보너스 × 은신 보너스
   const aim = norm(t.x - p.x, t.y - p.y);
   switch (sk.id) {
+    // ---------- 뱀 무희 ----------
+    case 'gust': case 'petal': dancerCast(p, sk, t, M, aim); break;
     // ---------- 전사 ----------
     case 'smash': {
       // 뛰어올랐다가 내려찍는 순간에 충격
@@ -560,6 +565,7 @@ function playerCommon(p, dt) {
   if (p.atkAnimT > 0) p.atkAnimT -= dt;
   if (p.stealthCd > 0) p.stealthCd -= dt;
   if (p.trapCd > 0) p.trapCd -= dt;
+  if (hasMolt(p) || p.petalT > 0) updateDancer(p, dt);   // 뱀 무희: 탈피 미끼·꽃잎 춤
   // 연속 회피 횟수 충전
   const chMax = dodgeStat(p, 'charges') || 1;
   if (chMax > 1) {

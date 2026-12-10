@@ -1,0 +1,158 @@
+// ============================================================
+// dancer.js — 뱀 무희: 부채 바람(평타) · 돌풍(Q) · 꽃잎 춤(E) · 미끄러지기(Space) · 탈피(우클릭)
+// ============================================================
+function hasMolt(p) { return !!(p && p.cls && CLASSES[p.cls].molt); }
+
+// 탈피: 허물을 미끼로 두고 뒤로 미끄러짐. 적은 몇 초 동안 허물 쪽을 노림, 미끼가 끝나면 허물이 꽃잎으로 터짐
+function useMolt(p, dx, dy) {
+  const M = hasMolt(p) && CLASSES[p.cls].molt;
+  if (!M || (p.moltCd || 0) > 0 || p.stunT > 0 || p.dodgeT > 0 || p.castT > 0) return false;
+  let d = norm(dx || 0, dy || 0);
+  if (!d.l) {                                          // 방향이 없으면 가장 가까운 적 반대쪽
+    const e = nearestEnemy(p, 8);
+    d = e ? norm(p.x - e.x, p.y - e.y) : { x: -p.face, y: p.face, l: 1 };
+    if (!d.l) d = { x: -p.face, y: p.face };
+  }
+  const shed = { x: p.x, y: p.y, t: M.decoy, max: M.decoy, face: p.face };
+  G.sheds = (G.sheds || []).concat(shed);
+  p.decoy = shed; p.decoyT = M.decoy;
+  for (const e of G.enemies) { e.guess = null; if (e.windupT > 0 && !e.data.boss) e.aim = { x: shed.x, y: shed.y }; }   // 하던 공격도 허물 쪽으로
+  p.moltCd = M.cd;
+  p.dodgeDir = d; p.dodgeDur = M.dur; p.dodgeSpeed = M.dist / M.dur; p.dodgeT = M.dur; p.dodgeType = 'molt';
+  p.invulnT = Math.max(p.invulnT, M.iframe); p.rootT = 0;
+  p.blocking = false; p.atkAnimT = 0; p.swingT = 0; p.moveTarget = null;
+  p.face = faceFrom(-d.x, -d.y);                       // 허물 쪽을 바라보며 빠짐
+  p.anim = { key: 'molt', t0: G.time, dur: 0.55 };
+  SFX.play('roll');
+  addText(p, '탈피', '#bff5e8', false, -40);
+  spawnParticles(shed.x, shed.y, { n: 10, color: ['#f2ead8', '#d8ccb0', '#bff5e8'], speed: 1.5, up: 1.5, life: 0.5 });
+  return true;
+}
+
+function updateDancer(p, dt) {
+  if (p.moltCd > 0) p.moltCd -= dt;
+  if (p.decoyT > 0) { p.decoyT -= dt; if (p.decoyT <= 0) p.decoy = null; }
+  if (G.sheds && G.sheds.length) {
+    for (const s of G.sheds) {
+      s.t -= dt;
+      if (s.t <= 0 && !s.burst) {                      // 미끼가 끝나면 허물이 꽃잎으로 터짐
+        s.burst = true;
+        const M = CLASSES[p.cls] && CLASSES[p.cls].molt;
+        if (M) for (const e of G.enemies) if (!e.dead && dist(e, s) <= M.burstR) applyHit(p, e, M.burstMult);
+        addEffect({ type: 'ring', x: s.x, y: s.y, max: 0.4, color: 'rgba(255,170,190,0.8)', r: M ? M.burstR : 1.5 });
+        spawnParticles(s.x, s.y, { n: 18, color: ['#ff9eb5', '#ffd0dc', '#f2ead8'], speed: 2.4, up: 2.5, life: 0.7 });
+      }
+    }
+    G.sheds = G.sheds.filter(s => s.t > -0.4);
+  }
+  if (p.petalT > 0) {                                  // 꽃잎 춤: 몸 둘레 꽃잎 회오리
+    const sk = SKILLS.petal;
+    p.petalT -= dt; p.petalTick -= dt;
+    if (p.petalTick <= 0) {
+      p.petalTick += sk.tick;
+      p.skillWin = Math.max(p.skillWin || 0, 0.3);     // 스킬 적중으로 셈
+      let any = false;
+      for (const e of G.enemies) if (!e.dead && !e.submerged && dist(e, p) <= sk.aoe) { applyHit(p, e, sk.mult * (p.petalM || 1)); any = true; }
+      if (any) SFX.play('swing', 0.4);
+    }
+    if (Math.random() < dt * 30) {
+      const a = Math.random() * Math.PI * 2, r = sk.aoe * (0.4 + Math.random() * 0.6);
+      spawnParticles(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, { n: 1, color: ['#ff9eb5', '#ffd0dc', '#fff'], speed: 0.8, up: 1.2, z: 0.5, grav: 1, life: 0.5, size: 3 });
+    }
+    if (p.petalT <= 0) { p.petalT = 0; if (p.anim && p.anim.key === 'dance') p.anim = null; }
+  }
+}
+
+// 스킬: player.js tryCastSkill에서 부름
+function dancerCast(p, sk, t, M, aim) {
+  if (sk.id === 'gust') {                              // 돌풍: 앞쪽 부채꼴 바람 + 한곳으로 몰아 모음
+    p.anim = { key: 'attack2', t0: G.time, dur: 0.6 }; p.skillLockT = Math.max(p.skillLockT, 0.35);
+    const ang = Math.atan2(aim.y, aim.x), half = sk.arc / 2 * Math.PI / 180;
+    const gx = p.x + aim.x * sk.gather, gy = p.y + aim.y * sk.gather;
+    for (const e of G.enemies) {
+      if (e.dead || e.submerged) continue;
+      const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+      if (d > sk.len + 0.4 * (e.data.size || 1)) continue;
+      let da = Math.abs(Math.atan2(dy, dx) - ang); if (da > Math.PI) da = Math.PI * 2 - da;
+      if (d > 0.6 && da > half) continue;
+      applyHit(p, e, M);
+      if (e.dead || e.data.fixed || e.data.totem || e.data.kingAI) continue;
+      const n = norm(gx - e.x, gy - e.y), pull = Math.min(n.l, sk.pull * (e.data.boss ? 0.4 : 1));   // 바람이 한곳으로 휩쓸어 모음
+      if (pull > 0.05) { e.kbT = 0.22; e.kbVx = n.x * pull / 0.22; e.kbVy = n.y * pull / 0.22; if (!e.data.boss) e.windupT = 0; }
+    }
+    addEffect({ type: 'gust', x: p.x, y: p.y, ang, len: sk.len, arc: sk.arc, max: 0.5 });
+    for (let i = 0; i < 26; i++) {
+      const a = ang + (Math.random() - 0.5) * 2 * half, r = Math.random() * sk.len;
+      spawnParticles(p.x + Math.cos(a) * r * 0.3, p.y + Math.sin(a) * r * 0.3, { n: 1, color: ['#e8fff8', '#bff5e8', '#ff9eb5'], speed: 0.1, up: 1, z: 0.6, grav: 0.5, life: 0.6, size: 3, toward: { x: gx, y: gy } });
+    }
+    SFX.play('swing'); G.shake = Math.max(G.shake || 0, 0.1);
+    return;
+  }
+  if (sk.id === 'petal') {                             // 꽃잎 춤
+    p.petalT = sk.dur; p.petalTick = 0; p.petalM = M / sk.mult;
+    p.anim = { key: 'dance', t0: G.time, dur: sk.dur, loop: true };
+    addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.4, color: 'rgba(255,170,190,0.8)', r: sk.aoe });
+  }
+}
+
+// ---------- 그리기 ----------
+function drawSheds(ctx) {
+  const im = SPRITES.snake_shed;
+  for (const s of G.sheds || []) {
+    if (s.burst) continue;
+    const q = ISO.toScreen(s.x, s.y), a = Math.min(1, s.t / 0.3);
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(q.x, q.y, 22, 8, 0, 0, Math.PI * 2); ctx.fill();
+    if (im) { const w = 58, h = im.height * w / im.width; ctx.drawImage(im, q.x - w / 2, q.y - h + 6, w, h); }
+    const pulse = 0.5 + 0.5 * Math.sin(G.time * 6);                     // 미끼: 적이 노리는 표시
+    ctx.strokeStyle = `rgba(255,170,190,${0.4 + 0.4 * pulse})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(q.x, q.y, 26 + pulse * 3, 11 + pulse, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+}
+function drawPetalAura(ctx, p) {
+  if (!(p.petalT > 0)) return;
+  const sk = SKILLS.petal, t = G.time, fade = Math.min(1, p.petalT / 0.3);
+  ctx.save(); ctx.globalAlpha = fade;
+  for (let i = 0; i < 18; i++) {                       // 몸 둘레를 도는 꽃잎
+    const a = t * 4 + i / 18 * Math.PI * 2, r = sk.aoe * (0.55 + 0.4 * ((i * 37) % 10) / 10);
+    const q = ISO.toScreen(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r), h = 18 + 14 * Math.sin(t * 3 + i);
+    ctx.save(); ctx.translate(q.x, q.y - h); ctx.rotate(a * 2 + i);
+    ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#ff9eb5' : '#ffc6d4';
+    ctx.beginPath(); ctx.ellipse(0, 0, 5, 2.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  const q = ISO.toScreen(p.x, p.y);                    // 바닥 바람 고리
+  ctx.strokeStyle = 'rgba(191,245,232,0.45)'; ctx.lineWidth = 2;
+  for (let k = 0; k < 2; k++) { ctx.beginPath(); ctx.ellipse(q.x, q.y, sk.aoe * 32 * (0.7 + 0.3 * k), sk.aoe * 16 * (0.7 + 0.3 * k), 0, t * 3 + k, t * 3 + k + 4.2); ctx.stroke(); }
+  ctx.restore();
+}
+// 부채 바람 칼날 (평타 투사체)
+function drawWindBlade(ctx, pr) {
+  ctx.shadowColor = '#bff5e8'; ctx.shadowBlur = 10;
+  ctx.strokeStyle = 'rgba(232,255,248,0.95)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(-4, 0, 9, -1.2, 1.2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(127,224,200,0.7)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(-9, 0, 9, -1.0, 1.0); ctx.stroke();
+  ctx.fillStyle = '#ff9eb5'; ctx.beginPath(); ctx.ellipse(-14, Math.sin(G.time * 20) * 3, 3, 1.5, 0.5, 0, Math.PI * 2); ctx.fill();
+}
+// 돌풍 연출: 부채꼴로 퍼지는 바람 결
+function drawGustFx(ctx, e, k, s) {
+  const half = e.arc / 2 * Math.PI / 180;
+  ctx.globalAlpha = 1 - k;
+  for (let i = 0; i < 7; i++) {
+    const a = e.ang + (i / 6 - 0.5) * 2 * half, r0 = 0.5, r1 = 0.8 + e.len * Math.min(1, k * 1.6);
+    const p0 = ISO.toScreen(e.x + Math.cos(a) * r0, e.y + Math.sin(a) * r0), p1 = ISO.toScreen(e.x + Math.cos(a) * r1, e.y + Math.sin(a) * r1);
+    const pm = ISO.toScreen(e.x + Math.cos(a + 0.15) * (r0 + r1) / 2, e.y + Math.sin(a + 0.15) * (r0 + r1) / 2);
+    ctx.strokeStyle = i % 2 ? 'rgba(191,245,232,0.85)' : 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3 - k * 2;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y - 24); ctx.quadraticCurveTo(pm.x, pm.y - 30, p1.x, p1.y - 22); ctx.stroke();
+  }
+  // 바람 끝 호
+  ctx.strokeStyle = 'rgba(232,255,248,0.8)'; ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let i = 0; i <= 20; i++) {
+    const a = e.ang - half + i / 20 * 2 * half, r = 0.8 + e.len * Math.min(1, k * 1.6), q = ISO.toScreen(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r);
+    i ? ctx.lineTo(q.x, q.y - 22) : ctx.moveTo(q.x, q.y - 22);
+  }
+  ctx.stroke();
+}

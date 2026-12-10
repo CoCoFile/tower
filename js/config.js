@@ -101,6 +101,17 @@ const CLASSES = {
     growth: { hp: 12, atk: 2.6, def: 1.0, mp: 10 },
     desc: '강한 마법 + MP 매직 실드. 회피 대신 텔레포트.',
   },
+  snake_dancer: {   // 뱀 무희 (봉인된 방에서 구출 뒤 해금): 원거리 부채 바람, 기본 딜은 전사보다 낮지만 회피기가 둘(Space 회피 + 우클릭 탈피)
+    name: '뱀 무희', icon: '무', color: '#3fb8a8',
+    hp: 150, atk: 17, def: 12, spd: 3.5, atkSpd: 1.05, range: 5.5, crit: 0.08,
+    attackType: 'wind', projSpeed: 11, skill: 'gust', skill2: 'petal',
+    skillPool: ['gust', 'petal'],
+    dodge: { name: '미끄러지기', type: 'evade', cd: 1.6, dur: 0.22, dist: 2.6, iframe: 0.3, react: 0.9, timing: { melee: 0.25, proj: 0.35 } },
+    // 탈피(우클릭): 허물을 벗어 두고 뒤로 미끄러짐. 적은 몇 초 동안 허물 쪽을 노림
+    molt: { name: '탈피', cd: 9, dist: 2.6, dur: 0.32, iframe: 0.5, decoy: 2.5, burstMult: 0.8, burstR: 1.6 },
+    growth: { hp: 15, atk: 2.0, def: 1.4 },
+    desc: '부채 바람으로 멀리서 싸운다. 회피와 탈피, 피하는 기술이 둘.',
+  },
   rogue: {
     name: '도적', icon: '도', color: '#8a5ab8',
     hp: 140, atk: 16, def: 10, spd: 4.0, atkSpd: 1.5, range: 1.2, crit: 0.20,
@@ -205,6 +216,15 @@ const SKILLS = {
   smoke: {
     id: 'smoke', name: '연막탄', mult: 1.0, cd: 9, range: 1.8, aoe: 1.8, self: true, stealthDur: 2,
     desc: '주변 1.8칸 적 ATK 100% + 2초 은신(은신 쿨과 별개)',
+  },
+  // ---------- 뱀 무희 ----------
+  gust: {
+    id: 'gust', name: '돌풍', mult: 1.4, cd: 7, range: 5, len: 4.6, arc: 75, pull: 2.0, gather: 4.0,
+    desc: '부채를 크게 펼쳐 앞쪽 부채꼴 4.6칸에 ATK 140% + 적을 한곳으로 몰아 모음',
+  },
+  petal: {
+    id: 'petal', name: '꽃잎 춤', mult: 0.35, cd: 11, range: 2.6, aoe: 2.1, self: true, dur: 2.6, tick: 0.25,
+    desc: '2.6초 동안 춤추며 몸 둘레 2.1칸 꽃잎 회오리, 0.25초마다 ATK 35%',
   },
 };
 
@@ -497,7 +517,9 @@ const FLOORS = [
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)
-const ACTIVE_CLASSES = ['warrior'];
+const ACTIVE_CLASSES = ['warrior', 'snake_dancer'];   // 뱀 무희는 봉인된 방에서 구한 뒤 열림 (CLASS_LOCK)
+const CLASS_LOCK = { snake_dancer: { story: 'snake', text: '40층 위 봉인된 방에서 구출' } };
+function classLocked(id) { const L = CLASS_LOCK[id]; if (!L) return false; try { const m = Meta.load(); return !(m.story && m.story[L.story]); } catch (e) { return true; } }
 // 출발 전 기술 선택 화면 (false = 끔: 기본 계열 기술만, 직업 카드를 누르면 바로 출발)
 const SKILL_SELECT = false;
 

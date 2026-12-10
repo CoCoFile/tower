@@ -155,6 +155,10 @@ function autoControl(p, dt) {
       placeTrap(p, p.x + d.x * Math.min(1.2, nd * 0.5), p.y + d.y * Math.min(1.2, nd * 0.5));
     }
   }
+  if (hasMolt(p) && !(p.moltCd > 0) && !(p.dodgeT > 0) && !(p.skillLockT > 0)) {   // 뱀 무희 탈피: 위협인데 회피가 쿨이거나, 근처에 적이 몰렸을 때
+    const crowd = alive.filter(e => dist(e, p) < 2).length;
+    if ((threat && threat.kind !== 'aoe' && threat.kind !== 'goto' && p.dodgeCd > 0 && threat.eta <= 0.35) || crowd >= 3 || (crowd >= 1 && p.hp < p.maxHp * 0.4)) { if (useMolt(p)) return; }
+  }
   if (hasShield(p)) {
     // 방어 모드: 항상 켬 / 회피·공격 모드: HP 50% 아래일 때만 켬 (MP는 텔레포트·파이어볼에 아낌)
     const want = mode === 'def' ? p.mp > 0 : (p.hp / p.maxHp < 0.5 && p.mp > 10);
@@ -301,8 +305,9 @@ function updateEnemy(e, dt) {
   if (e.roarAnimT > 0) { e.roarAnimT -= dt; return; }   // 전투 함성 중엔 움직이지 않음
 
   // 은신 중: 플레이어 대신 근처 아무 곳(추측 지점)을 노림
-  const hidden = p.stealthT > 0;
-  if (hidden) {
+  const hidden = p.stealthT > 0 || p.decoyT > 0;
+  if (p.decoyT > 0 && p.decoy) { if (!e.guess || e.guess.decoy !== p.decoy) e.guess = { x: p.decoy.x + rand(-0.3, 0.3), y: p.decoy.y + rand(-0.3, 0.3), decoy: p.decoy }; }   // 탈피: 허물을 노림
+  else if (hidden) {
     e.guessT = (e.guessT || 0) - dt;
     if (!e.guess || e.guessT <= 0) {
       e.guess = { x: p.x + rand(-2.5, 2.5), y: p.y + rand(-2.5, 2.5) };
@@ -421,7 +426,7 @@ function releaseEnemyAttack(e) {
     addEffect({ type: 'slash', x: e.x + (A.x - e.x) * 0.6, y: e.y + (A.y - e.y) * 0.6, max: 0.18, color: '#ff8a8a', r: 0.6 });
     // 은신 중이면 노린 곳 근처(1칸)에 있어야 맞음
     const F = e.atkFoe && e.atkFoe.team === 'minion' && !e.atkFoe.dead ? e.atkFoe : p;   // 망자를 노렸으면 망자를 때림
-    const inReach = dist(e, F) <= e.range + 0.4 && (F !== p || !(p.stealthT > 0) || dist(p, A) <= 1.0);
+    const inReach = dist(e, F) <= e.range + 0.4 && (F !== p || !(p.stealthT > 0 || p.decoyT > 0) || dist(p, A) <= 1.0);
     if (inReach) applyHit(e, F, 1);
   } else {
     const d = norm(A.x - e.x, A.y - e.y);
@@ -513,7 +518,7 @@ function inLungePath(e, u, pad) {
 // 보스 근접 패턴 판정 (홉고블린): 내려찍기 = 앞쪽 원 / 휘두르기 = 주변 부채꼴
 function bossMelee(e, A) {
   const p = G.player, at = e.data.attacks[e.curAtk], d = norm(A.x - e.x, A.y - e.y);
-  const hidden = p.stealthT > 0 && dist(p, A) > 1.2;
+  const hidden = (p.stealthT > 0 || p.decoyT > 0) && dist(p, A) > 1.2;
   if (e.curAtk === 'quake') {                         // 기 모아 내려찍기: 큰 충격 + 맵 곳곳 낙석
     const c = { x: e.x + d.x * at.dist, y: e.y + d.y * at.dist };
     addEffect({ type: 'crack', x: c.x, y: c.y, max: 1.4, color: 'rgba(20,12,6,0.95)', lines: makeCrack(12, at.r * 1.3) });
@@ -997,7 +1002,7 @@ function stealthPick(e, T, foe, d, dt) {
   const S = e.data.stealth, p = G.player;
   if (e.stlCd === undefined) e.stlCd = S.first;
   e.stlCd -= dt;
-  if (e.stlCd > 0 || foe !== p || p.dead || p.stealthT > 0 || e.rootT > 0 || e.dive) return false;
+  if (e.stlCd > 0 || foe !== p || p.dead || p.stealthT > 0 || p.decoyT > 0 || e.rootT > 0 || e.dive) return false;
   if (d < S.min) return false;
   e.stlCd = (e.hp / e.maxHp <= 0.5 && S.cd2) ? S.cd2 : S.cd;
   const away = norm(p.x - e.x, p.y - e.y);

@@ -617,3 +617,10 @@ button.mini { padding: 3px 10px; font-size: 13px; margin-left: 8px; }
 .mpc b { display: block; font-size: 12px; line-height: 1.2; }
 .mpc small { color: #9a9; font-size: 11px; }
 .mpc.sel { border-color: #ffd23f; box-shadow: 0 0 10px rgba(255,210,63,.35); background: rgba(255,210,63,.08); }
+/* 잠긴 직업 카드 (뱀 무희: 구출 전) */
+.class-card { position: relative; }
+.class-card .cc-lock { display: none; }
+.class-card.locked { cursor: default; }
+.class-card.locked > :not(.cc-lock) { filter: grayscale(.85) brightness(.5); }
+.class-card.locked:hover { transform: none; border-color: #333; }
+.class-card.locked .cc-lock { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; font-size: 18px; font-weight: bold; color: #f2d88a; background: rgba(0,0,0,.45); border-radius: 8px; }

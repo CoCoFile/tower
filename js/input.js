@@ -167,6 +167,7 @@ const Input = {
     if (hasStealth(p)) enterStealth(p);
     if (hasShield(p)) toggleShield(p);
     if (hasTrap(p)) placeTrap(p, this.wx, this.wy);
+    if (hasMolt(p)) { const md = this.moveDir && this.moveDir(); useMolt(p, md ? md.x : 0, md ? md.y : 0); }   // 탈피: 움직이는 쪽(없으면 가까운 적 반대쪽)
     if (supportOf(p) && supportOf(p).type !== 'hold') useSupport(p);
   },
 

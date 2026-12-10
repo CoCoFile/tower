@@ -713,6 +713,8 @@ const Render = {
     for (const c of G.clouds || []) this.drawPoisonCloud(c);
     this.drawGround();
     Rescue.drawCircle(ctx);                           // 봉인된 방: 바닥 마법진·사슬
+    drawSheds(ctx);                                    // 뱀 무희 탈피 허물
+    if (G.player && G.player.petalT > 0) drawPetalAura(ctx, G.player);
 
     // 깊이 정렬 (x+y 작은 것 = 뒤)
     const list = [];
@@ -1134,7 +1136,8 @@ const Render = {
     if (ha) {                                                                 // 용사: 기술마다 따로 시트 (예고 → 발동)
       const a = anims[ha.key], im = SPRITES[u.kind + '_' + ha.key], n = a.frames, t = G.time - ha.t0;
       let f;
-      if (ha.guard) f = t < 0.3 ? Math.floor(t / 0.3 * 4) : t > ha.dur - 0.3 ? 7 + Math.floor((t - (ha.dur - 0.3)) / 0.3 * 3) : 4 + Math.floor(t * 5) % 3;
+      if (ha.loop) f = Math.floor(t * (a.fps || 8)) % n;
+      else if (ha.guard) f = t < 0.3 ? Math.floor(t / 0.3 * 4) : t > ha.dur - 0.3 ? 7 + Math.floor((t - (ha.dur - 0.3)) / 0.3 * 3) : 4 + Math.floor(t * 5) % 3;
       else if (ha.windOnly) f = Math.floor(clamp(t / ha.dur, 0, 0.999) * ha.windOnly);
       else if (ha.from) f = ha.from + Math.floor(clamp(t / ha.dur, 0, 0.999) * (n - ha.from));
       else if (ha.wind && a.windup) f = t < ha.wind ? Math.floor(t / ha.wind * a.windup) : a.windup + Math.floor(clamp((t - ha.wind) / (ha.dur - ha.wind), 0, 0.999) * (n - a.windup));
@@ -1333,6 +1336,7 @@ const Render = {
     const img = SPRITES[p.kind];
     ctx.save(); ctx.translate(s.x, y); ctx.rotate(ang);
     if (p.kind === 'swordwave') drawSwordWave(ctx, p);          // 용사 필사기: 흰 검기
+    else if (p.kind === 'wind') drawWindBlade(ctx, p);          // 뱀 무희 부채 바람
     else if (img) {
       const w = p.size * 5;
       ctx.drawImage(img, -w / 2, -w / 2, w, w);
@@ -1358,6 +1362,7 @@ const Render = {
     const ctx = this.ctx, k = e.t / e.max, s = ISO.toScreen(e.x, e.y);
     ctx.save();
     if (drawVfxEffect(ctx, e, k, s)) { ctx.restore(); return; }
+    if (e.type === 'gust') { drawGustFx(ctx, e, k, s); ctx.restore(); return; }   // 뱀 무희 돌풍
     if (e.type === 'rainarrow') {                         // 공중 폭격 화살: 위에서 꽂힘
       const y0 = s.y - 170 * (1 - k), tilt = 12;
       ctx.strokeStyle = '#e8dcb8'; ctx.lineWidth = 2;

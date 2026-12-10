@@ -37,7 +37,7 @@ const Game = {
     G.floor = n;
     Codex.floor(n);
     G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0);
-    G.stairs = null; G.shopDone = false; G.rescue = null;
+    G.stairs = null; G.shopDone = false; G.rescue = null; G.sheds = [];
     const p = G.player;
     p.lastUsed = false; Ach.watch();
     G.map = genFloorMap(n);                            // 층마다 다른 배치 + 장애물
@@ -47,7 +47,7 @@ const Game = {
       atkCd: 0, dodgeCd: 0, trapCd: 0, dodgeCharges: undefined, dodgeRecharge: 0, dodgeT: 0, castT: 0, stunT: 0, invulnT: 1.0, blocking: false, dead: false,
     });
     for (const st of p.skills) st.cd = 0;
-    Object.assign(p, { supportCd: 0, buffT: 0, markT: 0, combo: 0, comboT: 0, dashGuardT: 0, riposteT: 0, fangT: 0, robeT: 0, robeCd: 0, hornUsed: false, hornT: 0, skullT: 0, skullStacks: 0, prisonT: 0 });
+    Object.assign(p, { decoyT: 0, decoy: null, petalT: 0, supportCd: 0, buffT: 0, markT: 0, combo: 0, comboT: 0, dashGuardT: 0, riposteT: 0, fangT: 0, robeT: 0, robeCd: 0, hornUsed: false, hornT: 0, skullT: 0, skullStacks: 0, prisonT: 0 });
     minionsToFloor(p);                                 // 서리 군주: 망자는 다음 층에도 따라옴 (HP 30% 회복)
     G.snapshot = snapshotPlayer(p);
 

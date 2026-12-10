@@ -31,8 +31,12 @@ const HUD = {
         (!SKILL_SELECT && c.loadout ? [['dodge', IS_TOUCH ? '회피' : 'Space', DODGES], ['support', IS_TOUCH ? '보조' : '우클릭', SUPPORTS]].map(([k, lb, T]) => {
           const id = c.loadout[k], d = T[id];
           return d ? skRow(id, lb, d.name, shortOf(id, d.desc)) : '';
-        }).join('') : '') + '</div>';
-      card.onclick = () => SKILL_SELECT ? this.openSetup(id) : this.quickStart(id);
+        }).join('') : '') +
+        (c.molt ? skRow('slide', IS_TOUCH ? '회피' : 'Space', c.dodge.name, shortOf('snake_dancer_dodge', ''))
+          + skRow('molt', IS_TOUCH ? '보조' : '우클릭', c.molt.name, shortOf('molt', '')) : '') + '</div>'
+        + (CLASS_LOCK[id] ? `<div class="cc-lock">🔒 ${CLASS_LOCK[id].text}</div>` : '');
+      card.dataset.cls = id;
+      card.onclick = () => { if (classLocked(id)) return; SKILL_SELECT ? this.openSetup(id) : this.quickStart(id); };
       wrap.appendChild(card);
     });
 
@@ -406,6 +410,7 @@ const HUD = {
 
   show(id, on) {
     const el = $(id); el.classList.toggle('hidden', !on);
+    if (id === 'title' && on) document.querySelectorAll('.class-card[data-cls]').forEach(c => c.classList.toggle('locked', classLocked(c.dataset.cls)));
     if (id === 'hud') { document.body.classList.toggle('ingame', on);
       // 폰 게임 중: 소리·전체화면 버튼을 맵 가운데가 아니라 화면 위쪽 구석(게임 화면 안)으로
       const tgt = on && IS_TOUCH ? $('wrap') : document.body;
@@ -430,7 +435,7 @@ const HUD = {
     document.querySelectorAll('#mode-btns button').forEach(b => b.classList.toggle('on', b.dataset.mode === G.mode));
     document.body.classList.toggle('automode', G.mode !== 'manual');
     $('help').textContent = G.mode === 'manual'
-      ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''}${G.player && hornItem(G.player) ? ' · F: 한파' : ''}${G.player && drumItem(G.player) ? ' · G: 폭풍' : ''} · Tab: 모드`
+      ? `WASD/좌클릭: 이동 · 적 클릭: 공격 · 우클릭: ${G.player && hasStealth(G.player) ? '은신' : G.player && hasShield(G.player) ? '매직 실드 켜기/끄기' : G.player && hasTrap(G.player) ? '덫 설치(마우스 쪽)' : G.player && hasMolt(G.player) ? '탈피' : G.player && supportOf(G.player) && supportOf(G.player).type !== 'hold' ? supportOf(G.player).name : '막기(누르기)'} · Space: ${G.player ? dodgeStat(G.player, 'name') : '회피'} · Q/E: 스킬${G.player && activeItem(G.player) ? ' · T: ' + activeItem(G.player).name : ''}${G.player && hornItem(G.player) ? ' · F: 한파' : ''}${G.player && drumItem(G.player) ? ' · G: 폭풍' : ''} · Tab: 모드`
       : '오토 진행 중 · 이동·막기·회피를 누르는 동안은 직접 조작, 떼면 다시 오토 · Tab: 모드';
   },
 
@@ -477,7 +482,8 @@ const HUD = {
       if (im.dataset.sid !== sid) { im.dataset.sid = sid; if (src) im.src = src; el.classList.toggle('hasicon', !!src); }
     };
     setIcon('slot-skill', p.skills[0].id); setIcon('slot-skill2', p.skills[1].id);
-    setIcon('slot-dodge', (p.loadout && p.loadout.dodge) || ''); setIcon('slot-block', (p.loadout && p.loadout.support) || '');
+    const cc = CLASSES[p.cls] || {};
+    setIcon('slot-dodge', (p.loadout && p.loadout.dodge) || (cc.molt ? 'slide' : '')); setIcon('slot-block', (p.loadout && p.loadout.support) || (cc.molt ? 'molt' : ''));
     [['slot-skill', 0], ['slot-skill2', 1]].forEach(([id, i]) => {
       const st = p.skills[i], s = SKILLS[st.id];
       slotCd(id, st.cd, skillCdOf(p, i));
@@ -490,12 +496,13 @@ const HUD = {
     $('slot-dodge-name').textContent = dodgeStat(p, 'name') + (chMax > 1 ? ` ${p.dodgeCharges ?? chMax}/${chMax}` : '');
     if (chMax > 1 && (p.dodgeCharges ?? chMax) <= 0) slotCd('slot-dodge', p.dodgeRecharge, dodgeStat(p, 'cd'));
     $('slot-dodge').classList.toggle('nomp', tele && p.mp < (dodgeStat(p, 'mpCost') || 0));
-    const stl = hasStealth(p), shd = hasShield(p), trp = hasTrap(p), sup = supportOf(p);
-    $('slot-block-name').textContent = stl ? '은신' : shd ? (p.shieldOn ? '실드 ON' : '실드 OFF')
+    const stl = hasStealth(p), shd = hasShield(p), trp = hasTrap(p), sup = supportOf(p), mlt = hasMolt(p);
+    $('slot-block-name').textContent = mlt ? '탈피' : stl ? '은신' : shd ? (p.shieldOn ? '실드 ON' : '실드 OFF')
       : trp ? `덫 ${G.traps.filter(t => t.owner === p).length}/${CLASSES[p.cls].trap.max}` : sup ? sup.name : '막기';
     $('slot-block').classList.toggle('active', p.blocking || p.stealthT > 0 || !!p.shieldOn || p.buffT > 0 || p.markT > 0);
     $('slot-dodge').classList.toggle('active', p.riposteT > 0);
-    if (stl) slotCd('slot-block', p.stealthCd || 0, stealthStat(p, 'cd'));
+    if (mlt) slotCd('slot-block', p.moltCd || 0, CLASSES[p.cls].molt.cd);
+    else if (stl) slotCd('slot-block', p.stealthCd || 0, stealthStat(p, 'cd'));
     else if (trp) slotCd('slot-block', p.trapCd || 0, CLASSES[p.cls].trap.cd);
     else if (sup && sup.cd) slotCd('slot-block', p.supportCd || 0, sup.cd);
     else slotCd('slot-block', 0, 1);
