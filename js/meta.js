@@ -182,7 +182,8 @@ const MetaUI = {
     body.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => { if (Ach.claim(b.dataset.claim)) { SFX.play('loot'); this.render(); } });
     Talent.bind(body, () => this.render());
     body.querySelectorAll('[data-mel]').forEach(b => b.onclick = () => { if (Mastery.el === b.dataset.mel) return; Mastery.el = b.dataset.mel; SFX.play('click'); this.render(); $('meta-body').scrollTop = 0; });
-    body.querySelectorAll('[data-mast]').forEach(b => b.onclick = () => { if (Mastery.buy(b.dataset.mast)) { SFX.play('levelup'); this.render(); } });
+    body.querySelectorAll('[data-mast]').forEach(b => b.onclick = e => { e.stopPropagation(); if (Mastery.buy(b.dataset.mast)) { SFX.play('levelup'); this.render(); } });
+    body.querySelectorAll('[data-mrow]').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; SFX.play('click'); ItemDetail.mast(r.dataset.mrow, () => this.render(), false); });
     if (typeof fitOverlay === 'function') fitOverlay($('meta'));
   },
 };

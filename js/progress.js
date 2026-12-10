@@ -138,10 +138,11 @@ const Mastery = {
       return la - lb || (RO[a.rarity] ?? 4) - (RO[b.rarity] ?? 4);
     });
     if (!mine.length) return sub + '<div class="mlock">이 속성은 아직 얻어 본 장신구 없음</div>';
+    mine.sort((x, y) => (Fav.mast(y.id) ? 1 : 0) - (Fav.mast(x.id) ? 1 : 0));   // 즐겨찾기 묶음 먼저
     let lastLine = '';
     return sub + `<div class="mlist">${mine.map(({ id }) => {
-      const ln = ACC_BY_ID[id].line || 'shared';
-      const head = ln !== lastLine ? `<div class="mline">${LINES[ln] ? `${LINES[ln].icon || ''} ${LINES[ln].name}` : '공용'}</div>` : '';
+      const ln = Fav.mast(id) ? 'fav' : ACC_BY_ID[id].line || 'shared';
+      const head = ln !== lastLine ? `<div class="mline">${ln === 'fav' ? '★ 즐겨찾기' : LINES[ln] ? `${LINES[ln].icon || ''} ${LINES[ln].name}` : '공용'}</div>` : '';
       lastLine = ln;
       return head + this.row(id);
     }).join('')}</div>`;
@@ -152,9 +153,9 @@ const Mastery = {
       const lock = !full && !this.open(id), pct = k => Math.round(mastPct(k) * 100);
       const txt = n === 0 ? `들고 출발 <span class="mnext">→ 숙련 시작</span>`
         : `효과 +${pct(n)}%${full ? '' : lock ? ` <span class="mlk">🔒 최대 Lv ${this.maxRuns(id)}/${this.need(id)}회</span>` : ` <span class="mnext">→ +${pct(n + 1)}%</span>`}`;
-      return `<div class="mrow${full ? ' max' : ''}">
+      return `<div class="mrow${full ? ' max' : ''}" data-mrow="${id}">
         <div class="mic">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div>
-        <div class="mname" style="color:${R.color}">${a.name}<div class="mdots">${'●'.repeat(n)}${'○'.repeat(M - n)}</div></div>
+        <div class="mname" style="color:${R.color}">${Fav.mark(Fav.mast(id))}${a.name}<div class="mdots">${'●'.repeat(n)}${'○'.repeat(M - n)}</div></div>
         <div class="mtxt">${txt}</div>
         <button class="mbuy" ${!full && !lock && Meta.load().gold >= c ? `data-mast="${id}"` : 'disabled'}>${full ? '최대' : lock ? '🔒' : `💰 ${c}`}</button></div>`;
     }
@@ -320,8 +321,8 @@ const Gear = {
   chip(it, where, i) {
     const a = ACC_BY_ID[it.id], R = RARITY[a.rarity] || RARITY.epic, low = it.uses <= 1;
     return `<div class="gchip" data-w="${where}" data-i="${i}" style="border-color:${R.color}">
-      ${a.icon ? `<img src="${a.icon}" alt="">` : ''}<span class="gn" style="color:${R.color}">${a.name}</span>
-      <span class="gu${low ? ' low' : ''}">${this.usesTxt(it)}</span>${where === 'box' ? `<button class="gx" data-x="${i}">✕</button>` : ''}</div>`;
+      ${a.icon ? `<img src="${a.icon}" alt="">` : ''}<span class="gn" style="color:${R.color}">${Fav.mark(it.fav)}${a.name}</span>
+      <span class="gu${low ? ' low' : ''}">${this.usesTxt(it)}</span></div>`;
   },
 };
 // 특성 효과 (매 프레임): 낮은 HP 회복 · 처치 공속
@@ -384,13 +385,60 @@ const Shop = {
 };
 
 // 출발 준비 창 (직업 고른 뒤): 보스 장비 장착 · 저주 상쇄 · 소모품 · 축복 → 출발
+// 즐겨찾기: 숙련 장신구 = Meta.d.fav[id], 보스 장비 = 장비마다 it.fav. 목록 맨 앞으로
+const Fav = {
+  mast(id) { return !!(Meta.load().fav || {})[id]; },
+  togMast(id) { const m = Meta.load(); m.fav = m.fav || {}; if (m.fav[id]) delete m.fav[id]; else m.fav[id] = 1; Meta.save(); },
+  togGear(it) { it.fav = !it.fav; Meta.save(); },
+  mark(on) { return on ? '<span class="favm">★</span>' : ''; },
+};
+// 자세히 창 (출발 준비 숙련·보관함, 황금 제단 숙련): #accd 창, 버튼은 창 안에. build() = { id, extra, acts:[{label, cls, fn}] }
+// fn이 true를 돌려주면 창을 그대로 두고 다시 그림
+const ItemDetail = {
+  open(build, onChange) {
+    const b = build();
+    $('accd-card').innerHTML = itemDetailHtml(b.id, null, b.extra) + `<div class="accd-acts">${b.acts.map((a, i) => `<button data-ia="${i}" class="${a.cls || ''}">${a.label}</button>`).join('')}</div>`;
+    $('accd-pick').classList.add('hidden');
+    $('accd-card').querySelectorAll('[data-ia]').forEach(btn => btn.onclick = () => {
+      const keep = b.acts[+btn.dataset.ia].fn();
+      if (onChange) onChange();
+      if (keep) this.open(build, onChange); else HUD.closeAccDetail();
+    });
+    G.detailAcc = null;
+    HUD.show('accd', true);
+  },
+  mast(id, onChange, prep) {
+    this.open(() => {
+      const n = Mastery.lv(id), M = Mastery.max(id), pc = Math.round(mastPct(n) * 100), fav = Fav.mast(id), sel = Mastery.pick() === id;
+      const acts = [];
+      if (prep) acts.push({ label: sel ? '들고 출발 해제' : '들고 출발', cls: sel ? '' : 'go', fn: () => { Mastery.setPick(id); SFX.play('pick'); return false; } });
+      acts.push({ label: fav ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기', cls: 'favb' + (fav ? ' on' : ''), fn: () => { Fav.togMast(id); SFX.play('click'); return true; } });
+      return { id, extra: `<div class="accd-lv">숙련 ${n}/${M} · ${pc ? `효과 +${pc}%` : '들고 출발만'}${sel ? ' · 이번 판에 들고 출발' : ''}</div>`, acts };
+    }, onChange);
+  },
+  gear(it, onChange) {
+    let sure = false;
+    this.open(() => {
+      const g = Gear.d(), inEq = g.eq.includes(it), fav = !!it.fav;
+      const acts = [
+        { label: inEq ? '보관함으로' : '장착', cls: inEq ? '' : 'go', fn: () => {
+          const ok = inEq ? Gear.toBox(it) : Gear.toEq(it);
+          if (ok) { SFX.play('pick'); return false; }
+          SFX.play('click'); PrepUI.warn = inEq ? '보관함이 꽉 참' : '장착 칸이 꽉 참'; return false; } },
+        { label: fav ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기', cls: 'favb' + (fav ? ' on' : ''), fn: () => { Gear.d(); Fav.togGear(it); SFX.play('click'); return true; } },
+        { label: sure ? '폐기?' : '폐기', cls: 'trash' + (sure ? ' sure' : ''), fn: () => { if (!sure) { sure = true; return true; } Gear.trash(it); SFX.play('click'); return false; } },
+      ];
+      return { id: it.id, extra: `<div class="accd-lv">${inEq ? '장착 중' : '보관함'} · 남은 횟수 ${Gear.usesTxt(it)}</div>`, acts };
+    }, onChange);
+  },
+};
 const PrepUI = {
-  cls: null, build: null, warn: '', trashSel: -1,
+  cls: null, build: null, warn: '',
   open(cls, build) {
     this.cls = cls; this.build = build;
     const lc = Meta.load().lastCart || {}, av = Shop.avail(true);   // 지난 출발 때 담은 그대로
     Shop.cart = {}; for (const c of av) if (lc[c.id]) Shop.cart[c.id] = Math.min(c.max, lc[c.id]);
-    document.body.classList.add('prepopen'); this.warn = ''; this.trashSel = -1; this.render(); HUD.show('title', false); HUD.show('prep', true); },
+    document.body.classList.add('prepopen'); this.warn = ''; this.render(); HUD.show('title', false); HUD.show('prep', true); },
   tab: null,
   render() {
     const m = Meta.load(), left = m.gold - Shop.total();
@@ -407,18 +455,19 @@ const PrepUI = {
       html: `<div class="psec">남은 포인트 ${Talent.free()} · 판마다 💰 ${Talent.upkeep()}</div>` + Talent.cols(true) });
     if (Gear.on() && Gear.any()) {
       const g = Gear.d(), S = Gear.slots();
+      g.box.sort((x, y) => (y.fav ? 1 : 0) - (x.fav ? 1 : 0));   // 즐겨찾기 먼저
       T.push({ id: 'gear', name: '보스 장비', badge: `${g.eq.length}/${S}`,
-        html: `<div class="psec">장착 ${g.eq.length}/${S} <small>장착한 채 출발 시 1회 소모</small> <button id="gear-auto" class="mini">자동 장착</button></div>
+        html: `<div class="psec">장착 ${g.eq.length}/${S} <small>장착한 채 출발 시 1회 소모 · 누르면 자세히</small> <button id="gear-auto" class="mini">자동 장착</button></div>
         <div class="gwrap"><div class="gbox eq">${g.eq.map((it, i) => Gear.chip(it, 'eq', i)).join('')}${'<div class="gchip empty">빈 칸</div>'.repeat(Math.max(0, S - g.eq.length))}</div>
         <div class="gsub">보관함 ${g.box.length}/${GEAR_BOX}</div>
         <div class="gbox">${g.box.map((it, i) => Gear.chip(it, 'box', i)).join('') || '<div class="dim">비어 있음</div>'}</div></div>` });
     }
-    const MO = Mastery.owned();
+    const MO = Mastery.owned().sort((x, y) => (Fav.mast(y) ? 1 : 0) - (Fav.mast(x) ? 1 : 0));
     if (MO.length) {
       const sel = Mastery.pick();
-      T.push({ id: 'mast', name: '숙련', badge: sel ? '1' : '', html: `<div class="psec">1개 들고 출발</div><div class="mpick">${MO.map(id => {
+      T.push({ id: 'mast', name: '숙련', badge: sel ? '1' : '', html: `<div class="psec">1개 들고 출발 <small>누르면 자세히</small></div><div class="mpick">${MO.map(id => {
         const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common;
-        return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${a.name}</b><small>${mastPct(Mastery.lv(id)) ? `숙련 +${Math.round(mastPct(Mastery.lv(id)) * 100)}%` : '숙련'}</small></div>`;
+        return `<div class="mpc${sel === id ? ' sel' : ''}" data-mp="${id}"><div class="mpi">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div><b style="color:${R.color}">${Fav.mark(Fav.mast(id))}${a.name}</b><small>${mastPct(Mastery.lv(id)) ? `숙련 +${Math.round(mastPct(Mastery.lv(id)) * 100)}%` : '숙련'}</small></div>`;
       }).join('')}</div>` });
     }
     const B = Shop.bless, bc = BLESS_COST(Shop.blessN);
@@ -437,20 +486,13 @@ const PrepUI = {
     body.querySelectorAll('[data-inc]').forEach(b => b.onclick = () => { const id = b.dataset.inc; Shop.cart[id] = (Shop.cart[id] || 0) + 1; SFX.play('click'); re(); });
     body.querySelectorAll('[data-dec]').forEach(b => b.onclick = () => { const id = b.dataset.dec; Shop.cart[id] = Math.max(0, (Shop.cart[id] || 0) - 1); SFX.play('click'); re(); });
     Talent.bind(body, re);
-    body.querySelectorAll('[data-mp]').forEach(c => c.onclick = () => { Mastery.setPick(c.dataset.mp); SFX.play('pick'); re(); });
-    // 장비: 장착 칸을 누르면 보관함으로, 보관함을 누르면 장착 (같은 장비가 장착돼 있으면 맞바꿈). ✕ 두 번 = 폐기
+    body.querySelectorAll('[data-mp]').forEach(c => c.onclick = () => { SFX.play('click'); ItemDetail.mast(c.dataset.mp, () => this.render(), true); });
+    // 장비: 누르면 자세히 (장착·보관·즐겨찾기·폐기는 그 창에서)
     const g = Gear.d();
-    body.querySelectorAll('.gchip[data-w]').forEach(c => c.onclick = ev => {
-      if (ev.target.classList.contains('gx')) return;
+    body.querySelectorAll('.gchip[data-w]').forEach(c => c.onclick = () => {
       const it = (c.dataset.w === 'eq' ? g.eq : g.box)[+c.dataset.i];
-      const ok = c.dataset.w === 'eq' ? Gear.toBox(it) : Gear.toEq(it);
-      this.trashSel = -1;
-      if (ok) { SFX.play('pick'); re(); } else { SFX.play('click'); this.warn = c.dataset.w === 'eq' ? '보관함이 꽉 참' : '장착 칸이 꽉 참'; this.render(); }
-    });
-    body.querySelectorAll('.gx').forEach(b => {
-      const i = +b.dataset.x;
-      if (this.trashSel === i) { b.textContent = '폐기?'; b.classList.add('sure'); }
-      b.onclick = () => { if (this.trashSel === i) { Gear.trash(g.box[i]); this.trashSel = -1; SFX.play('click'); re(); } else { this.trashSel = i; this.render(); } };
+      if (!it) return;
+      this.warn = ''; SFX.play('click'); ItemDetail.gear(it, () => this.render());
     });
     const bb = $('prep-bless'); if (bb) bb.onclick = () => { if (Shop.drawBless()) { SFX.play('loot'); re(); } };
     const cost = Shop.total();

@@ -93,7 +93,7 @@ function dancerCast(p, sk, t, M, aim) {
       const n = norm(gx - e.x, gy - e.y), pull = Math.min(n.l, sk.pull * (e.data.boss ? 0.4 : 1));   // 바람이 한곳으로 휩쓸어 모음
       if (pull > 0.05) { e.kbT = 0.22; e.kbVx = n.x * pull / 0.22; e.kbVy = n.y * pull / 0.22; if (!e.data.boss) e.windupT = 0; }
     }
-    addEffect({ type: 'gust', x: p.x, y: p.y, ang, len: sk.len, arc: sk.arc, max: 0.5 });
+    addEffect({ type: 'gust', x: p.x, y: p.y, ang, len: sk.len, arc: sk.arc, max: 0.9 });
     for (let i = 0; i < 26; i++) {
       const a = ang + (Math.random() - 0.5) * 2 * half, r = Math.random() * sk.len;
       spawnParticles(p.x + Math.cos(a) * r * 0.3, p.y + Math.sin(a) * r * 0.3, { n: 1, color: ['#e8fff8', '#bff5e8', '#ff9eb5'], speed: 0.1, up: 1, z: 0.6, grav: 0.5, life: 0.6, size: 3, toward: { x: gx, y: gy } });
@@ -152,22 +152,47 @@ function drawWindBlade(ctx, pr) {
   ctx.fillStyle = '#ff9eb5'; ctx.beginPath(); ctx.ellipse(-14, Math.sin(G.time * 20) * 3, 3, 1.5, 0.5, 0, Math.PI * 2); ctx.fill();
 }
 // 돌풍 연출: 부채꼴로 퍼지는 바람 결
+// 돌풍 = 부채 펼침 (2026-12-10 사용자가 시안 3 고름): 반투명 부채가 살대째 펼쳐짐 → 끝 테두리가 밀려 나가며 꽃잎이 흩날림
 function drawGustFx(ctx, e, k, s) {
-  const half = e.arc / 2 * Math.PI / 180;
-  ctx.globalAlpha = 1 - k;
-  for (let i = 0; i < 7; i++) {
-    const a = e.ang + (i / 6 - 0.5) * 2 * half, r0 = 0.5, r1 = 0.8 + e.len * Math.min(1, k * 1.6);
-    const p0 = ISO.toScreen(e.x + Math.cos(a) * r0, e.y + Math.sin(a) * r0), p1 = ISO.toScreen(e.x + Math.cos(a) * r1, e.y + Math.sin(a) * r1);
-    const pm = ISO.toScreen(e.x + Math.cos(a + 0.15) * (r0 + r1) / 2, e.y + Math.sin(a + 0.15) * (r0 + r1) / 2);
-    ctx.strokeStyle = i % 2 ? 'rgba(191,245,232,0.85)' : 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3 - k * 2;
-    ctx.beginPath(); ctx.moveTo(p0.x, p0.y - 24); ctx.quadraticCurveTo(pm.x, pm.y - 30, p1.x, p1.y - 22); ctx.stroke();
+  const t = k * e.max, HALF = e.arc / 2 * Math.PI / 180, R = 0.6 + e.len, RIBS = 9;
+  const ease = x => 1 - Math.pow(1 - x, 3), rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const W = (r, a) => ISO.toScreen(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r);
+  const o = s, rpx = Math.hypot(W(R, e.ang).x - o.x, W(R, e.ang).y - o.y);
+  // 부채 (0.25초에 펼쳐지고 0.45초부터 사라짐)
+  const kk = Math.min(1, t / 0.25), fade = t > 0.45 ? Math.max(0, 1 - (t - 0.45) / 0.35) : 1;
+  if (fade > 0) {
+    ctx.save(); ctx.globalAlpha = fade;
+    const span = 2 * HALF * ease(kk), a0 = e.ang - HALF;
+    const g = ctx.createRadialGradient(o.x, o.y, 8, o.x, o.y, rpx);
+    g.addColorStop(0, 'rgba(255,180,200,.05)'); g.addColorStop(0.7, 'rgba(160,240,220,.28)'); g.addColorStop(1, 'rgba(230,255,250,.5)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(o.x, o.y);
+    for (let j = 0; j <= 24; j++) { const q = W(R, a0 + span * j / 24); ctx.lineTo(q.x, q.y); }
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(240,255,250,.75)'; ctx.lineWidth = 1.5;
+    for (let i = 0; i < RIBS; i++) {
+      const a = a0 + 2 * HALF * i / (RIBS - 1); if (a > a0 + span + 1e-3) break;
+      const q = W(R, a); ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,210,225,.95)'; ctx.lineWidth = 4; ctx.beginPath();
+    for (let j = 0; j <= 24; j++) { const q = W(R, a0 + span * j / 24); j ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+    ctx.stroke(); ctx.restore();
   }
-  // 바람 끝 호
-  ctx.strokeStyle = 'rgba(232,255,248,0.8)'; ctx.lineWidth = 4;
-  ctx.beginPath();
-  for (let i = 0; i <= 20; i++) {
-    const a = e.ang - half + i / 20 * 2 * half, r = 0.8 + e.len * Math.min(1, k * 1.6), q = ISO.toScreen(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r);
-    i ? ctx.lineTo(q.x, q.y - 22) : ctx.moveTo(q.x, q.y - 22);
+  // 밀려 나가는 끝 테두리 2겹 + 꽃잎
+  if (t > 0.22 && t < 0.9) {
+    const k2 = (t - 0.22) / 0.68;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let w = 0; w < 2; w++) {
+      const r = R + k2 * 1.2 + w * 0.4, al = (1 - k2) * (w ? 0.4 : 0.8);
+      ctx.strokeStyle = `rgba(230,255,250,${al})`; ctx.lineWidth = 3; ctx.beginPath();
+      for (let j = 0; j <= 24; j++) { const q = W(r, e.ang - HALF * 1.05 + 2 * HALF * 1.05 * j / 24); j ? ctx.lineTo(q.x, q.y - 8) : ctx.moveTo(q.x, q.y - 8); }
+      ctx.stroke();
+    }
+    for (let i = 0; i < 18; i++) {
+      const a = e.ang + (rnd(i) - 0.5) * 2 * HALF, r = 1 + rnd(i + 9) * e.len + k2 * 1.5, q = W(r, a);
+      ctx.fillStyle = i % 2 ? `rgba(255,190,210,${1 - k2})` : `rgba(200,255,230,${1 - k2})`;
+      ctx.save(); ctx.translate(q.x, q.y - 18 - k2 * 20 * rnd(i + 3)); ctx.rotate(k2 * 6 + i);
+      ctx.beginPath(); ctx.ellipse(0, 0, 4, 2, 0, 0, 7); ctx.fill(); ctx.restore();
+    }
+    ctx.restore();
   }
-  ctx.stroke();
 }

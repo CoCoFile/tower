@@ -568,7 +568,7 @@ body.prepopen #snd-btns, body.prepopen #fs-btn { display: none; }
 .gchip.big .gn { font-size: 16px; } .gchip.big .gn small { display: block; font-size: 12px; color: #ccc; margin-top: 2px; }
 .gchip.sel { background: #2e2a16; box-shadow: 0 0 12px #ffe14d; } .gchip.dis { opacity: 0.35; pointer-events: none; }
 #loot-swap .sw-down, #loot-swap .sw-same { text-align: center; }
-body.touch #prep-body { touch-action: pan-y; }
+body.touch #prep-body, body.touch #prep-body * { touch-action: pan-y; }   /* 자식까지 — 안 그러면 항목 위에서 스크롤이 안 돼 아래 항목을 못 누름 */
 #prep-tabs { display: flex; gap: 6px; width: 640px; max-width: 100%; margin-bottom: 6px; flex-wrap: wrap; }
 #prep-tabs button { flex: 1; padding: 8px 6px; font-size: 16px; white-space: nowrap; }
 #prep-tabs button small { color: #ffd23f; font-size: 12px; }
@@ -626,3 +626,13 @@ button.mini { padding: 3px 10px; font-size: 13px; margin-left: 8px; }
 .class-card.locked .cc-left > :not(.cc-portrait) { visibility: hidden; }
 .class-card.locked .cc-portrait { filter: brightness(0); opacity: .85; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 190px; width: auto; }
 .class-card.locked::after { content: '?'; visibility: visible; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -58%); font-size: 150px; font-weight: 900; line-height: 1; color: #e8d9a8; text-shadow: 0 0 18px rgba(0,0,0,.9), 0 4px 0 #3a3020; pointer-events: none; opacity: .92; }
+
+/* 즐겨찾기 · 자세히 창 버튼 (2026-12-10) */
+.favm { color: #ffd23f; margin-right: 3px; }
+.accd-acts { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.accd-acts button { flex: 1; padding: 10px 8px; font-size: 16px; }
+.accd-acts button.go { background: #3a5f8f; border-color: #6fa0d8; color: #fff; }
+.accd-acts button.favb.on { color: #ffd23f; border-color: #ffd23f; }
+.accd-acts button.trash.sure { background: #6a2020; border-color: #ff6a6a; color: #fff; }
+.mlist .mrow[data-mrow] { cursor: pointer; }
+.psec small { color: #888; font-weight: normal; }

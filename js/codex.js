@@ -62,6 +62,25 @@ function mobFloors(kind) {
 }
 function statText(stat) { return Object.entries(stat || {}).map(([k, v]) => ACC_STAT_TEXT[k] ? ACC_STAT_TEXT[k](v) : '').filter(Boolean).join(' · '); }
 
+// 장신구·보스 장비 자세히 (도감·출발 준비·황금 제단 공용)
+function itemDetailHtml(id, d, extra) {
+  d = d || Codex.load();
+  let html = '';
+      const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g);
+      let src = '';
+      if (a.boss) {
+        const [kind, e] = Object.entries(ENEMIES).find(([, e]) => e.drop && e.drop.includes(id)) || [];
+        if (e) src = `<div class="accd-src">${e.name} 처치 시 드랍 · 확률 ${a.weight}% · ${mobFloors(kind)}</div>`;
+      }
+      const tiers = allLines(a) ? Object.values(allLines(a)).map(L => `<div class="done"><b style="color:${L.color}">${L.icon} ${L.name}</b> 개수 +1</div>`).join('') : E && E.tiers ? E.tiers.map((t, i) => `<div class="done"><b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('') : '';
+      html = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
+          <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}${d.items[id] === 1 ? ' · 아직 못 얻음' : ''}</div>
+          <div class="st">${statText(a.stat)}</div></div></div>${src}
+        <div class="accd-desc">${a.udesc || a.desc || ''}</div>${a.active ? '<div class="accd-src">T키(폰은 T칸)로 사용하는 액티브 장비</div>' : ''}
+        ${extra || ''}
+        ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과</div><div class="accd-tiers">${tiers}</div>` : ''}`;
+  return html;
+}
 const CodexUI = {
   tab: 'items',
   open() {
@@ -89,18 +108,7 @@ const CodexUI = {
     const [type, id, arch, slot] = k.split(':'), d = Codex.load();
     let html = '';
     if (type === 'item') {
-      const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, g = groupOf(a), E = comboDef(g);
-      let src = '';
-      if (a.boss) {
-        const [kind, e] = Object.entries(ENEMIES).find(([, e]) => e.drop && e.drop.includes(id)) || [];
-        if (e) src = `<div class="accd-src">${e.name} 처치 시 드랍 · 확률 ${a.weight}% · ${mobFloors(kind)}</div>`;
-      }
-      const tiers = allLines(a) ? Object.values(allLines(a)).map(L => `<div class="done"><b style="color:${L.color}">${L.icon} ${L.name}</b> 개수 +1</div>`).join('') : E && E.tiers ? E.tiers.map((t, i) => `<div class="done"><b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('') : '';
-      html = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
-          <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}${d.items[id] === 1 ? ' · 아직 못 얻음' : ''}</div>
-          <div class="st">${statText(a.stat)}</div></div></div>${src}
-        <div class="accd-desc">${a.udesc || a.desc || ''}</div>${a.active ? '<div class="accd-src">T키(폰은 T칸)로 사용하는 액티브 장비</div>' : ''}
-        ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과</div><div class="accd-tiers">${tiers}</div>` : ''}`;
+      html = itemDetailHtml(id, d);
     } else if (type === 'mob') {
       const m = CODEX_MOBS.find(x => x.kind === id), e = ENEMIES[id], r = d.mobs[id] || {};
       html = `<div class="accd-top"><img class="accd-mob${GOLD_MOBS.includes(id) ? ' gold' : ''}" src="${SPRITE_FILES[id] || 'assets/units/' + id + '/base.png'}" alt="" onerror="this.remove()"><div>
