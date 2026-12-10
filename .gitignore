@@ -1,3 +1,4 @@
 dist/
 art/
 CLAUDE.md
+__pycache__/

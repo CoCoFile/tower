@@ -952,7 +952,7 @@ const BOSS_ITEMS = [
 //  층에 처음 들어갈 때 한 번 (Meta.d.talks). 'me' = 플레이어 직업, 나머지는 적 kind
 //  TALK_FACE = 초상화로 자를 부분 [x, y, w, h] (그림 파일 px, 머리~어깨)
 const TALK_FACE = {
-  warrior:              { src: 'assets/units/warrior/portrait.png', crop: [18, 0, 186, 170], name: '쥐 전사' },
+  warrior:              { src: 'assets/units/warrior/portrait.png', name: '쥐 전사', pixel: true },
   goblin_shaman:        { crop: [95, 2, 141, 129] },
   hobgoblin:            { crop: [29, 1, 154, 140] },
   goblin_king:          { crop: [58, 1, 165, 150] },
