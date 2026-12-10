@@ -63,6 +63,20 @@ function updateDancer(p, dt) {
   }
 }
 
+// 꽃잎 춤 중 추격: 고정 타겟 → 지금 대상 → 가까운 적 쪽으로 빠르게 따라붙음 (직접 이동 입력이 있으면 그쪽이 우선)
+function petalChase(p, dt) {
+  if (!(p.petalT > 0) || p.rootT > 0) return false;
+  const ok = e => e && !e.dead && !e.submerged && !e.hidden && dist(e, p) <= SKILLS.petal.chaseR;
+  let t = (typeof lockOf === 'function' && lockOf(p)) || p.target;
+  if (!ok(t)) t = nearestEnemy(p, SKILLS.petal.chaseR);
+  if (!ok(t)) return false;
+  const s0 = p.spd; p.spd = s0 * SKILLS.petal.chaseSpd;
+  moveToward(p, t.x, t.y, dt, 0.6);
+  p.spd = s0;
+  p.face = faceFrom(t.x - p.x, t.y - p.y);
+  return true;
+}
+
 // 스킬: player.js tryCastSkill에서 부름
 function dancerCast(p, sk, t, M, aim) {
   if (sk.id === 'gust') {                              // 돌풍: 앞쪽 부채꼴 바람 + 한곳으로 몰아 모음

@@ -223,8 +223,8 @@ const SKILLS = {
     desc: '부채를 크게 펼쳐 앞쪽 부채꼴 4.6칸에 ATK 140% + 적을 한곳으로 몰아 모음',
   },
   petal: {
-    id: 'petal', name: '꽃잎 춤', mult: 0.35, cd: 11, range: 2.6, aoe: 2.1, self: true, dur: 2.6, tick: 0.25,
-    desc: '2.6초 동안 춤추며 몸 둘레 2.1칸 꽃잎 회오리, 0.25초마다 ATK 35%',
+    id: 'petal', name: '꽃잎 춤', mult: 0.35, cd: 11, range: 5.5, aoe: 2.1, self: true, dur: 3, tick: 0.25, chaseR: 9, chaseSpd: 1.35,
+    desc: '3초 동안 춤추며 적을 쫓아감(이속 +35%), 몸 둘레 2.1칸 꽃잎 회오리 0.25초마다 ATK 35%',
   },
 };
 

@@ -638,6 +638,7 @@ function manualControl(p, dt) {
   }
 }
 function manualAct(p, dt) {
+  if (p.petalT > 0 && !Input.moveDir() && petalChase(p, dt)) return;   // 꽃잎 춤: 직접 안 움직이면 적을 쫓아감
 
   // 사거리 밖에서 스킬 누른 경우: 다가가서 사용
   if (p.pendingSkill) {
