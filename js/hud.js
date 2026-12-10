@@ -504,7 +504,7 @@ const HUD = {
     const stl = hasStealth(p), shd = hasShield(p), trp = hasTrap(p), sup = supportOf(p), mlt = hasMolt(p);
     $('slot-block-name').textContent = mlt ? '탈피' : stl ? '은신' : shd ? (p.shieldOn ? '실드 ON' : '실드 OFF')
       : trp ? `덫 ${G.traps.filter(t => t.owner === p).length}/${CLASSES[p.cls].trap.max}` : sup ? sup.name : '막기';
-    $('slot-block').classList.toggle('active', p.blocking || p.stealthT > 0 || !!p.shieldOn || p.buffT > 0 || p.markT > 0);
+    $('slot-block').classList.toggle('active', p.blocking || p.stealthT > 0 || !!p.shieldOn || p.buffT > 0 || p.markT > 0 || p.mukT > 0);
     $('slot-dodge').classList.toggle('active', p.riposteT > 0);
     if (mlt) slotCd('slot-block', p.moltCd || 0, CLASSES[p.cls].molt.cd);
     else if (stl) slotCd('slot-block', p.stealthCd || 0, stealthStat(p, 'cd'));

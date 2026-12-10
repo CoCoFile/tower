@@ -166,7 +166,7 @@ function autoControl(p, dt) {
   }
   // 전사 장착 보조기 (버프·결투)
   const sup = supportOf(p);
-  if (sup && sup.type === 'buff' && (p.supportCd || 0) <= 0) {
+  if (sup && (sup.type === 'buff' || sup.type === 'fog') && (p.supportCd || 0) <= 0) {
     const near = G.enemies.filter(e => !e.dead && dist(e, p) < 3).length;
     if (near >= 2 || (t && t.data.boss && dist(t, p) < 4)) useSupport(p);
   }

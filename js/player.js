@@ -34,6 +34,7 @@ function playerDmgMul(p, tgt) {
   const gl = archCount(p, 'w_glad');
   if (gl && p.combo) m *= 1 + p.combo * 0.01 * gl;
   if (p.markT > 0 && p.markTarget === tgt) m *= 1 + SUPPORTS.duel.dmgUp;
+  if (tgt && inInkFog(tgt)) m *= 1 + SUPPORTS.mukhyang.dmgUp;   // 묵향 안개 속 적
   if (p.talBoss && tgt && tgt.data && tgt.data.boss) m *= 1.15;   // 특성(공격 20)
   return m * accDmgMul(p, tgt);
 }
@@ -53,6 +54,8 @@ function useSupport(p) {
     p.buffT = s.dur; p.buffAtk = s.atk; p.buffLowAtk = s.lowHpAtk; p.buffSpd = s.spd;
     addText(p, s.name + '!', '#ff9f43', true, -40);
     addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.5, color: '#ff9f43', r: 1.6 });
+  } else if (s.type === 'fog') {
+    castMukhyang(p, s);
   } else if (s.type === 'mark') {
     let t = (typeof Input !== 'undefined' && Input.hoverEnemy) || p.target;
     if (!t || t.dead || dist(p, t) > s.range) t = nearestEnemy(p, s.range);
@@ -263,34 +266,8 @@ function tryCastSkill(p, t, slot) {
     // ---------- 뱀 무희 ----------
     case 'gust': case 'petal': dancerCast(p, sk, t, M, aim); break;
     // ---------- 전사 ----------
-    case 'smash': {
-      // 뛰어올랐다가 내려찍는 순간에 충격
-      setMotion(p, 'jump', 0.3); p.skillLockT = Math.max(p.skillLockT, 0.3); p.castT = 0.22; p.castSlot = slot;
-      G.delayed.push({ t: 0.22, fn: () => {
-        const c = t.dead ? { x: p.x + aim.x, y: p.y + aim.y } : t;
-        if (!t.dead) applyHit(p, t, M, { stun: sk.stun });
-        for (const e of G.enemies) {
-          if (e === t || e.dead || dist(e, c) > sk.aoe) continue;
-          applyHit(p, e, sk.aoeMult * lvm, { knockback: sk.knockback });
-        }
-        addEffect({ type: 'crack', x: c.x, y: c.y, max: 0.7, color: 'rgba(30,20,10,0.9)', lines: makeCrack(7, sk.aoe) });
-        addEffect({ type: 'ring', x: c.x, y: c.y, max: 0.4, color: '#ffb347', r: sk.aoe });
-        addEffect({ type: 'ring', x: c.x, y: c.y, max: 0.25, color: '#fff3c4', r: sk.aoe * 0.6 });
-        spawnParticles(c.x, c.y, { n: 18, color: ['#a08060', '#7a6048', '#c8b090'], speed: 3, up: 3, life: 0.6, size: 3 });
-        G.shake = Math.max(G.shake || 0, 0.22); hitStop(0.06);
-      } });
-      break;
-    }
-
-    case 'spin': {
-      setMotion(p, 'spin', 0.35, { turns: 2 }); p.skillLockT = Math.max(p.skillLockT, 0.35);
-      addEffect({ type: 'whirl', x: p.x, y: p.y, follow: p, max: 0.35, color: '#ffffff', r: sk.aoe });
-      for (const e of G.enemies) if (!e.dead && dist(e, p) <= sk.aoe) {
-        applyHit(p, e, M);
-        spawnParticles(e.x, e.y, { n: 5, color: ['#ffffff', '#ffe9a8'], speed: 2.5, up: 1.5, life: 0.3, size: 2 });
-      }
-      break;
-    }
+    case 'smash': castIldo(p, sk, t, M, aim, slot); break;          // 일도양단 (js/inkblade.js)
+    case 'spin': castKalbaram(p, sk, M, slot); break;               // 칼바람 난도
 
     case 'charge': {
       const sx = p.x, sy = p.y;
@@ -566,6 +543,8 @@ function playerCommon(p, dt) {
   if (p.stealthCd > 0) p.stealthCd -= dt;
   if (p.trapCd > 0) p.trapCd -= dt;
   if (hasMolt(p) || p.petalT > 0) updateDancer(p, dt);   // 뱀 무희: 탈피 미끼·꽃잎 춤
+  if (p.ildo || p.kalb) updateInkBlade(p, dt);           // 쥐 전사 먹 기술
+  if (p.mukT > 0) updateMukhyang(p, dt);                 // 묵향
   // 연속 회피 횟수 충전
   const chMax = dodgeStat(p, 'charges') || 1;
   if (chMax > 1) {

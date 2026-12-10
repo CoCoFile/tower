@@ -714,6 +714,8 @@ const Render = {
     this.drawGround();
     Rescue.drawCircle(ctx);                           // 봉인된 방: 바닥 마법진·사슬
     drawSheds(ctx);                                    // 뱀 무희 탈피 허물
+    drawInkFog(ctx, 'under');                          // 묵향 먹 안개 (바닥)
+    for (const e of G.effects) if (e.ground) this.drawEffect(e);   // 바닥 이펙트 (먹 폭발·먹 획): 캐릭터 아래
 
     // 깊이 정렬 (x+y 작은 것 = 뒤)
     const list = [];
@@ -727,7 +729,8 @@ const Render = {
 
     for (const d of G.drops) this.drawDrop(d);
     for (const p of G.projectiles) this.drawProjectile(p);
-    for (const e of G.effects) this.drawEffect(e);
+    drawInkFog(ctx, 'over');
+    for (const e of G.effects) if (!e.ground) this.drawEffect(e);
     drawParticles(ctx);
     this.drawTorches();
     if (TH_ === 'cave') this.drawDarkness();
@@ -1077,7 +1080,8 @@ const Render = {
   drawUnit(u) {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
     if (u.dive && (u.dive.ph === 'under' || u.dive.ph === 'warn')) { this.drawRipple(u, s); return; }   // 물속: 물결만
-    if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }                          // 은신: 눈빛만
+    if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }
+    if (u.vanished) return;                                                                            // 칼바람 난도: 사라진 동안                          // 은신: 눈빛만
     const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
     const size = isP ? 1 : info.size;
@@ -1087,7 +1091,7 @@ const Render = {
     ctx.beginPath(); ctx.ellipse(s.x, s.y, 16 * size, 7 * size, 0, 0, Math.PI * 2); ctx.fill();
 
     ctx.save();
-    if (u.invulnT > 0 && isP) ctx.globalAlpha = 0.55;
+    if (u.invulnT > 0 && isP && !u.ildo && !u.kalb) ctx.globalAlpha = 0.55;
     if (u.stealthT > 0) ctx.globalAlpha = 0.3;
     const hasAtkAnim = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].attack && SPRITES[u.kind + '_attack'];
     const lunge = u.swingT > 0 && !hasAtkAnim ? 4 * u.face : 0;
@@ -1362,7 +1366,8 @@ const Render = {
     const ctx = this.ctx, k = e.t / e.max, s = ISO.toScreen(e.x, e.y);
     ctx.save();
     if (drawVfxEffect(ctx, e, k, s)) { ctx.restore(); return; }
-    if (e.type === 'gust') { drawGustFx(ctx, e, k, s); ctx.restore(); return; }   // 뱀 무희 돌풍
+    if (e.type === 'gust') { drawGustFx(ctx, e, k, s); ctx.restore(); return; }
+    if (drawInkFx(ctx, e, k, s)) { ctx.restore(); return; }   // 쥐 전사 먹 기술   // 뱀 무희 돌풍
     if (e.type === 'rainarrow') {                         // 공중 폭격 화살: 위에서 꽂힘
       const y0 = s.y - 170 * (1 - k), tilt = 12;
       ctx.strokeStyle = '#e8dcb8'; ctx.lineWidth = 2;

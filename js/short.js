@@ -42,11 +42,11 @@ const SHORT = {
   hob_horn: 'HP 50% 이하 시 함성', shaman_charm: '[T] 10초 동안 HP 지속 회복', fang_necklace: '처치 시 공속·이속 증가',
   shaman_robe: 'HP 50% 이하 시 보호막', skull_staff: '스킬 사용 시 마법탄 5발',
   // ----- 전사 기술 -----
-  smash: '내려찍기 + 기절', spin: '주변 범위 베기', rage: 'HP 소모 강타', bloodwhirl: '흡혈 범위 베기',
+  smash: '도약해 내려찍어 넓게 먹 폭발', spin: '사라져 주변을 먹 획으로 한 번에 벰', rage: 'HP 소모 강타', bloodwhirl: '흡혈 범위 베기',
   bash: '전방 강타 + 기절', shieldthrow: '방패 투척', charge: '돌진 + 넉백', flurry: '4연타',
   gust: '부채꼴 바람 + 적 몰아 모음', petal: '꽃잎 바람이 적을 쫓아가며 벰', snake_dancer_dodge: '빠르게 미끄러져 회피', molt: '허물을 미끼로 두고 빠짐',
   roll: '회피 + 다음 평타 강화', breakthrough: '돌진 + 넉백', fortress: '무적 후 주변 넉백', slashdash: '회피하며 베기',
-  block: '받는 피해 70% 감소 · 패링', warcry: '6초간 공격력 증가', counter: '방어 성공 시 자동 반격', duel: '대상 1명에게 주는 피해 증가',
+  mukhyang: '먹 안개 속 적이 받는 피해 증가', block: '받는 피해 70% 감소 · 패링', warcry: '6초간 공격력 증가', counter: '방어 성공 시 자동 반격', duel: '대상 1명에게 주는 피해 증가',
 };
 // 계열 패시브 한 줄
 const SHORT_PASSIVE = { w_basic: '쿨타임 감소', w_berserk: 'HP가 낮을수록 피해 증가', w_shield: '받는 피해 감소', w_glad: '연속 적중 시 피해 증가' };
@@ -78,6 +78,6 @@ const Detail = {
 document.addEventListener('click', e => { if (e.target.classList && e.target.classList.contains('detail-btn')) { e.stopPropagation(); Detail.set(!Detail.on); } }, true);
 
 // 스킬 아이콘 (assets/skills/<id>.png) — 있는 기술만. 없으면 글자만 보임
-const SKILL_ICON = { smash: 1, spin: 1, roll: 1, block: 1, gust: 1, petal: 1, slide: 1, molt: 1 };
+const SKILL_ICON = { smash: 1, spin: 1, roll: 1, block: 1, mukhyang: 1, gust: 1, petal: 1, slide: 1, molt: 1 };
 function skillIconSrc(id) { return SKILL_ICON[id] ? `assets/skills/${id}.png` : ''; }
 function skillIconImg(id, cls) { const s = skillIconSrc(id); return s ? `<img class="${cls || 'ski'}" src="${s}" alt="">` : ''; }

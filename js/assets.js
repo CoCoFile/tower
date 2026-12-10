@@ -68,11 +68,12 @@ const SPRITE_ANIMS = {
     free: { file: 'assets/units/snake_dancer/free.png', frames: 8, pad: 18 },
   },
   warrior: {
-    walk: { file: 'assets/units/warrior/walk.png', frames: 30, fps: 12 },
-    attack: { file: 'assets/units/warrior/attack.png', frames: 18, dur: 0.55 },
-    dodge: { file: 'assets/units/warrior/dodge.png', frames: 10 },
-    guard: { file: 'assets/units/warrior/guard.png', frames: 18, raise: 6, raiseDur: 0.08, fps: 8 },
-    guardWalk: { file: 'assets/units/warrior/guardwalk.png', frames: 30, fps: 8 },
+    // 2026-12-10 갓 쓴 선비 쥐 (원본 art/units/warrior/, 처리 /home/claude/ratnew/proc.py — 갓 챙 너비로 크기 맞춤). 옛 빨간 두건 그림은 art/_old/warrior_hood/
+    walk: { file: 'assets/units/warrior/walk.png', frames: 7, fps: 10, pad: 10 },
+    attack: { file: 'assets/units/warrior/attack.png', frames: 4, dur: 0.42, pad: 10 },   // 평타 = 도약 시트 4~7번째 장(내려베기)
+    leap: { file: 'assets/units/warrior/leap.png', frames: 8, pad: 10 },                  // Q 일도양단
+    stance: { file: 'assets/units/warrior/stance.png', frames: 6, pad: 10 },              // E 칼바람 난도: 발도 자세 → 잔상
+    stanceEnd: { file: 'assets/units/warrior/stance_end.png', frames: 1, pad: 10 },       // E: 다시 나타난 자세
   },
   goblin: {
     walk: { file: 'assets/units/goblin/walk.png', frames: 30, fps: 14 },
@@ -165,7 +166,7 @@ const SPRITE_PIXEL = {};   // 예) goblin: true
 const SPRITE_SINK = { heal_totem: 0.1 };
 
 const SPRITE_H = {
-  warrior: 84, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
+  warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
   goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 

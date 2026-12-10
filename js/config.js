@@ -67,7 +67,7 @@ const CLASSES = {
     hp: 200, atk: 22, def: 20, spd: 3.2, atkSpd: 1.0, range: 1.3, crit: 0.05,
     attackType: 'melee', skill: 'smash', skill2: 'spin',
     skillPool: ['smash', 'spin', 'rage', 'bloodwhirl', 'bash', 'shieldthrow', 'charge', 'flurry'],   // Q·E에 들어갈 수 있는 스킬
-    loadout: { dodge: 'roll', support: 'block' },   // 장착식 회피기·보조기 (ARCHETYPES 참고)
+    loadout: { dodge: 'roll', support: 'mukhyang' },   // 장착식 회피기·보조기 (ARCHETYPES 참고)
     // 무거운 갑옷: 쿨 길고, 느리고 짧게 구르며, 반응이 늦음
     // 완벽 막기: 공격이 닿기 0.2초 안에 막기를 시작하면 피해 0 + 공격한 근접 적 1초 기절
     perfectBlock: { window: 0.2, stun: 1.0 },
@@ -134,14 +134,17 @@ const CLASSES = {
 // ------------------------------------------------------------
 const SKILLS = {
   // ===== 전사 =====
+  // 2026-12-10 쥐 전사 리메이크(갓 쓴 선비 검객): id는 그대로 smash·spin, 내용은 먹 기술 (js/inkblade.js)
   smash: {
-    id: 'smash', name: '강타', mult: 2.5, cd: 7, range: 1.6, stun: 1.0,
-    aoe: 1.5, aoeMult: 1.0, knockback: 0.8,
-    desc: '대상 ATK 250% + 1초 기절, 주변 1.5칸 적 ATK 100% + 넉백',
+    id: 'smash', name: '일도양단', mult: 2.2, cd: 8, range: 4.5, aoe: 2.6, stun: 1.0, stunAoe: 0.4,
+    dur: 0.7, flyFrom: 0.2, impactAt: 0.62,   // 도약 시트 8장: 2번째 장부터 날고, 6번째 장(62%)에 내려찍음
+    aoeMult: 1.0, knockback: 0,
+    desc: '4.5칸 안 대상에게 도약해 내려찍음: 착지 2.6칸 안 적 전체 ATK 220% (대상 1초·주변 0.4초 기절), 나는 동안 무적',
   },
   spin: {
-    id: 'spin', name: '회전베기', mult: 1.5, cd: 6, range: 1.8, aoe: 1.8, self: true,
-    desc: '내 주변 1.8칸 적 전체에 ATK 150%',
+    id: 'spin', name: '칼바람 난도', mult: 2.6, cd: 11, range: 3, aoe: 3, self: true,
+    stance: 0.4, gone: 0.7, back: 0.3, strokes: 26,   // 자세 → 사라짐(무적) → 획 26개 → 한 번에 터짐 → 다시 나타남
+    desc: '발도 자세 뒤 사라져 주변 3칸을 먹 획으로 베고, 한 번에 적 전체 ATK 260% (사라진 동안 무적)',
   },
   charge: {
     id: 'charge', name: '돌진', mult: 1.8, cd: 7, range: 5, knockback: 1.0, pathMult: 0.6, iframe: 0.25,
@@ -258,6 +261,8 @@ const SUPPORTS = {
              desc: '6초간 공격력 +25%, 이동 속도 +10% (HP 50% 이하 시 공격력 +40%)' },
   counter: { name: '반격 막기', type: 'hold', perfect: { window: 0.2, stun: 1.0 }, counter: 1.5, perfectCounter: 3.0,
              desc: '막기 + 근접 공격 방어 시 자동 반격 ATK 150% (완벽 막기 시 300%)' },
+  mukhyang: { name: '묵향', type: 'fog', cd: 14, dur: 5, r: 3, dmgUp: 0.25,
+             desc: '5초간 몸에서 먹 안개가 피어올라 주변 3칸 적이 받는 피해 +25%' },
   duel:    { name: '결투', type: 'mark', cd: 10, dur: 6, range: 6, dmgUp: 0.3, dmgDown: 0.2,
              desc: '대상 1명 지정: 6초간 그 적에게 주는 피해 +30%, 받는 피해 -20%' },
 };
@@ -267,7 +272,7 @@ const SUPPORTS = {
 // ------------------------------------------------------------
 const ARCHETYPES = {
   warrior: [
-    { id: 'w_basic', name: '기본전사', color: '#c0563b', q: 'smash', e: 'spin', dodge: 'roll', support: 'block',
+    { id: 'w_basic', name: '기본전사', color: '#c0563b', q: 'smash', e: 'spin', dodge: 'roll', support: 'mukhyang',
       passive: '균형', pdesc: '계열 기술 1개당 모든 쿨타임 -5%' },
     { id: 'w_berserk', name: '광전사', color: '#d6402f', q: 'rage', e: 'bloodwhirl', dodge: 'breakthrough', support: 'warcry',
       passive: '광기', pdesc: '잃은 HP 비율 × (기술 1개당 15%)만큼 피해 증가' },
@@ -946,7 +951,7 @@ const BOSS_ITEMS = [
 //  층에 처음 들어갈 때 한 번 (Meta.d.talks). 'me' = 플레이어 직업, 나머지는 적 kind
 //  TALK_FACE = 초상화로 자를 부분 [x, y, w, h] (그림 파일 px, 머리~어깨)
 const TALK_FACE = {
-  warrior:              { src: 'assets/units/warrior/portrait.png', crop: [4, 0, 130, 118], name: '쥐 전사', pixel: true },
+  warrior:              { src: 'assets/units/warrior/portrait.png', crop: [18, 0, 186, 170], name: '쥐 전사' },
   goblin_shaman:        { crop: [95, 2, 141, 129] },
   hobgoblin:            { crop: [29, 1, 154, 140] },
   goblin_king:          { crop: [58, 1, 165, 150] },
@@ -959,55 +964,55 @@ const TALK_FACE = {
 };
 const BOSS_TALKS = {
   5: [
-    ['me', '찍찍…. 여기에 내 친구들이 갇혀 있다 이거지?'],
+    ['me', '허허… 이 탑 어딘가에 내 벗들이 갇혀 있다 들었소.'],
     ['goblin_shaman', '킁킁, 쥐 냄새. 쥐새끼 나부랭이가 여기까지 기어 왔군.'],
     ['goblin_shaman', '왕께서 맺은 황금의 매듭이다. 네놈 몇 번째지? 첫 번째인가? 아니면 이미 수백 번을 겪은 것인가?'],
-    ['me', '….? 뭐라는 거지? 무슨 소린지는 모르겠지만, 난 내 친구들을 구해야 해.'],
+    ['me', '…무슨 소리인지 모르겠으나, 벗을 구하러 나선 길이오. 물러설 수 없소.'],
     ['goblin_shaman', '흐흐… 올라가 봐라. 몇 번이고 아래로 굴러떨어지게 될 테니.'],
   ],
   10: [
     ['hobgoblin', '주술사 영감을 쓰러뜨린 게 너냐. 생각보다 작군.'],
     ['hobgoblin', '이 탑은 원래 우리 고블린 것이었다. 크르릉!'],
     ['hobgoblin', '그 분노가 황금이 됐다. 네놈 같은 놈도 예외는 없다.'],
-    ['me', '내가 찾는 건 끌려간 내 친구들뿐이다! 찍!'],
+    ['me', '내가 찾는 것은 끌려간 벗들뿐이오. 길을 막는다면 베고 지나가겠소.'],
     ['hobgoblin', '대답은 도끼로 해 주마! 크아아아악!'],
   ],
   15: [
     ['hobgoblin', '밑에서 쥐새끼 한 마리가 올라왔군.'],
     ['goblin_shaman', '북을 울려라! 쥐 한 마리 때문에 탑이 시끄럽군!'],
-    ['me', '길을 비켜…..'],
+    ['me', '칼을 뽑기 전에 길을 비키시오.'],
     ['hobgoblin', '이번 전쟁은 재밌겠군! 짓밟아라!'],
   ],
   20: [
     ['goblin_king', '왔구나, 작은 쥐.'],
     ['goblin_king', '네놈들 때문에 내 꼴이 말이 아니구나. 끌끌.'],
-    ['me', '네가 꾸민 짓이냐.'],
+    ['me', '이 모든 것이 그대가 꾸민 일이오?'],
     ['goblin_king', '착각 마라. 나는 빼앗긴 탑을 되찾기 위해 노력할 뿐.'],
     ['goblin_king', '황금만이 모든 걸 초월한다!'],
     ['goblin_king', '무릎 꿇어라. 이 왕좌 앞에서!'],
   ],
   25: [
     ['lizard_assassin_boss', '…고블린 왕을 넘었나. 생각보다 질기군.'],
-    ['me', '뱀의 영웅이 이 늪에 있지?'],
+    ['me', '뱀의 영웅이 이 늪에 있다 들었소.'],
     ['lizard_assassin_boss', '알 것 없다. 우리 종족이 살아남으려면 이 길밖에 없다.'],
     ['lizard_assassin_boss', '미안하지만, 여기서 멈춰 줘야겠다.'],
   ],
   30: [
     ['lizard_hunter_boss', '암살자를 쓰러뜨렸다고? 그 녀석, 봐준 모양이군.'],
     ['lizard_hunter_boss', '나는 다르다. 사냥감은 놓치지 않아.'],
-    ['me', '너희도 원해서 하는 짓은 아니잖아.'],
+    ['me', '그대들도 원해서 하는 일은 아니지 않소.'],
     ['lizard_hunter_boss', '…쓸데없는 소리. 활시위가 먼저 대답할 거다.'],
   ],
   35: [
     ['lizard_druid_boss', '늪이 술렁이는구나. 작은 발소리 하나 때문에.'],
-    ['me', '비키기나 해!'],
+    ['me', '갈 길이 바쁘오. 비켜 주시오, 노인장.'],
     ['lizard_druid_boss', '시끄럽구나, 아이야.'],
     ['lizard_druid_boss', '숲이여, 저 침입자를 침묵시켜라.'],
   ],
   40: [
     ['lizard_hero', '여기까지 올라온 건 네가 처음이다, 작은 영웅이여.'],
     ['lizard_hero', '우리가 하는 일이 옳다고는 생각하지 않는다. 하지만 동족을 지키려면 물러설 수 없다.'],
-    ['me', '그럼 나도 물러설 수 없어. 친구들을 데리러 왔으니까.'],
+    ['me', '그렇다면 나 또한 물러설 수 없소. 벗들을 데리러 왔으니.'],
     ['lizard_hero', '좋다. 동료들과 함께, 전력으로 상대하마!'],
   ],
 };
@@ -1020,12 +1025,12 @@ const RESCUE = {
 };
 const RESCUE_TALK_IN = [
   ['snake_bound', '…누구야? 거기 누구 있어?'],
-  ['me', '찍! 구하러 왔어. 조금만 버텨.'],
+  ['me', '구하러 왔소. 조금만 버티시오.'],
   ['snake_bound', '이 마법진이 내 힘을 빨아들이고 있어. 가까이 와서 사슬을 끊어 줘!'],
 ];
 const RESCUE_TALK_OUT = [
   ['snake_dancer', '…풀렸다. 정말 쥐 한 마리가 여기까지 올라왔구나.'],
-  ['me', '찍. 늦어서 미안해. 다른 친구들도 다 구할 거야.'],
+  ['me', '늦어 미안하오. 남은 벗들도 모두 구할 것이오.'],
   ['snake_dancer', '리자드맨들도 원해서 한 짓은 아니었어. 이 주술을 내려 준 자는… 더 위에 있어.'],
   ['snake_dancer', '이번엔 내가 같이 갈게. 부채 바람으로 길을 열어 줄 테니까.'],
 ];
