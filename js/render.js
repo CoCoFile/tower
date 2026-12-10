@@ -715,6 +715,7 @@ const Render = {
     Rescue.drawCircle(ctx);                           // 봉인된 방: 바닥 마법진·사슬
     drawSheds(ctx);                                    // 뱀 무희 탈피 허물
     drawInkFog(ctx, 'under');                          // 묵향 먹 안개 (바닥)
+    drawChillAura(ctx);                                // 한기 오라 (바닥)
     for (const e of G.effects) if (e.ground) this.drawEffect(e);   // 바닥 이펙트 (먹 폭발·먹 획): 캐릭터 아래
 
     // 깊이 정렬 (x+y 작은 것 = 뒤)
@@ -1127,7 +1128,7 @@ const Render = {
     } else if (u.dodgeT > 0 && u.team === 'player' && dodgeStat(u, 'type') === 'fortress') {
       /* 철벽: 제자리 (아래에서 보호막 그림) */
     } else if (u.dodgeT > 0 && isP && dodgeStat(u, 'type') === 'roll') {
-      /* 쥐 전사 도약: 회전 없이 걷기 자세 그대로 (2026-12-10) */
+      /* 쥐 전사 도약: 회전 없이 도약 시트 (2026-12-10) */
     } else if (u.dodgeT > 0 && !(anims.dodge && dodgeImg)) {
       roll = clamp(1 - u.dodgeT / (u.dodgeDur || CFG.DODGE.dur), 0, 1) * Math.PI * 2;
     } else if (u.moving && !(anims.walk && walkImg)) {

@@ -735,11 +735,11 @@ const ACCESSORIES = [
   //      화염과 같은 구조: 세트마다 일반 4 · 레어 3 · 영웅 1 + 시그니처 1. 세트끼리 직접 연계 없음 (한기만 같이 씀)
   // ① 절대영도: 한기를 쌓아 느리게 → 얼리고 → 깨뜨림
   { id: 'frost_ring',   el: 'ice', line: 'zero', rarity: 'common', name: '서리 반지',     stat: { def: 3 }, fx: 'frostEdge',
-    desc: '적중 시 냉기 추가타 ATK 25% + 한기 1중첩 (0.3초마다 한 번)' },
+    desc: '한기 오라 안의 적에게 1초마다 냉기 피해 ATK 15%' },
   { id: 'ice_crystal',  el: 'ice', line: 'zero', rarity: 'common', name: '얼음 결정',     stat: { atk: 1, iceAtk: 30 },
-    desc: '냉기 속성 +30 (냉기 속성 1당 내 냉기 피해 +1%: 추가타·깨짐·반사·뿔피리 포함, 망자 피해는 제외)' },
+    desc: '냉기 속성 +30 (냉기 속성 1당 내 냉기 피해 +1%: 오라·깨짐·반사·뿔피리 포함, 망자 피해는 제외)' },
   { id: 'chill_charm',  el: 'ice', line: 'zero', rarity: 'common', name: '한기 부적',     stat: { hp: 20 }, fx: 'chillBasic',
-    desc: '적중 시 한기 1중첩 (평타·스킬 공통)' },
+    desc: '한기 오라 범위 +0.5칸' },
   { id: 'freeze_stone', el: 'ice', line: 'zero', rarity: 'common', name: '빙결석',        stat: { crit: 0.04 }, fx: 'freezeStone',
     desc: '한기 최대 중첩 10 → 8 (깨짐·서리 균열 조건도 8중첩으로)' },
   { id: 'icicle_pouch', el: 'ice', line: 'zero', rarity: 'rare',   name: '고드름 주머니', stat: { skillDmg: 0.08 }, fx: 'icicle',
@@ -751,7 +751,7 @@ const ACCESSORIES = [
   { id: 'winter_king_ring', el: 'ice', line: 'zero', rarity: 'epic', name: '겨울 왕의 반지', stat: { atk: 3 }, fx: 'winterRing',
     desc: '깨짐 피해 +30%, 빙결 시간 0.5 → 0.8초' },
   { id: 'absolute_zero', el: 'ice', line: 'zero', rarity: 'sig',   name: '절대영도',      stat: { atk: 3 }, fx: 'absZero', sig: true,
-    desc: '단독으로 깨짐 활성화. 한기가 쌓여 있는 동안 받은 피해의 50%를 저장했다가 깨질 때 추가로 폭발, 깨짐 범위 1.5 → 2.5칸, 주변 적 한기 3 → 5중첩' },
+    desc: '단독으로 깨짐 활성화. 한기가 쌓여 있는 동안 받은 피해의 50%를 저장했다가 깨질 때 추가로 폭발, 깨짐 범위 +1칸, 주변 적 한기 3 → 5중첩' },
   // ② 서리 군주: 한기로 쓰러뜨린 적을 망자로 일으킴 (시간 제한 없음, 다음 층에도 따라옴)
   { id: 'frost_tomb',   el: 'ice', line: 'lord', rarity: 'common', name: '서리 묘비',     stat: { hp: 25 }, fx: 'tomb',
     desc: '망자 HP +30%' },
@@ -863,18 +863,18 @@ const FIRE_LINES = {
 // 냉기 세트 (2026-12-07) — 화염과 같이 2/4/6/8개 단계
 const ICE_LINES = {
   zero:    { name: '절대영도', color: '#9fe8ff', icon: '❄',
-    tiers: [ { n: 2, desc: '적중 시 한기 1중첩' },
-             { n: 4, desc: '냉기 속성 +20, 한기 1중첩마다 적의 공격 예고 시간 +5%' },
-             { n: 6, desc: '서리 균열: 한기가 최대로 쌓인 적은 받는 피해 +20%' },
-             { n: 8, desc: '깨짐 활성화: 한기가 최대로 쌓인 적은 0.5초 빙결 후 깨지며 주변 1.5칸에 ATK 150% 냉기 피해 + 주변 적 한기 3중첩 (연쇄)' } ] },
+    tiers: [ { n: 2, desc: '한기 오라: 내 주변 2칸 적에게 1초마다 한기 1중첩 (안 쌓이면 1초에 1씩 빠짐), 냉기 속성 +20' },
+             { n: 4, desc: '깨짐 활성화: 한기가 최대로 쌓인 적은 0.5초 빙결 후 깨지며 주변 1.5칸에 ATK 150% 냉기 피해 + 주변 적 한기 3중첩 (연쇄)' },
+             { n: 6, desc: '오라 +1칸 · 1초마다 한기 2중첩, 서리 균열(한기 최대인 적 받는 피해 +20%), 한기 1중첩마다 적 공격 예고 +5%' },
+             { n: 8, desc: '대붕괴: 깨짐 피해 1.5배, 범위 +1칸' } ] },
   lord:    { name: '서리 군주', color: '#7ab8ff', icon: '☠',
     tiers: [ { n: 2, desc: '망자 소환: 15초마다 얼음 해골 1기 (최대 2기), 한기 5중첩 이상인 적 처치 시 그 적이 망자로 일어남. 망자 최대 2' },
              { n: 4, desc: '망자 최대 3, 망자 HP·공격력 +50%' },
              { n: 6, desc: '망자 최대 4, 망자 사망 시 냉기 폭발 (주변 1.5칸 ATK 80% + 한기 3중첩)' },
              { n: 8, desc: '보스 처치 시 보스 망자 부활 (칸이 꽉 찼으면 가장 약한 망자와 교체)' } ] },
   crystal: { name: '빙정 갑주', color: '#bfe6ff', icon: '💎',
-    tiers: [ { n: 2, desc: '얼음 결정 2개 (6초마다 1개 재생): 결정 1개 = 최대 HP 7% 임시 체력, 결정이 막은 피해의 20%를 공격한 적에게 냉기 반사. 깨질 때 주변 1.5칸 한기 2중첩' },
-             { n: 4, desc: '얼음 결정 최대 4개, 재생 5초' },
+    tiers: [ { n: 2, desc: '얼음 결정 2개: 결정 1개 = 최대 HP 7% 임시 체력, 결정이 막은 피해의 20%를 공격한 적에게 냉기 반사. 깨질 때 주변 1.5칸 한기 2중첩. 재생은 주변 2.5칸 적 한기 평균에 따라 10초 → 6초 (평균이 최대 중첩의 80% 이상이면 6초)' },
+             { n: 4, desc: '얼음 결정 최대 4개, 재생 8초 → 5초' },
              { n: 6, desc: '반사 20% → 40%, 반사 시 한기 2중첩' },
              { n: 8, desc: '얼음 결정 최대 6개, 결정이 깨질 때 얼음 파편 (주변 1.5칸 ATK 50% 냉기)' } ] },
 };
@@ -901,11 +901,11 @@ const VOLT_LINES = {
 const VOLT = { overEvery: 10, overDur: 4, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, echo: 1.0, chain: { mult: 0.8, mult4: 1.05, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8, perTarget: 3 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.5 } };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩, 4초 (쌓을 때마다 갱신)
 //  깨짐(8개 단계·절대영도): 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
-const CHILL = { per: 0.07, max: 10, dur: 4, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5 };
+const CHILL = { per: 0.07, max: 10, dur: 1.5, bossMul: 0.5, freeze: 0.5, shatterMult: 1.5, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5, auraR: 2, ringMult: 0.15, bigMul: 1.5, bigImm: 5, bigSide: 0.34 };   // dur: 마지막으로 쌓인 뒤 이만큼 지나면 1초에 1씩 빠짐
 // 망자: 원래 적보다 약하게 (사용자: 체력·딜 둘 다). 세트·장신구 보정은 배율에 곱해 더함, 원래 적의 90% 상한
 const MINION = { ratio: 0.5, skel: 0.4, boss: 0.3, def: 0.5, cap: 0.9, skelCd: 15, skelMax: 2, floorHeal: 0.3, revive: 10, gripCd: 3 };
 // 얼음 결정: 하나 = 최대 HP 8% 임시 체력
-const CRYSTAL = { pct: 0.07, regen: 6, regen4: 5, reflect: 0.2, reflect6: 0.4, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20, prisonCut: 0.5, cap: 0.5, regenMin: 3, regenRate: 0.025 };
+const CRYSTAL = { pct: 0.07, regen: 6, regen4: 5, slow: 10, slow4: 8, chillR: 2.5, chillFull: 0.8, reflect: 0.2, reflect6: 0.4, breakChill: 2, breakR: 1.5, prisonDur: 2, prisonCd: 20, prisonCut: 0.5, cap: 0.5, regenMin: 3, regenRate: 0.025 };
 const FROST_HORN = { cd: 35, mult: 1.5, chill: 5, killCd: 1 };
 const BURN = { dur: 4, durTier: 6, max: 10, tick: 0.5, dps: 0.04, igniteMin: 3, igniteMult: 0.4, igniteR: 1.5 };
 

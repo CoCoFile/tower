@@ -117,7 +117,7 @@ function applyHit(src, tgt, mult, opt) {
     if (ls > 0) src.hp = Math.min(src.maxHp, src.hp + dmg * ls);
   }
   if (tgt.team === 'player' && src && src.team === 'enemy') accOnHurt(tgt, src);
-  if (tgt.hp > 0 && opt.ice && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? 1 : opt.chill);   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
+  if (tgt.hp > 0 && opt.ice && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? (src && src.team === 'minion' ? 1 : 0) : opt.chill);   // 내 냉기 적중은 한기 안 쌓음 (오라로), 망자는 1   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
   if (tgt.hp <= 0) { tgt.hp = 0; onDeath(tgt, src); }
   else if (src && src.team === 'player' && !opt.fx) {
     accOnHit(src, tgt, baseMult);
