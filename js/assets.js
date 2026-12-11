@@ -167,9 +167,9 @@ const SPRITE_PIXEL = {};   // 예) goblin: true
 // 화면에 그릴 캐릭터 높이(px)
 // 그림을 땅 쪽으로 내리는 비율(키 대비). 뿌리가 퍼진 그림은 줄기 밑동이 그림자에 닿게
 // 그림 발이 바닥 기준점(그림자·보스 마법진 가운데)에 오도록 아래로 내림 (H 배율). 2026-12-11 사용자: 보스 발밑 마법진과 보스가 어긋남 → 스크린샷으로 발 위치를 재서 맞춤
-const SPRITE_SINK = { heal_totem: 0.1, goblin_shaman: 0.05, hobgoblin: 0.027, hob_guard: 0.027, lizard_assassin_boss: 0.12, lizard_hunter_boss: 0.11, lizard_druid_boss: 0.09, lizard_hero: 0.14 };
+const SPRITE_SINK = { heal_totem: 0.1, goblin_shaman: 0.05, hobgoblin: 0.027, hob_guard: 0.027, lizard_assassin_boss: 0.12, lizard_hunter_boss: 0.11, lizard_druid_boss: 0.09, lizard_hero: 0.12 };
 // 가로로 옮김 (H 배율, 오른쪽 보는 기준 — 왼쪽 보면 반대로): 몸통이 그림 가운데에서 벗어난 것
-const SPRITE_SHIFT = { goblin_shaman: 0.09 };
+const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_hero: 0.056 };
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
