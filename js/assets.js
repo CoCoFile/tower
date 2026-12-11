@@ -90,7 +90,7 @@ const SPRITE_ANIMS = {
     emerge: { file: 'assets/units/lizard_assassin_boss/emerge.png', frames: 30, pad: 48, shift: -142 },
     stealth: { file: 'assets/units/lizard_assassin_boss/stealth.png', frames: 6, pad: 17 },   // 은신 (원본 snic.png, 처리 /home/claude/asn2/bproc.py) // 튀어나오기 (물보라 기준, 끝날 때 몸이 shift px 뒤로)
   },
-  lizard_hunter_boss: {   // 30층 보스 (원본 art/units/lizard_hunter_boss/ 6장 시트, 처리 /home/claude/hunt/proc.py: 칸 600×300, 발 280)
+  lizard_hunter_boss: {   // 30층 보스 (원본 art/units/lizard_hunter_boss/ 6장 시트, 처리 /home/claude/hunt/proc.py: 칸 600×360, 발 340 — 2026-12-11 활 끝·머리 잘려서 300→360)
     walk: { file: 'assets/units/lizard_hunter_boss/walk.png', frames: 6, fps: 8, pad: 20 },
     attack: { file: 'assets/units/lizard_hunter_boss/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 20 },     // 시위 당기기 3장(예고) → 쏘기
     attack2: { file: 'assets/units/lizard_hunter_boss/attack2.png', frames: 6, windup: 3, dur: 0.45, pad: 20 },   // 하늘로 쏘기 (공중 폭격)

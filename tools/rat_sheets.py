@@ -64,7 +64,7 @@ if __name__=='__main__':
     base=series('base_src.png',[1000],[0])
     build('base',base,CW,CH,PAD,'out/base.png')
     walk=series('walk_src.png',[214,641,1069,1580,1996,2424,2839],range(7),ground='sheet')
-    build('walk',walk,CW,CH,PAD,'out/walk.png')
+    build('walk',walk,CW,CH,PAD,'out/walk.png')   # ※ 이 7장은 사실 도약 그림 → assets/units/warrior/dodge.png는 칸 320×260으로 (2026-12-11, 230칸이면 꼬리·칼이 옆 칸으로 넘침)
     leapC=[202,606,927,1319,1699,2091,2519,2875]
     leap=series('leap_src.png',leapC,range(8),ground='sheet',ink=(4,5),dust_y=860)
     build('leap',leap,300,330,PAD,'out/leap.png')
