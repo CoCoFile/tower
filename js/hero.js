@@ -261,12 +261,11 @@ function heroFlameStep(e, H) {
   const ps = e.flPs || (e.flPs = []);
   const n = Math.round(dt * 420 + (Math.random() < (dt * 420) % 1 ? 1 : 0));
   for (let i = 0; i < n; i++) {
-    const ang = Math.random() * Math.PI * 2, top = Math.sin(ang) < 0;          // 위쪽(머리·어깨) 둘레에서 더 많이
-    if (!top && Math.random() < 0.45) continue;
-    const rx = H * 0.32, ry = H * 0.5, x = Math.cos(ang) * rx * (0.85 + Math.random() * 0.2), y = -H * 0.5 + Math.sin(ang) * ry * (0.85 + Math.random() * 0.2);
+    const ang = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random());     // 몸 전체(타원 안 아무 곳)에서 고르게
+    const x = Math.cos(ang) * rr * H * 0.3, y = -H * 0.48 + Math.sin(ang) * rr * H * 0.48;
     const dark = Math.random() < 0.45;
-    ps.push({ x, y, vx: Math.cos(ang) * (4 + Math.random() * 8), vy: -(22 + Math.random() * 30), t: 0, life: 0.5 + Math.random() * 0.6,
-              s: (dark ? 9 : 6) + Math.random() * 6, dark, ph: Math.random() * 6.28, sp: Math.random() < 0.07, front: Math.random() < 0.3 });
+    ps.push({ x, y, vx: (Math.random() - 0.5) * 8, vy: -(22 + Math.random() * 30), t: 0, life: 0.45 + Math.random() * 0.5,
+              s: (dark ? 9 : 6) + Math.random() * 6, dark, ph: Math.random() * 6.28, sp: Math.random() < 0.07, front: Math.random() < 0.55 });
   }
   for (let i = 0; i < 4 * dt * 60 / 4; i++) if (Math.random() < 0.5) ps.push({ x: (Math.random() - 0.5) * H * 0.7, y: 0, vx: 0, vy: -(8 + Math.random() * 10), t: 0, life: 0.6 + Math.random() * 0.5, s: 8 + Math.random() * 6, dark: Math.random() < 0.6, ph: Math.random() * 6.28, front: Math.random() < 0.5 });   // 발밑
   let j = 0;
@@ -295,7 +294,7 @@ function drawHeroAura(ctx, e, s, H, front) {
   }
   // 1) 검은 불꽃 몸통 (어두운 덩어리)
   for (const q of ps) if (q.dark && q.front === !!front) {
-    const k = q.t / q.life, r = q.s * (1 - k * 0.7), a = (1 - k) * (front ? 0.5 : 0.75), x = s.x + q.x, y = s.y + q.y;
+    const k = q.t / q.life, r = q.s * (1 - k * 0.7), a = (1 - k) * (front ? 0.45 : 0.75), x = s.x + q.x, y = s.y + q.y;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(20,4,34,${a})`); g.addColorStop(0.6, `rgba(55,12,95,${a * 0.6})`); g.addColorStop(1, 'rgba(40,8,70,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 0.75, r * 1.25, 0, 0, 6.283); ctx.fill();
@@ -305,7 +304,7 @@ function drawHeroAura(ctx, e, s, H, front) {
   for (const q of ps) if (!q.dark && q.front === !!front) {
     const k = q.t / q.life, x = s.x + q.x, y = s.y + q.y;
     if (q.sp) { ctx.fillStyle = `rgba(230,190,255,${1 - k})`; ctx.fillRect(x, y, 2, 2); continue; }
-    const r = q.s * (1 - k * 0.8), a = (1 - k) * (1 - k * 0.6) * (front ? 0.5 : 0.7);
+    const r = q.s * (1 - k * 0.8), a = (1 - k) * (1 - k * 0.6) * (front ? 0.55 : 0.7);
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, `rgba(225,175,255,${a})`); g.addColorStop(0.45, `rgba(150,60,235,${a * 0.7})`); g.addColorStop(1, 'rgba(90,20,170,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 0.7, r * 1.3, 0, 0, 6.283); ctx.fill();

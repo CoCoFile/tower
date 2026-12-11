@@ -1229,7 +1229,7 @@ const Render = {
         if (u.frozenT > 0) ctx.filter = gold ? gold + 'brightness(1.35) saturate(0.7)' : 'grayscale(0.6) sepia(0.3) hue-rotate(170deg) saturate(2) brightness(1.5)';   // 빙결
         else if (u.chill > 0) ctx.filter = gold + `saturate(${(1 - 0.06 * u.chill).toFixed(2)}) brightness(${(1 + 0.045 * u.chill).toFixed(2)})`;   // 한기: 많이 쌓일수록 하얗게
         else if (gold) ctx.filter = gold.trim();
-        if (u.berserk && u.data && u.data.hero && !u.frozenT) { ctx.filter = 'brightness(0.8) saturate(1.15)'; ctx.shadowColor = '#a050ff'; ctx.shadowBlur = 12 + 3 * Math.sin(G.time * 11); }   // 광폭화: 몸이 어둡게 + 보랏빛 윤곽
+        if (u.berserk && u.data && u.data.hero && !u.frozenT) { ctx.filter = 'brightness(0.8) saturate(1.15)'; }   // 광폭화: 몸이 어둡게 + 보랏빛 윤곽
       }
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
       ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h + padPx * scale, w, h);
