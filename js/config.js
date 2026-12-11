@@ -389,7 +389,7 @@ const ENEMIES = {
     hero: {
       slash:  { windup: 0.5, dur: 1.0, cd: 1.4, r: 2.3, arc: 200, mult: 1.2 },
       rush:   { first: 4, cd: 7, windup: 0.6, dist: 5, speed: 18, w: 0.6, mult: 1.5 },
-      guard:  { first: 7, cd: 13, dur: 2.5, reduce: 0.15, counterWind: 0.3 },
+      guard:  { first: 7, cd: 13, dur: 2.2, reduce: 0, counterWind: 0.3 },   // 가드 중 받는 피해 0, 끝나면 곧바로 방패 돌진
       ult:    { first: 6, cd: 10, windup: 0.9, dur: 1.6, speed: 10, range: 14, w: 0.75, mult: 2.0, spread: 0.45 },
       buff:   { first: 9, cd: 16, dur: 1.8, peak: 0.9, heal: 0.12, atk: 0.25, time: 8, below: 0.85 },
       berserk:{ anim: 1.8, cdMul: 0.7, spd: 1.25 },

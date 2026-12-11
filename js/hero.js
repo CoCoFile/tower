@@ -27,11 +27,15 @@ function updateHero(e, dt) {
   if (e.bzUntil > T) return;                           // 광폭화 변신 중 (제자리)
   if (p.dead) return;
   for (const k in e.hcd) e.hcd[k] -= dt / cdm;
-  // 가드: 방패를 들고 버팀. 맞으면 바로 방패 돌진으로 반격
+  // 가드: 방패를 들고 버팀(받는 피해 0, 2026-12-11 사용자). 가드가 끝나면 곧바로 방패 돌진
   if (e.guardT > 0) {
     e.guardT -= dt; e.face = faceFrom(p.x - e.x, p.y - e.y);
-    if (e.guardHit && T - e.guardHitT > 0.12) { e.guardT = 0; e.guardHit = false; addText(e, '반격!', '#ffd23f', true, -70); heroStartRush(e, H.guard.counterWind); return; }
-    if (e.guardT <= 0) { e.anim = null; e.act = { k: 'recover', until: T + 0.25 }; }
+    if (e.guardT <= 0) {
+      e.guardT = 0; e.anim = null;
+      addText(e, e.guardHit ? '반격!' : '방패 돌진!', '#ffd23f', true, -70);
+      heroFx({ type: 'shock', x: e.x, y: e.y, dur: 0.4, r: 1.6, col: '200,230,255' });
+      e.guardHit = false; heroStartRush(e, H.guard.counterWind);
+    }
     return;
   }
   if (e.act) { heroTick(e, dt); return; }
@@ -155,12 +159,37 @@ function heroBuffFire(e) {
   heroFx({ type: 'pillar', x: e.x, y: e.y, dur: 1.0, black: !!e.berserk });
 }
 
-// 가드 중 피격: 피해 크게 줄이고 반격 준비 (applyHit에서 부름)
-function heroGuardMul(tgt, src) {
-  if (!(tgt.guardT > 0)) return 1;
-  if (src && src.team !== 'enemy' && !tgt.guardHit) { tgt.guardHit = true; tgt.guardHitT = G.time; }
-  if (!(tgt.guardTxt > G.time)) { addText(tgt, '막음', '#cfe0ff', false, -50); tgt.guardTxt = G.time + 0.35; SFX.play('block', 0.6); }
-  return tgt.data.hero.guard.reduce;
+// 가드 중 피격: 피해 0 (applyHit에서 부르고 바로 끝냄) — 막힌 자리에서 방패 불꽃, 방패막이 번쩍
+function heroGuardBlock(tgt, src) {
+  if (src && src.team !== 'enemy') { tgt.guardHit = true; tgt.guardHitT = G.time; }
+  tgt.guardFlash = G.time;
+  if (!(tgt.guardTxt > G.time)) { addText(tgt, '막음', '#cfe0ff', false, -50); tgt.guardTxt = G.time + 0.35; SFX.play('block', 0.7); }
+  if (!(tgt.guardSpk > G.time) && src) {
+    tgt.guardSpk = G.time + 0.08;
+    const d = norm(src.x - tgt.x, src.y - tgt.y);
+    spawnParticles(tgt.x + d.x * 0.9, tgt.y + d.y * 0.9, { n: 6, color: ['#ffffff', '#cfe8ff', '#8fc8ff'], speed: 3.5, up: 2.5, size: 3, life: 0.3 });
+  }
+}
+// 가드 중 방패막: 몸을 감싼 반투명 빛 막 + 적 쪽으로 밝은 방패 호, 맞을 때마다 번쩍 (몸 앞에 그림)
+function drawHeroGuard(ctx, e, s, H) {
+  if (!(e.guardT > 0)) return;
+  const T = G.time, fl = clamp(1 - (T - (e.guardFlash || -9)) / 0.25, 0, 1), cy = s.y - H * 0.36;
+  const up = clamp((e.data.hero.guard.dur - e.guardT) / 0.15, 0, 1), end = clamp(e.guardT / 0.2, 0, 1), a = up * end;
+  const p = ISO.toScreen(G.player.x, G.player.y), ang = Math.atan2(p.y - cy, p.x - s.x);
+  const rx = H * 0.36, ry = H * 0.46;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(s.x, cy, H * 0.2, s.x, cy, ry);
+  g.addColorStop(0, 'rgba(120,180,255,0)'); g.addColorStop(0.75, `rgba(140,200,255,${(0.12 + 0.25 * fl) * a})`); g.addColorStop(1, `rgba(220,240,255,${(0.35 + 0.4 * fl) * a})`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(s.x, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  // 육각 무늬가 천천히 흐름
+  ctx.strokeStyle = `rgba(200,230,255,${(0.18 + 0.3 * fl) * a})`; ctx.lineWidth = 1;
+  for (let i = 0; i < 6; i++) { const yy = cy - ry + ((T * 30 + i * ry / 3) % (ry * 2)); const w = rx * Math.sqrt(Math.max(0, 1 - ((yy - cy) / ry) ** 2)); ctx.beginPath(); ctx.moveTo(s.x - w, yy); ctx.lineTo(s.x + w, yy); ctx.stroke(); }
+  // 적 쪽 방패 호
+  ctx.shadowColor = '#bfe0ff'; ctx.shadowBlur = 14 + 16 * fl;
+  ctx.strokeStyle = `rgba(235,248,255,${(0.6 + 0.4 * fl) * a})`; ctx.lineWidth = 3 + 3 * fl;
+  ctx.beginPath(); ctx.ellipse(s.x, cy, rx * 1.02, ry * 1.02, 0, ang - 0.9, ang + 0.9); ctx.stroke();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(160,210,255,${0.5 * a})`; ctx.beginPath(); ctx.ellipse(s.x, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
 }
 
 // ---------------- 검은 불길 (광폭화 뒤 기술이 지나간 자리, 이어진 띠) ----------------

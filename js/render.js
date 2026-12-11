@@ -1251,7 +1251,7 @@ const Render = {
       ctx.fill(); ctx.stroke(); ctx.restore();
     }
     if (isP && (u.crystHp > 0 || u.prisonT > 0)) drawIceEncase(ctx, u, s, H);   // 빙정 갑주: 얼음 결정에 갇힌 모습 (얼음 감옥은 더 두껍게)
-    if (u.data && u.data.hero) drawHeroAura(ctx, u, s, H, true);   // 용사 광폭화: 몸 앞 검은 불꽃
+    if (u.data && u.data.hero) { drawHeroAura(ctx, u, s, H, true); drawHeroGuard(ctx, u, s, H); }   // 용사 광폭화: 몸 앞 검은 불꽃 · 가드 방패막
     if (isP && u.overT > 0) drawOverloadArcs(ctx, s, H);
     if (isP && u.rootT > 0) drawRootVines(ctx, s, H, u.rootT);                       // 덩굴 묶임                             // 과부하: 몸 주위 번개
     if (isM) isoEllipse(ctx, u.x, u.y, 0.42 * (info.size || 1), 'rgba(143,220,255,0.18)', 'rgba(191,232,255,0.8)', 2);   // 망자 발밑 냉기
