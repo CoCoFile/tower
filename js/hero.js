@@ -297,12 +297,23 @@ function drawSwordWave(ctx, p) {
   const P = (u, z, w = 0) => { const q = ISO.toScreen(p.x + dx * u - dy * w, p.y + dy * u + dx * w); return { x: q.x, y: q.y - z * WAVE_ZPX * WAVE_ZS }; };
   const path = (pts, w = 0) => { ctx.beginPath(); pts.forEach(([u, z], i) => { const q = P(u, z, w * (1 - 0.7 * Math.min(1, Math.abs(z) / (R * 0.75)))); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); };
   ctx.save();
-  // 땅을 가른 자국: 뒤로 늘어지는 빛나는 틈
-  const g0 = P(-R * 1.6, 0), g1 = P(R * 0.55, 0);
-  const sg = ctx.createLinearGradient(g0.x, g0.y, g1.x, g1.y); sg.addColorStop(0, `rgba(${C.slit},0)`); sg.addColorStop(1, `rgba(${C.slit},0.9)`);
-  ctx.strokeStyle = sg; ctx.lineCap = 'round'; ctx.shadowColor = C.glow; ctx.shadowBlur = 14;
-  ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(g0.x, g0.y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = blk ? 'rgba(220,180,255,0.95)' : '#ffffff'; ctx.beginPath(); ctx.moveTo(P(-R * 0.4, 0).x, P(-R * 0.4, 0).y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
+  // 땅을 가른 자국: 칼날 두께만큼 넓은 틈이 뒤로 늘어지며 좁아짐 (땅 위에 3D로 깔아서 방향마다 맞게, 가장자리는 들쭉날쭉 갈라짐)
+  const seed = p.seed || (p.seed = Math.random() * 100), N2 = 18, u0 = -R * 1.9, u1 = R * 0.62;
+  const slit = (wMax, jag) => {
+    const L2 = [], Rr = [];
+    for (let i = 0; i <= N2; i++) {
+      const q = i / N2, u = u0 + (u1 - u0) * q, w = wMax * Math.pow(q, 0.7) * (1 - Math.pow(Math.max(0, q - 0.88) / 0.12, 2) * 0.6);
+      const j1 = 1 + jag * Math.sin(u * 7.3 + seed), j2 = 1 + jag * Math.sin(u * 6.1 + seed * 1.7 + 2);
+      L2.push(P(u, 0, w * j1)); Rr.push(P(u, 0, -w * j2));
+    }
+    ctx.beginPath(); L2.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); for (let i = Rr.length - 1; i >= 0; i--) ctx.lineTo(Rr[i].x, Rr[i].y); ctx.closePath();
+  };
+  const g0 = P(u0, 0), g1 = P(u1, 0);
+  const lin = (a0, a1) => { const g = ctx.createLinearGradient(g0.x, g0.y, g1.x, g1.y); g.addColorStop(0, `rgba(${C.slit},0)`); g.addColorStop(0.35, `rgba(${C.slit},${a0})`); g.addColorStop(1, `rgba(${C.slit},${a1})`); return g; };
+  ctx.shadowColor = C.glow; ctx.shadowBlur = 18;
+  slit(R * 0.34, 0.35); ctx.fillStyle = blk ? 'rgba(10,2,16,0.75)' : 'rgba(60,40,25,0.55)'; ctx.fill();    // 갈라진 땅 그림자
+  slit(R * 0.24, 0.3); ctx.fillStyle = lin(0.35, 0.8); ctx.fill();                                        // 틈 속 빛
+  ctx.shadowBlur = 8; slit(R * 0.08, 0.2); ctx.fillStyle = blk ? 'rgba(220,180,255,0.95)' : 'rgba(255,255,255,0.95)'; ctx.fill();   // 흰 심
   // 뒤로 휘날리는 불꽃 혀 (칼날 바깥 둘레 중 땅 위 부분)
   ctx.shadowBlur = 0;
   for (let i = 0; i < 10; i++) {
