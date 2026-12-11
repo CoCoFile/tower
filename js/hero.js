@@ -254,19 +254,77 @@ function drawHeroGround(ctx) {
     }
   }
 }
-// 광폭화 검은 오로라 (몸 둘레 검은 불꽃 + 보랏빛 테두리) — 몸 뒤에 그림
-function drawHeroAura(ctx, e, s, H) {
+// 광폭화 검은 오로라 (2026-12-11 사용자: "검은 불꽃을 더 강하게") — back = 몸 뒤(어둠 덩어리·바닥 불길·큰 불꽃 혀), front = 몸 앞(발밑·몸을 타고 오르는 불꽃·불티)
+function blackTongue(ctx, x, y, w, h, sway, a, rim, seed = 0) {   // 검은 불꽃 혀 하나: 위로 갈수록 S자로 일렁이며 가늘어짐, 보랏빛 테두리(더하기 혼합) + 검은 심
+  if (a <= 0.01 || h < 2) return;
+  const T = G.time, N = 9, L = [], R = [];
+  for (let i = 0; i <= N; i++) {
+    const k = i / N, cx = x + sway * k * k + Math.sin(T * 7 + seed + k * 5) * w * 0.55 * k;
+    const ww = w * Math.pow(1 - k, 0.75) * (1 + 0.25 * Math.sin(T * 11 + seed * 2 + k * 9));
+    L.push([cx - ww, y - h * k]); R.push([cx + ww, y - h * k]);
+  }
+  const shape = (sc) => { ctx.beginPath(); ctx.moveTo(x + (L[0][0] - x) * sc, L[0][1]);
+    for (let i = 1; i <= N; i++) { const mx = (L[i][0] + R[i][0]) / 2; ctx.lineTo(mx + (L[i][0] - mx) * sc, L[i][1]); }
+    for (let i = N; i >= 0; i--) { const mx = (L[i][0] + R[i][0]) / 2; ctx.lineTo(mx + (R[i][0] - mx) * sc, R[i][1]); } ctx.closePath(); };
+  ctx.globalAlpha = a;
+  ctx.globalCompositeOperation = 'lighter';
+  const rg = ctx.createLinearGradient(0, y, 0, y - h); rg.addColorStop(0, `rgba(110,30,200,${0.5 * rim})`); rg.addColorStop(0.55, `rgba(150,70,240,${0.35 * rim})`); rg.addColorStop(1, 'rgba(180,120,255,0)');
+  ctx.fillStyle = rg; shape(1.45); ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  const cg = ctx.createLinearGradient(0, y, 0, y - h); cg.addColorStop(0, 'rgba(0,0,0,1)'); cg.addColorStop(0.6, 'rgba(10,0,18,0.95)'); cg.addColorStop(0.88, 'rgba(40,8,70,0.6)'); cg.addColorStop(1, 'rgba(80,30,140,0)');
+  ctx.fillStyle = cg; shape(1); ctx.fill();
+}
+function drawHeroAura(ctx, e, s, H, front) {
   if (!e.berserk) return;
-  const T = G.time;
+  const T = G.time, cy = s.y - H * 0.45, pulse = 0.85 + 0.15 * Math.sin(T * 6);
   ctx.save();
-  const g = ctx.createRadialGradient(s.x, s.y - H * 0.45, 4, s.x, s.y - H * 0.45, H * 0.8);
-  g.addColorStop(0, 'rgba(60,15,90,0.55)'); g.addColorStop(0.6, 'rgba(20,4,30,0.4)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(s.x, s.y - H * 0.45, H * 0.6, H * 0.8, 0, 0, Math.PI * 2); ctx.fill();
-  for (let i = 0; i < 14; i++) {                         // 몸을 휘감고 올라가는 검은 불꽃 혀
-    const ph = (T * 1.1 + i / 14) % 1, a = i * 2.39, x = s.x + Math.cos(a) * H * 0.3 * (0.6 + 0.4 * Math.sin(i)) + Math.sin(T * 5 + i) * 4, y = s.y - ph * H * 1.05, h = 26 * (1 - ph * 0.6);
-    ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
-    const fg = ctx.createLinearGradient(0, y, 0, y - h); fg.addColorStop(0, '#0a0210'); fg.addColorStop(0.6, '#3a1458'); fg.addColorStop(1, 'rgba(160,90,255,0)');
-    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.quadraticCurveTo(x - 4, y - h * 0.6, x + Math.sin(T * 9 + i) * 4, y - h); ctx.quadraticCurveTo(x + 4, y - h * 0.5, x + 7, y); ctx.fill();
+  if (!front) {
+    // 바깥 보랏빛 번짐 + 몸을 감싸는 어둠 덩어리
+    ctx.globalCompositeOperation = 'lighter';
+    const og = ctx.createRadialGradient(s.x, cy, H * 0.2, s.x, cy, H * 1.05);
+    og.addColorStop(0, `rgba(110,40,200,${0.35 * pulse})`); og.addColorStop(0.6, 'rgba(70,20,140,0.18)'); og.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = og; ctx.beginPath(); ctx.ellipse(s.x, cy, H * 0.85, H * 1.05, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    const g = ctx.createRadialGradient(s.x, cy, 4, s.x, cy, H * 0.75);
+    g.addColorStop(0, 'rgba(8,0,14,0.8)'); g.addColorStop(0.55, 'rgba(20,4,32,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(s.x, cy, H * 0.55, H * 0.78, 0, 0, Math.PI * 2); ctx.fill();
+    // 바닥: 그을린 검은 불 웅덩이 + 보랏빛 테
+    const fg = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, H * 0.6);
+    fg.addColorStop(0, 'rgba(0,0,0,0.85)'); fg.addColorStop(0.7, 'rgba(30,6,50,0.6)'); fg.addColorStop(0.9, `rgba(150,70,255,${0.45 * pulse})`); fg.addColorStop(1, 'rgba(150,70,255,0)');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(s.x, s.y, H * 0.6, H * 0.26, 0, 0, Math.PI * 2); ctx.fill();
+    // 몸 뒤 큰 불꽃 혀: 바닥 둘레에서 솟아 머리 위까지
+    for (let i = 0; i < 18; i++) {
+      const ph = (T * 0.9 + i * 0.137) % 1, ang = i / 18 * Math.PI * 2 + Math.sin(T + i) * 0.2;
+      const rx = Math.cos(ang) * H * 0.42, ry = Math.sin(ang) * H * 0.16;
+      if (ry > H * 0.04) continue;                          // 앞쪽 반은 front에서
+      const h = H * (0.55 + 0.6 * Math.sin(i * 1.3 + T * 2) ** 2) * (0.5 + 0.5 * Math.sin(ph * Math.PI));
+      blackTongue(ctx, s.x + rx, s.y + ry, H * (0.08 + 0.05 * ((i * 7) % 3) / 2), h, Math.sin(T * 3 + i) * H * 0.1 - rx * 0.3, 0.95, pulse, i * 1.7);
+    }
+    // 몸 둘레를 타고 오르는 작은 불꽃
+    for (let i = 0; i < 16; i++) {
+      const ph = (T * 1.3 + i / 16) % 1, a = i * 2.39, x = s.x + Math.cos(a) * H * 0.3 + Math.sin(T * 5 + i) * 5, y = s.y - ph * H * 1.1;
+      blackTongue(ctx, x, y, H * 0.05, H * 0.28 * (1 - ph * 0.5), Math.sin(T * 4 + i) * 6, Math.sin(ph * Math.PI) * 0.85, 1, i * 2.3);
+    }
+  } else {
+    // 앞쪽 발밑 불꽃 (몸 아래를 덮음)
+    for (let i = 0; i < 9; i++) {
+      const ang = (i + 0.5) / 9 * Math.PI, rx = Math.cos(ang) * H * 0.45, ry = Math.sin(ang) * H * 0.17;
+      const h = H * (0.22 + 0.2 * Math.sin(T * 8 + i * 1.9) ** 2);
+      blackTongue(ctx, s.x + rx, s.y + ry, H * 0.08, h, Math.sin(T * 4 + i) * 6, 0.9, pulse, i * 3.1);
+    }
+    // 몸 위로 피어오르는 옅은 검은 불길 (몸이 불에 휩싸인 느낌)
+    for (let i = 0; i < 6; i++) {
+      const ph = (T * 1.1 + i / 6) % 1, x = s.x + Math.sin(i * 2.1 + T * 3) * H * 0.18, y = s.y - H * 0.15 - ph * H * 0.8;
+      blackTongue(ctx, x, y, H * 0.07, H * 0.32, Math.sin(T * 4 + i) * 8, Math.sin(ph * Math.PI) * 0.45, 0.8, i * 4.3);
+    }
+    // 보랏빛 불티
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 22; i++) {
+      const ph = (T * 0.7 + i * 0.173) % 1, x = s.x + Math.sin(i * 4.7) * H * 0.5 + Math.sin(T * 3 + i) * 8, y = s.y - ph * H * 1.5;
+      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
+      ctx.fillStyle = i % 3 ? '#b070ff' : '#e6ccff';
+      ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3), 0, Math.PI * 2); ctx.fill();
+    }
   }
   ctx.restore();
 }
