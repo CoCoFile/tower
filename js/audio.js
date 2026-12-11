@@ -204,10 +204,10 @@ const SONGS = {
     chords: ['C3 Eb3 G3', 'Ab2 C3 Eb3', 'Eb3 G3 Bb3', 'Bb2 D3 F3', 'C3 Eb3 G3', 'Ab2 C3 Eb3', 'F2 Ab2 C3', 'G2 B2 D3'],
     mel: 'C5 - - G4 C5 - Eb5 - | D5 - C5 - Ab4 - - . | G4 - Bb4 - Eb5 - G5 - | F5 - - Eb5 D5 - Bb4 . | C5 - Eb5 - G5 - C6 - | Bb5 - Ab5 - G5 - Eb5 . | F5 - Ab5 - C6 - Bb5 Ab5 | G5 - - - B4 - D5 .' },
   // 광폭화 뒤: 같은 선율을 빠르고 거칠게
-  // 광폭화 뒤: 같은 선율을 한 옥타브 아래 · 파워 코드 · 서브 베이스 · 무거운 북 (2026-12-11 사용자: 더 무겁게)
-  rage: { bpm: 132, lead: 'sawtooth', leadVol: 0.03, oct: -1, bassType: 'sawtooth', drums: 'heavy', pad: 0.014, choir: true, bassPulse: true, sub: true, power: true, echo: 0.18,
-    chords: ['C2 G2 C3', 'Ab1 Eb2 Ab2', 'Eb2 Bb2 Eb3', 'Bb1 F2 Bb2', 'C2 G2 C3', 'Ab1 Eb2 Ab2', 'F1 C2 F2', 'G1 D2 G2'],
-    mel: 'C5 - - G4 C5 - Eb5 - | D5 - C5 - Ab4 - - . | G4 - Bb4 - Eb5 - G5 - | F5 - - Eb5 D5 - Bb4 . | C5 - Eb5 - G5 - C6 - | Bb5 - Ab5 - G5 - Eb5 . | F5 - Ab5 - C6 - Bb5 Ab5 | G5 - - - B4 - D5 .' },
+  // 광폭화 뒤: 느리고 무겁게 — 84bpm 긴 음 선율 한 옥타브 아래 · 파워 코드 · 서브 베이스 · 마디당 북 두 번 (2026-12-11 사용자: 무겁고 느린 음)
+  rage: { bpm: 84, lead: 'sawtooth', leadVol: 0.032, oct: -1, bassType: 'sawtooth', drums: 'doom', pad: 0.016, choir: true, sub: true, power: true, echo: 0.3,
+    chords: ['C2 G2 C3', 'C2 G2 C3', 'Ab1 Eb2 Ab2', 'G1 D2 G2', 'C2 G2 C3', 'Db2 Ab2 Db3', 'Bb1 F2 Bb2', 'G1 D2 G2'],
+    mel: 'C5 - - - - - Eb5 - | D5 - - - C5 - - - | Ab4 - - - - - C5 - | B4 - - - - - - . | C5 - - - G5 - - - | Ab5 - - - G5 - F5 - | Eb5 - - - D5 - - - | B4 - - - - - - .' },
   // 2페이즈 맹세의 낙인(일식): C 프리지안 — 반음 위 Db가 불길하게, 종소리 + 무거운 북
   eclipse: { bpm: 140, lead: 'sawtooth', leadVol: 0.028, bassType: 'sawtooth', drums: 'epicfast', pad: 0.02, choir: true, bassPulse: true, bell: true, echo: 0.3,
     chords: ['C3 Eb3 G3', 'Db3 F3 Ab3', 'C3 Eb3 G3', 'B2 D3 F3', 'C3 Eb3 G3', 'Db3 F3 Ab3', 'Ab2 C3 Eb3', 'G2 B2 D3'],
@@ -285,7 +285,7 @@ const BGM = {
     }
     // 베이스
     if (S.bassPulse) _tone(b, t, { type: S.bassType, f: ch[0], dur: e8 * 0.8, vol: 0.05, att: 0.005 });
-    if (S.sub && pos % 2 === 0) _tone(b, t, { type: 'sine', f: ch[0] / 2, dur: e8 * 1.8, vol: 0.09, att: 0.01 });   // 서브 베이스
+    if (S.sub && pos % 4 === 0) _tone(b, t, { type: 'sine', f: ch[0] / 2, dur: e8 * 3.8, vol: 0.09, att: 0.02 });   // 서브 베이스
     else if (pos === 0 || pos === 4) _tone(b, t, { type: S.bassType, f: ch[0] * (pos === 4 && S.drums !== 'drip' ? 2 : 1), dur: e8 * 3.6, vol: 0.09, att: 0.01 });
     // 화음 (마디 시작에 깔리는 패드 + 초원은 아르페지오)
     if (pos === 0) ch.forEach(f => _tone(b, t, { type: 'sine', f: f * 2, dur: e8 * 7.8, vol: S.pad, att: 0.25 }));
@@ -311,6 +311,10 @@ const BGM = {
       if (pos === 2 || pos === 6) { _noise(b, t, { dur: 0.22, vol: 0.11, f: 900, q: 0.5 }); _tone(b, t, { type: 'triangle', f: 140, f2: 80, dur: 0.16, vol: 0.08 }); }
       if (bar % 8 === 7 && pos >= 4) _tone(b, t, { type: 'sine', f: 120 - (pos - 4) * 14, f2: 45, dur: 0.25, vol: 0.16 });
       if (pos % 2 === 0) _noise(b, t, { dur: 0.04, vol: 0.012, type: 'highpass', f: 6000 });
+    } else if (S.drums === 'doom') {   // 느린 광폭화: 큰 북 두 번 + 3박 스네어 + 마지막 마디 북 굴리기
+      if (pos === 0 || pos === 3) _tone(b, t, { type: 'sine', f: 70, f2: 30, dur: 0.6, vol: pos === 0 ? 0.28 : 0.18 });
+      if (pos === 4) { _noise(b, t, { dur: 0.35, vol: 0.12, f: 700, q: 0.5 }); _tone(b, t, { type: 'triangle', f: 120, f2: 70, dur: 0.25, vol: 0.09 }); }
+      if (bar % 8 === 7 && pos >= 5) _tone(b, t, { type: 'sine', f: 110 - (pos - 5) * 15, f2: 40, dur: 0.3, vol: 0.18 });
     } else if (S.drums === 'drip') {   // 동굴 물방울
       if (Math.random() < 0.09) _tone(b, t + Math.random() * e8, { type: 'sine', f: 1400 + Math.random() * 900, f2: 700, dur: 0.12, vol: 0.03 });
     }
