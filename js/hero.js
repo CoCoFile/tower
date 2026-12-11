@@ -355,16 +355,44 @@ function drawSwordWave(ctx, p) {
   slit(R * 0.34, 0.35); ctx.fillStyle = blk ? 'rgba(10,2,16,0.75)' : 'rgba(60,40,25,0.55)'; ctx.fill();    // 갈라진 땅 그림자
   slit(R * 0.24, 0.3); ctx.fillStyle = lin(0.35, 0.8); ctx.fill();                                        // 틈 속 빛
   ctx.shadowBlur = 8; slit(R * 0.08, 0.2); ctx.fillStyle = blk ? 'rgba(220,180,255,0.95)' : 'rgba(255,255,255,0.95)'; ctx.fill();   // 흰 심
-  // 뒤로 휘날리는 불꽃 혀 (칼날 바깥 둘레 중 땅 위 부분)
+  // 칼날을 태우는 불꽃 입자 (2026-12-11 사용자: 삼각형 불꽃 혀 대신 보스 막대처럼 은은한 불꽃) — 칼날 위에서 피어나 그 자리에 남으며 위로 일렁임 → 날아가는 뒤로 불길이 늘어짐
   ctx.shadowBlur = 0;
-  for (let i = 0; i < 10; i++) {
-    const t = -Math.PI / 2 + Math.PI * (i + 0.5) / 10, u0 = Math.cos(t) * R, z0 = cz + Math.sin(t) * R;
-    if (z0 < 0.05) continue;
-    const Lf = R * (0.55 + 0.3 * Math.sin(T * 22 + i * 1.7)) * (0.6 + 0.4 * Math.cos(t)), wob = Math.sin(T * 27 + i * 2) * 0.08;
-    const a = P(u0, z0), m = P(u0 - Lf * 0.5, z0 + 0.06 + wob), e = P(u0 - Lf, z0 + 0.12 + wob * 2);
-    const gr = ctx.createLinearGradient(a.x, a.y, e.x, e.y); gr.addColorStop(0, C.fl0); gr.addColorStop(0.45, C.fl1); gr.addColorStop(1, C.fl2);
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(a.x, a.y - 5); ctx.quadraticCurveTo(m.x, m.y - 6, e.x, e.y); ctx.quadraticCurveTo(m.x, m.y + 6, a.x, a.y + 5); ctx.closePath(); ctx.fill();
+  const now = T, dt = Math.min(0.05, Math.max(0, now - (p.flT || now))); p.flT = now;
+  const fps = p.flPs || (p.flPs = []);
+  const nSpawn = Math.round(dt * 1100 * (p.size / 16));
+  for (let i = 0; i < nSpawn; i++) {
+    const t = -Math.PI / 2 + Math.PI * Math.random(), edge = Math.random() < 0.6;              // 60%는 바깥 날, 나머지는 칼날 면 위
+    const rr = edge ? R * (0.95 + Math.random() * 0.1) : R * (0.55 + Math.random() * 0.4), u = Math.cos(t) * rr, z = cz + Math.sin(t) * rr;
+    if (z < 0.02) continue;
+    const w = (Math.random() - 0.5) * R * 0.12;
+    fps.push({ x: p.x + dx * u - dy * w, y: p.y + dy * u + dx * w, z, vz: 0.4 + Math.random() * 0.6, vw: (Math.random() - 0.5) * 0.6, t: 0, life: 0.35 + Math.random() * 0.45,
+               s: (blk ? 16 : 13) + Math.random() * 10, dark: blk ? Math.random() < 0.5 : Math.random() < 0.25, ph: Math.random() * 6.28, sp: Math.random() < 0.08, front: Math.random() < 0.2 });
   }
+  let fj = 0;
+  for (const q of fps) { q.t += dt; if (q.t >= q.life) continue; q.ph += dt * 9; q.x += Math.sin(q.ph) * 0.4 * dt - dy * q.vw * dt; q.y += dx * q.vw * dt; q.z += q.vz * dt; fps[fj++] = q; }
+  fps.length = fj;
+  const drawFl = (front) => {
+    const toS = (q) => { const o = ISO.toScreen(q.x, q.y); return { x: o.x, y: o.y - q.z * WAVE_ZPX * WAVE_ZS }; };
+    for (const q of fps) if (q.dark && q.front === front) {
+      const k = q.t / q.life, r = q.s * (1 - k * 0.6), al = (1 - k) * (front ? 0.45 : 0.75), o = toS(q);
+      const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
+      if (blk) { g.addColorStop(0, `rgba(20,4,34,${al})`); g.addColorStop(0.6, `rgba(55,12,95,${al * 0.6})`); g.addColorStop(1, 'rgba(40,8,70,0)'); }
+      else { g.addColorStop(0, `rgba(255,170,60,${al * 0.7})`); g.addColorStop(0.6, `rgba(230,110,30,${al * 0.35})`); g.addColorStop(1, 'rgba(200,80,20,0)'); }
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(o.x, o.y, r * 0.75, r * 1.25, 0, 0, 6.283); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    for (const q of fps) if (!q.dark && q.front === front) {
+      const k = q.t / q.life, o = toS(q);
+      if (q.sp) { ctx.fillStyle = blk ? `rgba(230,190,255,${1 - k})` : `rgba(255,240,190,${1 - k})`; ctx.fillRect(o.x, o.y, 2, 2); continue; }
+      const r = q.s * (1 - k * 0.75), al = (1 - k) * (1 - k * 0.6) * (front ? 0.5 : 0.75) * (blk ? 1 : 0.6);
+      const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
+      if (blk) { g.addColorStop(0, `rgba(225,175,255,${al})`); g.addColorStop(0.45, `rgba(150,60,235,${al * 0.7})`); g.addColorStop(1, 'rgba(90,20,170,0)'); }
+      else { g.addColorStop(0, `rgba(255,255,240,${al})`); g.addColorStop(0.45, `rgba(255,210,120,${al * 0.7})`); g.addColorStop(1, 'rgba(255,140,40,0)'); }
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(o.x, o.y, r * 0.7, r * 1.3, 0, 0, 6.283); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  };
+  drawFl(false);
   // 칼날 본체 (겹겹이: 빛 → 중간 → 흰 심)
   ctx.shadowColor = C.glow; ctx.shadowBlur = 26;
   // 두께: 칼날 양옆으로 몇 겹 겹쳐 그림 (정면·뒤에서 볼 때도 납작한 선이 아니라 날 선 칼날로 보이게, 위로 갈수록 얇게)
@@ -382,6 +410,7 @@ function drawSwordWave(ctx, p) {
       ctx.closePath(); }
     ctx.fillStyle = col; ctx.fill('nonzero');
   }
+  ctx.shadowBlur = 0; drawFl(true);                              // 칼날 앞에 겹치는 불꽃 일부
   ctx.restore();
   if (Math.random() < 0.7) {                                       // 바닥에서 튀는 흙먼지·불티
     const q = Math.random() * R * 0.6;
