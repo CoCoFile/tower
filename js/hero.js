@@ -270,28 +270,61 @@ function drawHeroAura(ctx, e, s, H) {
   }
   ctx.restore();
 }
-// 검기 투사체: 불타는 초승달 — 흰 심 + 금빛·하얀 불꽃이 뒤로 휘날림 (광폭화면 검은 심 + 보랏빛 불꽃)
-function drawSwordWave(ctx, p) {
-  const sz = p.size * 2.4, blk = p.black, T = G.time;
-  const C = blk ? { glow: '#9a4aff', out: 'rgba(150,80,255,0.5)', mid: '#24082e', core: '#000000', fl0: 'rgba(10,2,16,0.95)', fl1: 'rgba(60,15,90,0.8)', fl2: 'rgba(170,100,255,0)' }
-                : { glow: '#fff3c8', out: 'rgba(255,235,180,0.55)', mid: 'rgba(255,255,255,0.95)', core: '#ffffff', fl0: 'rgba(255,255,255,0.95)', fl1: 'rgba(255,220,140,0.75)', fl2: 'rgba(255,170,60,0)' };
-  ctx.save(); ctx.shadowColor = C.glow; ctx.shadowBlur = 26;
-  // 뒤로 휘날리는 불꽃 혀 (초승달 바깥 둘레를 따라)
-  for (let i = 0; i < 11; i++) {
-    const a = -1.1 + i / 10 * 2.2, bx = -sz * 0.35 + Math.cos(a) * sz, by = Math.sin(a) * sz, L = sz * (0.7 + 0.35 * Math.sin(T * 22 + i * 1.7)) * (1 - Math.abs(a) * 0.35);
-    const g = ctx.createLinearGradient(bx, by, bx - L, by); g.addColorStop(0, C.fl0); g.addColorStop(0.45, C.fl1); g.addColorStop(1, C.fl2);
-    ctx.fillStyle = g; ctx.beginPath();
-    ctx.moveTo(bx, by - 5); ctx.quadraticCurveTo(bx - L * 0.5, by - 6 + Math.sin(T * 30 + i) * 4, bx - L, by + Math.sin(T * 25 + i * 2) * 5);
-    ctx.quadraticCurveTo(bx - L * 0.5, by + 6, bx, by + 5); ctx.closePath(); ctx.fill();
+// 검기 투사체 (2026-12-11 사용자 스케치: 반쯤 땅에 박힌 칼날): 진행 방향을 품은 세로 초승달 판이 아래쪽 ~30%는 땅속에 묻힌 채
+// 바닥을 가르며 나아감. 3D로 계산해 쿼터뷰로 투영 → 어느 방향(8방향 포함)으로 쏴도 모양이 맞게 보임
+// 흰 심 + 금빛·하얀 불꽃이 뒤로 휘날림, 땅에 닿는 곳은 빛나는 틈 + 흙먼지 (광폭화면 검은 심 + 보랏빛 불꽃)
+const WAVE_ZPX = 40;                                            // 높이 1칸 = 화면 40px
+function waveCrescent(R, dFrac, cu, cz) {                       // (u 앞뒤, z 높이) 다각형: 바깥 원 앞쪽 반 + 뒤로 물러난 큰 안쪽 원
+  const d = R * dFrac, Ri = Math.hypot(d, R), pts = [], N = 22, ft = Math.atan2(R, d);
+  for (let i = 0; i <= N; i++) { const t = -Math.PI / 2 + Math.PI * i / N; pts.push([cu + Math.cos(t) * R, cz + Math.sin(t) * R]); }
+  for (let i = 1; i < N; i++) { const f = ft - 2 * ft * i / N; pts.push([cu - d + Math.cos(f) * Ri, cz + Math.sin(f) * Ri]); }
+  return pts;
+}
+function clipAboveGround(pts) {                                 // z >= 0 만 남김 (Sutherland–Hodgman, 한 변)
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const A = pts[i], B = pts[(i + 1) % pts.length], ia = A[1] >= 0, ib = B[1] >= 0;
+    if (ia) out.push(A);
+    if (ia !== ib) { const t = A[1] / (A[1] - B[1]); out.push([A[0] + (B[0] - A[0]) * t, 0]); }
   }
-  for (const [w, col] of [[1, C.out], [0.75, C.mid], [0.38, C.core]]) {   // 초승달 본체 (겹겹이)
-    ctx.fillStyle = col; ctx.beginPath();
-    ctx.arc(-sz * 0.35, 0, sz, -1.15 * w - 0.1, 1.15 * w + 0.1);
-    ctx.arc(-sz * 0.35 - sz * 0.45 * w, 0, sz * 0.9, 1.15 * w, -1.15 * w, true);
-    ctx.closePath(); ctx.fill();
+  return out;
+}
+function drawSwordWave(ctx, p) {
+  const blk = p.black, T = G.time, L = Math.hypot(p.vx, p.vy) || 1, dx = p.vx / L, dy = p.vy / L;
+  const C = blk ? { glow: '#9a4aff', out: 'rgba(150,80,255,0.55)', mid: '#2a0a36', core: '#000000', fl0: 'rgba(10,2,16,0.95)', fl1: 'rgba(70,20,110,0.8)', fl2: 'rgba(170,100,255,0)', slit: '200,140,255', dust: ['#14061e', '#5a2a8a', '#c090ff'] }
+                : { glow: '#fff3c8', out: 'rgba(255,230,170,0.6)', mid: 'rgba(255,255,255,0.95)', core: '#ffffff', fl0: 'rgba(255,255,255,0.95)', fl1: 'rgba(255,215,130,0.75)', fl2: 'rgba(255,170,60,0)', slit: '255,240,200', dust: ['#ffffff', '#fff2c0', '#c8b48a'] };
+  const R = (p.size / 16) * 1.25, cz = -0.32 * R;                // 칼날 반지름(칸), 중심을 땅 아래로 → 아래 30% 정도 묻힘
+  const P = (u, z, w = 0) => { const q = ISO.toScreen(p.x + dx * u - dy * w, p.y + dy * u + dx * w); return { x: q.x, y: q.y - z * WAVE_ZPX }; };
+  const path = (pts, w = 0) => { ctx.beginPath(); pts.forEach(([u, z], i) => { const q = P(u, z, w * (1 - Math.abs(z) / (R * 0.75))); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); };
+  ctx.save();
+  // 땅을 가른 자국: 뒤로 늘어지는 빛나는 틈
+  const g0 = P(-R * 1.6, 0), g1 = P(R * 0.55, 0);
+  const sg = ctx.createLinearGradient(g0.x, g0.y, g1.x, g1.y); sg.addColorStop(0, `rgba(${C.slit},0)`); sg.addColorStop(1, `rgba(${C.slit},0.9)`);
+  ctx.strokeStyle = sg; ctx.lineCap = 'round'; ctx.shadowColor = C.glow; ctx.shadowBlur = 14;
+  ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(g0.x, g0.y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = blk ? 'rgba(220,180,255,0.95)' : '#ffffff'; ctx.beginPath(); ctx.moveTo(P(-R * 0.4, 0).x, P(-R * 0.4, 0).y); ctx.lineTo(g1.x, g1.y); ctx.stroke();
+  // 뒤로 휘날리는 불꽃 혀 (칼날 바깥 둘레 중 땅 위 부분)
+  ctx.shadowBlur = 0;
+  for (let i = 0; i < 10; i++) {
+    const t = -Math.PI / 2 + Math.PI * (i + 0.5) / 10, u0 = Math.cos(t) * R, z0 = cz + Math.sin(t) * R;
+    if (z0 < 0.05) continue;
+    const Lf = R * (0.55 + 0.3 * Math.sin(T * 22 + i * 1.7)) * (0.6 + 0.4 * Math.cos(t)), wob = Math.sin(T * 27 + i * 2) * 0.08;
+    const a = P(u0, z0), m = P(u0 - Lf * 0.5, z0 + 0.06 + wob), e = P(u0 - Lf, z0 + 0.12 + wob * 2);
+    const gr = ctx.createLinearGradient(a.x, a.y, e.x, e.y); gr.addColorStop(0, C.fl0); gr.addColorStop(0.45, C.fl1); gr.addColorStop(1, C.fl2);
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(a.x, a.y - 5); ctx.quadraticCurveTo(m.x, m.y - 6, e.x, e.y); ctx.quadraticCurveTo(m.x, m.y + 6, a.x, a.y + 5); ctx.closePath(); ctx.fill();
+  }
+  // 칼날 본체 (겹겹이: 빛 → 중간 → 흰 심)
+  ctx.shadowColor = C.glow; ctx.shadowBlur = 26;
+  // 두께: 칼날 양옆으로 몇 겹 겹쳐 그림 (정면·뒤에서 볼 때도 납작한 선이 아니라 날 선 칼날로 보이게, 위로 갈수록 얇게)
+  for (const [sc, dF, col, th, n] of [[1.08, 0.62, C.out, 0.22, 5], [1, 0.5, C.mid, 0.12, 4], [0.96, 0.3, C.core, 0.05, 3]]) {
+    const pts = clipAboveGround(waveCrescent(R * sc, dF, 0, cz)); ctx.fillStyle = col;
+    for (let k = 0; k < n; k++) { path(pts, R * th * (n > 1 ? (k / (n - 1) * 2 - 1) : 0)); ctx.fill(); }
   }
   ctx.restore();
-  if (Math.random() < 0.6) spawnParticles(p.x, p.y, { n: 1, color: blk ? ['#14061e', '#8a4ad0', '#c090ff'] : ['#ffffff', '#fff2c0', '#ffd27a'], speed: 0.6, up: 1.5, life: 0.5, size: 4 });
+  if (Math.random() < 0.7) {                                       // 바닥에서 튀는 흙먼지·불티
+    const q = Math.random() * R * 0.6;
+    spawnParticles(p.x + dx * q, p.y + dy * q, { n: 1, color: C.dust, speed: 1.2, up: 2, life: 0.45, size: 3 });
+  }
 }
 // 위층 연출 (유닛 위): 검 궤적 · 빛기둥 · 검은 폭발 · 충격파 · 섬광
 function drawHeroTop(ctx) {

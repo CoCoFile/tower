@@ -1337,13 +1337,13 @@ const Render = {
 
   drawProjectile(p) {
     const ctx = this.ctx, s = ISO.toScreen(p.x, p.y);
+    if (p.kind === 'swordwave') { drawSwordWave(ctx, p); return; }   // 용사 필사기: 땅에 박힌 칼날 (3D 투영, 회전 없이)
     const y = s.y - 26;
     const vs = { x: (p.vx - p.vy) * CFG.TILE_W / 2, y: (p.vx + p.vy) * CFG.TILE_H / 2 };
     const ang = Math.atan2(vs.y, vs.x);
     const img = SPRITES[p.kind];
     ctx.save(); ctx.translate(s.x, y); ctx.rotate(ang);
-    if (p.kind === 'swordwave') drawSwordWave(ctx, p);          // 용사 필사기: 흰 검기
-    else if (p.kind === 'wind') drawWindBlade(ctx, p);          // 뱀 무희 부채 바람
+    if (p.kind === 'wind') drawWindBlade(ctx, p);          // 뱀 무희 부채 바람
     else if (img) {
       const w = p.size * 5;
       ctx.drawImage(img, -w / 2, -w / 2, w, w);
