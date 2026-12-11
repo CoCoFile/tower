@@ -393,6 +393,7 @@ const ENEMIES = {
       ult:    { first: 6, cd: 10, windup: 0.9, dur: 1.6, speed: 10, range: 14, w: 0.75, mult: 2.0, spread: 0.45 },
       buff:   { first: 9, cd: 16, dur: 1.8, peak: 0.9, heal: 0.12, atk: 0.25, bzAtk: 0.6, time: 8, below: 0.85 },   // 광폭화 뒤(검은 맹세)는 공격력 +60%
       berserk:{ anim: 3.8, roarAt: 0.9, climax: 2.7, walk: 1.0, cdMul: 0.7, spd: 1.25 },   // 광폭화 연출: 무대 가운데로 천천히 걸어감(초당 walk칸) → anim초 동안 변신 (roarAt 괴성, climax 폭발)
+      oath:   { at: 0.4, cine: 2.6, eclipseAt: 0.4, roarAt: 1.3, igniteAt: 2.0, slashR: 1.35, wave: { mult: 0.8, speed: 9, range: 7, size: 10, w: 0.55 } },   // 광폭화 2페이즈 '맹세의 낙인': HP 40% 이하 → 일식(화면 어둡게 + 검은 태양) + 흑염 대검(평타 범위 ×1.35 + 휘두를 때마다 작은 검은 검기)
       fire:   { w: 0.9, dur: 5, burn: 3, pct: 0.12 },               // 검은 불길: 띠 폭·지속, 밟으면 3초 검은 화상(초당 ATK 12%, 방어 무시)
     },
   },

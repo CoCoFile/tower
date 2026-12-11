@@ -737,6 +737,7 @@ const Render = {
     if (TH_ === 'cave') this.drawDarkness();
     if (TH_ === 'swamp') this.drawSwampMist();
     drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
+    drawEclipse(ctx);                                             // 용사 2페이즈: 일식 (화면 어둡게 + 검은 태양)
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
     if (G.player && G.player.petalT > 0) drawPetalAura(ctx, G.player);    // 뱀 무희 꽃잎 바람 (유닛 위)
     for (const t of G.texts) this.drawText(t);
@@ -855,7 +856,7 @@ const Render = {
           const ang = Math.atan2(d.y, d.x), sp = at.arc * Math.PI / 360, c = ISO.toScreen(e.x, e.y);
           ctx.fillStyle = `rgba(255,60,60,${0.12 + 0.18 * k})`; ctx.strokeStyle = 'rgba(255,60,60,0.7)'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(c.x, c.y);
-          for (let i = 0; i <= 16; i++) { const a = ang - sp + 2 * sp * i / 16, q = ISO.toScreen(e.x + Math.cos(a) * at.r, e.y + Math.sin(a) * at.r); ctx.lineTo(q.x, q.y); }
+          for (let i = 0; i <= 16; i++) { const a = ang - sp + 2 * sp * i / 16, q = ISO.toScreen(e.x + Math.cos(a) * at.r * (e.slashMul || 1), e.y + Math.sin(a) * at.r * (e.slashMul || 1)); ctx.lineTo(q.x, q.y); }
           ctx.closePath(); ctx.fill(); ctx.stroke();
         } else {
           const cx = e.x + d.x * at.dist, cy = e.y + d.y * at.dist;

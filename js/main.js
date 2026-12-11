@@ -33,7 +33,7 @@ const Game = {
   },
 
   setupFloor(n, quiet) {
-    G.cine = null; G.cineK = 0;
+    G.cine = null; G.cineK = 0; G.eclipse = null;
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);

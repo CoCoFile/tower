@@ -15,7 +15,8 @@ function updateHero(e, dt) {
   if (!e.hcd) e.hcd = { slash: 0.5, rush: H.rush.first, ult: H.ult.first, guard: H.guard.first, buff: H.buff.first };
   // 광폭화 1페이즈 (2026-12-11 사용자): 동료가 다 쓰러지면 강제 연출 — 피해 무시, 무대 가운데로 천천히 걸어가 길게 변신 (괴성·흔들림)
   if (!e.berserk && !e.cine && !heroPartyAlive() && G.enemies.some(o => o.party)) heroCineStart(e);
-  if (e.cine) { heroCineTick(e, dt); return; }
+  if (e.berserk && !e.ph2 && !e.cine && e.hp <= e.maxHp * H.oath.at) heroOathStart(e);   // 2페이즈: 맹세의 낙인
+  if (e.cine) { if (e.cine.ph === 'oath') heroOathTick(e, dt); else heroCineTick(e, dt); return; }
   if (e.bzUntil > T) return;                           // 광폭화 변신 중 (제자리)
   if (p.dead) return;
   for (const k in e.hcd) e.hcd[k] -= dt / cdm;
@@ -94,16 +95,22 @@ function heroStartSlash(e) {
 function heroSlashHit(e) {
   const S = e.data.hero.slash, A = e.aim, d = norm(A.x - e.x, A.y - e.y), half = S.arc / 2 * Math.PI / 180;
   SFX.play('swing', 1); G.shake = Math.max(G.shake || 0, 0.12);
-  heroFx({ type: 'slash', x: e.x, y: e.y, dur: 0.32, r: S.r, ang: Math.atan2(d.y, d.x), half, black: !!e.berserk });
+  const R = S.r * (e.slashMul || 1);
+  heroFx({ type: 'slash', x: e.x, y: e.y, dur: e.ph2 ? 0.4 : 0.32, r: R, ang: Math.atan2(d.y, d.x), half, black: !!e.berserk, oath: !!e.ph2 });
+  if (e.ph2) {                                                    // 흑염 대검: 휘두를 때마다 작은 검은 검기
+    const W = e.data.hero.oath.wave, a0 = Math.atan2(d.y, d.x);
+    fireProjectile(e, { vx: Math.cos(a0) * W.speed, vy: Math.sin(a0) * W.speed, speed: W.speed, mult: W.mult, kind: 'swordwave', color: '#ffffff', size: W.size, life: W.range / W.speed, pierce: true, hitR: W.w, black: true, trailD: 0 });
+    spawnParticles(e.x + d.x * 1.8, e.y + d.y * 1.8, { n: 16, color: ['#0a0210', '#3a1458', '#8a4ad0', '#c090ff'], speed: 3.5, up: 3, size: 4, life: 0.6 });
+  }
   spawnParticles(e.x + d.x * 1.3, e.y + d.y * 1.3, { n: 10, color: e.berserk ? ['#14061e', '#8a4ad0'] : ['#ffffff', '#fff2c0', '#ffd23f'], speed: 3, up: 2, size: 3, life: 0.4 });
   for (const u of [G.player].concat(G.player.minions || [])) {
     if (u.dead) continue;
     const v = { x: u.x - e.x, y: u.y - e.y }, l = Math.hypot(v.x, v.y);
-    if (l > S.r + 0.3) continue;
+    if (l > R + 0.3) continue;
     if (l > 0.4 && Math.acos(clamp((v.x * d.x + v.y * d.y) / l, -1, 1)) > half) continue;
     applyHit(e, u, S.mult);
   }
-  if (e.berserk) { const a = Math.atan2(d.y, d.x); heroFireLine(heroArcPts(e.x, e.y, 1.7, a - half * 0.85, a + half * 0.85, 8), e); }
+  if (e.berserk) { const a = Math.atan2(d.y, d.x); heroFireLine(heroArcPts(e.x, e.y, 1.7 * (e.slashMul || 1), a - half * 0.85, a + half * 0.85, 8), e); }
 }
 function heroStartRush(e, wind) {
   const R = e.data.hero.rush, T = G.time;
@@ -114,6 +121,7 @@ function heroStartRush(e, wind) {
 // ---------------- 광폭화 연출 (강제 이벤트) ----------------
 function heroCineStart(e) {
   const T = G.time;
+  { const nm = document.getElementById('cine-name'); if (nm) nm.textContent = '리자드맨 용사 · 검은 분노'; }
   e.cine = { ph: 'walk', t0: T }; G.cine = e;
   e.act = null; e.anim = null; e.guardT = 0; e.windupT = 0; e.curAtk = null; e.buffT = 0;
   heroCleanse(e);
@@ -168,10 +176,85 @@ function heroBerserkBurst(e) {
   heroFx({ type: 'darkburst', x: e.x, y: e.y, dur: 1.6, r: 3.8 }); heroFx({ type: 'flash', x: e.x, y: e.y, dur: 0.6, black: true });
   heroFireLine(heroArcPts(e.x, e.y, 2.4, 0, Math.PI * 2, 18), e);
 }
+// ---------------- 광폭화 2페이즈: 맹세의 낙인 (2026-12-11 사용자) ----------------
+// HP 40% 아래 → 짧은 강제 연출: 하늘이 일식처럼 어두워지고 검은 태양이 뜸 → 괴성 → 검에 검은 불꽃이 붙음(흑염 대검)
+function heroOathStart(e) {
+  e.cine = { ph: 'oath', t0: G.time }; G.cine = e;
+  e.act = null; e.guardT = 0; e.windupT = 0; e.curAtk = null; e.moving = false;
+  heroCleanse(e);
+  G.projectiles = G.projectiles.filter(q => q.team !== 'enemy');
+  G.hazards = (G.hazards || []).filter(h => h.bfire);
+  const p = G.player; p.moveTarget = null; p.target = null;
+  heroAnim(e, 'buff', e.data.hero.oath.cine); e.face = faceFrom(p.x - e.x, p.y - e.y);
+  const nm = document.getElementById('cine-name'); if (nm) nm.textContent = '맹세의 낙인';
+  addText(e, '……', '#c06aff', true, -80);
+}
+function heroOathTick(e, dt) {
+  const T = G.time, C = e.cine, O = e.data.hero.oath, t = T - C.t0;
+  heroCleanse(e); e.moving = false;
+  if (!C.ecl && t >= O.eclipseAt) { C.ecl = true; G.eclipse = { t0: T, src: e }; SFX.play('charge', 0.9); }
+  if (t < O.roarAt && Math.random() < 0.5) { const a = Math.random() * Math.PI * 2, r = 2 + Math.random() * 2; spawnParticles(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, { n: 1, color: ['#0a0210', '#5a2a8a'], speed: 0.3, up: 1, size: 4, life: 0.6, toward: e }); }
+  if (!C.roared && t >= O.roarAt) {
+    C.roared = true; SFX.play('roar'); G.shake = Math.max(G.shake || 0, 0.4); hitStop(0.06);
+    addText(e, '맹세의 낙인!', '#c06aff', true, -95);
+    heroFx({ type: 'shock', x: e.x, y: e.y, dur: 0.7, r: 3.2, col: '150,80,255' });
+  }
+  if (t >= O.roarAt && t < O.igniteAt) G.shake = Math.max(G.shake || 0, 0.12 + 0.05 * Math.sin(T * 30));
+  if (!C.lit && t >= O.igniteAt) {                                 // 흑염 대검: 검에 불이 붙음
+    C.lit = true; e.ph2 = true; e.slashMul = O.slashR;
+    SFX.play('boom', 0.9); SFX.play('fire', 1); G.shake = Math.max(G.shake || 0, 0.6); hitStop(0.1);
+    heroFx({ type: 'darkburst', x: e.x, y: e.y, dur: 1.2, r: 2.6 }); heroFx({ type: 'flash', x: e.x, y: e.y, dur: 0.4, black: true });
+    spawnParticles(e.x, e.y, { n: 40, color: ['#0a0210', '#3a1458', '#8a4ad0', '#c090ff'], speed: 3.5, up: 6, size: 5, life: 1.1 });
+    addText(e, '흑염 대검', '#e0c0ff', true, -60);
+  }
+  if (t >= O.cine) { e.cine = null; if (G.cine === e) G.cine = null; e.anim = null; }
+}
+// 일식: 화면이 어두워지고 하늘에 검은 태양 (용사가 살아 있는 동안)
+function drawEclipse(ctx) {
+  const E = G.eclipse; if (!E) return;
+  if (!E.src || E.src.dead || G.floor !== 40) { E.out = E.out || G.time; }
+  const T = G.time, k = clamp((T - E.t0) / 1.2, 0, 1) * (E.out ? clamp(1 - (T - E.out) / 1.5, 0, 1) : 1);
+  if (E.out && k <= 0) { G.eclipse = null; return; }
+  const W = Render.W, H = Render.H;
+  ctx.save();
+  // 어둠 + 가장자리 보랏빛 비네트
+  ctx.fillStyle = `rgba(6,0,14,${0.42 * k})`; ctx.fillRect(-50, -50, W + 100, H + 100);
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.7);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(30,0,50,${0.5 * k})`);
+  ctx.fillStyle = vg; ctx.fillRect(-50, -50, W + 100, H + 100);
+  // 검은 태양
+  const sx = W / 2, sy = 150 - 40 * (1 - k), r = 40;
+  ctx.globalCompositeOperation = 'lighter';
+  const cg = ctx.createRadialGradient(sx, sy, r * 0.9, sx, sy, r * 2.6);
+  cg.addColorStop(0, `rgba(230,190,255,${1 * k})`); cg.addColorStop(0.2, `rgba(160,80,240,${0.65 * k})`); cg.addColorStop(1, 'rgba(60,10,120,0)');
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(sx, sy, r * 2.6, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 14; i++) {                                    // 코로나 빛살 (천천히 돎)
+    const a = T * 0.25 + i * Math.PI * 2 / 14, L = r * (1.7 + 0.5 * Math.sin(T * 2 + i * 1.7));
+    const g = ctx.createLinearGradient(sx + Math.cos(a) * r, sy + Math.sin(a) * r, sx + Math.cos(a) * L, sy + Math.sin(a) * L);
+    g.addColorStop(0, `rgba(235,205,255,${0.8 * k})`); g.addColorStop(1, 'rgba(120,40,220,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); ctx.lineTo(sx + Math.cos(a) * L, sy + Math.sin(a) * L); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = `rgba(0,0,0,${k})`; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = `rgba(255,230,255,${0.9 * k})`; ctx.lineWidth = 1.5; ctx.shadowColor = '#d0a0ff'; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+// 흑염 대검: 서 있을 때 칼날 자리를 따라 검은 불꽃 (base 그림 기준 손잡이 → 칼끝)
+function heroBladeFlames(e, H) {
+  if (!e.ph2 || !e.flPs) return;
+  if (e.anim && G.time - e.anim.t0 < e.anim.dur) return;          // 기술 동작 중엔 칼 위치가 달라서 안 붙임
+  const sc = H / 270, f = e.face < 0 ? -1 : 1, sh = (SPRITE_SHIFT[e.kind] || 0) * H * f, sk = (SPRITE_SINK[e.kind] || 0) * H;
+  for (let i = 0; i < 5; i++) {
+    const q = Math.random(), ix = 92 + (176 - 92) * q, iy = 160 + (214 - 160) * q;
+    e.flPs.push({ x: sh + (ix - 130) * sc * f + (Math.random() - 0.5) * 4, y: sk + (iy - 270) * sc + (Math.random() - 0.5) * 4, vx: 0, vy: -(18 + Math.random() * 26), t: 0, life: 0.35 + Math.random() * 0.4,
+      s: 5 + Math.random() * 6 + q * 4, dark: Math.random() < 0.5, ph: Math.random() * 6.28, sp: Math.random() < 0.06, front: true });
+  }
+}
 // 연출 중 화면 위아래 검은 띠 + 아래 이름 (DOM #cine, HUD를 덮음)
 function drawHeroCine() {
   const e = G.cine, on = !!e && G.state === 'play';
-  const nm = on && e.cine && e.cine.ph === 'roar' && G.time - e.cine.t0 > 0.4 && G.time - e.cine.t0 < e.data.hero.berserk.anim - 0.4;
+  const ct = on && e.cine ? G.time - e.cine.t0 : 0;
+  const nm = on && e.cine && (e.cine.ph === 'roar' ? ct > 0.4 && ct < e.data.hero.berserk.anim - 0.4 : e.cine.ph === 'oath' ? ct > e.data.hero.oath.roarAt - 0.1 && ct < e.data.hero.oath.cine - 0.2 : false);
   const b = document.body;
   if (b.classList.contains('cine') !== on) b.classList.toggle('cine', on);
   if (b.classList.contains('cine-name') !== nm) b.classList.toggle('cine-name', nm);
@@ -390,7 +473,7 @@ function heroFlameStep(e, H) {
 }
 function drawHeroAura(ctx, e, s, H, front) {
   if (!e.berserk) { if (e.flPs) e.flPs.length = 0; return; }
-  if (!front) heroFlameStep(e, H);
+  if (!front) { heroFlameStep(e, H); heroBladeFlames(e, H); }
   const ps = e.flPs || [], now = G.time;
   ctx.save();
   if (!front) {   // 몸 뒤 은은한 보랏빛 + 발밑 그림자
