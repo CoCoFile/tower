@@ -101,8 +101,8 @@ const SPRITE_ANIMS = {
     walk: { file: 'assets/units/lizard_hunter/walk.png', frames: 6, fps: 9, pad: 6 },
     attack: { file: 'assets/units/lizard_hunter/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 6 },
   },
-  lizard_hero: {   // 40층 보스 (원본 art/units/lizard 용사/, 처리 /home/claude/hero/proc.py). 걷기: 원본 8장 중 5~8번이 1~4번과 같아 1~4번만 (늘 같은 발이 앞 → 방패 든 게걸음)
-    walk: { file: 'assets/units/lizard_hero/walk.png', frames: 4, fps: 6, pad: 15 },
+  lizard_hero: {   // 40층 보스 (원본 art/units/lizard 용사/, 처리 /home/claude/hero/proc.py). 걷기: 사용자 GIF 30장(art/units/lizard 용사/walk.gif, 흰 배경 빼기 /home/claude/herowalk, 칸 300)
+    walk: { file: 'assets/units/lizard_hero/walk.png', frames: 30, fps: 12, pad: 15 },
     attack: { file: 'assets/units/lizard_hero/attack.png', frames: 11, windup: 5, dur: 1.0, pad: 20 },
     guard: { file: 'assets/units/lizard_hero/guard.png', frames: 10, pad: 15 },
     rush: { file: 'assets/units/lizard_hero/rush.png', frames: 11, pad: 15 },
