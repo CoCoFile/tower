@@ -487,7 +487,7 @@ function drawHeroCorpse(ctx, o) {
   const n = a.frames, f = Math.min(n - 1, Math.floor((G.time - o.t0) / a.dur * n)), sw = im.width / n, sh = im.height;
   const scale = (SPRITE_H[o.kind] || 185) / base.height, s = ISO.toScreen(o.x, o.y), w = sw * scale, h = sh * scale;
   ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 26, 11, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.translate(s.x, s.y); if (o.face < 0) ctx.scale(-1, 1);
+  ctx.translate(s.x, s.y + (SPRITE_SINK[o.kind] || 0) * (SPRITE_H[o.kind] || 185)); if (o.face < 0) ctx.scale(-1, 1);
   ctx.drawImage(im, f * sw, 0, sw, sh, -w / 2, -h + (a.pad || 0) * scale, w, h);
   ctx.restore();
 }

@@ -1211,7 +1211,7 @@ const Render = {
     const mt = motionTransform(u);                       // 기술 동작 (뛰기·회전·찌르기 등)
     if (img) {
       const w = sw * scale, h = sh * scale;
-      ctx.translate(s.x + lunge + mt.dx * u.face, s.y + bobY + mt.dy + (SPRITE_SINK[u.kind] || 0) * H);
+      ctx.translate(s.x + lunge + mt.dx * u.face + (SPRITE_SHIFT[u.kind] || 0) * H * u.face, s.y + bobY + mt.dy + (SPRITE_SINK[u.kind] || 0) * H);
       if (u.face < 0) ctx.scale(-1, 1);
       if (tilt) ctx.rotate(tilt);
       if (mt.rot) { ctx.translate(0, -h / 2); ctx.rotate(mt.rot); ctx.translate(0, h / 2); }
@@ -1407,7 +1407,7 @@ const Render = {
       const a = SPRITE_ANIMS[e.kind][e.anim], im = SPRITES[e.kind + '_' + e.anim], still = SPRITES[e.kind];
       const sw = im.width / a.frames, scale = (SPRITE_H[e.kind] || 64) / (still ? still.height : im.height);
       const f = Math.min(a.frames - 1, Math.floor(k * a.frames));
-      ctx.translate(s.x, s.y + (SPRITE_SINK[e.kind] || 0) * (SPRITE_H[e.kind] || 64)); if (e.face < 0) ctx.scale(-1, 1);
+      ctx.translate(s.x + (SPRITE_SHIFT[e.kind] || 0) * (SPRITE_H[e.kind] || 64) * (e.face < 0 ? -1 : 1), s.y + (SPRITE_SINK[e.kind] || 0) * (SPRITE_H[e.kind] || 64)); if (e.face < 0) ctx.scale(-1, 1);
       ctx.drawImage(im, f * sw, 0, sw, im.height, -sw * scale / 2, -im.height * scale, sw * scale, im.height * scale);
       ctx.restore(); return;
     }
