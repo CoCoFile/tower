@@ -391,7 +391,7 @@ const ENEMIES = {
       rush:   { first: 4, cd: 7, windup: 0.6, dist: 5, speed: 18, w: 0.6, mult: 1.5 },
       guard:  { first: 7, cd: 13, dur: 2.2, reduce: 0, counterWind: 0.3 },   // 가드 중 받는 피해 0, 끝나면 곧바로 방패 돌진
       ult:    { first: 6, cd: 10, windup: 0.9, dur: 1.6, speed: 10, range: 14, w: 0.75, mult: 2.0, spread: 0.45 },
-      buff:   { first: 9, cd: 16, dur: 1.8, peak: 0.9, heal: 0.12, atk: 0.25, time: 8, below: 0.85 },
+      buff:   { first: 9, cd: 16, dur: 1.8, peak: 0.9, heal: 0.12, atk: 0.25, bzAtk: 0.6, time: 8, below: 0.85 },   // 광폭화 뒤(검은 맹세)는 공격력 +60%
       berserk:{ anim: 1.8, cdMul: 0.7, spd: 1.25 },
       fire:   { w: 0.9, dur: 5, burn: 3, pct: 0.12 },               // 검은 불길: 띠 폭·지속, 밟으면 3초 검은 화상(초당 ATK 12%, 방어 무시)
     },

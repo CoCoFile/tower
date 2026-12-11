@@ -159,7 +159,7 @@ function heroBuffFire(e) {
   const list = e.berserk ? [e] : G.enemies.filter(o => !o.dead && (o.party || o === e));
   for (const o of list) {
     if (o !== e) { const h = Math.round(o.maxHp * B.heal); o.hp = Math.min(o.maxHp, o.hp + h); addText(o, '+' + h, '#8eff8e', false, -40); }
-    o.buffT = B.time; o.buffAtk = B.atk; o.buffSpd = 0.1;
+    o.buffT = B.time; o.buffAtk = e.berserk ? B.bzAtk : B.atk; o.buffSpd = 0.1;
     addEffect({ type: 'ring', x: o.x, y: o.y, max: 0.6, color: e.berserk ? '#8a4ad0' : '#ffe68a', r: 1.3 });
     spawnParticles(o.x, o.y, { n: 14, color: e.berserk ? ['#3a1450', '#8a4ad0'] : ['#fff6c0', '#ffd23f'], speed: 1.2, up: 4, size: 4, life: 0.9 });
   }
