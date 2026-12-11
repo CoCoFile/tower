@@ -208,10 +208,10 @@ const SONGS = {
   rage: { bpm: 84, lead: 'sawtooth', leadVol: 0.032, oct: -1, bassType: 'sawtooth', drums: 'doom', pad: 0.016, choir: true, sub: true, power: true, echo: 0.3,
     chords: ['C2 G2 C3', 'C2 G2 C3', 'Ab1 Eb2 Ab2', 'G1 D2 G2', 'C2 G2 C3', 'Db2 Ab2 Db3', 'Bb1 F2 Bb2', 'G1 D2 G2'],
     mel: 'C5 - - - - - Eb5 - | D5 - - - C5 - - - | Ab4 - - - - - C5 - | B4 - - - - - - . | C5 - - - G5 - - - | Ab5 - - - G5 - F5 - | Eb5 - - - D5 - - - | B4 - - - - - - .' },
-  // 2페이즈 맹세의 낙인(일식): C 프리지안 — 반음 위 Db가 불길하게, 종소리 + 무거운 북
-  eclipse: { bpm: 140, lead: 'sawtooth', leadVol: 0.028, bassType: 'sawtooth', drums: 'epicfast', pad: 0.02, choir: true, bassPulse: true, bell: true, echo: 0.3,
-    chords: ['C3 Eb3 G3', 'Db3 F3 Ab3', 'C3 Eb3 G3', 'B2 D3 F3', 'C3 Eb3 G3', 'Db3 F3 Ab3', 'Ab2 C3 Eb3', 'G2 B2 D3'],
-    mel: 'C5 . C5 Db5 C5 . G4 . | Ab4 - Db5 - F5 - Ab5 . | G5 - F5 - Eb5 - Db5 C5 | B4 - - - D5 - F5 . | C6 . C6 Db6 C6 . G5 . | Ab5 - F5 - Db5 - F5 . | Eb5 - C5 - Ab4 - C5 Eb5 | D5 - - - B4 - G4 .' },
+  // 2페이즈 맹세의 낙인(일식): 72bpm C 프리지안 — 반음 위 Db가 불길하게, 긴 음 · 파워 코드 · 서브 베이스 · 종소리 · doom 북 (2026-12-11 사용자: 무겁고 느리게)
+  eclipse: { bpm: 72, lead: 'sawtooth', leadVol: 0.03, oct: -1, bassType: 'sawtooth', drums: 'doom', pad: 0.022, choir: true, sub: true, power: true, bell: true, echo: 0.38,
+    chords: ['C2 G2 C3', 'Db2 Ab2 Db3', 'C2 G2 C3', 'B1 F#2 B2', 'Ab1 Eb2 Ab2', 'Db2 Ab2 Db3', 'Bb1 F2 Bb2', 'C2 G2 C3'],
+    mel: 'C5 - - - - - - - | Db5 - - - C5 - - - | G4 - - - Ab4 - - - | B4 - - - - - - . | C5 - - - Eb5 - - - | F5 - - - Eb5 - Db5 - | C5 - - - Bb4 - - - | C5 - - - - - - .' },
   // 타이틀: 초원 곡을 느리고 조용하게
   title: { bpm: 90, lead: 'triangle', leadVol: 0.05, bassType: 'triangle', drums: 'none', pad: 0.02, echo: 0.25,
     chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3', 'C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],
