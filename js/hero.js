@@ -254,77 +254,61 @@ function drawHeroGround(ctx) {
     }
   }
 }
-// 광폭화 검은 오로라 (2026-12-11 사용자: "검은 불꽃을 더 강하게") — back = 몸 뒤(어둠 덩어리·바닥 불길·큰 불꽃 혀), front = 몸 앞(발밑·몸을 타고 오르는 불꽃·불티)
-function blackTongue(ctx, x, y, w, h, sway, a, rim, seed = 0) {   // 검은 불꽃 혀 하나: 위로 갈수록 S자로 일렁이며 가늘어짐, 보랏빛 테두리(더하기 혼합) + 검은 심
-  if (a <= 0.01 || h < 2) return;
-  const T = G.time, N = 9, L = [], R = [];
-  for (let i = 0; i <= N; i++) {
-    const k = i / N, cx = x + sway * k * k + Math.sin(T * 7 + seed + k * 5) * w * 0.55 * k;
-    const ww = w * Math.pow(1 - k, 0.75) * (1 + 0.25 * Math.sin(T * 11 + seed * 2 + k * 9));
-    L.push([cx - ww, y - h * k]); R.push([cx + ww, y - h * k]);
+// 광폭화 검은 오로라 (2026-12-11 사용자: "체력바 불타는 것처럼 은은한 불꽃") — 보스 HP 막대 불길(BossFlame)과 같은 입자 방식
+// 몸 윤곽(타원) 둘레에서 입자가 피어올라 일렁이며 사라짐: 검보라 덩어리(뒤) + 보랏빛 불길(더하기 혼합) + 불티. back = 몸 뒤, front = 몸 앞 일부
+function heroFlameStep(e, H) {
+  const now = G.time, dt = Math.min(0.05, Math.max(0, now - (e.flT || now))); e.flT = now;
+  const ps = e.flPs || (e.flPs = []);
+  const n = Math.round(dt * 420 + (Math.random() < (dt * 420) % 1 ? 1 : 0));
+  for (let i = 0; i < n; i++) {
+    const ang = Math.random() * Math.PI * 2, top = Math.sin(ang) < 0;          // 위쪽(머리·어깨) 둘레에서 더 많이
+    if (!top && Math.random() < 0.45) continue;
+    const rx = H * 0.32, ry = H * 0.5, x = Math.cos(ang) * rx * (0.85 + Math.random() * 0.2), y = -H * 0.5 + Math.sin(ang) * ry * (0.85 + Math.random() * 0.2);
+    const dark = Math.random() < 0.45;
+    ps.push({ x, y, vx: Math.cos(ang) * (4 + Math.random() * 8), vy: -(22 + Math.random() * 30), t: 0, life: 0.5 + Math.random() * 0.6,
+              s: (dark ? 9 : 6) + Math.random() * 6, dark, ph: Math.random() * 6.28, sp: Math.random() < 0.07, front: Math.random() < 0.3 });
   }
-  const shape = (sc) => { ctx.beginPath(); ctx.moveTo(x + (L[0][0] - x) * sc, L[0][1]);
-    for (let i = 1; i <= N; i++) { const mx = (L[i][0] + R[i][0]) / 2; ctx.lineTo(mx + (L[i][0] - mx) * sc, L[i][1]); }
-    for (let i = N; i >= 0; i--) { const mx = (L[i][0] + R[i][0]) / 2; ctx.lineTo(mx + (R[i][0] - mx) * sc, R[i][1]); } ctx.closePath(); };
-  ctx.globalAlpha = a;
-  ctx.globalCompositeOperation = 'lighter';
-  const rg = ctx.createLinearGradient(0, y, 0, y - h); rg.addColorStop(0, `rgba(110,30,200,${0.5 * rim})`); rg.addColorStop(0.55, `rgba(150,70,240,${0.35 * rim})`); rg.addColorStop(1, 'rgba(180,120,255,0)');
-  ctx.fillStyle = rg; shape(1.45); ctx.fill();
-  ctx.globalCompositeOperation = 'source-over';
-  const cg = ctx.createLinearGradient(0, y, 0, y - h); cg.addColorStop(0, 'rgba(0,0,0,1)'); cg.addColorStop(0.6, 'rgba(10,0,18,0.95)'); cg.addColorStop(0.88, 'rgba(40,8,70,0.6)'); cg.addColorStop(1, 'rgba(80,30,140,0)');
-  ctx.fillStyle = cg; shape(1); ctx.fill();
+  for (let i = 0; i < 4 * dt * 60 / 4; i++) if (Math.random() < 0.5) ps.push({ x: (Math.random() - 0.5) * H * 0.7, y: 0, vx: 0, vy: -(8 + Math.random() * 10), t: 0, life: 0.6 + Math.random() * 0.5, s: 8 + Math.random() * 6, dark: Math.random() < 0.6, ph: Math.random() * 6.28, front: Math.random() < 0.5 });   // 발밑
+  let j = 0;
+  for (const q of ps) {
+    q.t += dt; if (q.t >= q.life) continue;
+    q.ph += dt * 9; q.vx += Math.sin(q.ph + q.y * 0.08) * 40 * dt; q.vx *= 0.94; q.vy -= 10 * dt;
+    q.x += q.vx * dt; q.y += q.vy * dt; ps[j++] = q;
+  }
+  ps.length = j;
 }
 function drawHeroAura(ctx, e, s, H, front) {
-  if (!e.berserk) return;
-  const T = G.time, cy = s.y - H * 0.45, pulse = 0.85 + 0.15 * Math.sin(T * 6);
+  if (!e.berserk) { if (e.flPs) e.flPs.length = 0; return; }
+  if (!front) heroFlameStep(e, H);
+  const ps = e.flPs || [], now = G.time;
   ctx.save();
-  if (!front) {
-    // 바깥 보랏빛 번짐 + 몸을 감싸는 어둠 덩어리
+  if (!front) {   // 몸 뒤 은은한 보랏빛 + 발밑 그림자
+    const fl = 0.55 + Math.sin(now * 11) * 0.1 + Math.sin(now * 17.3) * 0.08;
     ctx.globalCompositeOperation = 'lighter';
-    const og = ctx.createRadialGradient(s.x, cy, H * 0.2, s.x, cy, H * 1.05);
-    og.addColorStop(0, `rgba(110,40,200,${0.35 * pulse})`); og.addColorStop(0.6, 'rgba(70,20,140,0.18)'); og.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = og; ctx.beginPath(); ctx.ellipse(s.x, cy, H * 0.85, H * 1.05, 0, 0, Math.PI * 2); ctx.fill();
+    const og = ctx.createRadialGradient(s.x, s.y - H * 0.5, H * 0.15, s.x, s.y - H * 0.5, H * 0.75);
+    og.addColorStop(0, `rgba(120,50,220,${0.22 * fl})`); og.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = og; ctx.beginPath(); ctx.ellipse(s.x, s.y - H * 0.5, H * 0.55, H * 0.75, 0, 0, Math.PI * 2); ctx.fill();
     ctx.globalCompositeOperation = 'source-over';
-    const g = ctx.createRadialGradient(s.x, cy, 4, s.x, cy, H * 0.75);
-    g.addColorStop(0, 'rgba(8,0,14,0.8)'); g.addColorStop(0.55, 'rgba(20,4,32,0.6)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(s.x, cy, H * 0.55, H * 0.78, 0, 0, Math.PI * 2); ctx.fill();
-    // 바닥: 그을린 검은 불 웅덩이 + 보랏빛 테
-    const fg = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, H * 0.6);
-    fg.addColorStop(0, 'rgba(0,0,0,0.85)'); fg.addColorStop(0.7, 'rgba(30,6,50,0.6)'); fg.addColorStop(0.9, `rgba(150,70,255,${0.45 * pulse})`); fg.addColorStop(1, 'rgba(150,70,255,0)');
-    ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(s.x, s.y, H * 0.6, H * 0.26, 0, 0, Math.PI * 2); ctx.fill();
-    // 몸 뒤 큰 불꽃 혀: 바닥 둘레에서 솟아 머리 위까지
-    for (let i = 0; i < 18; i++) {
-      const ph = (T * 0.9 + i * 0.137) % 1, ang = i / 18 * Math.PI * 2 + Math.sin(T + i) * 0.2;
-      const rx = Math.cos(ang) * H * 0.42, ry = Math.sin(ang) * H * 0.16;
-      if (ry > H * 0.04) continue;                          // 앞쪽 반은 front에서
-      const h = H * (0.55 + 0.6 * Math.sin(i * 1.3 + T * 2) ** 2) * (0.5 + 0.5 * Math.sin(ph * Math.PI));
-      blackTongue(ctx, s.x + rx, s.y + ry, H * (0.08 + 0.05 * ((i * 7) % 3) / 2), h, Math.sin(T * 3 + i) * H * 0.1 - rx * 0.3, 0.95, pulse, i * 1.7);
-    }
-    // 몸 둘레를 타고 오르는 작은 불꽃
-    for (let i = 0; i < 16; i++) {
-      const ph = (T * 1.3 + i / 16) % 1, a = i * 2.39, x = s.x + Math.cos(a) * H * 0.3 + Math.sin(T * 5 + i) * 5, y = s.y - ph * H * 1.1;
-      blackTongue(ctx, x, y, H * 0.05, H * 0.28 * (1 - ph * 0.5), Math.sin(T * 4 + i) * 6, Math.sin(ph * Math.PI) * 0.85, 1, i * 2.3);
-    }
-  } else {
-    // 앞쪽 발밑 불꽃 (몸 아래를 덮음)
-    for (let i = 0; i < 9; i++) {
-      const ang = (i + 0.5) / 9 * Math.PI, rx = Math.cos(ang) * H * 0.45, ry = Math.sin(ang) * H * 0.17;
-      const h = H * (0.22 + 0.2 * Math.sin(T * 8 + i * 1.9) ** 2);
-      blackTongue(ctx, s.x + rx, s.y + ry, H * 0.08, h, Math.sin(T * 4 + i) * 6, 0.9, pulse, i * 3.1);
-    }
-    // 몸 위로 피어오르는 옅은 검은 불길 (몸이 불에 휩싸인 느낌)
-    for (let i = 0; i < 6; i++) {
-      const ph = (T * 1.1 + i / 6) % 1, x = s.x + Math.sin(i * 2.1 + T * 3) * H * 0.18, y = s.y - H * 0.15 - ph * H * 0.8;
-      blackTongue(ctx, x, y, H * 0.07, H * 0.32, Math.sin(T * 4 + i) * 8, Math.sin(ph * Math.PI) * 0.45, 0.8, i * 4.3);
-    }
-    // 보랏빛 불티
-    ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 22; i++) {
-      const ph = (T * 0.7 + i * 0.173) % 1, x = s.x + Math.sin(i * 4.7) * H * 0.5 + Math.sin(T * 3 + i) * 8, y = s.y - ph * H * 1.5;
-      ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.9;
-      ctx.fillStyle = i % 3 ? '#b070ff' : '#e6ccff';
-      ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3), 0, Math.PI * 2); ctx.fill();
-    }
+    const fg = ctx.createRadialGradient(s.x, s.y, 2, s.x, s.y, H * 0.45);
+    fg.addColorStop(0, 'rgba(10,0,18,0.6)'); fg.addColorStop(0.8, `rgba(90,30,170,${0.25 * fl})`); fg.addColorStop(1, 'rgba(90,30,170,0)');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.ellipse(s.x, s.y, H * 0.45, H * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // 1) 검은 불꽃 몸통 (어두운 덩어리)
+  for (const q of ps) if (q.dark && q.front === !!front) {
+    const k = q.t / q.life, r = q.s * (1 - k * 0.7), a = (1 - k) * (front ? 0.5 : 0.75), x = s.x + q.x, y = s.y + q.y;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(20,4,34,${a})`); g.addColorStop(0.6, `rgba(55,12,95,${a * 0.6})`); g.addColorStop(1, 'rgba(40,8,70,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 0.75, r * 1.25, 0, 0, 6.283); ctx.fill();
+  }
+  // 2) 보랏빛 불길·불티 (더하기 혼합)
+  ctx.globalCompositeOperation = 'lighter';
+  for (const q of ps) if (!q.dark && q.front === !!front) {
+    const k = q.t / q.life, x = s.x + q.x, y = s.y + q.y;
+    if (q.sp) { ctx.fillStyle = `rgba(230,190,255,${1 - k})`; ctx.fillRect(x, y, 2, 2); continue; }
+    const r = q.s * (1 - k * 0.8), a = (1 - k) * (1 - k * 0.6) * (front ? 0.5 : 0.7);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(225,175,255,${a})`); g.addColorStop(0.45, `rgba(150,60,235,${a * 0.7})`); g.addColorStop(1, 'rgba(90,20,170,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, r * 0.7, r * 1.3, 0, 0, 6.283); ctx.fill();
   }
   ctx.restore();
 }
