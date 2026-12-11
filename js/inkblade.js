@@ -1,7 +1,7 @@
 // ============================================================
 // 쥐 전사(갓 쓴 선비 검객) 먹 기술 (2026-12-10)
 //  Q 일도양단: 도약하며 칼끝에서 먹 꼬리 → 내려찍는 순간 넓게 번지는 먹 폭발
-//  E 난필: 발도 자세 → 사라짐 → 원 안에 지그재그 먹 획 26개 → 한 번에 터짐 → 다시 나타남
+//  E 난필: 발도 자세 → 사라짐 → 원 안에 지그재그 먹 획 26개 → 한 번에 터지며 먹이 위로 솟구침(inkgeyser) → 다시 나타남
 //  그림 원본 art/units/warrior/ (처리 /home/claude/ratnew/proc.py), 이펙트 시안 /home/claude/inkfx/*.html
 // ============================================================
 const INK = '#141216';
@@ -84,7 +84,12 @@ function updateKalbaram(p, dt) {
     B.done = true; p.vanished = false;
     p.anim = { key: 'stanceEnd', t0: G.time, dur: sk.back };
     for (const e of G.enemies) if (!e.dead && !e.submerged && dist(e, p) <= sk.aoe + 0.3 * (e.data.size || 1)) applyHit(p, e, B.M);
-    SFX.play('boom', 1); G.shake = Math.max(G.shake || 0, 0.3); hitStop(0.08);
+    SFX.play('boom', 1); G.shake = Math.max(G.shake || 0, 0.42); hitStop(0.09);
+    // 먹이 위로 솟구치며 터짐 (2026-12-11 사용자): 획 위 곳곳 + 가운데에서 먹 기둥·먹방울
+    const R = sk.aoe, jets = [{ dx: 0, dy: 0, big: 1 }];
+    for (let i = 0; i < 10; i++) { const sg = B.segs[(i * 7) % B.segs.length], u = 0.2 + 0.6 * inkRnd(i + 31), a = sg.a, b = sg.b, c = sg.c;
+      jets.push({ dx: (1 - u) * (1 - u) * a.dx + 2 * (1 - u) * u * c.dx + u * u * b.dx, dy: (1 - u) * (1 - u) * a.dy + 2 * (1 - u) * u * c.dy + u * u * b.dy, big: 0 }); }
+    addEffect({ type: 'inkgeyser', x: B.x, y: B.y, max: 1.3, R, jets, seed: Math.random() * 100 });
   }
   if (B.t >= sk.stance + sk.gone + sk.back) p.kalb = null;
 }
@@ -178,6 +183,37 @@ function drawInkFx(ctx, e, k, s) {
         for (let i = 0; i < 14; i++) { const p0 = P(e.segs[i % N])(inkRnd(i + 50)); ctx.fillStyle = ink(0.8 * (1 - q)); ctx.fillRect(p0.x + (inkRnd(i + 51) - 0.5) * 20 * sc - 1.2 * sc, p0.y, 2.4 * sc, (4 + 22 * inkRnd(i + 52)) * sc * inkEase(Math.min(1, q * 2))); }
       }
     }
+    return true;
+  }
+  if (e.type === 'inkgeyser') {                 // 난필 마지막: 먹이 위로 솟구치며 폭발 (유닛 위에 그림)
+    const cp = inkCellPx(), R = e.R * cp, sc = R / 250, sd = e.seed;
+    const js = e.jets.map((j, i) => ({ j, i, q: ISO.toScreen(e.x + j.dx, e.y + j.dy) })).sort((a, b) => a.q.y - b.q.y);
+    for (const { j, i, q } of js) {
+      const dl = j.big ? 0 : 0.025 * (i % 6), tt = t - dl; if (tt <= 0) continue;
+      const H = (j.big ? 360 : 170 + 110 * inkRnd(i + sd)) * sc, W0 = (j.big ? 40 : 15 + 9 * inkRnd(i + sd + 1)) * sc;
+      const up = inkEase(Math.min(1, tt / 0.16)), fall = Math.min(1, Math.max(0, (tt - 0.32) / 0.6));
+      const lean = (inkRnd(i + sd + 2) - 0.5) * 0.4;
+      if (fall < 1) {                               // 먹 기둥: 붓으로 위로 그은 듯 — 아래 굵고 끝은 뾰족, 올라간 뒤 위부터 부서지며 가라앉음
+        const top = H * up * (1 - 0.8 * fall), bot = top * fall * 0.9, N = 18;
+        for (const [wm, a] of [[1.9, 0.16], [1, 0.82]]) {   // 번짐 + 심
+          ctx.fillStyle = ink(a * (1 - fall)); ctx.beginPath();
+          for (let m = 0; m <= N; m++) { const v = m / N, h = bot + (top - bot) * v, w = W0 * wm * Math.pow(1 - v, 0.7) * (0.8 + 0.35 * inkRnd(m + i * 9 + sd)); ctx.lineTo(q.x + lean * h - w, q.y - h); }
+          for (let m = N; m >= 0; m--) { const v = m / N, h = bot + (top - bot) * v, w = W0 * wm * Math.pow(1 - v, 0.7) * (0.8 + 0.35 * inkRnd(m + i * 5 + sd + 3)); ctx.lineTo(q.x + lean * h + w, q.y - h); }
+          ctx.fill();
+        }
+        ctx.fillStyle = ink(0.45 * (1 - fall)); ctx.beginPath(); ctx.ellipse(q.x, q.y, W0 * 1.8, W0 * 0.6, 0, 0, 7); ctx.fill();   // 바닥 고임
+      }
+      // 먹방울: 기둥 끝에서 튀어 오른 뒤 떨어짐
+      const nd = j.big ? 18 : 6;
+      for (let d = 0; d < nd; d++) {
+        const r1 = inkRnd(i * 13 + d + sd), r2 = inkRnd(i * 7 + d * 3 + sd), ang = r1 * 6.283, t0 = 0.1 + 0.08 * r2, tm = tt - t0; if (tm <= 0) continue;
+        const h0 = H * (0.55 + 0.45 * r1), vh = (120 + 260 * r2) * sc, vx = Math.cos(ang) * (60 + 140 * r2) * sc, vy = Math.sin(ang) * (25 + 50 * r1) * sc;
+        const hz = h0 + vh * tm - 1500 * sc * tm * tm; if (hz < 0) continue;
+        const sz = (3 + 5 * inkRnd(d + i + sd + 9)) * sc * (j.big ? 1.3 : 1), vz = vh - 3000 * sc * tm;
+        ctx.fillStyle = ink(0.9); ctx.beginPath(); ctx.ellipse(q.x + lean * h0 + vx * tm, q.y + vy * tm - hz, sz * 0.8, sz * (1 + Math.min(1.5, Math.abs(vz) / (500 * sc))), 0, 0, 7); ctx.fill();
+      }
+    }
+    if (t < 0.2) { const q = ISO.toScreen(e.x, e.y), k2 = t / 0.2; ctx.fillStyle = `rgba(255,255,255,${0.3 * (1 - k2)})`; ctx.beginPath(); ctx.ellipse(q.x, q.y, R * (0.5 + 0.6 * k2), R * 0.5 * (0.5 + 0.6 * k2), 0, 0, 7); ctx.fill(); }   // 터지는 순간 흰 번쩍
     return true;
   }
   return false;
