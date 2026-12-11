@@ -30,6 +30,7 @@ function updateHero(e, dt) {
   // 가드: 방패를 들고 버팀(받는 피해 0, 2026-12-11 사용자). 가드가 끝나면 곧바로 방패 돌진
   if (e.guardT > 0) {
     e.guardT -= dt; e.face = faceFrom(p.x - e.x, p.y - e.y);
+    heroCleanse(e);                                   // 가드 중엔 화상·독·한기 등 계속 지움 (용암·오라로 새로 걸려도)
     if (e.guardT <= 0) {
       e.guardT = 0; e.anim = null;
       addText(e, e.guardHit ? '반격!' : '방패 돌진!', '#ffd23f', true, -70);
@@ -118,8 +119,15 @@ function heroStartRush(e, wind) {
   e.act = { k: 'rush', wind, hitAt: T + wind, until: T + wind + R.dist / R.speed + 0.35 };
   heroAnim(e, 'rush', wind, wind); e.anim.windOnly = 4;
 }
+// 가드: 걸려 있던 지속 피해·약화를 모두 지움 (2026-12-11 사용자)
+function heroCleanse(e) {
+  e.burnStacks = 0; e.burnT = 0; e.dotT = 0; e.dotDps = 0; e.chill = 0; e.chillT = 0; e.chillStore = 0;
+  e.brandT = 0; e.slowT = 0; e.mistT = 0; e.rootT = 0;
+}
 function heroStartGuard(e) {
   const G_ = e.data.hero.guard;
+  if (e.burnStacks > 0 || e.dotT > 0 || e.chill > 0 || e.brandT > 0) { addText(e, '정화', '#e8f6ff', false, -90); spawnParticles(e.x, e.y, { n: 16, color: ['#ffffff', '#cfe8ff', '#8fc8ff'], speed: 1.4, up: 4, size: 3, life: 0.7 }); }
+  heroCleanse(e); addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.45, color: '#cfe8ff', r: 1.5 });
   e.hcd.guard = G_.cd; e.guardT = G_.dur; e.guardHit = false;
   heroAnim(e, 'guard', G_.dur); e.anim.guard = true;
   addText(e, '방패 가드', '#cfe0ff', false, -70);
