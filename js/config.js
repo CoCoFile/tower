@@ -383,7 +383,7 @@ const ENEMIES = {
   // 40층 보스: 리자드맨 용사 (hero.js) — 평타·가드 반격·방패 돌진·흰 검기·축복, 동료가 살아 있으면 불굴, 동료가 다 쓰러지면 광폭화(검은 불길)
   lizard_hero: {
     name: '리자드맨 용사', icon: '용', color: '#b8a070', size: 1.6, boss: true,
-    hp: 1000, atk: 16, def: 26, spd: 2.7, atkSpd: 1, range: 1.8, windup: 0.5, exp: 1200, attackType: 'melee',
+    hp: 1150, atk: 16, def: 26, spd: 2.7, atkSpd: 1, range: 1.8, windup: 0.5, exp: 1200, attackType: 'melee',
     attacks: { sweep: { windup: 0.5, r: 2.3, arc: 200 } },          // 평타 예고 그림용 (부채꼴)
     lunge: { dist: 5, w: 0.6, mult: 1.5 },                          // 방패 돌진 예고 띠용
     hero: {

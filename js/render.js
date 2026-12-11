@@ -1210,7 +1210,11 @@ const Render = {
       sx = (Math.floor((G.time + (u.id % 7) * 0.37) * a.fps) % a.frames) * sw;
     } else if (img) { sw = img.width; sh = img.height; }
 
-    if (u.data && u.data.hero) drawHeroAura(ctx, u, s, H);   // 용사 광폭화: 검은 오로라
+    if (u.data && u.data.hero) {                         // 용사: 지금 장면(시트·프레임)을 남겨 흑염 대검 불꽃이 칼을 따라가게
+      let key = 'base'; for (const k of ['walk', 'attack', 'guard', 'rush', 'ult', 'buff', 'berserk']) if (img && SPRITES[u.kind + '_' + k] === img) key = k;
+      u._sf = { key, f: sw ? Math.round(sx / sw) : 0, sw: sw || (img ? img.width : 0), sh: sh || (img ? img.height : 0), pad: padPx, scale };
+      drawHeroAura(ctx, u, s, H);   // 용사 광폭화: 검은 오로라
+    }
     const mt = motionTransform(u);                       // 기술 동작 (뛰기·회전·찌르기 등)
     if (img) {
       const w = sw * scale, h = sh * scale;
