@@ -273,7 +273,7 @@ function drawHeroAura(ctx, e, s, H) {
 // 검기 투사체 (2026-12-11 사용자 스케치: 반쯤 땅에 박힌 칼날): 진행 방향을 품은 세로 초승달 판이 아래쪽 ~30%는 땅속에 묻힌 채
 // 바닥을 가르며 나아감. 3D로 계산해 쿼터뷰로 투영 → 어느 방향(8방향 포함)으로 쏴도 모양이 맞게 보임
 // 흰 심 + 금빛·하얀 불꽃이 뒤로 휘날림, 땅에 닿는 곳은 빛나는 틈 + 흙먼지 (광폭화면 검은 심 + 보랏빛 불꽃)
-const WAVE_ZPX = 40;                                            // 높이 1칸 = 화면 40px
+const WAVE_ZPX = 40, WAVE_ZS = 2.8;                              // 높이 1칸 = 화면 40px, 칼날은 세로로 2.8배 늘림 (용사 키만큼, 2026-12-11 사용자)
 function waveCrescent(R, dFrac, cu, cz) {                       // (u 앞뒤, z 높이) 다각형: 바깥 원 앞쪽 반 + 뒤로 물러난 큰 안쪽 원
   const d = R * dFrac, Ri = Math.hypot(d, R), pts = [], N = 22, ft = Math.atan2(R, d);
   for (let i = 0; i <= N; i++) { const t = -Math.PI / 2 + Math.PI * i / N; pts.push([cu + Math.cos(t) * R, cz + Math.sin(t) * R]); }
@@ -293,9 +293,9 @@ function drawSwordWave(ctx, p) {
   const blk = p.black, T = G.time, L = Math.hypot(p.vx, p.vy) || 1, dx = p.vx / L, dy = p.vy / L;
   const C = blk ? { glow: '#9a4aff', out: 'rgba(150,80,255,0.55)', mid: '#2a0a36', core: '#000000', fl0: 'rgba(10,2,16,0.95)', fl1: 'rgba(70,20,110,0.8)', fl2: 'rgba(170,100,255,0)', slit: '200,140,255', dust: ['#14061e', '#5a2a8a', '#c090ff'] }
                 : { glow: '#fff3c8', out: 'rgba(255,230,170,0.6)', mid: 'rgba(255,255,255,0.95)', core: '#ffffff', fl0: 'rgba(255,255,255,0.95)', fl1: 'rgba(255,215,130,0.75)', fl2: 'rgba(255,170,60,0)', slit: '255,240,200', dust: ['#ffffff', '#fff2c0', '#c8b48a'] };
-  const R = (p.size / 16) * 1.25, cz = -0.32 * R;                // 칼날 반지름(칸), 중심을 땅 아래로 → 아래 30% 정도 묻힘
-  const P = (u, z, w = 0) => { const q = ISO.toScreen(p.x + dx * u - dy * w, p.y + dy * u + dx * w); return { x: q.x, y: q.y - z * WAVE_ZPX }; };
-  const path = (pts, w = 0) => { ctx.beginPath(); pts.forEach(([u, z], i) => { const q = P(u, z, w * (1 - Math.abs(z) / (R * 0.75))); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); };
+  const R = (p.size / 16) * 2.0, cz = -0.32 * R;                // 칼날 반지름(칸), 중심을 땅 아래로 → 아래 30% 정도 묻힘
+  const P = (u, z, w = 0) => { const q = ISO.toScreen(p.x + dx * u - dy * w, p.y + dy * u + dx * w); return { x: q.x, y: q.y - z * WAVE_ZPX * WAVE_ZS }; };
+  const path = (pts, w = 0) => { ctx.beginPath(); pts.forEach(([u, z], i) => { const q = P(u, z, w * (1 - 0.7 * Math.min(1, Math.abs(z) / (R * 0.75)))); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); };
   ctx.save();
   // 땅을 가른 자국: 뒤로 늘어지는 빛나는 틈
   const g0 = P(-R * 1.6, 0), g1 = P(R * 0.55, 0);
@@ -316,9 +316,19 @@ function drawSwordWave(ctx, p) {
   // 칼날 본체 (겹겹이: 빛 → 중간 → 흰 심)
   ctx.shadowColor = C.glow; ctx.shadowBlur = 26;
   // 두께: 칼날 양옆으로 몇 겹 겹쳐 그림 (정면·뒤에서 볼 때도 납작한 선이 아니라 날 선 칼날로 보이게, 위로 갈수록 얇게)
-  for (const [sc, dF, col, th, n] of [[1.08, 0.62, C.out, 0.22, 5], [1, 0.5, C.mid, 0.12, 4], [0.96, 0.3, C.core, 0.05, 3]]) {
-    const pts = clipAboveGround(waveCrescent(R * sc, dF, 0, cz)); ctx.fillStyle = col;
-    for (let k = 0; k < n; k++) { path(pts, R * th * (n > 1 ? (k / (n - 1) * 2 - 1) : 0)); ctx.fill(); }
+  for (const [sc, dF, col, th] of [[1.08, 0.62, C.out, 0.28], [1, 0.5, C.mid, 0.17], [0.96, 0.3, C.core, 0.06]]) {
+    const pts = clipAboveGround(waveCrescent(R * sc, dF, 0, cz)), W = R * th;
+    const side = sg => pts.map(([u, z]) => P(u, z, sg * W * (0.45 + 0.55 * Math.min(1, z / (R * 0.18))) * (1 - 0.7 * Math.min(1, Math.abs(z) / (R * 0.75)))));   // 땅 쪽·끝 쪽은 얇게
+    const A = side(1), B = side(-1);
+    ctx.beginPath();                                                // 앞면·뒷면 + 둘 사이 옆면을 한 경로로 → 한 덩어리로 칠해짐(겹친 줄 안 보임)
+    for (const S of [A, B]) { S.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); }
+    for (let i = 0; i < pts.length; i++) { const j = (i + 1) % pts.length, a = A[i], b = A[j], c = B[j], d = B[i];
+      if (pts[i][1] < 1e-6 && pts[j][1] < 1e-6) continue;          // 땅에 잘린 밑변은 옆면 안 그림 (밑에 꺾인 자국 생기던 것)
+      const cr = (b.x - a.x) * (d.y - a.y) - (b.y - a.y) * (d.x - a.x);   // 감는 방향을 맞춰 nonzero로 합쳐지게
+      if (cr >= 0) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); }
+      else { ctx.moveTo(a.x, a.y); ctx.lineTo(d.x, d.y); ctx.lineTo(c.x, c.y); ctx.lineTo(b.x, b.y); }
+      ctx.closePath(); }
+    ctx.fillStyle = col; ctx.fill('nonzero');
   }
   ctx.restore();
   if (Math.random() < 0.7) {                                       // 바닥에서 튀는 흙먼지·불티
