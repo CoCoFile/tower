@@ -169,6 +169,7 @@ function heroCineTick(e, dt) {
 function heroBerserkBurst(e) {
   const H = e.data.hero;
   e.berserk = true; e.spd *= H.berserk.spd;
+  BGM.play('rage');   // 광폭화 곡
   const heal = e.maxHp - e.hp; e.hp = e.maxHp; if (heal > 0) addText(e, '+' + Math.round(heal), '#c06aff', true, -50);   // 광폭화: HP 가득 (사용자)
   addText(e, '광폭화!', '#c06aff', true, -80); SFX.play('warcry'); SFX.play('boom', 1); G.shake = Math.max(G.shake || 0, 0.8); hitStop(0.15);
   for (let k = 0; k < 3; k++) G.delayed.push({ t: k * 0.25, fn: () => addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.6, color: '#6a2aa0', r: 2.5 + k }) });
@@ -202,6 +203,7 @@ function heroOathTick(e, dt) {
   if (t >= O.roarAt && t < O.igniteAt) G.shake = Math.max(G.shake || 0, 0.12 + 0.05 * Math.sin(T * 30));
   if (!C.lit && t >= O.igniteAt) {                                 // 흑염 대검: 검에 불이 붙음
     C.lit = true; e.ph2 = true; e.slashMul = O.slashR;
+    BGM.play('eclipse');   // 2페이즈 맹세의 낙인 곡
     SFX.play('boom', 0.9); SFX.play('fire', 1); G.shake = Math.max(G.shake || 0, 0.6); hitStop(0.1);
     heroFx({ type: 'darkburst', x: e.x, y: e.y, dur: 1.2, r: 2.6 }); heroFx({ type: 'flash', x: e.x, y: e.y, dur: 0.4, black: true });
     spawnParticles(e.x, e.y, { n: 40, color: ['#0a0210', '#3a1458', '#8a4ad0', '#c090ff'], speed: 3.5, up: 6, size: 5, life: 1.1 });

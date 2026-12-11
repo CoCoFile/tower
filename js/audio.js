@@ -2,7 +2,7 @@
 // audio.js — 효과음·배경음 (Web Audio로 즉석 합성, 음원 파일 없음)
 //  SFX.play('hit' | 'crit' | 'hurt' | 'block' | 'parry' | 'swing' | 'skill' | 'roll' | 'kill' | 'bossDie'
 //           | 'boom' | 'quake' | 'rock' | 'arrow' | 'magic' | 'levelup' | 'pick' | 'loot' | 'stairs' | 'dead' | 'victory' | 'click')
-//  BGM.play('title' | 'grass' | 'cave' | 'boss') / BGM.stop()
+//  BGM.play('title' | 'grass' | 'cave' | 'boss' | 'swamp' | 'hero' | 'rage' | 'eclipse') / BGM.stop()
 //  켜기/끄기: localStorage tower.bgm / tower.sfx ('0' = 끔)
 // ============================================================
 
@@ -180,7 +180,8 @@ const SFX = {
 // 곡: 음표 문자열 8분음표 단위 ('.' = 쉼, '-' = 앞 음 늘이기). 화음은 마디마다 하나
 const NOTE = (() => { const m = {}, names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   for (let o = 1; o <= 7; o++) names.forEach((n, i) => { m[n + o] = 440 * Math.pow(2, ((o + 1) * 12 + i - 69) / 12); });
-  m.Bb3 = m['A#3']; m.Bb4 = m['A#4']; m.Bb2 = m['A#2']; m.Eb4 = m['D#4']; m.Eb5 = m['D#5']; return m; })();
+  for (let o = 1; o <= 7; o++) [['Db', 'C#'], ['Eb', 'D#'], ['Gb', 'F#'], ['Ab', 'G#'], ['Bb', 'A#']].forEach(([fl, sh]) => { m[fl + o] = m[sh + o]; });   // 플랫 이름도
+  return m; })();
 const SONGS = {
   // 초원: 밝은 C장조, 경쾌
   grass: { bpm: 112, lead: 'square', leadVol: 0.045, bassType: 'triangle', drums: 'light', pad: 0.018,
@@ -198,6 +199,18 @@ const SONGS = {
   swamp: { bpm: 84, lead: 'triangle', leadVol: 0.055, bassType: 'sine', drums: 'drip', pad: 0.024, echo: 0.36,
     chords: ['E2 G2 B2', 'C3 E3 G3', 'A2 C3 E3', 'B2 D#3 F#3', 'E2 G2 B2', 'D3 F#3 A3', 'C3 E3 G3', 'B2 D#3 F#3'],
     mel: 'B4 - - . G4 - E4 . | E5 - - . C5 - - . | A4 - C5 . E5 - D5 . | D#5 - - - B4 - - . | G5 - F#5 . E5 - B4 . | A4 - - . F#4 - A4 . | G4 - E4 . C5 - B4 . | F#4 - - - D#4 - B3 .' },
+  // 40층 리자드맨 용사 (2026-12-11 사용자): 용사 파티전 — C단조, 영웅적이지만 비장하게. 금관 같은 톱니파 + 합창 패드 + 팀파니
+  hero: { bpm: 128, lead: 'sawtooth', leadVol: 0.026, bassType: 'triangle', drums: 'epic', pad: 0.016, choir: true, echo: 0.22,
+    chords: ['C3 Eb3 G3', 'Ab2 C3 Eb3', 'Eb3 G3 Bb3', 'Bb2 D3 F3', 'C3 Eb3 G3', 'Ab2 C3 Eb3', 'F2 Ab2 C3', 'G2 B2 D3'],
+    mel: 'C5 - - G4 C5 - Eb5 - | D5 - C5 - Ab4 - - . | G4 - Bb4 - Eb5 - G5 - | F5 - - Eb5 D5 - Bb4 . | C5 - Eb5 - G5 - C6 - | Bb5 - Ab5 - G5 - Eb5 . | F5 - Ab5 - C6 - Bb5 Ab5 | G5 - - - B4 - D5 .' },
+  // 광폭화 뒤: 같은 선율을 빠르고 거칠게
+  rage: { bpm: 156, lead: 'square', leadVol: 0.034, bassType: 'sawtooth', drums: 'epicfast', pad: 0.014, choir: true, bassPulse: true,
+    chords: ['C3 Eb3 G3', 'Ab2 C3 Eb3', 'Eb3 G3 Bb3', 'Bb2 D3 F3', 'C3 Eb3 G3', 'Ab2 C3 Eb3', 'F2 Ab2 C3', 'G2 B2 D3'],
+    mel: 'C5 - - G4 C5 - Eb5 - | D5 - C5 - Ab4 - - . | G4 - Bb4 - Eb5 - G5 - | F5 - - Eb5 D5 - Bb4 . | C5 - Eb5 - G5 - C6 - | Bb5 - Ab5 - G5 - Eb5 . | F5 - Ab5 - C6 - Bb5 Ab5 | G5 - - - B4 - D5 .' },
+  // 2페이즈 맹세의 낙인(일식): C 프리지안 — 반음 위 Db가 불길하게, 종소리 + 무거운 북
+  eclipse: { bpm: 140, lead: 'sawtooth', leadVol: 0.028, bassType: 'sawtooth', drums: 'epicfast', pad: 0.02, choir: true, bassPulse: true, bell: true, echo: 0.3,
+    chords: ['C3 Eb3 G3', 'Db3 F3 Ab3', 'C3 Eb3 G3', 'B2 D3 F3', 'C3 Eb3 G3', 'Db3 F3 Ab3', 'Ab2 C3 Eb3', 'G2 B2 D3'],
+    mel: 'C5 . C5 Db5 C5 . G4 . | Ab4 - Db5 - F5 - Ab5 . | G5 - F5 - Eb5 - Db5 C5 | B4 - - - D5 - F5 . | C6 . C6 Db6 C6 . G5 . | Ab5 - F5 - Db5 - F5 . | Eb5 - C5 - Ab4 - C5 Eb5 | D5 - - - B4 - G4 .' },
   // 타이틀: 초원 곡을 느리고 조용하게
   title: { bpm: 90, lead: 'triangle', leadVol: 0.05, bassType: 'triangle', drums: 'none', pad: 0.02, echo: 0.25,
     chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3', 'C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],
@@ -264,12 +277,16 @@ const BGM = {
       let len = 1; while (S._mel[(i + len) % S._mel.length] === '-' && len < 8) len++;
       _tone(b, t, { type: S.lead, f: NOTE[n], dur: e8 * len * 0.92, vol: S.leadVol, att: 0.01 });
       if (S.lead === 'square') _tone(b, t, { type: 'square', f: NOTE[n], dur: e8 * len * 0.9, vol: S.leadVol * 0.4, detune: 9 });
+      if (S.lead === 'sawtooth') { _tone(b, t, { type: 'sawtooth', f: NOTE[n], dur: e8 * len * 0.9, vol: S.leadVol * 0.6, detune: -11, att: 0.03 });
+        _tone(b, t, { type: 'triangle', f: NOTE[n] / 2, dur: e8 * len * 0.9, vol: S.leadVol * 1.2, att: 0.02 }); }   // 금관 두께
     }
     // 베이스
     if (S.bassPulse) _tone(b, t, { type: S.bassType, f: ch[0], dur: e8 * 0.8, vol: 0.05, att: 0.005 });
     else if (pos === 0 || pos === 4) _tone(b, t, { type: S.bassType, f: ch[0] * (pos === 4 && S.drums !== 'drip' ? 2 : 1), dur: e8 * 3.6, vol: 0.09, att: 0.01 });
     // 화음 (마디 시작에 깔리는 패드 + 초원은 아르페지오)
     if (pos === 0) ch.forEach(f => _tone(b, t, { type: 'sine', f: f * 2, dur: e8 * 7.8, vol: S.pad, att: 0.25 }));
+    if (S.choir && pos === 0) ch.forEach(f => { for (const dt of [-8, 8]) _tone(b, t, { type: 'triangle', f: f * 2, dur: e8 * 7.9, vol: S.pad * 0.9, att: e8 * 2, detune: dt }); });   // 합창 같은 패드
+    if (S.bell && pos === 0 && bar % 2 === 0) { _tone(b, t, { type: 'sine', f: ch[0] * 4, dur: e8 * 9, vol: 0.05, att: 0.004 }); _tone(b, t, { type: 'sine', f: ch[0] * 4 * 2.76, dur: e8 * 4, vol: 0.018, att: 0.004 }); }   // 일식 종
     if (S.drums === 'light' && pos % 2 === 1) _tone(b, t, { type: 'triangle', f: ch[(pos >> 1) % 3] * 4, dur: e8 * 0.8, vol: 0.022 });
     // 타악기
     if (S.drums === 'light') {
@@ -279,6 +296,12 @@ const BGM = {
       if (pos === 0 || pos === 3 || pos === 4) _tone(b, t, { type: 'sine', f: 140, f2: 45, dur: 0.14, vol: 0.16 });
       if (pos === 2 || pos === 6) _noise(b, t, { dur: 0.12, vol: 0.09, f: 1800, q: 0.7 });
       _noise(b, t, { dur: 0.025, vol: 0.02, type: 'highpass', f: 8000 });
+    } else if (S.drums === 'epic' || S.drums === 'epicfast') {   // 팀파니·스네어 (마지막 마디는 북 굴리기)
+      const fast = S.drums === 'epicfast', last = bar % 8 === 7;
+      if (pos === 0 || (fast && (pos === 3 || pos === 6)) || (!fast && pos === 3)) _tone(b, t, { type: 'sine', f: 95, f2: 50, dur: 0.38, vol: pos === 0 ? 0.22 : 0.14 });
+      if (pos === 4 || (fast && pos === 2)) { _noise(b, t, { dur: 0.16, vol: 0.1, f: 1600, q: 0.6 }); _tone(b, t, { type: 'triangle', f: 190, f2: 120, dur: 0.1, vol: 0.06 }); }
+      if (last && pos >= 4) _tone(b, t, { type: 'sine', f: 170 - (pos - 4) * 18, f2: 70, dur: 0.2, vol: 0.13 });
+      if (fast || pos % 2 === 0) _noise(b, t, { dur: 0.03, vol: 0.016, type: 'highpass', f: 8000 });
     } else if (S.drums === 'drip') {   // 동굴 물방울
       if (Math.random() < 0.09) _tone(b, t + Math.random() * e8, { type: 'sine', f: 1400 + Math.random() * 900, f2: 700, dur: 0.12, vol: 0.03 });
     }
