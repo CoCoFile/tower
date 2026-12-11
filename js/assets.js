@@ -71,7 +71,7 @@ const SPRITE_ANIMS = {
   },
   warrior: {
     // 2026-12-10 갓 쓴 선비 쥐 (원본 art/units/warrior/, 처리 /home/claude/ratnew/proc.py — 갓 챙 너비로 크기 맞춤). 옛 빨간 두건 그림은 art/_old/warrior_hood/
-    walk: { file: 'assets/units/warrior/walk.png', frames: 8, fps: 10, pad: 10 },
+    walk: { file: 'assets/units/warrior/walk.png', frames: 30, fps: 12, pad: 10 },   // 사용자 걷기 GIF 30장 (art/units/warrior/walk.gif, 처리 /home/claude/ratwalk/proc.py, 칸 320)
     attack: { file: 'assets/units/warrior/attack.png', frames: 4, dur: 0.42, pad: 10 },   // 평타 = 도약 시트 4~7번째 장(내려베기)
     leap: { file: 'assets/units/warrior/leap.png', frames: 8, pad: 10 },                  // Q 일도양단
     dodge: { file: 'assets/units/warrior/dodge.png', frames: 7, pad: 10 },                // Space 도약 (원본 art/units/warrior/dodge.png)
