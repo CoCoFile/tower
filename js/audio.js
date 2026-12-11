@@ -154,6 +154,16 @@ const SFX = {
     arrow: (b, t) => { _noise(b, t, { dur: 0.14, vol: 0.08, f: 3500, f2: 1500, q: 3 }); _tone(b, t, { type: 'triangle', f: 330, f2: 180, dur: 0.06, vol: 0.05 }); },
     // 샤먼 마법탄
     magic: (b, t) => { _tone(b, t, { type: 'sine', f: 500, f2: 900, dur: 0.18, vol: 0.06 }); _tone(b, t, { type: 'triangle', f: 760, f2: 1300, dur: 0.15, vol: 0.04, detune: 12 }); },
+    // 괴성 (용사 광폭화): 낮게 끓다가 치솟는 포효 + 거친 떨림 + 깊은 울림
+    roar: (b, t) => {
+      _tone(b, t, { type: 'sawtooth', f: 70, f2: 150, dur: 0.55, vol: 0.14, att: 0.2, curve: 'lin' });
+      _tone(b, t + 0.45, { type: 'sawtooth', f: 150, f2: 55, dur: 1.4, vol: 0.17, att: 0.04 });
+      _tone(b, t + 0.45, { type: 'sawtooth', f: 222, f2: 80, dur: 1.2, vol: 0.06, att: 0.04, detune: 18 });
+      _tone(b, t, { type: 'square', f: 46, f2: 36, dur: 1.9, vol: 0.09, att: 0.3 });
+      for (let i = 0; i < 16; i++) _noise(b, t + 0.3 + i * 0.085, { dur: 0.1, vol: 0.1, f: 420 + (i % 4) * 90, q: 1.6 });
+      _noise(b, t + 0.45, { dur: 1.5, vol: 0.2, f: 1500, f2: 260, q: 0.9, att: 0.06 });
+      _tone(b, t + 0.45, { type: 'sine', f: 62, f2: 24, dur: 1.7, vol: 0.5 });
+    },
     warcry: (b, t) => { _tone(b, t, { type: 'sawtooth', f: 150, f2: 110, dur: 0.9, vol: 0.12, att: 0.08 }); _tone(b, t, { type: 'square', f: 75, f2: 60, dur: 0.9, vol: 0.07, att: 0.08 }); _noise(b, t, { dur: 0.9, vol: 0.08, f: 600, q: 2, att: 0.08 }); },
     levelup: (b, t) => { [523, 659, 784, 1047].forEach((f, i) => _tone(b, t + i * 0.07, { type: 'square', f, dur: 0.22, vol: 0.06 })); _tone(b, t + 0.28, { type: 'triangle', f: 1568, dur: 0.4, vol: 0.06 }); },
     pick: (b, t) => { _tone(b, t, { type: 'triangle', f: 880, dur: 0.08, vol: 0.08 }); _tone(b, t + 0.06, { type: 'triangle', f: 1320, dur: 0.14, vol: 0.08 }); },

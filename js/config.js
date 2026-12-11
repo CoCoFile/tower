@@ -392,7 +392,7 @@ const ENEMIES = {
       guard:  { first: 7, cd: 13, dur: 2.2, reduce: 0, counterWind: 0.3 },   // 가드 중 받는 피해 0, 끝나면 곧바로 방패 돌진
       ult:    { first: 6, cd: 10, windup: 0.9, dur: 1.6, speed: 10, range: 14, w: 0.75, mult: 2.0, spread: 0.45 },
       buff:   { first: 9, cd: 16, dur: 1.8, peak: 0.9, heal: 0.12, atk: 0.25, bzAtk: 0.6, time: 8, below: 0.85 },   // 광폭화 뒤(검은 맹세)는 공격력 +60%
-      berserk:{ anim: 1.8, cdMul: 0.7, spd: 1.25 },
+      berserk:{ anim: 3.8, roarAt: 0.9, climax: 2.7, walk: 1.0, cdMul: 0.7, spd: 1.25 },   // 광폭화 연출: 무대 가운데로 천천히 걸어감(초당 walk칸) → anim초 동안 변신 (roarAt 괴성, climax 폭발)
       fire:   { w: 0.9, dur: 5, burn: 3, pct: 0.12 },               // 검은 불길: 띠 폭·지속, 밟으면 3초 검은 화상(초당 ATK 12%, 방어 무시)
     },
   },

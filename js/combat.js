@@ -43,6 +43,7 @@ function applyHit(src, tgt, mult, opt) {
     if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 * fxLv(src, 'scorchCrit') });   // 그을린 손잡이
   }
   if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);
+  if (tgt.cine) return;                                                                      // 용사 광폭화 연출 중: 피해 없음
   if (tgt.guardT > 0 && tgt.data && tgt.data.hero) { heroGuardBlock(tgt, src); return; }   // 용사 방패 가드: 피해 0
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
   let { dmg, crit } = calcDamage(src, tgt, mult, opt);

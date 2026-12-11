@@ -741,6 +741,7 @@ const Render = {
     if (G.player && G.player.petalT > 0) drawPetalAura(ctx, G.player);    // 뱀 무희 꽃잎 바람 (유닛 위)
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
+    drawHeroCine();                                               // 용사 광폭화 연출: 위아래 검은 띠
   },
 
   // 횃불 (동굴 벽·동굴 입구): 일렁이는 불꽃 + 빛
@@ -1144,6 +1145,7 @@ const Render = {
       const a = anims[ha.key], im = SPRITES[u.kind + '_' + ha.key], n = a.frames, t = G.time - ha.t0;
       let f;
       if (ha.loop) f = Math.floor(t * (a.fps || 8)) % n;
+      else if (ha.bz) { const B = u.data.hero.berserk; f = t < B.roarAt ? Math.floor(t / B.roarAt * 3) : t < B.climax ? (Math.floor(t * 9) % 4 === 0 ? 3 : 4) : 5 + Math.floor(clamp((t - B.climax) / (ha.dur - B.climax), 0, 0.999) * 3); }
       else if (ha.guard) f = t < 0.3 ? Math.floor(t / 0.3 * 4) : t > ha.dur - 0.3 ? 7 + Math.floor((t - (ha.dur - 0.3)) / 0.3 * 3) : 4 + Math.floor(t * 5) % 3;
       else if (ha.windOnly) f = Math.floor(clamp(t / ha.dur, 0, 0.999) * ha.windOnly);
       else if (ha.from) f = ha.from + Math.floor(clamp(t / ha.dur, 0, 0.999) * (n - ha.from));

@@ -13,17 +13,9 @@ function heroAnim(e, key, dur, wind) { e.anim = { key, t0: G.time, dur, wind: wi
 function updateHero(e, dt) {
   const H = e.data.hero, p = G.player, T = G.time, cdm = e.berserk ? H.berserk.cdMul : 1;
   if (!e.hcd) e.hcd = { slash: 0.5, rush: H.rush.first, ult: H.ult.first, guard: H.guard.first, buff: H.buff.first };
-  // 광폭화: 동료가 다 쓰러지면 (한 번)
-  if (!e.berserk && !heroPartyAlive() && G.enemies.some(o => o.party)) {
-    e.berserk = true; e.act = null; e.guardT = 0; e.windupT = 0; e.curAtk = null;
-    e.bzUntil = T + H.berserk.anim; heroAnim(e, 'berserk', H.berserk.anim);
-    e.spd *= H.berserk.spd;
-    const heal = e.maxHp - e.hp; e.hp = e.maxHp; if (heal > 0) addText(e, '+' + Math.round(heal), '#c06aff', true, -50);   // 광폭화: HP 가득 (사용자)
-    addText(e, '광폭화!', '#c06aff', true, -80); SFX.play('warcry'); G.shake = Math.max(G.shake || 0, 0.6); hitStop(0.12);
-    for (let k = 0; k < 3; k++) G.delayed.push({ t: k * 0.25, fn: () => addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.6, color: '#6a2aa0', r: 2.5 + k }) });
-    spawnParticles(e.x, e.y, { n: 40, color: ['#1a0a24', '#3a1450', '#8a4ad0', '#000'], speed: 3.5, up: 5, size: 6, life: 1.2 });
-    heroFx({ type: 'darkburst', x: e.x, y: e.y, dur: 1.4, r: 3.2 }); heroFx({ type: 'flash', x: e.x, y: e.y, dur: 0.5, black: true });
-  }
+  // 광폭화 1페이즈 (2026-12-11 사용자): 동료가 다 쓰러지면 강제 연출 — 피해 무시, 무대 가운데로 천천히 걸어가 길게 변신 (괴성·흔들림)
+  if (!e.berserk && !e.cine && !heroPartyAlive() && G.enemies.some(o => o.party)) heroCineStart(e);
+  if (e.cine) { heroCineTick(e, dt); return; }
   if (e.bzUntil > T) return;                           // 광폭화 변신 중 (제자리)
   if (p.dead) return;
   for (const k in e.hcd) e.hcd[k] -= dt / cdm;
@@ -118,6 +110,71 @@ function heroStartRush(e, wind) {
   e.hcd.rush = R.cd; e.curAtk = 'dash'; e.windupMax = wind; e.windupT = wind; e.aim = { x: G.player.x, y: G.player.y }; e.atkFoe = G.player; e.atkSeq = (e.atkSeq || 0) + 1;
   e.act = { k: 'rush', wind, hitAt: T + wind, until: T + wind + R.dist / R.speed + 0.35 };
   heroAnim(e, 'rush', wind, wind); e.anim.windOnly = 4;
+}
+// ---------------- 광폭화 연출 (강제 이벤트) ----------------
+function heroCineStart(e) {
+  const T = G.time;
+  e.cine = { ph: 'walk', t0: T }; G.cine = e;
+  e.act = null; e.anim = null; e.guardT = 0; e.windupT = 0; e.curAtk = null; e.buffT = 0;
+  heroCleanse(e);
+  G.projectiles = G.projectiles.filter(q => q.team !== 'enemy');
+  G.hazards = (G.hazards || []).filter(h => h.bfire);
+  const p = G.player; p.moveTarget = null; p.target = null; p.lock = null;
+  addText(e, '……', '#c06aff', true, -80);
+  BGM.duck && BGM.duck(0.3);
+}
+function heroCineTick(e, dt) {
+  const T = G.time, C = e.cine, B = e.data.hero.berserk, p = G.player;
+  heroCleanse(e);
+  if (C.ph === 'walk') {
+    const cx = CFG.MAP_W / 2, cy = CFG.MAP_H / 2, d = norm(cx - e.x, cy - e.y);
+    e.face = faceFrom(cx - e.x, cy - e.y);
+    if (d.l > 0.12) { const st = Math.min(d.l, B.walk * dt); e.x += d.x * st; e.y += d.y * st; e.moving = true; }
+    else { e.moving = false; C.ph = 'roar'; C.t0 = T; e.face = faceFrom(p.x - e.x, p.y - e.y); heroAnim(e, 'berserk', B.anim); e.anim.bz = true; SFX.play('charge', 0.8); }
+    if (T - C.t0 > 6) { e.x = cx; e.y = cy; }                       // 막혀서 못 가면 가운데로
+    return;
+  }
+  const t = T - C.t0;
+  e.moving = false;
+  // 기 모으기: 바닥에서 검은 기운이 빨려 들어옴
+  if (t < B.roarAt && Math.random() < 0.6) {
+    const a = Math.random() * Math.PI * 2, r = 2.5 + Math.random() * 1.5;
+    spawnParticles(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, { n: 1, color: ['#14061e', '#5a2a8a', '#a060ff'], speed: 0.3, up: 1, size: 4, life: 0.6, toward: e });
+    G.shake = Math.max(G.shake || 0, 0.05 + 0.12 * t / B.roarAt);
+  }
+  if (!C.roared && t >= B.roarAt) {                                  // 괴성
+    C.roared = true; SFX.play('roar'); G.shake = Math.max(G.shake || 0, 0.45); hitStop(0.08);
+    addText(e, '크아아아아!!', '#c06aff', true, -95);
+    for (let k = 0; k < 4; k++) G.delayed.push({ t: k * 0.22, fn: () => { if (!e.dead) addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.7, color: '#7a2ad0', r: 2 + k * 1.2 }); } });
+    heroFx({ type: 'shock', x: e.x, y: e.y, dur: 0.7, r: 3.5, col: '150,80,255' });
+  }
+  if (t >= B.roarAt && t < B.climax) {                                // 포효하는 동안: 계속 흔들림 + 검은 불티가 솟음
+    G.shake = Math.max(G.shake || 0, 0.16 + 0.06 * Math.sin(T * 30));
+    if (Math.random() < 0.8) spawnParticles(e.x + (Math.random() - 0.5) * 1.4, e.y + (Math.random() - 0.5) * 1.4, { n: 2, color: ['#0a0210', '#3a1458', '#8a4ad0', '#c090ff'], speed: 1.2, up: 6, size: 5, life: 1.0 });
+    if (!C.ring2 && t > (B.roarAt + B.climax) / 2) { C.ring2 = true; SFX.play('quake', 0.6); heroFx({ type: 'shock', x: e.x, y: e.y, dur: 0.6, r: 2.8, col: '120,50,220' }); }
+  }
+  if (!C.burst && t >= B.climax) {                                    // 변신 폭발: 광폭화
+    C.burst = true; heroBerserkBurst(e);
+  }
+  if (t >= B.anim) { e.cine = null; if (G.cine === e) G.cine = null; e.anim = null; BGM.duck && BGM.duck(1); }
+}
+function heroBerserkBurst(e) {
+  const H = e.data.hero;
+  e.berserk = true; e.spd *= H.berserk.spd;
+  const heal = e.maxHp - e.hp; e.hp = e.maxHp; if (heal > 0) addText(e, '+' + Math.round(heal), '#c06aff', true, -50);   // 광폭화: HP 가득 (사용자)
+  addText(e, '광폭화!', '#c06aff', true, -80); SFX.play('warcry'); SFX.play('boom', 1); G.shake = Math.max(G.shake || 0, 0.8); hitStop(0.15);
+  for (let k = 0; k < 3; k++) G.delayed.push({ t: k * 0.25, fn: () => addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.6, color: '#6a2aa0', r: 2.5 + k }) });
+  spawnParticles(e.x, e.y, { n: 60, color: ['#1a0a24', '#3a1450', '#8a4ad0', '#000'], speed: 4, up: 6, size: 6, life: 1.3 });
+  heroFx({ type: 'darkburst', x: e.x, y: e.y, dur: 1.6, r: 3.8 }); heroFx({ type: 'flash', x: e.x, y: e.y, dur: 0.6, black: true });
+  heroFireLine(heroArcPts(e.x, e.y, 2.4, 0, Math.PI * 2, 18), e);
+}
+// 연출 중 화면 위아래 검은 띠 + 아래 이름 (DOM #cine, HUD를 덮음)
+function drawHeroCine() {
+  const e = G.cine, on = !!e && G.state === 'play';
+  const nm = on && e.cine && e.cine.ph === 'roar' && G.time - e.cine.t0 > 0.4 && G.time - e.cine.t0 < e.data.hero.berserk.anim - 0.4;
+  const b = document.body;
+  if (b.classList.contains('cine') !== on) b.classList.toggle('cine', on);
+  if (b.classList.contains('cine-name') !== nm) b.classList.toggle('cine-name', nm);
 }
 // 가드: 걸려 있던 지속 피해·약화를 모두 지움 (2026-12-11 사용자)
 function heroCleanse(e) {

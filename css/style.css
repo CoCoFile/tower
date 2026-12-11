@@ -643,3 +643,11 @@ button.mini { padding: 3px 10px; font-size: 13px; margin-left: 8px; }
 /* 레벨업 카드 번호 (키 1~4) */
 .pick-card.pick-row { position: relative; }
 .pick-key { position: absolute; left: 6px; top: 4px; font-size: 12px; font-weight: bold; color: #ffd23f; background: rgba(0,0,0,.55); border: 1px solid rgba(255,210,63,.5); border-radius: 4px; padding: 0 5px; line-height: 16px; }
+
+/* 용사 광폭화 연출: 위아래 검은 띠 (HUD를 덮음) */
+#cine { position: absolute; inset: 0; pointer-events: none; z-index: 9; }
+#cine .cbar { position: absolute; left: 0; right: 0; height: 0; background: #000; transition: height .7s ease; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#cine .top { top: 0; } #cine .bot { bottom: 0; }
+body.cine #cine .cbar { height: 86px; }
+#cine-name { color: #c99cff; font-weight: bold; font-size: 24px; letter-spacing: 3px; text-shadow: 0 0 14px #7a2ad0, 0 0 4px #000; opacity: 0; transition: opacity .6s; }
+body.cine-name #cine-name { opacity: 1; }

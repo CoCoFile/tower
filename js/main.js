@@ -33,6 +33,7 @@ const Game = {
   },
 
   setupFloor(n, quiet) {
+    G.cine = null; G.cineK = 0;
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
@@ -229,7 +230,8 @@ const Game = {
     Input.update();
     if (G.state === 'play') {
       const p = G.player;
-      if (!playerCommon(p, dt)) {
+      if (G.cine) { p.moveTarget = null; p.moving = false; p.invulnT = Math.max(p.invulnT || 0, 0.1); p.blocking = false; }   // 용사 광폭화 연출: 조작·공격 불가
+      else if (!playerCommon(p, dt)) {
         // 오토여도 조이스틱·WASD·클릭/터치·막기·회피를 누르는 동안은 직접 조작, 떼면 0.4초 뒤 다시 오토
         if (G.mode !== 'manual' && Input.manualHeld()) G.manualT = 0.4;
         if (G.manualT > 0) G.manualT -= dt;
