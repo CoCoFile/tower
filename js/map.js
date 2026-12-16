@@ -16,20 +16,21 @@ const GRASS_LAYOUT = { 1: 'meadow', 2: 'grove', 3: 'rocky', 4: 'stream', 5: 'bos
                        26: 'shadowmarsh', 27: 'mistreeds', 28: 'drowned', 29: 'deepmire', 30: 'hunterlair',
                        31: 'mossgarden', 32: 'fernbog', 33: 'rootwood', 34: 'glowmire', 35: 'grovelair',
                        36: 'oldtemple', 37: 'bonemarsh', 38: 'fogfen', 39: 'warpath', 40: 'herolair',
-                       41: 'pinewood', 42: 'pinerocks', 43: 'pinegrove', 44: 'cultpath', 45: 'wolflair' };   // 41~45 늑대 교단의 밤숲   // 36~39 사냥꾼, 40 용사 파티   // 31~35 드루이드   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
+                       41: 'nave', 42: 'crypt', 43: 'altarhall', 44: 'sanctum', 45: 'wolflair' };   // 41~44 늑대 교단 신전   // 41~45 늑대 교단의 밤숲   // 36~39 사냥꾼, 40 용사 파티   // 31~35 드루이드   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
 const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 언덕', stream: '시냇가', boss: '고블린 제단',
                       tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴', warcamp: '고블린 전쟁 진영', throne: '고블린 킹의 알현실',
                       marsh: '늪지 정원 — 물가', reeds: '갈대밭', deadwood: '죽은 나무 숲', bog: '깊은 수렁', swamplair: '가라앉은 사당 — 암살자의 늪',
                       shadowmarsh: '그림자 늪', mistreeds: '안개 갈대숲', drowned: '가라앉은 숲', deepmire: '검은 수렁', hunterlair: '사냥꾼의 사냥터',
                       mossgarden: '이끼 정원', fernbog: '고사리 늪', rootwood: '뿌리 숲', glowmire: '반딧불 수렁', grovelair: '달의 성소 — 대드루이드',
                       oldtemple: '낡은 신전 터', bonemarsh: '뼈의 늪', fogfen: '짙은 안개 습지', warpath: '용사의 길', herolair: '용사의 결투장',
-                      pinewood: '밤의 침엽수림', pinerocks: '바위 비탈', pinegrove: '빽빽한 전나무숲', cultpath: '교단의 사냥길', wolflair: '사슬의 공터 — 늑대인간 광전사' };
+                      nave: '교단 신전 — 기둥 회랑', crypt: '교단 신전 — 뼈의 납골당', altarhall: '교단 신전 — 번제의 제단', sanctum: '교단 신전 — 늑대신의 성소', pinewood: '밤의 침엽수림', pinerocks: '바위 비탈', pinegrove: '빽빽한 전나무숲', cultpath: '교단의 사냥길', wolflair: '사슬의 공터 — 늑대인간 광전사' };
 // 장애물 종류: r = 부딪힘 반경(칸)
 const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
                stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 },
                pillar: { r: 0.42 }, brazier: { r: 0.32 }, treasure: { r: 0.5 }, goldmound: { r: 0.9 },   // 그림은 크지만 부딪힘은 작게 (계단 가는 길에 끼던 문제)     // 알현실(20층)
                deadtree: { r: 0.4 }, reeds: { r: 0.3 }, mossrock: { r: 0.4 }, stake: { r: 0.16 },
                runestone: { r: 0.36 }, rockpillar: { r: 0.55 }, tent: { r: 0.75 }, wardrum: { r: 0.45 }, banner: { r: 0.22 }, lantern: { r: 0.3 }, ruinpillar: { r: 0.42 },   // 보스 전장
+               tpillar: { r: 0.42 }, tbrazier: { r: 0.32 }, altar: { r: 0.55 }, wolfstatue: { r: 0.45 }, candles: { r: 0.2 },   // 41~44 교단 신전
                barricade: { r: 0.5 }, trophy: { r: 0.25 }, moonstone: { r: 0.42 } };      // 늪지(21~25층)
 
 // 20층: 고블린 킹의 알현실 — 킹은 왼쪽 뒤 벽(x=0) 가운데 왕좌에서 오른쪽 아래(+x, 그림이 바라보는 쪽)를 봄.
@@ -219,6 +220,14 @@ function genFloorMap(n) {
     ringOf('lantern', 6, 2.9, 0.26, 1); ringOf('ruinpillar', 3, 4.6, 1.2, 1);   // 가라앉은 사당: 돌 등롱 + 부서진 기둥
     scatter('deadtree', 4); scatter('reeds', 9); scatter('mossrock', 2); scatter('stump', 2);   // 죽은 나무·바위는 섬에만, 갈대는 물속에도
   }
+  else if (layout === 'nave') {                                            // 기둥 회랑: 길 양옆으로 기둥이 줄지어 섬
+    for (let k = 1; k <= 7; k++) { const p = path[Math.round(k / 8 * (path.length - 1))], q = path[Math.min(path.length - 1, Math.round(k / 8 * (path.length - 1)) + 1)], d = norm(q.x - p.x, q.y - p.y);
+      for (const sd of [-1, 1]) place(k % 3 === 2 ? 'tbrazier' : 'tpillar', p.x - d.y * 2.1 * sd, p.y + d.x * 2.1 * sd); }
+    scatter('candles', 4); scatter('bones', 2);
+  }
+  else if (layout === 'crypt') { scatter('bones', 6); scatter('candles', 5); scatter('tpillar', 3); scatter('wolfstatue', 2); scatter('tbrazier', 2); }
+  else if (layout === 'altarhall') { scatter('altar', 2); scatter('tbrazier', 3); scatter('tpillar', 4); scatter('candles', 5); scatter('bones', 2); }
+  else if (layout === 'sanctum') { scatter('wolfstatue', 4); scatter('tbrazier', 4); scatter('tpillar', 3); scatter('candles', 4); scatter('bones', 2); }
   else if (layout === 'pinewood') { scatter('tree', 7); scatter('rock', 2); scatter('stump', 2); }   // 41~45 밤숲 (임시: 초원 나무·바위)
   else if (layout === 'pinerocks') { scatter('bigrock', 3); scatter('rock', 3); scatter('tree', 4); }
   else if (layout === 'pinegrove') { for (let g = 0; g < 3; g++) { const cx = 2.5 + rnd() * (W - 5), cy = 2.5 + rnd() * (H - 5); cluster('tree', 4, cx, cy, 3.6); } scatter('stump', 2); }
@@ -235,7 +244,8 @@ function genFloorMap(n) {
 
   const dry = 0;
   // 동굴 횃불 위치 (뒤쪽 벽을 따라)
-  const torches = theme === 'cave' ? [0.2, 0.45, 0.7, 0.92].flatMap(q => [{ x: q * W, y: -0.15 }, { x: -0.15, y: q * H }]) : [];
+  const torches = theme === 'cave' ? [0.2, 0.45, 0.7, 0.92].flatMap(q => [{ x: q * W, y: -0.15 }, { x: -0.15, y: q * H }])
+    : theme === 'temple' ? [0.18, 0.5, 0.82].flatMap(q => [{ x: q * W, y: -0.15, red: true }, { x: -0.15, y: q * H, red: true }]) : [];   // 신전: 벽 횃불은 핏빛 불꽃
   return { layout, arena: ARENA_OF[layout] || null, shape, theme, torches, stairs, name: LAYOUT_NAME[layout], path, pathDist, stream, streamDist, flowerPatches, obstacles, clearing, dry, pools, poolAt, seed: 1234 + n * 977 };
 }
 

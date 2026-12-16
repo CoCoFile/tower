@@ -22,6 +22,7 @@ const Render = {
     if (G.map && G.map.layout === 'throne') { this.buildThroneFloor(c); done(); return; }
     if (TH0 === 'cave') { this.buildCaveFloor(c); done(); return; }
     if (TH0 === 'swamp') { this.buildSwampFloor(c); done(); return; }
+    if (TH0 === 'temple') { this.buildTempleFloor(c); done(); return; }
     const tint = ['#3b3f36', '#363a31', '#3f3a33', '#34382f', '#3d3d38'][(G.floor - 1) % 5];
 
     // 바닥 두께(앞면)
@@ -58,7 +59,7 @@ const Render = {
   frame() {
     const ctx = this.ctx;
     const TH_ = (G.rescue && G.rescue.theme) || FLOOR_THEME(G.floor);
-    ctx.fillStyle = TH_ === 'grass' ? '#142016' : TH_ === 'cave' ? '#0a0908' : TH_ === 'swamp' ? '#0e1612' : '#121212';   // 늪: 짙은 녹색   // 초원: 짙은 숲 / 동굴: 거의 검정
+    ctx.fillStyle = TH_ === 'grass' ? '#142016' : TH_ === 'cave' ? '#0a0908' : TH_ === 'swamp' ? '#0e1612' : TH_ === 'temple' ? '#09070a' : '#121212';   // 늪: 짙은 녹색   // 초원: 짙은 숲 / 동굴: 거의 검정
     ctx.fillRect(0, 0, this.W, this.H);
     ctx.save();
     if (G.shake > 0) ctx.translate(rand(-4, 4) * G.shake / 0.18, rand(-3, 3) * G.shake / 0.18);
@@ -94,7 +95,7 @@ const Render = {
     for (const e of G.effects) if (!e.ground) this.drawEffect(e);
     drawParticles(ctx);
     this.drawTorches();
-    if (TH_ === 'cave') this.drawDarkness();
+    if (TH_ === 'cave' || TH_ === 'temple') this.drawDarkness();   // 신전도 어둡게 (화로·촛불·횃불 둘레만 밝음)
     if (TH_ === 'swamp') this.drawSwampMist();
     if (G.floor > 40 && !G.rescue && TH_ === 'grass') this.drawNight();   // 41~45층 밤숲
     drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
@@ -116,11 +117,11 @@ const Render = {
       const s = t.sx !== undefined ? { x: t.sx, y: t.sy } : (() => { const q = ISO.toScreen(t.x, t.y); return { x: q.x, y: q.y - 60 }; })();
       const fl = 0.94 + 0.04 * Math.sin(G.time * 2.2 + i * 2.3) + 0.02 * Math.sin(G.time * 4.7 + i);   // 느리고 은은하게 일렁임
       const glow = ctx.createRadialGradient(s.x, s.y - 8, 2, s.x, s.y - 8, 60);
-      glow.addColorStop(0, 'rgba(255,170,70,0.45)'); glow.addColorStop(1, 'rgba(255,120,40,0)');
+      glow.addColorStop(0, t.red ? 'rgba(220,50,50,0.42)' : 'rgba(255,170,70,0.45)'); glow.addColorStop(1, t.red ? 'rgba(160,20,30,0)' : 'rgba(255,120,40,0)');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(s.x, s.y - 8, 60, 0, Math.PI * 2); ctx.fill();   // 빛 범위는 고정
       ctx.fillStyle = '#4a2e1a'; ctx.fillRect(s.x - 2, s.y - 4, 4, 16);
-      ctx.fillStyle = '#ff7a2a'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 10, 5 * fl, 9 * fl, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 8, 2.5, 5 * fl, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = t.red ? '#c8242a' : '#ff7a2a'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 10, 5 * fl, 9 * fl, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = t.red ? '#ff9a7a' : '#ffe08a'; ctx.beginPath(); ctx.ellipse(s.x, s.y - 8, 2.5, 5 * fl, 0, 0, Math.PI * 2); ctx.fill();
     }
   },
   // 동굴 어둠: 플레이어 주변·횃불 주변만 밝음
@@ -143,7 +144,8 @@ const Render = {
     const d = this.darkCv.getContext('2d');
     d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.W, this.H);
     const throneRoom = G.map && G.map.layout === 'throne';
-    d.fillStyle = throneRoom || (G.map && G.map.arena) ? 'rgba(8,4,10,0.5)' : 'rgba(5,4,10,0.62)';   // 보스 전장은 덜 어둡게 (장판이 보이게) d.fillRect(0, 0, this.W, this.H);
+    const temple = G.map && G.map.theme === 'temple';
+    d.fillStyle = temple ? 'rgba(10,3,6,0.6)' : throneRoom || (G.map && G.map.arena) ? 'rgba(8,4,10,0.5)' : 'rgba(5,4,10,0.62)';   // 보스 전장은 덜 어둡게 (장판이 보이게) d.fillRect(0, 0, this.W, this.H);
     d.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, r * 0.2, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, Math.PI * 2); d.fill(); };
     const ps = ISO.toScreen(p.x, p.y); hole(ps.x, ps.y - 30, 290, 1);
@@ -154,6 +156,10 @@ const Render = {
       for (const o of G.map.obstacles) if (o.type === 'treasure') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 15, o.shakeT > 0 ? 140 : 80, 0.6); }   // 보물 더미 (금화 폭탄 직전엔 환하게)
       for (const h of G.hazards || []) if (h.coin) { const q = ISO.toScreen(h.x, h.y); hole(q.x, q.y, 90, 0.7); }
       const q = ISO.toScreen(G.map.throne.x, G.map.throne.y); hole(q.x, q.y - 70, 200, 0.6);
+    }
+    if (temple) for (const o of G.map.obstacles) {                     // 신전: 화로·촛불·제단 둘레만 밝음
+      const q = ISO.toScreen(o.x, o.y);
+      if (o.type === 'tbrazier') hole(q.x, q.y - 35, 190, 0.85); else if (o.type === 'candles') hole(q.x, q.y - 10, 85, 0.6); else if (o.type === 'altar') hole(q.x, q.y - 20, 110, 0.6);
     }
     for (const f of G.firePatches) { const q = ISO.toScreen(f.x, f.y); hole(q.x, q.y, 90 * f.r, 0.7); }   // 용암도 빛남
     for (const m of p.minions || []) if (!m.dead) { const q = ISO.toScreen(m.x, m.y); hole(q.x, q.y - 20, 70, 0.5); }   // 망자는 은은히 빛남
@@ -336,7 +342,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '숲으로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '신전으로 ▲' : G.floor === 44 ? '사슬의 공터로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임
