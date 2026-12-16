@@ -713,7 +713,7 @@ const Render = {
     for (const c of G.clouds || []) this.drawPoisonCloud(c);
     this.drawGround();
     Rescue.drawCircle(ctx);                           // 봉인된 방: 바닥 마법진·사슬
-    drawSheds(ctx);                                    // 뱀 무희 탈피 허물
+    drawDancerGround(ctx);                             // 뱀 무희 꽃잎 춤 꽃 문양·탈피 허물
     drawInkFog(ctx, 'under');                          // 묵향 먹 안개 (바닥)
     drawChillAura(ctx);                                // 한기 오라 (바닥)
     for (const e of G.effects) if (e.ground) this.drawEffect(e);   // 바닥 이펙트 (먹 폭발·먹 획): 캐릭터 아래
@@ -739,7 +739,7 @@ const Render = {
     drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
     drawEclipse(ctx);                                             // 용사 2페이즈: 일식 (화면 어둡게 + 검은 태양)
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
-    if (G.player && G.player.petalT > 0) drawPetalAura(ctx, G.player);    // 뱀 무희 꽃잎 바람 (유닛 위)
+    drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
     drawHeroCine();                                               // 용사 광폭화 연출: 위아래 검은 띠
@@ -1378,8 +1378,8 @@ const Render = {
     const ctx = this.ctx, k = e.t / e.max, s = ISO.toScreen(e.x, e.y);
     ctx.save();
     if (drawVfxEffect(ctx, e, k, s)) { ctx.restore(); return; }
-    if (e.type === 'gust') { drawGustFx(ctx, e, k, s); ctx.restore(); return; }
-    if (drawInkFx(ctx, e, k, s)) { ctx.restore(); return; }   // 쥐 전사 먹 기술   // 뱀 무희 돌풍
+    if (drawDancerFx(ctx, e, k, s)) { ctx.restore(); return; }   // 뱀 무희 꽃 이펙트 (돌풍·꽃·꽃잎 베기)
+    if (drawInkFx(ctx, e, k, s)) { ctx.restore(); return; }   // 쥐 전사 먹 기술
     if (e.type === 'rainarrow') {                         // 공중 폭격 화살: 위에서 꽂힘
       const y0 = s.y - 170 * (1 - k), tilt = 12;
       ctx.strokeStyle = '#e8dcb8'; ctx.lineWidth = 2;

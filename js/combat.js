@@ -228,7 +228,8 @@ function projectileImpact(p, unit) {
     }
   } else if (unit) {
     applyHit(p.src, unit, p.mult, Object.assign({ critBonus: p.critBonus }, p.hitOpt));
-    addEffect({ type: 'spark', x: p.x, y: p.y, max: 0.2, color: p.color, r: 0.3 });
+    if (p.kind === 'wind' && typeof windBladeHit === 'function') windBladeHit(p);   // 뱀 무희: 꽃이 피고 흩어짐
+    else addEffect({ type: 'spark', x: p.x, y: p.y, max: 0.2, color: p.color, r: 0.3 });
   }
 }
 
