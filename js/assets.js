@@ -21,6 +21,8 @@ const SPRITE_FILES = {
   lizard_hunter: 'assets/units/lizard_hunter/base.png',
   lizard_hero: 'assets/units/lizard_hero/base.png',
   wolf_berserker_boss: 'assets/units/wolf_berserker_boss/base.png',
+  wolf_cultist: 'assets/units/wolf_cultist/base.png',
+  wolf_horror: 'assets/units/wolf_horror/base.png',
   snake_dancer: 'assets/units/snake_dancer/base.png',
   snake_shed: 'assets/units/snake_dancer/shed.png',
   frost_knight: 'assets/units/frost_knight/base.png',   // 서리 기사 (망자의 서리 왕관, 원본 art/units/서리기사/, 처리 /tmp/fk_proc.py: 초록 빼고 몸 키 230px)
@@ -107,6 +109,21 @@ const SPRITE_ANIMS = {
     rush: { file: 'assets/units/wolf_berserker_boss/rush.png', frames: 15, windup: 2, dur: 1.0, pad: 43 },   // 돌진 할퀴기: 웅크림 → 달려들어 바닥 내리치기. 몸이 시트 안에서 앞으로 약 110px 감 (원본 run_attack.gif, 초록 배경)
     howl: { file: 'assets/units/wolf_berserker_boss/howl.png', frames: 15, dur: 1.5, pad: 2 },   // 하울링: 고개 젖히고 울부짖음, 눈에서 붉은 빛 (원본 하울링.gif, 초록 배경)
   },
+  wolf_cultist: {   // 41층~ 늑대인간 광신도 (원본 art/units/늑대인간 광신도/, 도트화 2px·공용 96색 /home/claude/mobs/run.py, 몸 키 150px)
+    walk: { file: 'assets/units/wolf_cultist/walk.png', frames: 15, fps: 10, pad: 2 },
+    attack: { file: 'assets/units/wolf_cultist/attack.png', frames: 5, windup: 2, dur: 0.5, pad: 1 },   // 단검 찌르기
+    sacrifice: { file: 'assets/units/wolf_cultist/sacrifice.png', frames: 6, dur: 1.2, pad: 2 },   // 번제: 단검으로 자기 몸을 찔러 터짐 → 망토만 남음
+  },
+  wolf_horror: {   // 광신도가 변한 괴생명체 (원본 art/units/괴생명체1/, 시트마다 첫 장 기준 몸 키 230px로 맞춤)
+    walk: { file: 'assets/units/wolf_horror/walk.png', frames: 6, fps: 6, pad: 1 },
+    attack: { file: 'assets/units/wolf_horror/attack.png', frames: 6, windup: 2, dur: 0.6, pad: 0 },   // 단검 베기
+    bite: { file: 'assets/units/wolf_horror/bite.png', frames: 6, windup: 2, dur: 0.6, pad: 1 },   // 물기
+    spawn: { file: 'assets/units/wolf_horror/spawn.png', frames: 6, dur: 1.0, pad: 16 },   // 소환: 바닥 피웅덩이에서 기어 나옴
+    lunge: { file: 'assets/units/wolf_horror/lunge.png', frames: 6, windup: 2, dur: 0.7, pad: 4 },   // 이동공격: 달려들며 베기 (제자리 그림이라 이동은 코드로)
+    explode: { file: 'assets/units/wolf_horror/explode.png', frames: 6, windup: 3, dur: 1.0, pad: 1 },   // 자폭: 배 부풀어 터짐
+    bind: { file: 'assets/units/wolf_horror/bind.png', frames: 5, windup: 2, dur: 0.8, pad: 1 },   // 촉수 묶기: 입에서 촉수 뻗어 감기 (원본 5번째 장 뺌)
+    tentacle: { file: 'assets/units/wolf_horror/tentacle.png', frames: 5, windup: 1, dur: 0.6, pad: 1 },   // 촉수팔 휘두르기 (원본 2번째 장 뺌)
+  },
   lizard_hunter: {   // 36층~ 일반 몹 (원본 art/units/lizard_hunter/ 6장 시트, 처리 /home/claude/hero/proc.py)
     walk: { file: 'assets/units/lizard_hunter/walk.png', frames: 6, fps: 9, pad: 6 },
     attack: { file: 'assets/units/lizard_hunter/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 6 },
@@ -189,7 +206,7 @@ const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_her
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 100, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

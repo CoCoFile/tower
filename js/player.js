@@ -476,6 +476,7 @@ function dodgeStatBase(p, key) {
 
 function doDodge(p, dx, dy) {
   if (p.stunT > 0) return false;
+  if (p.bindLockT > G.time) { if (!(p.bindTxtT > G.time)) { addText(p, '촉수가 조여 온다!', '#d05a8a', false, -50); p.bindTxtT = G.time + 0.5; } return false; }   // 괴생명체 촉수: 묶인 직후엔 못 구름 (cult.js)
   if (p.skillLockT > 0 || p.castT > 0) { if (!(p.dodgeCd > 0)) p.queuedDodge = { x: dx, y: dy, t: 0.4 }; return false; }   // 스킬 모션은 안 끊음 → 끝나면 바로 구름
   if (p.dodgeCd > 0) return false;
   let d = norm(dx, dy);
@@ -694,7 +695,7 @@ function lockOf(p) {
 function nearestEnemy(p, maxR) {
   let best = null, bd = maxR;
   for (const e of G.enemies) {
-    if (e.dead || e.submerged || e.hidden) continue;
+    if (e.dead || e.submerged || e.hidden || e.cultInv) continue;
     const d = dist(p, e);
     if (d <= bd) { bd = d; best = e; }
   }

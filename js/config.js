@@ -420,6 +420,29 @@ const ENEMIES = {
     exp: 45, attackType: 'melee',
     stealth: { first: 3, cd: 9, fade: 0.6, hide: 1.6, appear: 0.3, spd: 1.8, windup: 0.35, r: 1.5, mult: 1.6, kb: 0.5, min: 0 },
   },
+  // 41~44층: 늑대인간 광신도 (cult.js) — 단검 찌르기만 하는 몹. 쓰러질 때가 되면 죽지 않고 무조건 번제 의식(무적, sacDur초) → 그 자리에서 괴생명체가 기어 나옴
+  wolf_cultist: {
+    name: '늑대인간 광신도', icon: '신', color: '#8a1a1a', size: 0.95,
+    hp: 80, atk: 10, def: 8, spd: 2.4, atkSpd: 0.7, range: 1.3, windup: 0.45,
+    exp: 30, attackType: 'melee',
+    cultist: { sacDur: 1.2, into: 'wolf_horror' },
+  },
+  // 광신도가 번제로 부르는 괴생명체 (cult.js) — 하나하나 중간 보스급. 층마다 광신도 수 = 괴생명체 수(3~6)
+  //  r·w·len은 바닥 예고 크기, 실제 판정은 hit(0.9)배. 초 단위
+  wolf_horror: {
+    name: '괴생명체', icon: '괴', color: '#5a1a3a', size: 1.35, spawnDur: 1.0,
+    hp: 420, atk: 15, def: 14, spd: 2.3, atkSpd: 0.8, range: 1.7, windup: 0.55,
+    exp: 160, attackType: 'melee',
+    horror: {
+      hit: 0.9,
+      claw:  { cd: 1.5, windup: 0.55, rec: 0.4, r: 1.8, arc: 110, mult: 1.0 },                     // 평타: 촉수팔 할퀴기 (앞 부채꼴)
+      bite:  { first: 3, cd: 6, windup: 0.6, rec: 0.45, r: 1.4, arc: 70, mult: 1.6, heal: 0.05 },   // 물기: 좁고 세게, 맞히면 최대 HP 5% 회복
+      lunge: { first: 3, cd: 7, min: 3, max: 6.5, windup: 0.7, dist: 4.5, speed: 11, w: 0.6, rec: 0.35, mult: 1.3 },   // 달려들며 베기: 띠 예고 → 돌진 (막히면 멈춤)
+      stab:  { first: 2, cd: 5, min: 1.6, max: 4.2, windup: 0.6, rec: 0.35, len: 4.2, w: 0.4, mult: 1.2 },          // 촉수 찌르기: 직선
+      bind:  { first: 5, cd: 12, gap: 8, min: 2, max: 5.5, windup: 0.8, len: 5.5, speed: 18, w: 0.45, mult: 0.5, dur: 2.4, lock: 1.0 },   // 촉수 묶기: 맞으면 dur초 못 움직임, 처음 lock초는 구르기도 못 함 (그 뒤 구르면 풀림). gap = 괴생명체 전체에서 묶기 사이 최소 간격
+      boom:  { call: 2, callR: 9, chase: 4, spdMul: 1.7, near: 1.3, windup: 1.0, r: 2.0, mult: 2.2, low: 0.2 },    // 자폭: 묶이면 가까운 call마리가 chase초 동안 달려와 붙으면 부풀어 터짐. HP low 이하면 붙었을 때 스스로
+    },
+  },
   // 45층 보스: 늑대인간 광전사 (wolf.js) — 1페이즈 불꽃 베기·사슬 채찍(끌어당김) → HP 50% 포효·광폭화 → 2페이즈 돌진 할퀴기·도약 내려찍기(용암 균열)·사슬 회전
   //  수치는 전부 아래 wolf 안에서 조정. r·w는 바닥 예고 크기, 실제 판정은 hit(0.9)배로 조금 작게. 초 단위. 2페이즈는 cdMul·windMul로 빨라짐
   wolf_berserker_boss: {
@@ -541,11 +564,11 @@ const FLOORS = [
   { n: 39, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 2], ['lizard_hunter', 2], ['lizard_druid', 1]] },
   // 40층 보스: 리자드맨 용사 + 용사 파티(앞 보스 3명, 약하게 — 소환 없음). 잡몹 없음
   { n: 40, boss: true, party: { hp: 0.3, atk: 0.5 }, spawns: [['lizard_hero', 1], ['lizard_assassin_boss', 1], ['lizard_hunter_boss', 1], ['lizard_druid_boss', 1]] },
-  // 41~45층: 늑대 교단의 밤숲 (2026-12-16). 늑대 일반 몹이 나오기 전까지 41~44층은 임시로 리자드맨 몹
-  { n: 41, spawns: [['lizard_spear', 3], ['lizard_assassin', 2], ['lizard_hunter', 2]] },
-  { n: 42, spawns: [['lizard_spear', 4], ['lizard_assassin', 2], ['lizard_hunter', 2]] },
-  { n: 43, spawns: [['lizard_spear', 4], ['lizard_assassin', 2], ['lizard_hunter', 2], ['lizard_druid', 1]] },
-  { n: 44, spawns: [['lizard_spear', 4], ['lizard_assassin', 3], ['lizard_hunter', 2], ['lizard_druid', 1]] },
+  // 41~44층: 늑대 교단의 밤숲 — 늑대인간 광신도만 (쓰러지면 번제 → 괴생명체). 잡몹 대신 중간 보스급 괴생명체 3~6마리
+  { n: 41, spawns: [['wolf_cultist', 3]] },
+  { n: 42, spawns: [['wolf_cultist', 4]] },
+  { n: 43, spawns: [['wolf_cultist', 5]] },
+  { n: 44, spawns: [['wolf_cultist', 6]] },
   { n: 45, boss: true, spawns: [['wolf_berserker_boss', 1]] },   // 45층 보스: 늑대인간 광전사 (wolf.js)
 ];
 

@@ -100,7 +100,8 @@ const Render = {
     drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
     drawEclipse(ctx);                                             // 용사 2페이즈: 일식 (화면 어둡게 + 검은 태양)
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
-    drawWolfTop(ctx);                                             // 늑대인간 광전사: 사슬·포효 비네트
+    drawWolfTop(ctx);
+    drawCultTop(ctx);                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
     drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
@@ -199,9 +200,10 @@ const Render = {
     for (const e of G.enemies) if (e.data.boss && !e.dead && !e.submerged && !e.hidden && !e.data.totem) drawBossAura(ctx, e);   // 보스 발밑 기운
     drawArenaGround(ctx);                                         // 보스 전장 기믹 예고
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
-    drawWolfGround(ctx);                                          // 45층 늑대인간 광전사: 예고·용암 균열
+    drawWolfGround(ctx);
+    drawCultGround(ctx);                                          // 41~44층 번제 원·괴생명체 예고                                          // 45층 늑대인간 광전사: 예고·용암 균열
     for (const e of G.enemies) {
-      if (e.dead || e.windupT <= 0 || e.data.wolf) continue;   // 늑대인간 광전사 예고는 wolf.js
+      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror) continue;   // 늑대인간 광전사 예고는 wolf.js
       const k = 1 - e.windupT / e.windupMax;
       if (e.data.kingAI) {                                       // 고블린 킹: 위엄만 바닥 원 (낙인·호령은 지팡이 드는 동작으로 예고)
         if (e.curAtk === 'majesty') {
@@ -488,7 +490,7 @@ const Render = {
     if (e.type === 'sheet') {                            // 스프라이트 시트 1회 재생 (토템 부서짐 등)
       const a = SPRITE_ANIMS[e.kind][e.anim], im = SPRITES[e.kind + '_' + e.anim], still = SPRITES[e.kind];
       const sw = im.width / a.frames, scale = (SPRITE_H[e.kind] || 64) / (still ? still.height : im.height);
-      const f = Math.min(a.frames - 1, Math.floor(k * a.frames));
+      const f0 = e.from || 0, f = Math.min(a.frames - 1, f0 + Math.floor(k * (a.frames - f0)));   // from: 그 장부터 재생 (괴생명체 자폭 뒷부분)
       ctx.translate(s.x + (SPRITE_SHIFT[e.kind] || 0) * (SPRITE_H[e.kind] || 64) * (e.face < 0 ? -1 : 1), s.y + (SPRITE_SINK[e.kind] || 0) * (SPRITE_H[e.kind] || 64)); if (e.face < 0) ctx.scale(-1, 1);
       ctx.drawImage(im, f * sw, 0, sw, im.height, -sw * scale / 2, -im.height * scale, sw * scale, im.height * scale);
       ctx.restore(); return;
