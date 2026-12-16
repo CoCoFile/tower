@@ -37,7 +37,7 @@ const Game = {
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
-    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0);
+    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0);
     G.stairs = null; G.shopDone = false; G.rescue = null; G.sheds = []; G.inkPuffs = [];
     const p = G.player;
     p.lastUsed = false; Ach.watch();
@@ -97,7 +97,7 @@ const Game = {
     }
     G.stairs = G.map && G.map.stairs ? { x: G.map.stairs.x, y: G.map.stairs.y } : { x: 1.5, y: 1.5 };
     SFX.play('clear');
-    HUD.banner('CLEAR!', G.floor >= FLOORS.length ? (Rescue.avail() ? '봉인된 방이 열렸다' : '탈출구가 열렸다') : '계단이 나타났다');
+    HUD.banner('CLEAR!', G.floor === 40 && Rescue.avail() ? '봉인된 방이 열렸다' : G.floor >= FLOORS.length ? '탈출구가 열렸다' : '계단이 나타났다');
   },
 
   victory(title) {
@@ -108,11 +108,8 @@ const Game = {
   },
 
   nextFloor() {
-    if (G.floor >= FLOORS.length) {
-      if (Rescue.avail()) { Rescue.enter(); return; }  // 40층 첫 돌파: 봉인된 방(뱀의 영웅)
-      this.victory();
-      return;
-    }
+    if (G.floor === 40 && Rescue.avail()) { Rescue.enter(); return; }   // 40층 첫 돌파: 봉인된 방(뱀의 영웅) → 구하면 41층으로 (2026-12-16)
+    if (G.floor >= FLOORS.length) { this.victory(); return; }
     const cf = FLOORS[G.floor - 1];
     if (cf && cf.boss && !G.shopDone && Story.on('shop') && Shop.avail(false).length) { ShopUI.open(); return; }   // 보스 잡고 다음 구역: 보급 상점
     G.state = 'transition'; SFX.play('stairs');
@@ -246,6 +243,7 @@ const Game = {
       Rescue.update(dt);                               // 봉인된 방: 마법진 연출                        // 알현실: 보물 더미 금화 폭탄
       updateArena(dt);                                 // 보스 전장 기믹 (5·10·15·25·30·35층)
       updateHeroFx(dt);                                // 40층 용사: 검은 불길·검은 화상
+      updateWolfLava(dt);                              // 45층 늑대인간 광전사: 용암 균열
       updateTraps(dt);
       resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem && !e.data.fixed) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
       updateAccessory(p, dt);

@@ -7,7 +7,7 @@ function findThreat(p) {
   let best = null;
   const bk = b => b.pr !== undefined ? b.pr : b.eta;   // 보스 전장 기믹은 '남은 시간 - 가는 데 걸리는 시간'으로 비교
   for (const e of G.enemies) {
-    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee' || e.stunT > 0 || e.frozenT > 0) continue;
+    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee' || e.stunT > 0 || e.frozenT > 0 || e.data.wolf) continue;   // 늑대인간 광전사는 아래 wolfThreat
     if (e.atkFoe && e.atkFoe.team === 'minion' && !e.data.attacks) continue;   // 망자를 노리는 공격은 무시
     if (dist(e, p) <= e.range + 0.6) {
       if (!best || e.windupT < bk(best)) best = { kind: 'melee', src: e, eta: e.windupT };
@@ -30,6 +30,11 @@ function findThreat(p) {
     const eta = h.until - G.time;
     if (eta <= 0) continue;
     if (!best || eta < bk(best)) best = { kind: 'aoe', src: h, eta };
+  }
+  for (const e of G.enemies) {                         // 늑대인간 광전사: 부채꼴·직선·띠 = 근접처럼, 착지 원·사슬 회전 = 걸어서 빠짐
+    if (!e.data.wolf) continue;
+    const th = wolfThreat(e, p);
+    if (th && (!best || th.eta < bk(best))) best = th;
   }
   for (const e of G.enemies) {                         // 대드루이드 달빛 폭발 (근접처럼 막기·구르기)
     if (e.dead || !e.data.druid || !(e.windupT > 0) || e.curAtk !== 'nova') continue;
@@ -263,6 +268,7 @@ function autoControl(p, dt) {
 // 기절·빙결로 공격 예고가 끊김
 function cancelWindup(e) {
   if (e.data && e.data.hero && (e.act || e.guardT > 0)) { e.act = null; e.anim = null; e.guardT = 0; }   // 용사: 기절·빙결이면 하던 기술 끊김
+  if (e.data && e.data.wolf) wolfCancel(e);            // 늑대인간 광전사: 하던 기술 끊김 (포효는 안 끊김)
   if (!(e.windupT > 0)) return;
   e.windupT = 0; e.curAtk = null; e.aim = null;
   e.atkCd = Math.max(e.atkCd, 0.4);
@@ -295,6 +301,7 @@ function updateEnemy(e, dt) {
   if (e.lungeT > 0) { updateLunge(e, dt); return; }   // 창병 돌진 중
   if (e.chanT > 0) { e.chanT -= dt; if (e.stunT > 0) e.chanT = 0; return; }   // 보스 전장 기믹 시전 중 (제자리)
   if (e.stunT > 0) { cancelWindup(e); return; }
+  if (e.data.wolf) { updateWolf(e, dt); return; }       // 45층 늑대인간 광전사 (wolf.js)
   if (e.data.hero) { updateHero(e, dt); return; }       // 40층 용사 (hero.js)        // 기절하면 공격 예고가 끊김 (예고가 멈춘 채 남아 오토가 계속 막기만 하던 문제)
   if (e.rootT > 0) e.rootT -= dt;
   const p = G.player;

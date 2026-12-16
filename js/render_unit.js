@@ -105,7 +105,8 @@ Object.assign(Render, {
     if (ha) {                                                                 // 용사: 기술마다 따로 시트 (예고 → 발동)
       const a = anims[ha.key], im = SPRITES[u.kind + '_' + ha.key], n = a.frames, t = G.time - ha.t0;
       let f;
-      if (ha.loop) f = Math.floor(t * (a.fps || 8)) % n;
+      if (ha.fn) f = ha.fn(t);                                               // 늑대인간 광전사: 구간마다 정한 장 (wolf.js wolfAnim)
+      else if (ha.loop) f = Math.floor(t * (a.fps || 8)) % n;
       else if (ha.bz) { const B = u.data.hero.berserk; f = t < B.roarAt ? Math.floor(t / B.roarAt * 3) : t < B.climax ? (Math.floor(t * 9) % 4 === 0 ? 3 : 4) : 5 + Math.floor(clamp((t - B.climax) / (ha.dur - B.climax), 0, 0.999) * 3); }
       else if (ha.guard) f = t < 0.3 ? Math.floor(t / 0.3 * 4) : t > ha.dur - 0.3 ? 7 + Math.floor((t - (ha.dur - 0.3)) / 0.3 * 3) : 4 + Math.floor(t * 5) % 3;
       else if (ha.windOnly) f = Math.floor(clamp(t / ha.dur, 0, 0.999) * ha.windOnly);
@@ -176,6 +177,7 @@ Object.assign(Render, {
       drawHeroAura(ctx, u, s, H);   // 용사 광폭화: 검은 오로라
     }
     const mt = motionTransform(u);                       // 기술 동작 (뛰기·회전·찌르기 등)
+    if (u.data && u.data.wolf) wolfMotion(u, mt, img, scale);   // 늑대인간 광전사: 시트별 몸 위치·숨쉬기·웅크림·도약 높이·광폭화 윤곽
     if (img) {
       const w = sw * scale, h = sh * scale;
       ctx.translate(s.x + lunge + mt.dx * u.face + (SPRITE_SHIFT[u.kind] || 0) * H * u.face, s.y + bobY + mt.dy + (SPRITE_SINK[u.kind] || 0) * H);
@@ -457,7 +459,7 @@ function drawRootVines(ctx, s, H, t) {
 }
 
 // 보스 기운: 발밑에서 맥동하는 빛 + 천천히 도는 룬 고리 두 겹 + 위로 피어오르는 빛 알갱이 (보스마다 색)
-const BOSS_AURA = { snake_dancer: '#5fe0c8', snake_bound: '#b98aff', lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
+const BOSS_AURA = { wolf_berserker_boss: '#ff3a2a', snake_dancer: '#5fe0c8', snake_bound: '#b98aff', lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
   lizard_assassin_boss: '#a070ff', lizard_hunter_boss: '#ff9f43', lizard_druid_boss: '#bff6e8' };
 function drawBossAura(ctx, e) {
   const col = e.berserk ? '#7a2ad0' : BOSS_AURA[e.kind] || '#ff5a5a', s = ISO.toScreen(e.x, e.y), R = 0.85 * (e.data.size || 1.5) * CFG.TILE_W / Math.SQRT2, t = G.time;

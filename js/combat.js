@@ -44,6 +44,8 @@ function applyHit(src, tgt, mult, opt) {
   }
   if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);
   if (tgt.cine) return;                                                                      // 용사 광폭화 연출 중: 피해 없음
+  if (tgt.wolfInv) { if (!(tgt.shieldTxtT > G.time)) { addText(tgt, '무적', '#ff8a6a'); tgt.shieldTxtT = G.time + 0.4; } return 0; }   // 늑대인간 광전사 포효 중
+  if (tgt.vulnUntil > G.time && src && src.team === 'player') mult *= tgt.data.wolf.rush.vulnMul;   // 늑대인간 광전사 돌진 뒤 빈틈: 받는 피해 증가
   if (tgt.guardT > 0 && tgt.data && tgt.data.hero) { heroGuardBlock(tgt, src); return; }   // 용사 방패 가드: 피해 0
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
   let { dmg, crit } = calcDamage(src, tgt, mult, opt);
@@ -159,6 +161,7 @@ function onDeath(u, src) {
       G.shake = 0.5; hitStop(0.15); addText(u, '용사 쓰러짐', '#ffe68a', true, -80);
       G.bfires = []; G.hazards = G.hazards.filter(h => !h.bfire); G.player.bfT = 0;   // 검은 불길 꺼짐
     }
+    if (u.data.wolf) wolfDeath(u);                       // 늑대인간 광전사: 눈빛 꺼지고 기울며 연기 속으로
     if (u.data.kingAI) {                                // 고블린 킹: 왕좌 자리에 쓰러진 모습이 남음 (death 시트 재생 후 마지막 프레임 유지)
       const th = G.map && G.map.obstacles.find(o => o.throne);
       if (th) { th.corpse = true; th.t0 = G.time; }
@@ -166,7 +169,7 @@ function onDeath(u, src) {
     }
     const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
-    else if (!u.data.kingAI && !u.data.hero) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
+    else if (!u.data.kingAI && !u.data.hero && !u.data.wolf) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
     gainExp(G.player, u.exp);
     accOnKill(G.player, u, src);
     if (u.data.drop) dropBossItem(u);

@@ -416,6 +416,22 @@ const ENEMIES = {
     exp: 45, attackType: 'melee',
     stealth: { first: 3, cd: 9, fade: 0.6, hide: 1.6, appear: 0.3, spd: 1.8, windup: 0.35, r: 1.5, mult: 1.6, kb: 0.5, min: 0 },
   },
+  // 45층 보스: 늑대인간 광전사 (wolf.js) — 1페이즈 불꽃 베기·사슬 채찍(끌어당김) → HP 50% 포효·광폭화 → 2페이즈 돌진 할퀴기·도약 내려찍기(용암 균열)·사슬 회전
+  //  수치는 전부 아래 wolf 안에서 조정. r·w는 바닥 예고 크기, 실제 판정은 hit(0.9)배로 조금 작게. 초 단위. 2페이즈는 cdMul·windMul로 빨라짐
+  wolf_berserker_boss: {
+    name: '늑대인간 광전사', icon: '광', color: '#3a2a2a', size: 1.7, boss: true,
+    hp: 1500, atk: 18, def: 24, spd: 2.3, atkSpd: 1, range: 2.2, windup: 0.75, exp: 1400, attackType: 'melee',
+    wolf: {
+      hit: 0.9,                                                                                   // 판정 = 예고 크기 × 0.9 (억울한 피격 방지)
+      runAt: 4.5, runMul: 1.9,                                                                    // 4.5칸보다 멀면 네 발로 질주 (이속 ×1.9)
+      slash:  { cd: 1.7, windup: 0.75, act: 0.3, rec: 0.45, r: 2.7, arc: 120, mult: 1.3 },        // 불꽃 베기: 앞 120° 부채꼴 2.7칸 (attack 0~5 준비 · 6~9 판정 · 10~14 회복)
+      whip:   { first: 3, cd: 6, min: 3.2, max: 7.5, warn: 0.6, len: 7.5, speed: 24, back: 0.3, w: 0.45, mult: 0.8, pull: 1.5, stun: 0.45, combo: 0.6, comboWind: 0.5 },   // 사슬 채찍: 경고선 0.6초 → 사슬이 뻗음, 맞으면 보스 앞 1.5칸으로 끌려옴 + 0.45초 경직, 60% 확률로 곧장 불꽃 베기
+      roar:   { at: 0.5, dur: 1.5, r: 3.5, kb: 1.8, spd: 1.3, atkSpd: 1.3, cdMul: 0.7, windMul: 0.85 },   // HP 50%: 포효 1.5초(무적, 3.5칸 안 밀쳐냄) → 광폭화 (이속 ×1.3, 쿨 ×0.7, 예고 ×0.85)
+      rush:   { first: 2, cd: 8, min: 2.5, max: 8, warn: 0.65, dist: 6.5, speed: 17, w: 0.75, mult: 1.6, boomR: 1.6, boomMult: 1.0, vuln: 1.0, vulnMul: 1.3 },   // 돌진 할퀴기 (2페이즈): 웅크림 + 띠 예고 → 6.5칸 돌진(경로 판정) → 끝에서 폭발 원 → 1초 빈틈(받는 피해 ×1.3)
+      leap:   { first: 5, cd: 9, min: 2, max: 9, crouch: 0.35, air: 0.75, swing: 0.08, rec: 0.6, r: 2.0, mult: 1.7, height: 70, lavaR: 1.4, lavaDur: 4, lavaTick: 0.5, lavaMult: 0.22 },   // 도약 내려찍기 (2페이즈): 플레이어 자리에 원 예고 → 착지 원 판정 → 용암 균열 4초(0.5초마다 ATK 22%)
+      spin:   { first: 7, cd: 11, near: 2.2, windup: 0.5, dur: 1.5, r: 2.4, tick: 0.3, mult: 0.35 },   // 사슬 회전 (2페이즈): 붙어 있으면 머리 위로 사슬을 돌려 2.4칸 원 지속 피해 1.5초
+    },
+  },
   // 20층 최종 보스: 고블린 킹 — 왕좌에 앉아 움직이지 않음. 마법·부하로 싸움 (ai.js updateKing)
   goblin_king: {
     name: '고블린 킹', icon: '왕', color: '#c9a23a', size: 2.2, boss: true, fixed: true,
@@ -456,7 +472,7 @@ ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
 // 층 구성
 // ------------------------------------------------------------
 // 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
-const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : 'stone';   // 21~40층 리자드맨의 늪지 정원
+const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 45 ? 'grass' : 'stone';   // 41~45층: 늑대 교단의 밤숲 (임시로 초원 바닥 + 밤 어둠 render.js drawNight)   // 21~40층 리자드맨의 늪지 정원
 // 보스 전장 기믹 (arena.js): 층마다 레이드형 1 + 탄막·코스형 1. mult = 보스 공격력 배율, cd·first 초 (HP 50% 아래면 쿨 25% 빨리)
 const ARENA_CFG = {
   altar:   { p1: { kind: 'spiral', first: 6, cd: 15, cast: 3.2, arms: 3, every: 0.2, speed: 2.8, spin: 1.5, mult: 0.4, size: 5, color: '#7dff8a', text: '영혼 불꽃 나선!' },
@@ -521,6 +537,12 @@ const FLOORS = [
   { n: 39, spawns: [['lizard_spear', 3], ['lizard_dart', 2], ['lizard_assassin', 2], ['lizard_hunter', 2], ['lizard_druid', 1]] },
   // 40층 보스: 리자드맨 용사 + 용사 파티(앞 보스 3명, 약하게 — 소환 없음). 잡몹 없음
   { n: 40, boss: true, party: { hp: 0.3, atk: 0.5 }, spawns: [['lizard_hero', 1], ['lizard_assassin_boss', 1], ['lizard_hunter_boss', 1], ['lizard_druid_boss', 1]] },
+  // 41~45층: 늑대 교단의 밤숲 (2026-12-16). 늑대 일반 몹이 나오기 전까지 41~44층은 임시로 리자드맨 몹
+  { n: 41, spawns: [['lizard_spear', 3], ['lizard_assassin', 2], ['lizard_hunter', 2]] },
+  { n: 42, spawns: [['lizard_spear', 4], ['lizard_assassin', 2], ['lizard_hunter', 2]] },
+  { n: 43, spawns: [['lizard_spear', 4], ['lizard_assassin', 2], ['lizard_hunter', 2], ['lizard_druid', 1]] },
+  { n: 44, spawns: [['lizard_spear', 4], ['lizard_assassin', 3], ['lizard_hunter', 2], ['lizard_druid', 1]] },
+  { n: 45, boss: true, spawns: [['wolf_berserker_boss', 1]] },   // 45층 보스: 늑대인간 광전사 (wolf.js)
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

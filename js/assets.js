@@ -20,6 +20,7 @@ const SPRITE_FILES = {
   lizard_hunter_boss: 'assets/units/lizard_hunter_boss/base.png',
   lizard_hunter: 'assets/units/lizard_hunter/base.png',
   lizard_hero: 'assets/units/lizard_hero/base.png',
+  wolf_berserker_boss: 'assets/units/wolf_berserker_boss/base.png',
   snake_dancer: 'assets/units/snake_dancer/base.png',
   snake_shed: 'assets/units/snake_dancer/shed.png',
   lizard_druid: 'assets/units/lizard_druid/base.png',
@@ -97,6 +98,14 @@ const SPRITE_ANIMS = {
     attack3: { file: 'assets/units/lizard_hunter_boss/attack3.png', frames: 6, windup: 4, dur: 0.35, pad: 20 },   // 기 모아 쏘기: 시위 당기기 3장 + 청록 빛 모으기(사용자가 준 7번 그림) → 쏜 뒤 2장 (처리 /home/claude/hunt/charge.py)
     jump: { file: 'assets/units/lizard_hunter_boss/jump.png', frames: 6, pad: 20 },
   },
+  wolf_berserker_boss: {   // 41층~ 늑대인간 광전사 보스 (원본 art/units/늑대인간 광전사_boss/ GIF 30장 → 짝수 장 15장, 검은·흰 배경 빼기 /home/claude/wolf/proc.py, 몸 키 260px)
+    walk: { file: 'assets/units/wolf_berserker_boss/walk.png', frames: 15, fps: 7, pad: 10 },
+    run: { file: 'assets/units/wolf_berserker_boss/run.png', frames: 15, fps: 15, pad: 1 },      // 네 발 질주 (원본 흰 배경, 그림 배율 0.65로 맞춤)
+    attack: { file: 'assets/units/wolf_berserker_boss/attack.png', frames: 15, windup: 6, dur: 0.9, pad: 19 },   // 앞 6장 사슬 당기며 눈 빛남(예고) → 불꽃 사슬 휘두르기 → 연기
+    attack2: { file: 'assets/units/wolf_berserker_boss/attack2.png', frames: 15, windup: 7, dur: 0.8, pad: 27 },   // 내려찍기: 앞 7장 뛰어올라 주먹 들기(예고) → 바닥 폭발·먼지 (원본 attack_2.gif)
+    rush: { file: 'assets/units/wolf_berserker_boss/rush.png', frames: 15, windup: 2, dur: 1.0, pad: 43 },   // 돌진 할퀴기: 웅크림 → 달려들어 바닥 내리치기. 몸이 시트 안에서 앞으로 약 110px 감 (원본 run_attack.gif, 초록 배경)
+    howl: { file: 'assets/units/wolf_berserker_boss/howl.png', frames: 15, dur: 1.5, pad: 2 },   // 하울링: 고개 젖히고 울부짖음, 눈에서 붉은 빛 (원본 하울링.gif, 초록 배경)
+  },
   lizard_hunter: {   // 36층~ 일반 몹 (원본 art/units/lizard_hunter/ 6장 시트, 처리 /home/claude/hero/proc.py)
     walk: { file: 'assets/units/lizard_hunter/walk.png', frames: 6, fps: 9, pad: 6 },
     attack: { file: 'assets/units/lizard_hunter/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 6 },
@@ -173,7 +182,7 @@ const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_her
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

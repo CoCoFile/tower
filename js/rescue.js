@@ -14,7 +14,7 @@ const Rescue = {
   },
 
   setup() {
-    const N = FLOORS.length, W = CFG.MAP_W, H = CFG.MAP_H;
+    const N = 40, W = CFG.MAP_W, H = CFG.MAP_H;          // 40층 위 (층이 45까지 늘어난 뒤로 FLOORS.length 대신 고정)
     Game.setupFloor(N, true);                                // 층 정리·플레이어 초기화는 그대로 쓰고 내용만 바꿈
     G.enemies = []; G.stairs = null;
     const M = genFloorMap(RESCUE.map);                 // 동굴 배치(벽·횃불·수정) 위에 가운데를 비움
@@ -68,7 +68,8 @@ const Rescue = {
     const m = Meta.load(); m.story = m.story || {}; m.story.snake = 1; Meta.save();
     if (G.run) { G.run.unl = G.run.unl || []; G.run.unl.push({ icon: '🐍', name: '뱀의 영웅 구출', desc: '뱀 무희를 봉인에서 풀어 줌' }); }
     G.rescue = null;
-    Game.victory('뱀의 영웅 구출');
+    HUD.banner('뱀의 영웅 구출', '탑은 더 위로 이어진다');
+    Game.nextFloor();                                  // 40층 다음 (보급 상점 → 41층). 2026-12-16 전엔 여기서 판이 끝났음
   },
 
   anchors() {                                         // 사슬이 박힌 자리: 마법진 안쪽 4곳

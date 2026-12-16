@@ -96,9 +96,11 @@ const Render = {
     this.drawTorches();
     if (TH_ === 'cave') this.drawDarkness();
     if (TH_ === 'swamp') this.drawSwampMist();
+    if (G.floor > 40 && !G.rescue && TH_ === 'grass') this.drawNight();   // 41~45층 밤숲
     drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
     drawEclipse(ctx);                                             // 용사 2페이즈: 일식 (화면 어둡게 + 검은 태양)
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
+    drawWolfTop(ctx);                                             // 늑대인간 광전사: 사슬·포효 비네트
     drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
@@ -121,6 +123,19 @@ const Render = {
     }
   },
   // 동굴 어둠: 플레이어 주변·횃불 주변만 밝음
+  // 41~45층 밤숲: 푸른 밤 어둠, 플레이어 둘레만 밝게. 그라데이션은 한 번만 그려 두고 위치만 옮겨 찍음 (모바일 가볍게)
+  drawNight() {
+    const p = G.player; if (!p) return;
+    const W = this.W, H = this.H;
+    if (!this.nightCv || this.nightCv.width !== W * 2) {
+      const c = this.nightCv = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+      const g = c.getContext('2d'), gr = g.createRadialGradient(W, H, 60, W, H, 420);
+      gr.addColorStop(0, 'rgba(6,10,30,0.18)'); gr.addColorStop(1, 'rgba(6,10,30,0.62)');
+      g.fillStyle = gr; g.fillRect(0, 0, W * 2, H * 2);
+    }
+    const s = ISO.toScreen(p.x, p.y), a = G.map && G.map.clearing ? 0.75 : 1;   // 보스 공터는 조금 덜 어둡게 (예고가 보이게)
+    this.ctx.save(); this.ctx.globalAlpha = a; this.ctx.drawImage(this.nightCv, s.x - W, s.y - 30 - H); this.ctx.restore();
+  },
   drawDarkness() {
     const ctx = this.ctx, p = G.player; if (!p) return;
     if (!this.darkCv) { this.darkCv = document.createElement('canvas'); this.darkCv.width = this.W; this.darkCv.height = this.H; }
@@ -184,8 +199,9 @@ const Render = {
     for (const e of G.enemies) if (e.data.boss && !e.dead && !e.submerged && !e.hidden && !e.data.totem) drawBossAura(ctx, e);   // 보스 발밑 기운
     drawArenaGround(ctx);                                         // 보스 전장 기믹 예고
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
+    drawWolfGround(ctx);                                          // 45층 늑대인간 광전사: 예고·용암 균열
     for (const e of G.enemies) {
-      if (e.dead || e.windupT <= 0) continue;
+      if (e.dead || e.windupT <= 0 || e.data.wolf) continue;   // 늑대인간 광전사 예고는 wolf.js
       const k = 1 - e.windupT / e.windupMax;
       if (e.data.kingAI) {                                       // 고블린 킹: 위엄만 바닥 원 (낙인·호령은 지팡이 드는 동작으로 예고)
         if (e.curAtk === 'majesty') {
@@ -318,7 +334,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor >= FLOORS.length ? (Rescue.avail() ? '봉인된 방 ▲' : '탈출') : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '숲으로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임
@@ -437,7 +453,7 @@ const Render = {
     const ctx = this.ctx, k = e.t / e.max, s = ISO.toScreen(e.x, e.y);
     ctx.save();
     if (drawVfxEffect(ctx, e, k, s)) { ctx.restore(); return; }
-    if (drawDancerFx(ctx, e, k, s)) { ctx.restore(); return; }   // 뱀 무희 꽃 이펙트 (돌풍·꽃·꽃잎 베기)
+    if (drawDancerFx(ctx, e, k, s) || drawWolfFx(ctx, e, k, s)) { ctx.restore(); return; }   // 뱀 무희 꽃 이펙트 (돌풍·꽃·꽃잎 베기)
     if (drawInkFx(ctx, e, k, s)) { ctx.restore(); return; }   // 쥐 전사 먹 기술
     if (e.type === 'rainarrow') {                         // 공중 폭격 화살: 위에서 꽂힘
       const y0 = s.y - 170 * (1 - k), tilt = 12;
