@@ -303,6 +303,7 @@ Object.assign(Render, {
       const sh = isP ? Math.max(0, u.crystHp || 0) : 0, tot = Math.max(u.maxHp, u.hp + sh);   // 방어막은 HP 뒤에 회색
       ctx.fillRect(s.x - bw / 2, headY, bw * (u.hp / tot), 4);
       if (sh > 0) { ctx.fillStyle = '#b4b4b4'; ctx.fillRect(s.x - bw / 2 + bw * (u.hp / tot), headY, bw * (sh / tot), 4); }
+      if (isP && u.ashHp > 0) { ctx.fillStyle = '#ff9a4a'; ctx.fillRect(s.x - bw / 2, headY - 3, bw * Math.min(1, u.ashHp / u.maxHp), 2); }   // 재의 갑주 보호막: HP 바 위 주황 줄
     }
   },
 

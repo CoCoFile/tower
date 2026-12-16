@@ -86,7 +86,7 @@ function moveToward(u, tx, ty, dt, stopDist) {
   if (u.team === 'player' && u.rootT > 0) return false;   // 덩굴에 묶임
   const d = norm(tx - u.x, ty - u.y);
   if (d.l <= (stopDist || 0.05)) return true;
-  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.team === 'player' ? voltSpdMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' && blazeOn(u) ? 1.1 : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * poolMul(u) * dt;
+  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.team === 'player' ? voltSpdMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' ? blazeSpdMul(u) : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * poolMul(u) * dt;
   const step = Math.min(sp, d.l - (stopDist || 0));
   const m = steerAround(u, d.x, d.y);                 // 앞에 장애물이 있으면 옆으로 비켜 감
   u.x += m.x * step; u.y += m.y * step;
@@ -498,6 +498,8 @@ function doDodge(p, dx, dy) {
     p.dodgeCd = p.dodgeCharges > 0 ? dodgeStat(p, 'gap') : p.dodgeRecharge;   // 다 쓰면 충전될 때까지 (오토가 쿨로 인식)
   } else p.dodgeCd = dodgeStat(p, 'cd') * (1 - 0.05 * archCount(p, 'w_basic'));
   p.invulnT = Math.max(p.invulnT, dodgeStat(p, 'iframe'));
+  iceOnDodge(p);                                          // 빠른 결빙: 회피 시 얼음 결정
+  voltOnDodgeStart(p);                                    // 정전기 신발: 회피 거리 재기
   // 회피기 종류별 추가 동작
   const dt_ = dodgeStat(p, 'type');
   p.dodgeType = dt_;

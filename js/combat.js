@@ -4,7 +4,7 @@
 
 function calcDamage(src, tgt, mult, opt) {
   opt = opt || {};
-  const crit = !!opt.forceCrit || Math.random() < (src.crit + (opt.critBonus || 0));
+  const crit = !opt.noCrit && (!!opt.forceCrit || Math.random() < (src.crit + (opt.critBonus || 0)));   // noCrit: 얼음 결정 반사 (서리 결정석이 없으면 치명 없음)
   let dmg = src.atk * mult * (CFG.DEF_K / (CFG.DEF_K + tgt.def));
   dmg *= rand(1 - CFG.DMG_VARIANCE, 1 + CFG.DMG_VARIANCE);
   if (crit) dmg *= CFG.CRIT_MULT + (src.critDmg || 0);   // 특성: 치명타 피해
@@ -15,11 +15,11 @@ function applyHit(src, tgt, mult, opt) {
   opt = opt || {};
   const baseMult = mult;
   if (!tgt || tgt.dead) return;
-  if (src && src.overT > 0 && src.team === 'player' && tgt.team === 'enemy' && !opt.fire && !opt.ice && !opt.volt && comboTier(src, 'over') >= 3)
-    opt = Object.assign({}, opt, { volt: true, overAll: true });   // 과부하 6개: 모든 공격이 뇌기 + 추가 피해
+  if (src && src.overT > 0 && src.team === 'player' && tgt.team === 'enemy' && !opt.fire && !opt.ice && !opt.volt && comboTier(src, 'over') >= 4)
+    opt = Object.assign({}, opt, { volt: true, overAll: true });   // 과부하 8세트: 모든 공격이 뇌기 + 추가 피해
   if (tgt.submerged) return 0;                         // 물속 (암살자 잠수)
   if (tgt.invulnT > 0 && !opt.raid) { addText(tgt, '회피', '#8fd3ff'); return; }   // 레이드 기믹(반쪽·안전지대·엄폐)은 구르기로 못 넘김
-  if (tgt.prisonT > 0) { prisonReflect(tgt, src, calcDamage(src, tgt, mult, opt).dmg * CRYSTAL.prisonCut); mult *= 1 - CRYSTAL.prisonCut; }   // 얼음 감옥: 받는 피해 절반, 막은 만큼 반사
+  if (tgt.prisonT > 0) prisonReflect(tgt, src, calcDamage(src, tgt, mult, opt).dmg * CRYSTAL.prisonReflect);   // 얼음 감옥: 방어 +100 (condDef) + 받은 피해 절반만큼 반사
   if (tgt.shielded) { if (!(tgt.shieldTxtT > G.time)) { addText(tgt, '보호막', '#ffd23f'); tgt.shieldTxtT = G.time + 0.4; } return 0; }
   if (tgt.stealthT > 0) breakStealth(tgt);
   const sc = src && src.cls && CLASSES[src.cls];
@@ -38,7 +38,7 @@ function applyHit(src, tgt, mult, opt) {
   }
   if (src && src.team === 'player' && tgt.team === 'enemy') {
     if (opt.overAll) mult *= 1 + VOLT.overAll;
-    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * (tgt.brandT > 0 ? 1.3 : 1) : 1) * (opt.ice ? iceMul(src) : 1) * (opt.volt ? voltMul(src) : 1);
+    mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * heatMul(src, tgt) * (tgt.brandT > 0 ? 1.3 : 1) : 1) * (opt.ice ? iceMul(src) : 1) * (opt.volt ? voltMul(src) * (tgt.data.boss && hasFx(src, 'lightningRod') ? 1 + 0.15 * fxLv(src, 'lightningRod') : 1) : 1);   // 달아오른 칼날 · 피뢰침(보스 뇌기 +15%)
     const vc = voltCritBonus(src); if (vc) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + vc });   // 고전압 코일
     if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 * fxLv(src, 'scorchCrit') });   // 그을린 손잡이
   }
@@ -49,6 +49,7 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.guardT > 0 && tgt.data && tgt.data.hero) { heroGuardBlock(tgt, src); return; }   // 용사 방패 가드: 피해 0
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
   let { dmg, crit } = calcDamage(src, tgt, mult, opt);
+  if (crit && src && src.team === 'player' && tgt.team === 'enemy' && !opt.fx && src.accs) voltOnCrit(src, tgt);   // 고전압 코일
   // 검투사 연격: 적중마다 콤보
   if (src && src.team === 'player' && tgt.team === 'enemy' && archCount(src, 'w_glad')) {
     src.combo = Math.min(10, (src.combo || 0) + 1); src.comboT = 3;
@@ -85,6 +86,7 @@ function applyHit(src, tgt, mult, opt) {
     tgt.hitFlash = 0.08;
     if (dmg <= 0) return;
   }
+  if (tgt.team === 'player' && tgt.ashHp > 0) { dmg = ashAbsorb(tgt, dmg); if (dmg <= 0) { tgt.hitFlash = 0.08; return 0; } }   // 재의 갑주 보호막
   // 빙정 갑주: 얼음 결정(임시 체력)이 먼저 받고 반사
   if (tgt.team === 'player' && tgt.crystHp > 0) { dmg = crystalAbsorb(tgt, src, dmg); if (dmg <= 0) { tgt.hitFlash = 0.08; return 0; } }
   if (tgt.team === 'enemy' && tgt.chill > 0) storeChillDmg(tgt, dmg, opt);   // 절대영도: 한기 동안 받은 피해 저장
@@ -120,10 +122,10 @@ function applyHit(src, tgt, mult, opt) {
     if (ls > 0) src.hp = Math.min(src.maxHp, src.hp + dmg * ls);
   }
   if (tgt.team === 'player' && src && src.team === 'enemy') accOnHurt(tgt, src);
-  if (tgt.hp > 0 && opt.ice && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? (src && src.team === 'minion' ? 1 : 0) : opt.chill);   // 내 냉기 적중은 한기 안 쌓음 (오라로), 망자는 1   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
+  if (tgt.hp > 0 && opt.ice && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? (src && src.team === 'minion' ? fxLv(G.player, 'coldCrystal') : 0) : opt.chill);   // 망자 공격의 한기는 혼불 결정이 있을 때만 (2026-12-16)   // 내 냉기 적중은 한기 안 쌓음 (오라로), 망자는 1   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
   if (tgt.hp <= 0) { tgt.hp = 0; onDeath(tgt, src); }
   else if (src && src.team === 'player' && !opt.fx) {
-    accOnHit(src, tgt, baseMult);
+    accOnHit(src, tgt, baseMult, crit);
     if (opt.basic) accOnBasicHit(src, tgt);
     else if (src.skillWin > 0) accOnSkillHit(src, tgt);
   }

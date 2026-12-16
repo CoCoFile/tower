@@ -199,13 +199,13 @@ const HUD = {
         <div class="cb-pips">${pips}</div><div class="cb-next reach"><b>▲ 레벨업</b></div></div>`;
     }
     if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
-    const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
+    const max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n)), w = setWeight(a, g), m = n + w;   // 시그니처는 +2
     let pips = '';
-    for (let k = 1; k <= max; k++) pips += `<i class="${k <= n ? 'on' : k === n + 1 ? 'new' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
-    const nx = E.tiers.findIndex(t => n + 1 <= t.n), names = SHORT_TIER[g] || [];
-    const reach = nx >= 0 && n + 1 >= E.tiers[nx].n;
+    for (let k = 1; k <= max; k++) pips += `<i class="${k <= n ? 'on' : k <= m ? 'new' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
+    const nx = E.tiers.findIndex(t => t.n > n), names = SHORT_TIER[g] || [];   // 아직 안 켜진 첫 단계
+    const reach = nx >= 0 && m >= E.tiers[nx].n;
     const nextTxt = nx >= 0 ? `${reach ? '<b>▶ 활성화</b> ' : ''}${E.tiers[nx].n}개: ${names[nx] || E.tiers[nx].desc}` : '모든 단계 완성';
-    return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n} → ${n + 1}</span></div>
+    return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name} <span class="cb-n">${n} → ${m}</span></div>
       <div class="cb-pips">${pips}</div><div class="cb-next${reach ? ' reach' : ''}">${nextTxt}</div></div>`;
   },
   // 카드별 자세히: 새 창
@@ -231,7 +231,7 @@ const HUD = {
     // 이 장신구를 버리고 새 것을 넣으면 콤보가 어떻게 바뀌나 → 확인 칸에 보여 줌
     const comboDiff = out => {
       const O = ACC_BY_ID[out], rows = []; let down = false;
-      const cnt = g => comboCount(p, g) - (countsFor(O, g) ? 1 : 0) + (countsFor(A, g) ? 1 : 0);
+      const cnt = g => comboCount(p, g) - setWeight(O, g) + setWeight(A, g);
       for (const g of new Set([...groupsOf(O), ...groupsOf(A)])) {
         const E = comboDef(g); if (!E || !E.tiers) continue;
         const b = comboCount(p, g), a = cnt(g);
@@ -267,7 +267,7 @@ const HUD = {
   allFireBadge(p, d, A, it) {
     const LS = allLines(it), E = comboDef(it.el);
     const rows = Object.keys(LS).map(g => {
-      const L = LS[g], n = comboCount(p, g), m = n + d + (d < 0 && A && countsFor(A, g) ? 1 : 0);
+      const L = LS[g], n = comboCount(p, g), m = n + d + (d < 0 && A ? setWeight(A, g) : 0);
       const t = L.tiers.findIndex(t => d > 0 ? (n < t.n && m >= t.n) : (n >= t.n && m < t.n));
       const tag = t < 0 ? '' : d > 0 ? ` <b class="up">▶ ${L.tiers[t].n}개 활성화</b>` : ` <b class="lose">▼ ${L.tiers[t].n}개 비활성화</b>`;
       return `<div class="af-row"><span style="color:${L.color}">${L.icon} ${L.name}</span> ${n} → ${m}${tag}</div>`;
@@ -279,7 +279,7 @@ const HUD = {
     if (allLines(a)) return this.allFireBadge(p, -1, A, a);
     const g = groupOf(a), E = comboDef(g), n = comboCount(p, g);
     if (!E || !E.tiers || !E.tiers.length) return `<div class="cb"><div class="cb-h" style="color:${E ? E.color : '#ccc'}">${E ? E.icon : ''} 공용</div><div class="cb-next">세트 효과 없음</div></div>`;
-    const after = n - 1 + (countsFor(A, g) ? 1 : 0), max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
+    const after = n - setWeight(a, g) + setWeight(A, g), max = E.tiers[E.tiers.length - 1].n, marks = new Set(E.tiers.map(t => t.n));
     let pips = '';
     for (let k = 1; k <= max; k++) pips += `<i class="${k <= after ? 'on' : k <= n ? 'lose' : ''}${marks.has(k) ? ' mk' : ''}" style="--c:${E.color}"></i>`;
     const names = SHORT_TIER[g] || [], lost = E.tiers.map((t, i) => [t, i]).filter(([t]) => n >= t.n && after < t.n);
@@ -452,7 +452,7 @@ const HUD = {
     { const sh = Math.max(0, p.crystHp || 0), tot = Math.max(p.maxHp, p.hp + sh);   // 방어막(얼음 결정 임시 체력)은 HP 뒤에 회색으로
       $('p-hp').style.width = (p.hp / tot * 100) + '%';
       const se = $('p-shield'); se.style.left = (p.hp / tot * 100) + '%'; se.style.width = (sh / tot * 100) + '%'; }
-    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${Math.round(p.maxHp)}` + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '') + (p.overT > 0 ? '  ⚡과부하' : comboTier(p, 'over') >= 1 && p.overWait > 0 ? `  ⚡${Math.ceil(p.overWait)}` : '');
+    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${Math.round(p.maxHp)}` + (p.ashHp >= 1 ? `  🔥+${Math.round(p.ashHp)}` : '') + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '') + (p.overT > 0 ? '  ⚡과부하' : overOn(p) && p.overWait > 0 ? `  ⚡${Math.ceil(p.overWait)}` : '') + (hasFx(p, 'conductor') ? `  ⚡도체 ${(p.condN || 0) % 3}/3` : '');
     this.show('p-mp-bar', !!p.maxMp);
     if (p.maxMp) {
       $('p-mp').style.width = (p.mp / p.maxMp * 100) + '%';

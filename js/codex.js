@@ -10,6 +10,10 @@ const Codex = {
     if (this.data) return this.data;
     try { this.data = JSON.parse(localStorage.getItem('tower.codex')) || {}; } catch (e) { this.data = {}; }
     const d = this.data; d.items = d.items || {}; d.mobs = d.mobs || {}; d.skills = d.skills || {}; d.best = d.best || 0; d.runs = d.runs || 0; d.clears = d.clears || 0;
+    if (typeof ACC_RENAMED !== 'undefined') for (const [o, n] of Object.entries(ACC_RENAMED)) {   // 2026-12-16: 없어진 장신구 기록은 이어받는 장신구로
+      if (d.items[o]) { d.items[n] = Math.max(d.items[n] || 0, d.items[o]); delete d.items[o]; }
+      if (d.maxed && d.maxed[o]) { d.maxed[n] = (+d.maxed[n] || 0) + (+d.maxed[o] || 0); delete d.maxed[o]; }
+    }
     return d;
   },
   save() { try { localStorage.setItem('tower.codex', JSON.stringify(this.data)); } catch (e) { /* 저장 실패해도 게임은 계속 */ } if (typeof Cloud !== 'undefined') Cloud.queue(); },
@@ -73,7 +77,7 @@ function itemDetailHtml(id, d, extra) {
         const [kind, e] = Object.entries(ENEMIES).find(([, e]) => e.drop && e.drop.includes(id)) || [];
         if (e) src = `<div class="accd-src">${e.name} 처치 시 드랍 · 확률 ${a.weight}% · ${mobFloors(kind)}</div>`;
       }
-      const tiers = allLines(a) ? Object.values(allLines(a)).map(L => `<div class="done"><b style="color:${L.color}">${L.icon} ${L.name}</b> 개수 +1</div>`).join('') : E && E.tiers ? E.tiers.map((t, i) => `<div class="done"><b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('') : '';
+      const tiers = allLines(a) ? Object.values(allLines(a)).map(L => `<div class="done"><b style="color:${L.color}">${L.icon} ${L.name}</b> 세트 +1</div>`).join('') : E && E.tiers ? E.tiers.map((t, i) => `<div class="done"><b>${t.n}개</b> ${(SHORT_TIER[g] || [])[i] ? `<em>${SHORT_TIER[g][i]}</em> — ` : ''}${t.desc}</div>`).join('') : '';
       html = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
           <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}${d.items[id] === 1 ? ' · 아직 못 얻음' : ''}</div>
           <div class="st">${statText(a.stat)}</div></div></div>${src}
@@ -143,7 +147,7 @@ const CodexUI = {
       list.sort((a, b) => order[a.rarity] - order[b.rarity]);
       const head = setLine(g)
         ? `<div class="cx-group-h" style="color:${E.color}">${E.icon} ${E.name} <span class="s">${E.tiers.map((t, i) => `<i>${t.n}개</i> ${(SHORT_TIER[g] || [])[i] || ''}`).join(' · ')}</span><span class="l">${E.tiers.map(t => `<i>${t.n}개</i> ${t.desc}`).join('<br>')}</span></div>`
-        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>${E.allFire ? '모든 화기 세트(불꽃 칼날·점화·폭발·용암 장판) 개수 +1' : E.allIce ? '모든 냉기 세트(절대영도·서리 군주·빙정 갑주) 개수 +1' : E.allVolt ? '모든 뇌기 세트(과부하·연쇄 번개·질풍) 개수 +1' : '세트 효과 없음'}</span></div>`;
+        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>${E.allFire ? '모든 화염 세트 +1 (불꽃 칼날·점화·폭발·용암 장판)' : E.allIce ? '모든 냉기 세트 +1 (절대영도·서리 군주·빙정 갑주)' : E.allVolt ? '모든 뇌기 세트 +1 (과부하·연쇄 번개·질풍)' : '세트 효과 없음'}</span></div>`;
       return head + `<div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id])).join('')}</div>`;
     }).join('');
   },

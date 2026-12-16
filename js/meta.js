@@ -11,6 +11,11 @@ const Meta = {
     try { d = JSON.parse(localStorage.getItem('tower.meta')); } catch (e) {}
     this.d = Object.assign({ gold: 0, total: 0, up: {}, ach: {}, mast: {} }, d || {});
     this.d.ach = this.d.ach || {}; this.d.mast = this.d.mast || {};
+    if (typeof ACC_RENAMED !== 'undefined') for (const [o, n] of Object.entries(ACC_RENAMED)) {   // 2026-12-16 장신구 개편: 없어진 장신구의 숙련은 이어받는 장신구로
+      if (this.d.mast[o]) { this.d.mast[n] = Math.max(this.d.mast[n] || 0, this.d.mast[o]); delete this.d.mast[o]; }
+      if (this.d.startMast === o) this.d.startMast = n;
+    }
+    for (const id of Object.keys(this.d.mast)) if (typeof ACC_BY_ID !== 'undefined' && !ACC_BY_ID[id]) delete this.d.mast[id];   // 남은 옛 id는 지움
     // 2026-12-09: 물약·다시 뽑기·시작 장신구·부활은 영구 강화 → 판마다 사는 소모품. 이미 산 단계는 쓴 골드를 돌려줌
     const old = { revive: () => 300, startAcc: () => 150, reroll: l => 80 + 60 * l, potion: l => 120 + 100 * l };
     let back = 0;

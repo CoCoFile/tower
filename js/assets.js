@@ -23,6 +23,7 @@ const SPRITE_FILES = {
   wolf_berserker_boss: 'assets/units/wolf_berserker_boss/base.png',
   snake_dancer: 'assets/units/snake_dancer/base.png',
   snake_shed: 'assets/units/snake_dancer/shed.png',
+  frost_knight: 'assets/units/frost_knight/base.png',   // 서리 기사 (망자의 서리 왕관, 원본 art/units/서리기사/, 처리 /tmp/fk_proc.py: 초록 빼고 몸 키 230px)
   lizard_druid: 'assets/units/lizard_druid/base.png',
   lizard_druid_boss: 'assets/units/lizard_druid_boss/base.png',
   lizard_dart: 'assets/units/lizard_dart/base.png',
@@ -158,6 +159,12 @@ const SPRITE_ANIMS = {
     attack: { file: 'assets/units/goblin_king/attack.png', frames: 20, windup: 14, dur: 0.5 },   // 지팡이 들기 14장(시전 예고) + 내리기 6장
     death: { file: 'assets/units/goblin_king/death.png', frames: 30, dur: 3.0 },                 // 쓰러짐: 고개 떨굼 + 왕관 굴러떨어짐 (끝 프레임 유지)
   },
+  frost_knight: {   // 서리 기사: 걷기 15장(gif 30장 중 반), 공격 6장, 등장 6장(얼음이 솟으며 일어남), 사망 6장(얼음 조각으로 부서짐)
+    walk: { file: 'assets/units/frost_knight/walk.png', frames: 15, fps: 12, pad: 4 },
+    attack: { file: 'assets/units/frost_knight/attack.png', frames: 6, windup: 2, dur: 0.5, pad: 4 },
+    spawn: { file: 'assets/units/frost_knight/spawn.png', frames: 6, dur: 0.8, pad: 4 },
+    death: { file: 'assets/units/frost_knight/death.png', frames: 6, dur: 0.8, pad: 4 },
+  },
   heal_totem: {
     spawn: { file: 'assets/units/heal_totem/spawn.png', frames: 11 },              // 솟아나기 (spawnDur 동안 1회)
     idle: { file: 'assets/units/heal_totem/idle.png', frames: 6, fps: 6 },         // 초록빛 맥동
@@ -182,7 +189,7 @@ const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_her
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

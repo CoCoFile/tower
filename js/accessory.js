@@ -6,7 +6,7 @@
 const ACC_BY_ID = {};
 for (const a of ACCESSORIES.concat(BOSS_ITEMS)) ACC_BY_ID[a.id] = a;
 // 장신구 아이콘 (assets/items/<id>.png, 원본 art/items/fire/)
-const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip', 'ember_spray', 'blaze_will', 'flame_ward', 'hell_brand', 'sun_sword',
+const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip', 'ember_spray', 'blaze_will', 'ash_mail', 'heated_blade', 'hell_brand', 'sun_sword',
   'ignite_stone', 'flame_band', 'coal_heart', 'powder_pouch', 'chain_fuse', 'pyre_neck', 'overheat_core', 'flame_cycle', 'crimson_chain',
   'lava_boots', 'magma_gaunt', 'lava_flask', 'boiling_blood', 'lava_core', 'crater', 'magma_armor', 'lava_wave', 'volcano', 'phoenix_feather',
   // 냉기 (원본 art/items/ice/)
@@ -17,7 +17,12 @@ const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip',
   'volt_ring', 'thunder_crystal', 'capacitor', 'insul_glove', 'hv_coil', 'short_circuit', 'static_cloak', 'rampage_circuit', 'thunder_heart',
   'copper_neck', 'conductor_ring', 'thunder_charm', 'lightning_rod', 'fork_bolt', 'residual_current', 'discharge_band', 'storm_core', 'thunder_chain',
   'bolt_boots', 'gale_feather', 'static_shoes', 'wind_cloak', 'bolt_afterimage', 'counter_bolt', 'sprint_instinct', 'thunder_breach', 'bolt_step', 'thunder_drum'];
-for (const id of ACC_ICON_IDS) if (ACC_BY_ID[id] && !ACC_BY_ID[id].icon) ACC_BY_ID[id].icon = `assets/items/${id}.png`;
+// 그림이 아직 없는 새 장신구는 비슷한 그림을 임시로 (assets/items/<id>.png가 생기면 이 줄에서 빼면 됨)
+const ACC_TEMP_ICON = { ash_mail: 'assets/items/flame_ward.png', heated_blade: 'assets/items/flame_edge.png' };
+for (const id of ACC_ICON_IDS) if (ACC_BY_ID[id] && !ACC_BY_ID[id].icon) ACC_BY_ID[id].icon = ACC_TEMP_ICON[id] || `assets/items/${id}.png`;
+// 2026-12-16 장신구 개편: 없어진 장신구 → 이어받는 장신구 (저장된 숙련·도감·시작 숙련 장신구). 남은 id는 아래 accOk로 무시
+const ACC_RENAMED = { flame_ward: 'ash_mail' };
+function accOk(id) { return !!ACC_BY_ID[id]; }
 // 고유 효과를 가진 보스 장신구 (없으면 null)
 function uniqueItem(p, key) {
   for (const id of p.accs || []) if (ACC_BY_ID[id].unique === key) return ACC_BY_ID[id];
@@ -35,7 +40,7 @@ function accFxStep(a) { const m = accMaxLv(a); return m > 1 ? 1 / (m - 1) : 0; }
 function accStatStep(a) { const m = accMaxLv(a); return m > 1 ? 2 / (m - 1) : 0; }
 function fxLvl(p, fx) {
   let n = 0;
-  for (const id of p.accs || []) if (ACC_BY_ID[id].fx === fx) n++;
+  for (const id of p.accs || []) if (accOk(id) && ACC_BY_ID[id].fx === fx) n++;
   return n;
 }
 const FX_ACC = {}; for (const a of ACCESSORIES) if (a.fx && (!FX_ACC[a.fx] || ACTIVE_ELEMENTS.includes(a.el))) FX_ACC[a.fx] = a;
@@ -46,6 +51,18 @@ function mastMul(p, a) { return a && p && p.mast && p.mast[a.id] ? 1 + mastPct(p
 function lvPow(n, a) { return n ? 1 + (a ? accFxStep(a) : ACC_FX_STEP) * (n - 1) : 0; }
 function hasFx(p, fx) { return fxLvl(p, fx) > 0; }
 function rndN(n) { const f = Math.floor(n); return f + (Math.random() < n - f ? 1 : 0); }   // 소수 중첩은 확률로 반올림
+// 개수 효과 (2026-12-16 사용자: 확률 반올림) — base × fxLv(레벨·숙련 배율)가 소수면 그 확률로 +1
+//  fxN: 그때그때 굴림 (고드름 수·연쇄 횟수처럼 한 번 쓰고 끝나는 것)
+//  fxCap: 최대치처럼 계속 보는 값 → 배율이 바뀔 때만 한 번 굴려 기억 (매 프레임 바뀌지 않게)
+function fxN(p, fx, base) { const v = (base || 1) * fxLv(p, fx); return v ? rndN(v) : 0; }
+function fxCap(p, fx, base) {
+  const v = (base || 1) * fxLv(p, fx); if (!v) return 0;
+  const c = (p.capRoll || (p.capRoll = {}))[fx];
+  if (c && c.v === v) return c.n;
+  const n = rndN(v); p.capRoll[fx] = { v, n }; return n;
+}
+// 망자 HP 보너스 예외: 레벨·숙련 배율을 그대로 안 쓰고, 최대 레벨 + 최대 숙련(×2.9)에서 1.5배가 되게 완만하게
+function softLv(v) { return v ? 1 + (v - 1) * 0.5 / 1.9 : 0; }
 function accLv(p, id) { return (p.accs || []).filter(x => x === id).length; }
 
 // 콤보 묶음: 화염·냉기는 세트(line)별, 다른 속성은 속성별
@@ -58,7 +75,9 @@ function allLines(a) { return a.allFire ? FIRE_LINES : a.allIce ? ICE_LINES : a.
 function countsFor(a, g) { const L = allLines(a); return groupOf(a) === g || (!!L && !!L[g]); }
 // 이 장신구가 바꾸는 세트들
 function groupsOf(a) { const L = allLines(a); return L ? Object.keys(L) : [groupOf(a)]; }
-function comboCount(p, g) { return [...new Set(p.accs || [])].filter(id => countsFor(ACC_BY_ID[id], g)).length; }   // 종류만 셈
+// 세트 개수에 더하는 수: 자기 세트 시그니처 2, 같은 세트 1, '모든 ○○ 세트 +1' 공용 1 (2026-12-16 시그 +2)
+function setWeight(a, g) { if (!a) return 0; if (groupOf(a) === g) return a.sig ? 2 : 1; const L = allLines(a); return L && L[g] ? 1 : 0; }
+function comboCount(p, g) { return [...new Set(p.accs || [])].filter(accOk).reduce((n, id) => n + setWeight(ACC_BY_ID[id], g), 0); }   // 종류만 셈 (레벨은 안 셈)
 function comboTier(p, g) { const n = comboCount(p, g); return comboDef(g).tiers.filter(t => n >= t.n).length; }
 
 function elemCount(p, el) {
@@ -213,7 +232,7 @@ function autoPickAcc(p, choices) {
       const n = Math.max(...groupsOf(a).filter(g => setPrio(g) >= 0).map(g => comboCount(p, g)));
       const next = (comboDef(groupOf(a)).tiers || []).find(t => t.n > n);
       let sc = (AUTO_SETS_MAX - pr) * 10 + rk * 1.5;
-      if (!own) sc += (n < 8 ? 6 : 0) + (next && next.n - n === 1 ? 4 : 0);   // 세트 개수가 늘어나는 새 장신구 먼저
+      if (!own) sc += (n < 8 ? 6 : 0) + (next && next.n - n <= Math.max(1, ...groupsOf(a).map(g => setWeight(a, g))) ? 4 : 0);   // 세트 개수가 늘어나는 새 장신구 먼저 (시그니처는 +2)
       else sc += 2 - own * 0.3;                                              // 레벨업은 그다음
       sc += Math.random() * 0.5;
       if (sc > bs) { bs = sc; best = a; }
@@ -229,7 +248,7 @@ function autoPickAcc(p, choices) {
 function discardKey(p, id) {
   const a = ACC_BY_ID[id], need = accNeeded(a) ? 1 : 0;
   const gs = groupsOf(a).filter(g => setPrio(g) >= 0);
-  const drops = gs.some(g => { const n = comboCount(p, g); return (comboDef(g).tiers || []).some(t => n >= t.n && n - 1 < t.n); }) ? 1 : 0;
+  const drops = gs.some(g => { const n = comboCount(p, g), w = setWeight(a, g); return (comboDef(g).tiers || []).some(t => n >= t.n && n - w < t.n); }) ? 1 : 0;
   const over = gs.length && gs.every(g => comboCount(p, g) > 8) ? 0 : 1;
   const pr = need ? AUTO_SETS_MAX - accPrio(a) : 0;
   return [need, drops, over, pr, RARITY_RANK[a.rarity] || 0, accLv(p, id)];
@@ -256,20 +275,17 @@ function accDmgMul(p, tgt) {
   if (p.hornT > 0) m *= 1 + uniqueItem(p, 'horn').horn.atk;               // 홉고블린의 뿔 함성
   if (elemTier(p, 'earth') >= 1) m *= 1.1;
   const st = tgt && tgt.burnStacks > 0 ? tgt.burnStacks : 0;
-  const cl = fxLv(p, 'coal'); if (st && cl) m *= 1 + 0.15 * cl;                    // 숯불 심장: 화상 걸린 적에게 +15%
-  if (st >= 3 && comboTier(p, 'ignite') >= 2) m *= 1.15;                    // 점화 묶음 4개
-  if (tgt && comboTier(p, 'lava') >= 2 && onLava(tgt)) m *= 1.15;
-  if (tgt && hasFx(p, 'lavaSlow') && onLava(tgt)) m *= 1 + 0.1 * fxLv(p, 'lavaSlow');                // 끓는 피          // 용암 묶음 4개
+  if (st >= 3 && comboTier(p, 'ignite') >= 3) m *= 1.05;                    // 점화 6세트: 화상 3중첩 이상인 적 받는 피해 +5%
+  if (tgt && hasFx(p, 'lavaSlow') && onLava(tgt)) m *= 1 + 0.1 * fxLv(p, 'lavaSlow');                // 끓는 피
   if (hasFx(p, 'lavaStand') && onLava(p)) m *= 1 + 0.2 * fxLv(p, 'lavaStand');   // 용암 심장석
   m *= voltDmgMul(p, tgt);
-  if (tgt && comboTier(p, 'zero') >= 3 && ((tgt.chill || 0) >= chillMax(p) || tgt.frozenT > 0)) m *= 1.2;   // 절대영도 6개: 서리 균열
+  if (tgt && comboTier(p, 'zero') >= 4 && ((tgt.chill || 0) >= chillMax(p) || tgt.frozenT > 0)) m *= 1.2;   // 절대영도 8세트: 서리 균열
   return m;
 }
 function accTakenMul(p, src) {
   const r = p.robeT > 0 && uniqueItem(p, 'robe');
   const lc = uniqueItem(p, 'loincloth');
-  return (lc ? 1 - lc.loincloth.reduce : 1) * (elemTier(p, 'frost') >= 1 ? 0.9 : 1) * (r ? 1 - r.robe.reduce : 1) * (hasFx(p, 'lavaStand') && onLava(p) ? 1 - 0.1 * fxLv(p, 'lavaStand') : 1)
-    * (src && src.chill > 0 && hasFx(p, 'iceMail') ? Math.max(0.6, 1 - 0.15 * fxLv(p, 'iceMail')) : 1);   // 서리 흉갑
+  return (lc ? 1 - lc.loincloth.reduce : 1) * (elemTier(p, 'frost') >= 1 ? 0.9 : 1) * (r ? 1 - r.robe.reduce : 1);   // 장신구의 % 감소는 2026-12-16부터 방어로 (condDef)
 }
 // 토템 근처 공격력 (부적)
 function accTotemAtk(p) {
@@ -278,7 +294,7 @@ function accTotemAtk(p) {
 }
 function accAtkSpdMul(p) {
   const f = p.fangT > 0 && uniqueItem(p, 'fang');
-  return (elemTier(p, 'thunder') >= 1 ? 1.12 : 1) * (f ? 1 + f.fang.atkSpd : 1) * (blazeOn(p) ? 1.25 : 1) * voltAtkSpdMul(p);
+  return (elemTier(p, 'thunder') >= 1 ? 1.12 : 1) * (f ? 1 + f.fang.atkSpd : 1) * (1 + 0.06 * blazeN(p) * fxLv(p, 'blazeBuff')) * voltAtkSpdMul(p);
 }
 function accLifesteal(p) { return (p.lifesteal || 0) + (elemTier(p, 'nature') >= 3 ? 0.05 : 0); }
 
@@ -286,6 +302,13 @@ function accLifesteal(p) { return (p.lifesteal || 0) + (elemTier(p, 'nature') >=
 function accOnBasicHit(p, t) {
   if (!p.accs || !p.accs.length || t.dead) return;
   voltOnBasicHit(p, t);
+  const sh = fxLv(p, 'sheath');
+  if (sh && (p.sheathN = (p.sheathN || 0) + 1) % 3 === 0 && !t.dead) {    // 불꽃 검집: 평타 3번째마다 불꽃 베기 (대상 + 그 앞 1칸)
+    const d = norm(t.x - p.x, t.y - p.y);
+    addEffect({ type: 'arc', x: t.x, y: t.y, max: 0.25, color: 'rgba(255,140,50,0.85)', r: 1.2, ang: Math.atan2((d.x + d.y) / 2, d.x - d.y) });   // 화면 방향으로 초승달
+    spawnParticles(t.x, t.y, { n: 8, color: ['#ff7a3d', '#ffd23f'], speed: 2, up: 1.5 });
+    for (const e of G.enemies) if (!e.dead && (e === t || dist(e, t) <= 1.0)) { applyHit(p, e, 0.4 * sh, { fx: true, fire: true }); if (!e.dead) addBurn(p, e, 2 * sh); }
+  }
   if (elemTier(p, 'earth') >= 2 && Math.random() < 0.15) {
     t.stunT = Math.max(t.stunT, 0.7 * (t.data.boss ? CFG.BOSS_STUN_MUL : 1)); t.windupT = 0;
     addText(t, '기절', ELEMENTS.earth.color, false, -30);
@@ -345,8 +368,13 @@ function accOnSkill(p, t, slot) {
 }
 
 // 적중 (평타·스킬 공통, 장신구 자체 피해는 제외) — 직업 상관없이 쓰는 화염 효과
-function accOnHit(p, t, baseMult) {
+function accOnHit(p, t, baseMult, crit) {
   if (!p.accs || !p.accs.length || t.dead) return;
+  if (hasFx(p, 'heatBlade')) {                                             // 달아오른 칼날: 같은 적 연타 중첩 (다른 적이면 초기화)
+    if (p.heatTgt === t) { if ((p.heatN || 0) < 6) { p.heatN++; addText(t, `열기 ×${p.heatN}`, '#ffb03d', false, -52); } }
+    else { p.heatTgt = t; p.heatN = 1; }
+  }
+  if (crit && t.burnStacks > 0 && hasFx(p, 'scorchCrit')) addBurn(p, t, 2 * fxLv(p, 'scorchCrit'));   // 그을린 손잡이: 화상 적 치명 시 화상 2
   p.recentHits = (p.recentHits || []).filter(h => G.time - h.t <= 1 && h.e !== t).concat({ e: t, t: G.time });   // 태양검 대상 고르기용
   if (hasFx(p, 'edge') && !t.dead && !(G.time < (p.edgeNext || 0))) {   // 화염 날: 0.3초마다
     p.edgeNext = G.time + 0.3;
@@ -354,12 +382,12 @@ function accOnHit(p, t, baseMult) {
     addEffect({ type: 'slash', x: t.x, y: t.y, max: 0.2, color: '#ff9a3d', r: 0.5 });
   }
   if (t.dead) return;
-  // 점화: 점화석(3스택부터) 또는 점화 묶음 2개(5스택부터). 점화 먼저 → 다시 쌓기
+  // 점화: 점화석 또는 점화 2세트. 조건 3중첩 (화약 주머니 -1). 점화 먼저 → 다시 쌓기
   const canIg = hasFx(p, 'ignite') || comboTier(p, 'ignite') >= 1;
-  if (canIg && t.burnStacks >= (hasFx(p, 'ignite') ? 2 : BURN.igniteMin)) igniteTarget(p, t);   // 점화석 2스택 / 콤보 3스택
-  // 화상 걸기: 불꽃 검집 + 칼날 묶음 2개(1스택) + 칼날 묶음 6개(1스택 더)
+  if (canIg && t.burnStacks >= igniteMin(p)) igniteTarget(p, t);
+  // 화상 걸기: 칼날 2세트 1 · 칼날 8세트 +1 · 점화 2세트 1 · 점화석 1 (×레벨·숙련, 소수는 확률)
   const bt = comboTier(p, 'blade');
-  const n = fxLv(p, 'emberBasic') + (bt >= 1 ? 1 : 0) + (bt >= 3 ? 1 : 0) + (comboTier(p, 'ignite') >= 1 ? 1 : 0);   // 점화 묶음 2개도 화상을 검
+  const n = (bt >= 1 ? 1 : 0) + (bt >= 4 ? 1 : 0) + (comboTier(p, 'ignite') >= 1 ? 1 : 0) + fxLv(p, 'ignite');
   if (n) addBurn(p, t, n);
   if (hasFx(p, 'emberSplash') && Math.random() < 0.3 * fxLv(p, 'emberSplash')) {                   // 불씨 흩뿌리개
     const o = G.enemies.filter(e => !e.dead && e !== t && dist(e, t) <= 2);
@@ -369,10 +397,6 @@ function accOnHit(p, t, baseMult) {
 }
 // 공격 행동 (평타 한 번, 스킬 한 번) — 태양검 카운트
 function accOnAction(p) {
-  if (comboTier(p, 'blade') >= 4) {                                        // 칼날 묶음 8개: 공격 8번째마다 약한 회전베기
-    p.bladeCount = (p.bladeCount || 0) + 1;
-    if (p.bladeCount >= 8) { p.bladeCount = 0; sunSwordSlash(p, 1, 0.5); }
-  }
   const sl = fxLv(p, 'sunSword');
   if (!sl) return;
   p.sunCount = (p.sunCount || 0) + 1;
@@ -407,6 +431,11 @@ function accOnKill(p, victim, src) {
     }
   }
   if (victim && victim.burnStacks > 0 && hasFx(p, 'killPool')) addLava(victim.x, victim.y, 0.8, 3 * fxLv(p, 'killPool'));   // 분화구
+  if (victim && victim.burnStacks > 0 && hasFx(p, 'emberSplash')) {        // 불씨 흩뿌리개: 화상 적 처치 시 주변 1명에게 화상 2 (확정)
+    const o = G.enemies.filter(e => !e.dead && e !== victim && dist(e, victim) <= 2);
+    if (o.length) { const e = o[Math.floor(Math.random() * o.length)]; addBurn(p, e, 2 * fxLv(p, 'emberSplash')); addEffect({ type: 'bolt', x: victim.x, y: victim.y, x2: e.x, y2: e.y, max: 0.2, color: '#ffb03d', r: 0 }); }
+  }
+  if (victim && victim.burnStacks > 0 && hasFx(p, 'ashMail')) ashGain(p, p.maxHp * 0.03 * fxLv(p, 'ashMail'));   // 재의 갑주
   const f = uniqueItem(p, 'fang');
   if (f && !p.dead) { if (!(p.fangT > 0)) addText(p, '사냥 본능!', '#e8d8b0', false, -44); p.fangT = f.fang.dur; }
   if (elemTier(p, 'nature') >= 3 && !p.dead) {
@@ -415,9 +444,27 @@ function accOnKill(p, victim, src) {
   }
 }
 
+// 조건부 방어 (2026-12-16 개편: 장신구의 '받는 피해 -N%' → '방어 +N'). 조건이 맞는 동안만 p.def에 더하고 끝나면 뺌
+function condDef(p) {
+  let d = 0;
+  const cl = fxLv(p, 'coal');                                              // 숯불 심장: 주변 2칸 화상 적 1명당 +8 (최대 5명)
+  if (cl) { let n = 0; for (const e of G.enemies) if (!e.dead && e.burnStacks > 0 && dist(e, p) <= 2) n++; d += 8 * cl * Math.min(5, n); }
+  if (hasFx(p, 'lavaStand') && onLava(p)) d += 25 * fxLv(p, 'lavaStand');   // 용암 심장석: 용암 위
+  if (hasFx(p, 'iceMail') && G.enemies.some(e => !e.dead && e.chill > 0 && dist(e, p) <= 3)) d += 30 * fxLv(p, 'iceMail');   // 서리 흉갑: 주변 3칸에 한기 적
+  if (p.cloakDefT > 0) d += 30 * fxLv(p, 'windCloak');                     // 바람 망토: 번개 돌진 후 1초
+  if (p.prisonT > 0) d += CRYSTAL.prisonDef;                               // 얼음 감옥 (방어 +100)
+  return Math.round(d);
+}
+function updateCondDef(p, dt) {
+  if (p.cloakDefT > 0) p.cloakDefT -= dt;
+  const want = p.dead ? 0 : condDef(p);
+  if ((p.condDef || 0) !== want) { p.def += want - (p.condDef || 0); p.condDef = want; }
+}
+
 // 매 프레임: 재생, 땅기둥, 얼음 폭발
 function updateAccessory(p, dt) {
   if (p.skillWin > 0) p.skillWin -= dt;
+  updateCondDef(p, dt);
   updateFirePatches(p, dt);
   updateIce(p, dt); updateVolt(p, dt);
   if (!p.accs || !p.accs.length || p.dead) return;
@@ -427,18 +474,36 @@ function updateAccessory(p, dt) {
     p.lavaDropT = (p.lavaDropT || 0) - dt;
     if (p.lavaDropT <= 0) { p.lavaDropT = 0.08; addLava(p.x, p.y, 0.45, 2.5 + (fxLv(p, 'lavaTrail') - 1), 'trail'); }
   }
-  // 용암 묶음 2개: 5초마다 발밑에 용암 (6개면 커짐)
+  // 용암 2세트: 5초마다 발밑에 용암 (8세트 1.4칸). 화산의 핵은 발밑 용암이 생길 때도 분출
   if (comboTier(p, 'lava') >= 1 && G.enemies.some(e => !e.dead)) {
     p.lavaComboT = (p.lavaComboT === undefined ? 2 : p.lavaComboT) - dt;
-    if (p.lavaComboT <= 0) { p.lavaComboT = 5; addLava(p.x, p.y, comboTier(p, 'lava') >= 3 ? 1.4 : 1.0, 3); }
+    if (p.lavaComboT <= 0) { p.lavaComboT = 5; addLava(p.x, p.y, comboTier(p, 'lava') >= 4 ? 1.4 : 1.0, 3); tryVolcanoAt(p, p.x, p.y); }
   }
+  const fl = fxLv(p, 'lavaBig');
+  if (fl && G.enemies.some(e => !e.dead && !e.data.totem)) {              // 용암 플라스크: 8초마다 가장 가까운 적 자리에 용암 투척
+    p.flaskT = (p.flaskT === undefined ? 3 : p.flaskT) - dt;
+    if (p.flaskT <= 0) {
+      const t = G.enemies.filter(e => !e.dead && !e.data.totem).sort((a, b) => dist(a, p) - dist(b, p))[0];
+      if (t) { p.flaskT = 8; const x = t.x, y = t.y; addEffect({ type: 'lavabomb', x, y, x0: p.x, y0: p.y, max: 0.45, r: 0.8 }); G.delayed.push({ t: 0.45, fn: () => addLava(x, y, 0.8, 3) }); }
+    }
+  }
+  if (hasFx(p, 'lavaStand')) {                                             // 용암 심장석: 용암에 들어설 때 화기 파동 (3초마다)
+    const on = onLava(p);
+    if (on && !p.wasOnLava && !(G.time < (p.lavaWaveNext || 0))) {
+      p.lavaWaveNext = G.time + 3;
+      addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.35, color: '#ff7a3d', r: 1.5 });
+      for (const e of G.enemies) if (!e.dead && dist(e, p) <= 1.5) applyHit(p, e, 0.5 * fxLv(p, 'lavaStand'), { fx: true, fire: true });
+    }
+    p.wasOnLava = on;
+  }
+  if (p.ashHp > 0 && G.time - (p.ashAt || 0) > 5) p.ashHp = Math.max(0, p.ashHp - p.maxHp * 0.03 * dt);   // 재의 갑주: 5초 뒤 초당 3%씩 줄어듦
   // 용암 묶음 8개: 10초마다 내 자리에서 작은 화산
   if (comboTier(p, 'lava') >= 4 && G.enemies.some(e => !e.dead)) {
     p.miniVolT = (p.miniVolT === undefined ? 10 : p.miniVolT) - dt;
     if (p.miniVolT <= 0) { p.miniVolT = 10; erupt(p, p.x, p.y, 4); }
   }
-  // 점화 묶음 6개: 5초마다 가장 많이 쌓인 적 자동 점화
-  if (comboTier(p, 'ignite') >= 3) {
+  // 점화 8세트: 5초마다 화상이 가장 많은 적 자동 점화
+  if (comboTier(p, 'ignite') >= 4) {
     p.autoIgniteT = (p.autoIgniteT === undefined ? 5 : p.autoIgniteT) - dt;
     if (p.autoIgniteT <= 0) {
       let best = null;
@@ -624,9 +689,9 @@ function pickBossItem(p, id) {
 // ============================================================
 function addBurn(p, t, n) {
   if (!t || t.dead) return;
-  const max = BURN.max + Math.round(5 * fxLv(p, 'overheat')) + (t.brandT > 0 ? 5 : 0);
+  const max = BURN.max + fxCap(p, 'overheat', 5) + (t.brandT > 0 ? 5 : 0);   // 과열 코어 10 → 15 (×레벨·숙련)
   t.burnStacks = Math.min(max, (t.burnStacks || 0) + rndN(n));
-  t.burnT = comboTier(p, 'blade') >= 2 ? BURN.durTier : BURN.dur;
+  t.burnT = comboTier(p, 'blade') >= 3 ? BURN.dur6 : BURN.dur;            // 칼날 6세트: 5초
   t.burnSrc = p;
   if (!(t.burnTick > 0)) t.burnTick = BURN.tick;
   spawnParticles(t.x, t.y, { n: 2 + n, color: ['#ff7a3d', '#ffd23f'], speed: 0.8, up: 2.5, grav: 2 });
@@ -639,8 +704,10 @@ function updateBurn(e, dt) {
   if (e.burnTick <= 0) {
     e.burnTick = BURN.tick;
     const p = e.burnSrc || G.player;
-    const d = Math.max(1, Math.round(p.atk * BURN.dps * BURN.tick * e.burnStacks * fireMul(p) * (e.brandT > 0 ? 1.3 : 1) * (1 + 0.25 * fxLv(p, 'overheat')) * CFG.DEF_K / (CFG.DEF_K + e.def)));
+    const dps = p.accs && comboTier(p, 'blade') >= 4 ? BURN.dps8 : BURN.dps;   // 칼날 8세트: 중첩당 6%
+    const d = Math.max(1, Math.round(p.atk * dps * BURN.tick * e.burnStacks * fireMul(p) * heatMul(p, e) * (e.brandT > 0 ? 1.3 : 1) * (1 + 0.25 * fxLv(p, 'overheat')) * CFG.DEF_K / (CFG.DEF_K + e.def)));
     e.hp -= d; addText(e, String(d), DMG_COLOR.fire, false, -6);
+    if (p.accs && hasFx(p, 'ashMail')) ashGain(p, d * 0.1 * fxLv(p, 'ashMail'));   // 재의 갑주: 화상 피해의 10% 보호막
     if (e.hp <= 0) { e.hp = 0; onDeath(e, p); return true; }
   }
   if (e.burnT <= 0) e.burnStacks = 0;
@@ -648,8 +715,15 @@ function updateBurn(e, dt) {
 }
 // 화염 피해 배율 (열기 부적)
 // 화염 속성: 1당 모든 화염 피해 +1% (장신구 stat.fireAtk + 불꽃 칼날 4개 +20)
-function fireAtk(p) { return (p.fireAtk || 0) + (comboTier(p, 'blade') >= 2 ? 20 : 0); }
+function fireAtk(p) { const t = comboTier(p, 'blade'); return (p.fireAtk || 0) + (t >= 2 ? 10 : 0) + (t >= 3 ? 10 : 0); }   // 칼날 4·6세트 +10씩
 function fireMul(p) { return 1 + fireAtk(p) / 100; }
+// 달아오른 칼날: 그 적에게 주는 화기 피해 +5%/중첩 (최대 6)
+function heatMul(p, t) { return p && t && p.heatTgt === t && p.heatN > 0 && hasFx(p, 'heatBlade') ? 1 + 0.05 * p.heatN * fxLv(p, 'heatBlade') : 1; }
+// 재의 갑주 보호막 (최대 HP 15%까지)
+function ashGain(p, v) { if (!(v > 0) || p.dead) return; p.ashHp = Math.min(p.maxHp * 0.15, (p.ashHp || 0) + v); p.ashAt = G.time; }
+function ashAbsorb(p, dmg) { const take = Math.min(dmg, p.ashHp); p.ashHp -= take; if (p.ashHp < 0.5) p.ashHp = 0; if (take >= 1) addText(p, '-' + Math.round(take), '#ffb07a', false, -14); return dmg - take; }
+// 점화 조건: 3중첩 (화약 주머니 -1, 레벨·숙련은 확률로 더 내려감, 최소 1)
+function igniteMin(p) { return Math.max(1, BURN.igniteMin - fxCap(p, 'powder', 1)); }
 // (예비) 화염 피해 직접 주기
 function dealFire(p, t, amount) {
   if (!t || t.dead) return;
@@ -669,21 +743,23 @@ function igniteTarget(p, t, depth, power, chained) {
   t.burnStacks = 0;
   chained = chained || new Set();
   chained.add(t);
-  const IR = BURN.igniteR + 0.6 * fxLv(p, 'powder') + (comboTier(p, 'ignite') >= 4 ? 0.5 : 0);
+  const IR = BURN.igniteR + 0.6 * fxLv(p, 'powder');
   if (!depth && hasFx(p, 'recycle') && !(G.time < (p.recycleNext || 0))) {   // 불꽃 순환 (1초에 한 번)
     p.recycleNext = G.time + 1;
     const rk = fxLv(p, 'recycle');
-    for (const sk of p.skills) sk.cd = Math.max(0, sk.cd - 0.5 * rk);
+    for (const sk of p.skills) sk.cd = Math.max(0, sk.cd - 1 * rk);
     p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01 * rk);
   }
-  const x = t.x, y = t.y, mult = (comboTier(p, 'ignite') >= 2 ? 1.25 : 1) * (1 + 0.2 * fxLv(p, 'ignite')) * (1 + 0.15 * fxLv(p, 'powder')) * (1 + 0.2 * fxLv(p, 'overheat')) * BURN.igniteMult * st * Math.pow(fxLv(p, 'chain') ? 0.85 : 0.65, depth);
+  const it = comboTier(p, 'ignite');
+  const x = t.x, y = t.y, mult = (1 + (it >= 2 ? 0.1 : 0) + (it >= 3 ? 0.1 : 0)) * BURN.igniteMult * st * Math.pow(fxLv(p, 'chain') ? 0.85 : 0.65, depth);   // 점화 4·6세트 +10%씩
   addText(t, depth ? `연쇄! ×${depth + 1}` : `점화! ×${st}`, depth ? '#ff5a3d' : '#ffb03d', true, -44);
   blastFx(x, y, IR, st, depth);
   const hit = [];
   for (const e of G.enemies) if (!e.dead && dist(e, { x, y }) <= IR) { applyHit(p, e, mult, { fx: true, fire: true, knockback: e === t ? 0 : 0.5 }); hit.push(e); }
   if (hasFx(p, 'fuse')) for (const e of hit) if (!e.dead && e !== t) addBurn(p, e, 3 * fxLv(p, 'fuse'));   // 연쇄 신관
-  const ch = fxLv(p, 'chain'), ig8 = comboTier(p, 'ignite') >= 4 ? 1 : 0;   // 점화 묶음 8개: 연쇄 +1번
-  if ((ch || ig8) && depth < (ch ? 2 + ch : 0) + ig8) {                     // 홍염 연쇄 3번(+1)
+  // 연쇄 횟수: 홍염 연쇄 2 + 배율(Lv1 = 3회, 소수는 확률) + 점화 8세트 1회 — 한 번 점화에 한 번만 굴림
+  if (chained.maxD === undefined) { const ch = fxLv(p, 'chain'); chained.maxD = (ch ? rndN(2 + ch) : 0) + (comboTier(p, 'ignite') >= 4 ? 1 : 0); }
+  if (depth < chained.maxD) {
     const next = hit.filter(e => !e.dead && !chained.has(e));
     next.forEach((e, i) => {
       chained.add(e);
@@ -710,8 +786,9 @@ function blastFx(x, y, R, st, depth, sun) {   // sun: 태양검 (노란 태양�
 function addLava(x, y, r, dur, src) {
   const p = G.player;
   const lb = p ? fxLv(p, 'lavaBig') : 0;
-  if (lb) { r *= 1 + 0.3 * lb; dur += 1.5 * lb; }
-  if (p && comboTier(p, 'lava') >= 2) dur += 1;                           // 용암 묶음 4개
+  if (lb) dur += 1 * lb;                                                   // 용암 플라스크: 모든 용암 지속 +1초
+  if (p && comboTier(p, 'lava') >= 2) dur += 1;                           // 용암 4세트: 지속 +1초
+  if (p && comboTier(p, 'lava') >= 3) r *= 1.15;                          // 용암 6세트: 크기 +15%
   G.firePatches.push({ x, y, r, t: dur, max: dur, src: src || 'lava', seed: Math.random() * 10 });
   spawnParticles(x, y, { n: 6, color: ['#e0442a', '#ff7a3d', '#ffd23f'], speed: 1.2, up: 1.5 });
 }
@@ -753,13 +830,15 @@ function sunSwordTarget(p) {
 // 화산의 핵: 용암이 4겹 이상 모인 곳에서 분출 → 용암탄 6발
 function tryVolcano(p) {
   if (!hasFx(p, 'volcano') || (p.volcanoCd || 0) > 0) return;
-  const vl = fxLv(p, 'volcano');
   for (const f of G.firePatches) {
     if (f.src === 'bomb') continue;
     const n = G.firePatches.filter(o => o.src !== 'bomb' && dist(o, f) <= 1.2).length;
-    if (n >= 2) { p.volcanoCd = 6 - 1.5 * (vl - 1); erupt(p, f.x, f.y, 8 + 3 * (vl - 1)); return; }
+    if (n >= 2) { volcanoAt(p, f.x, f.y); return; }
   }
 }
+// 내 발밑에 용암이 생길 때 (용암 2세트 발밑 용암) — 쿨타임 공유
+function tryVolcanoAt(p, x, y) { if (hasFx(p, 'volcano') && !((p.volcanoCd || 0) > 0)) volcanoAt(p, x, y); }
+function volcanoAt(p, x, y) { const vl = fxLv(p, 'volcano'); p.volcanoCd = Math.max(2, 6 - 1.5 * (vl - 1)); erupt(p, x, y, rndN(8 + 3 * (vl - 1))); }
 function erupt(p, x, y, nb) {
   addEffect({ type: 'volcano', x, y, max: 1.0, r: 0.9 });
   addText({ x, y }, '화산 분출!', '#ff5a2a', true, -50);
@@ -788,7 +867,7 @@ function updateFirePatches(p, dt) {
     if (Math.random() < dt * area * 0.35) spawnParticles(f.x + rand(-f.r, f.r) * 0.5, f.y + rand(-f.r, f.r) * 0.5, { n: 1, color: ['#a89488', '#c0aca0'], speed: 0.15, up: 0.8, grav: -0.8, life: 0.8, z: 0.5, size: 3 });
     if (Math.random() < dt * 1.5) spawnParticles(f.x + rand(-f.r, f.r) * 0.6, f.y + rand(-f.r, f.r) * 0.6, { n: 3, color: ['#ff9a3d', '#ffd23f'], speed: 1.2, up: 3, life: 0.4, z: 0.05, size: 2 });
     for (const e of G.enemies) if (!e.dead && dist(e, f) < f.r + 0.15) {
-      if (!(G.time < (e.lavaNext || 0))) { e.lavaNext = G.time + 0.5; addBurn(p, e, comboTier(p, 'lava') >= 3 ? 2 : 1); }   // 적마다 0.5초에 1스택 (용암 6개면 2)
+      if (!(G.time < (e.lavaNext || 0))) { e.lavaNext = G.time + 0.5; addBurn(p, e, comboTier(p, 'lava') >= 4 ? 2 : 1); }   // 적마다 0.5초에 1스택 (용암 8세트 2)
       if (hasFx(p, 'lavaSlow')) { e.slowT = Math.max(e.slowT || 0, 0.25); e.slowMul = Math.max(0.3, 1 - 0.35 * fxLv(p, 'lavaSlow')); }   // 끓는 피
     }
   }
@@ -814,21 +893,19 @@ function tryPhoenix(p) {
   return true;
 }
 
-// 타오르는 의지: 주변 3칸에 화상 걸린 적 3명 이상
-function blazeOn(p) {
-  if (!hasFx(p, 'blazeBuff')) return false;
+// 타오르는 의지: 주변 3칸 화상 적 수 (최대 5, 보스는 3명으로 셈) — 1명당 공속 +6% · 이속 +2%
+function blazeN(p) {
+  if (!hasFx(p, 'blazeBuff')) return 0;
   let n = 0;
-  for (const e of G.enemies) if (!e.dead && e.burnStacks > 0 && dist(e, p) <= 3) n++;
-  return n >= (fxLvl(p, 'blazeBuff') >= 3 ? 2 : 3);   // Lv3부터 2명
+  for (const e of G.enemies) if (!e.dead && e.burnStacks > 0 && dist(e, p) <= 3) n += e.data.boss ? 3 : 1;
+  return Math.min(5, n);
 }
+function blazeOn(p) { return blazeN(p) > 0; }
+function blazeSpdMul(p) { return 1 + 0.02 * blazeN(p) * fxLv(p, 'blazeBuff'); }
 // 맞았을 때 (화염 방패)
 function accOnHurt(p, src) {
   if (!src || src.dead || src.team !== 'enemy') return;
   voltOnHurt(p, src);
   if (hasFx(p, 'iceMail') && dist(src, p) <= 7 && !(G.time < (p.mailNext || 0))) { p.mailNext = G.time + 0.5; addChill(p, src, 3 * fxLv(p, 'iceMail')); }   // 서리 흉갑
-  if (!hasFx(p, 'flameAura')) return;
-  if (dist(src, p) > 2.5 || G.time < (p.auraNext || 0)) return;
-  p.auraNext = G.time + 0.5;
-  addBurn(p, src, 3 * fxLv(p, 'flameAura'));
-  spawnParticles(p.x, p.y, { n: 8, color: ['#ff7a3d', '#ffd23f'], speed: 2, up: 1.5 });
+  iceOnHurt(p, src);
 }
