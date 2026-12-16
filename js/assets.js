@@ -173,8 +173,8 @@ const SPRITE_ANIMS = {
     warcry: { file: 'assets/units/hobgoblin/warcry.png', frames: 30 },                             // 전투 함성 (1회 재생)
   },
   goblin_king: {
-    attack: { file: 'assets/units/goblin_king/attack.png', frames: 20, windup: 14, dur: 0.5 },   // 지팡이 들기 14장(시전 예고) + 내리기 6장
-    death: { file: 'assets/units/goblin_king/death.png', frames: 30, dur: 3.0 },                 // 쓰러짐: 고개 떨굼 + 왕관 굴러떨어짐 (끝 프레임 유지)
+    attack: { file: 'assets/units/goblin_king/attack.png', frames: 8, windup: 4, dur: 0.5, pad: 12 },   // 새 도트판(2026-12-16, /home/claude/mobs/gk.py → 프레임마다 왕좌를 base 크기·자리에 맞춤 tools/gk_align.py, 칸 252): 지팡이 들어 빛남 4장(예고) → 땅에 내리꽂아 초록 폭발 → 복귀
+    death: { file: 'assets/units/goblin_king/death.png', frames: 8, dur: 2.0, pad: 14 },   // 새 도트판 (왕좌 크기 base에 맞춤, 원래 0.89배로 작았음): 왕관 날아감 → 가슴 움켜쥠 → 고개 떨굼, 왕관·지팡이 바닥에, 왕좌 부서짐 (끝 프레임 유지)
   },
   frost_knight: {   // 서리 기사: 걷기 15장(gif 30장 중 반), 공격 6장, 등장 6장(얼음이 솟으며 일어남), 사망 6장(얼음 조각으로 부서짐)
     walk: { file: 'assets/units/frost_knight/walk.png', frames: 15, fps: 12, pad: 4 },

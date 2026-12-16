@@ -12,7 +12,7 @@ Object.assign(Render, {
     const sw = im.width / a.frames;
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 16 * 2.2, 7 * 2.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.drawImage(im, f * sw, 0, sw, im.height, s.x - sw * sc / 2, s.y - im.height * sc, sw * sc, im.height * sc);
+    ctx.drawImage(im, f * sw, 0, sw, im.height, s.x - sw * sc / 2, s.y - im.height * sc + (a.pad || 0) * sc, sw * sc, im.height * sc);   // pad: 바닥 아래로 떨어진 왕관·지팡이 자리
     ctx.restore();
   },
 

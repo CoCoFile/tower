@@ -1003,7 +1003,7 @@ const TALK_FACE = {
   warrior:              { src: 'assets/units/warrior/portrait.png', name: '쥐 전사', pixel: true },
   goblin_shaman:        { crop: [95, 2, 141, 129] },
   hobgoblin:            { crop: [29, 1, 154, 140] },
-  goblin_king:          { crop: [58, 1, 165, 150] },
+  goblin_king:          { src: 'assets/units/goblin_king/portrait.png' },   // 새 외관(2026-12-16): 원본 art/units/goblin_king/base_new.png 머리~어깨를 잘라 줄임
   lizard_assassin_boss: { crop: [88, 3, 126, 115] },
   lizard_hunter_boss:   { crop: [235, 50, 125, 114] },
   lizard_druid_boss:    { crop: [90, 10, 126, 115] },
