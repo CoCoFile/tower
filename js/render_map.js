@@ -442,6 +442,20 @@ Object.assign(Render, {
       for (let q = 0; q < 8; q++) { const a = q / 8 * Math.PI * 2, pt = P(x + Math.cos(a) * R * 0.9, y + Math.sin(a) * R * 0.9); g.fillRect(pt.x - 2, pt.y - 1, 4, 2); }   // 룬 점
       g.fillStyle = 'rgba(60,6,12,0.4)'; g.beginPath(); g.ellipse(c0.x, c0.y, 14, 6, 0, 0, Math.PI * 2); g.fill();
     }
+    const cl = M.clearing;
+    if (cl) {                                                                 // 45층 의식장: 바닥에 크게 새긴 사슬 문양 원 + 핏자국 (보스 공터)
+      const c0 = P(cl.x, cl.y), R = cl.r + 0.4;
+      const ring = (r, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let q = 0; q <= 64; q++) { const a = q / 64 * Math.PI * 2, pt = P(cl.x + Math.cos(a) * r, cl.y + Math.sin(a) * r); q ? g.lineTo(pt.x, pt.y) : g.moveTo(pt.x, pt.y); } g.stroke(); };
+      g.fillStyle = 'rgba(40,6,10,0.35)'; g.beginPath(); for (let q = 0; q <= 64; q++) { const a = q / 64 * Math.PI * 2, pt = P(cl.x + Math.cos(a) * R, cl.y + Math.sin(a) * R); q ? g.lineTo(pt.x, pt.y) : g.moveTo(pt.x, pt.y); } g.fill();
+      ring(R, 'rgba(160,24,34,0.5)', 3); ring(R - 0.35, 'rgba(160,24,34,0.35)', 1.5); ring(R * 0.45, 'rgba(160,24,34,0.4)', 2);
+      for (let q = 0; q < 24; q++) {                                          // 사슬 고리 무늬
+        const a = q / 24 * Math.PI * 2, pt = P(cl.x + Math.cos(a) * (R - 0.18), cl.y + Math.sin(a) * (R - 0.18));
+        g.strokeStyle = 'rgba(90,80,80,0.7)'; g.lineWidth = 2; g.beginPath(); g.ellipse(pt.x, pt.y, 5, 2.5, a * 0.5, 0, Math.PI * 2); g.stroke();
+      }
+      g.strokeStyle = 'rgba(160,24,34,0.35)'; g.lineWidth = 2;
+      for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2, pa = P(cl.x + Math.cos(a) * R * 0.45, cl.y + Math.sin(a) * R * 0.45), pb = P(cl.x + Math.cos(a) * (R - 0.35), cl.y + Math.sin(a) * (R - 0.35)); g.beginPath(); g.moveTo(pa.x, pa.y); g.lineTo(pb.x, pb.y); g.stroke(); }
+      g.fillStyle = 'rgba(70,8,14,0.6)'; g.beginPath(); g.ellipse(c0.x, c0.y, 26, 11, 0, 0, Math.PI * 2); g.fill();
+    }
     for (let k = 0; k < 220; k++) {                                           // 돌 부스러기·뼛조각·녹은 촛농
       const x = rnd() * W, y = rnd() * H, s = P(x, y), r = rnd();
       if (r < 0.7) { g.fillStyle = rnd() < 0.5 ? '#1e1a1c' : '#554e4c'; g.fillRect(s.x, s.y, 2 + rnd() * 2, 2); }

@@ -23,7 +23,7 @@ const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 �
                       shadowmarsh: '그림자 늪', mistreeds: '안개 갈대숲', drowned: '가라앉은 숲', deepmire: '검은 수렁', hunterlair: '사냥꾼의 사냥터',
                       mossgarden: '이끼 정원', fernbog: '고사리 늪', rootwood: '뿌리 숲', glowmire: '반딧불 수렁', grovelair: '달의 성소 — 대드루이드',
                       oldtemple: '낡은 신전 터', bonemarsh: '뼈의 늪', fogfen: '짙은 안개 습지', warpath: '용사의 길', herolair: '용사의 결투장',
-                      nave: '교단 신전 — 기둥 회랑', crypt: '교단 신전 — 뼈의 납골당', altarhall: '교단 신전 — 번제의 제단', sanctum: '교단 신전 — 늑대신의 성소', pinewood: '밤의 침엽수림', pinerocks: '바위 비탈', pinegrove: '빽빽한 전나무숲', cultpath: '교단의 사냥길', wolflair: '사슬의 공터 — 늑대인간 광전사' };
+                      nave: '교단 신전 — 기둥 회랑', crypt: '교단 신전 — 뼈의 납골당', altarhall: '교단 신전 — 번제의 제단', sanctum: '교단 신전 — 늑대신의 성소', pinewood: '밤의 침엽수림', pinerocks: '바위 비탈', pinegrove: '빽빽한 전나무숲', cultpath: '교단의 사냥길', wolflair: '사슬의 의식장 — 늑대인간 광전사' };
 // 장애물 종류: r = 부딪힘 반경(칸)
 const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
                stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 },
@@ -232,9 +232,10 @@ function genFloorMap(n) {
   else if (layout === 'pinerocks') { scatter('bigrock', 3); scatter('rock', 3); scatter('tree', 4); }
   else if (layout === 'pinegrove') { for (let g = 0; g < 3; g++) { const cx = 2.5 + rnd() * (W - 5), cy = 2.5 + rnd() * (H - 5); cluster('tree', 4, cx, cy, 3.6); } scatter('stump', 2); }
   else if (layout === 'cultpath') { scatter('tree', 5); scatter('bones', 3); scatter('banner', 2); scatter('stake', 3); }
-  else if (layout === 'wolflair') {                                        // 사슬의 공터: 말뚝 울타리 둘레 + 바깥 나무 (돌진을 막는 기둥 없음)
-    ringOf('stake', 10, 4.3, 0.15, 1); ringOf('bones', 4, 3.6, 0.7, 1);
-    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + rnd() * 0.3; place(rnd() < 0.75 ? 'tree' : 'bigrock', clearing.x + Math.cos(a) * 5.2, clearing.y + Math.sin(a) * 5.2); }
+  else if (layout === 'wolflair') {                                        // 신전 안 사슬의 의식장: 핏빛 화로 둘레 + 뼈 + 바깥 기둥·늑대 석상 (돌진을 막는 기둥은 안쪽에 없음)
+    ringOf('tbrazier', 6, 4.3, 0.15, 1); ringOf('bones', 4, 3.6, 0.7, 1);
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + rnd() * 0.3; place(k % 3 === 1 ? 'wolfstatue' : 'tpillar', clearing.x + Math.cos(a) * 5.2, clearing.y + Math.sin(a) * 5.2); }
+    scatter('candles', 3);
   }
   else if (layout === 'boss') {                                            // 고블린 제단: 룬석 6개 + 바깥 나무
     ringOf('runestone', 6, 3.4, 0.26, 1);

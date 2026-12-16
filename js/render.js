@@ -145,7 +145,7 @@ const Render = {
     d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.W, this.H);
     const throneRoom = G.map && G.map.layout === 'throne';
     const temple = G.map && G.map.theme === 'temple';
-    d.fillStyle = temple ? 'rgba(10,3,6,0.6)' : throneRoom || (G.map && G.map.arena) ? 'rgba(8,4,10,0.5)' : 'rgba(5,4,10,0.62)';   // 보스 전장은 덜 어둡게 (장판이 보이게) d.fillRect(0, 0, this.W, this.H);
+    d.fillStyle = temple ? (G.map.clearing ? 'rgba(10,3,6,0.45)' : 'rgba(10,3,6,0.6)') : throneRoom || (G.map && G.map.arena) ? 'rgba(8,4,10,0.5)' : 'rgba(5,4,10,0.62)';   // 보스 전장은 덜 어둡게 (장판이 보이게) d.fillRect(0, 0, this.W, this.H);
     d.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, r * 0.2, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, Math.PI * 2); d.fill(); };
     const ps = ISO.toScreen(p.x, p.y); hole(ps.x, ps.y - 30, 290, 1);
@@ -162,6 +162,8 @@ const Render = {
       if (o.type === 'tbrazier') hole(q.x, q.y - 35, 190, 0.85); else if (o.type === 'candles') hole(q.x, q.y - 10, 85, 0.6); else if (o.type === 'altar') hole(q.x, q.y - 20, 110, 0.6);
     }
     for (const f of G.firePatches) { const q = ISO.toScreen(f.x, f.y); hole(q.x, q.y, 90 * f.r, 0.7); }   // 용암도 빛남
+    for (const f of G.wolfLava || []) { const q = ISO.toScreen(f.x, f.y); hole(q.x, q.y, 70 * f.r, 0.75); }   // 광전사 용암 균열도 빛남
+    for (const e of G.enemies) if (!e.dead && e.data.boss) { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 40, 160, 0.5); }   // 보스는 어둠 속에서도 보이게
     for (const m of p.minions || []) if (!m.dead) { const q = ISO.toScreen(m.x, m.y); hole(q.x, q.y - 20, 70, 0.5); }   // 망자는 은은히 빛남
     for (const e of G.effects) if (e.type === 'fireblast' || e.type === 'sunsword' || e.type === 'frostwave' || e.type === 'iceburst' || e.type === 'voltburst' || e.type === 'skybolt') { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 20, 160, 0.9); }
     if (G.stairs) { const q = ISO.toScreen(G.stairs.x, G.stairs.y); hole(q.x, q.y - 20, 110, 0.8); }
@@ -342,7 +344,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '신전으로 ▲' : G.floor === 44 ? '사슬의 공터로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '신전으로 ▲' : G.floor === 44 ? '의식장으로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임

@@ -499,7 +499,7 @@ ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
 // 층 구성
 // ------------------------------------------------------------
 // 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
-const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 44 ? 'temple' : n <= 45 ? 'grass' : 'stone';   // 41~44층: 늑대 교단의 어둡고 칙칙한 신전 (render_map.js buildTempleFloor) · 45층 보스: 밤숲 공터 (초원 바닥 + 밤 어둠 render.js drawNight)   // 21~40층 리자드맨의 늪지 정원
+const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 45 ? 'temple' : 'stone';   // 41~45층: 늑대 교단의 어둡고 칙칙한 신전 (render_map.js buildTempleFloor), 45층은 신전 안 사슬의 의식장   // 21~40층 리자드맨의 늪지 정원
 // 보스 전장 기믹 (arena.js): 층마다 레이드형 1 + 탄막·코스형 1. mult = 보스 공격력 배율, cd·first 초 (HP 50% 아래면 쿨 25% 빨리)
 const ARENA_CFG = {
   altar:   { p1: { kind: 'spiral', first: 6, cd: 15, cast: 3.2, arms: 3, every: 0.2, speed: 2.8, spin: 1.5, mult: 0.4, size: 5, color: '#7dff8a', text: '영혼 불꽃 나선!' },

@@ -2,7 +2,7 @@
 // audio.js — 효과음·배경음 (Web Audio로 즉석 합성, 음원 파일 없음)
 //  SFX.play('hit' | 'crit' | 'hurt' | 'block' | 'parry' | 'swing' | 'skill' | 'roll' | 'kill' | 'bossDie'
 //           | 'boom' | 'quake' | 'rock' | 'arrow' | 'magic' | 'levelup' | 'pick' | 'loot' | 'stairs' | 'dead' | 'victory' | 'click')
-//  BGM.play('title' | 'grass' | 'cave' | 'boss' | 'swamp' | 'hero' | 'rage' | 'eclipse') / BGM.stop()
+//  BGM.play('title' | 'grass' | 'cave' | 'boss' | 'swamp' | 'hero' | 'rage' | 'eclipse' | 'temple' | 'wolfboss') / BGM.stop()
 //  켜기/끄기: localStorage tower.bgm / tower.sfx ('0' = 끔)
 // ============================================================
 
@@ -212,6 +212,14 @@ const SONGS = {
   eclipse: { bpm: 72, lead: 'sawtooth', leadVol: 0.03, oct: -1, bassType: 'sawtooth', drums: 'doom', pad: 0.022, choir: true, sub: true, power: true, bell: true, echo: 0.38,
     chords: ['C2 G2 C3', 'Db2 Ab2 Db3', 'C2 G2 C3', 'B1 F#2 B2', 'Ab1 Eb2 Ab2', 'Db2 Ab2 Db3', 'Bb1 F2 Bb2', 'C2 G2 C3'],
     mel: 'C5 - - - - - - - | Db5 - - - C5 - - - | G4 - - - Ab4 - - - | B4 - - - - - - . | C5 - - - Eb5 - - - | F5 - - - Eb5 - Db5 - | C5 - - - Bb4 - - - | C5 - - - - - - .' },
+  // 41~44층 교단 신전 (2026-12-16 사용자: 음산하게): 64bpm B 로크리안 — 감5도(F)와 반음 위 C가 불길하게, 띄엄띄엄한 긴 음 · 합창 패드 · 종소리 · 서브 베이스 · 물방울 북 · 깊은 울림
+  temple: { bpm: 64, lead: 'triangle', leadVol: 0.05, oct: -1, bassType: 'sine', drums: 'drip', pad: 0.026, choir: true, sub: true, bell: true, echo: 0.45,
+    chords: ['B1 D2 F2', 'C2 E2 G2', 'B1 D2 F2', 'G1 B1 D2', 'E2 G2 B2', 'C2 E2 G2', 'F1 A1 C2', 'B1 D2 F2'],
+    mel: 'B4 - - - . . C5 - | B4 - - - F4 - - . | . . D5 - C5 - B4 - | G4 - - - . . . . | E5 - - - D5 - - . | C5 - - - . . B4 - | A4 - - - F4 - - . | B4 - - - - - - .' },
+  // 45층 신전의 광전사 보스전: 같은 로크리안을 doom 북·파워 코드로 무겁게 (96bpm)
+  wolfboss: { bpm: 96, lead: 'sawtooth', leadVol: 0.03, oct: -1, bassType: 'sawtooth', drums: 'doom', pad: 0.018, choir: true, sub: true, power: true, bell: true, echo: 0.3,
+    chords: ['B1 F#2 B2', 'C2 G2 C3', 'B1 F#2 B2', 'F1 C2 F2', 'G1 D2 G2', 'C2 G2 C3', 'A1 E2 A2', 'B1 F#2 B2'],
+    mel: 'B4 - - D5 F5 - - - | E5 - D5 - C5 - - - | B4 - - D5 F5 - B5 - | A5 - - - F5 - - . | G5 - - - F5 - E5 - | D5 - - - C5 - - - | E5 - - - D5 - C5 - | B4 - - - - - - .' },
   // 타이틀: 초원 곡을 느리고 조용하게
   title: { bpm: 90, lead: 'triangle', leadVol: 0.05, bassType: 'triangle', drums: 'none', pad: 0.02, echo: 0.25,
     chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3', 'C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],
