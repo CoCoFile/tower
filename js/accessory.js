@@ -205,7 +205,10 @@ function rollAccChoices(p) {
   const counts = groups.map(g => [g, comboCount(p, g)]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
   const tgt = G.accAuto ? autoSets().find(g => comboCount(p, g) < 8) : null;   // 오토 설정이 있으면 우선순위 높은 세트(8개 전)를 몰아줌
   if ((tgt || counts.length) && Math.random() < (p.focus || 0)) {   // 세트 집중 (소모품 집중의 부적 1~3개, 20/40/60%)
-    const fav = pool.filter(a => groupOf(a) === (tgt || counts[0][0]));
+    // 2026-12-17: 등급을 먼저 굴림 — 풀 전체에서 등급 가중치(행운 포함)로 한 장 뽑아 그 등급을 정하고,
+    //  주력 세트 안에서 그 등급 장신구만 골라 뽑음. 그 등급이 없으면 집중 실패 → 그 칸은 아래 일반 카드로
+    const rar = pick(pool).rarity || 'common';
+    const fav = pool.filter(a => groupOf(a) === (tgt || counts[0][0]) && (a.rarity || 'common') === rar);
     if (fav.length) out.push(pick(fav));
   }
   while (out.length < (p.cardN || 3)) {
