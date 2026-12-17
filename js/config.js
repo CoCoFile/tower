@@ -431,8 +431,8 @@ const ENEMIES = {
   //  r·w·len은 바닥 예고 크기, 실제 판정은 hit(0.9)배. 초 단위
   wolf_horror: {
     name: '괴생명체', icon: '괴', color: '#5a1a3a', size: 1.7, spawnDur: 1.0,   // 2026-12-17 더 크게 (그림 키 assets.js SPRITE_H 150)
-    hp: 420, atk: 15, def: 14, spd: 2.3, atkSpd: 0.8, range: 1.7, windup: 0.55,
-    exp: 160, attackType: 'melee',
+    hp: 650, atk: 18, def: 18, spd: 2.5, atkSpd: 0.8, range: 1.7, windup: 0.55,   // 2026-12-17 상향 (HP 420→650, 공격 15→18, 방어 14→18, 이속 2.3→2.5)
+    exp: 220, attackType: 'melee',
     horror: {
       hit: 0.9,
       claw:  { cd: 1.5, windup: 0.55, rec: 0.4, r: 2.0, arc: 110, mult: 1.0 },                     // 평타: 촉수팔 할퀴기 (앞 부채꼴)
