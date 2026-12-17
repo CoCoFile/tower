@@ -105,6 +105,7 @@ function applyHit(src, tgt, mult, opt) {
   else SFX.play(crit ? 'crit' : 'hit', opt.fx ? 0.6 : 1);
   const col = tgt.team === 'player' ? '#ff6b6b' : tgt.team === 'minion' ? '#9fb8cc' : DMG_COLOR[(opt.fire ? 'fire' : opt.ice ? 'ice' : opt.volt ? 'volt' : 'normal') + (crit ? 'Crit' : '')];
   addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : opt.arms ? (crit ? '#ffe14d' : '#bfe4ff') : col, crit);
+  if (opt.strike) { const t = G.texts[G.texts.length - 1]; t.color = crit ? '#ffd23f' : '#ff8a3d'; t.size = crit ? 30 : 21; t.pop = true; }   // 강격 충격: 주황, 1.5배, 살짝 튀어 오름
   if (opt.arms) G.texts[G.texts.length - 1].size = 20;               // 무구 한 방: 스킬 피해처럼 크게, 창백한 푸른색
   if (opt.bleed || opt.wound) { const t = G.texts[G.texts.length - 1]; t.color = opt.bleed ? '#8a1a22' : '#e04a4a'; t.size = 12; }   // 출혈: 작고 어두운 빨강 · 깊은 상처: 작은 붉은 숫자
   if (opt.stun) {

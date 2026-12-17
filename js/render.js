@@ -553,7 +553,7 @@ const Render = {
     ctx.font = `bold ${t.size || (t.big ? 20 : 14)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    const y = s.y - 70 + t.dy - k * 30;
+    const y = s.y - 70 + t.dy - k * 30 - (t.pop ? Math.sin(Math.min(1, k * 5) * Math.PI) * 16 : 0);   // pop: 강격 피해 숫자 살짝 튀어 오름
     ctx.strokeText(t.str, s.x + t.jx, y);
     ctx.fillStyle = t.color; ctx.fillText(t.str, s.x + t.jx, y);
     ctx.restore();
