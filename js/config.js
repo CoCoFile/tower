@@ -445,7 +445,7 @@ const ENEMIES = {
       ring:  { rushR: 2.9, tentR: 3.9, open: 80, minStep: 0.9, turn: 1.6, sway: 0.7, gap: 2.2, tok: 2, tokDur: 3, backDur: 0.45, backSpd: 1.8 },
       // 역할 (번갈아 배정): 기술 쿨 배율. 돌격형 = 가까이서 달려들기·물기, 촉수형 = 멀리서 찌르기·묶기
       roles: { rush: { lunge: 0.7, bite: 0.75, stab: 1.4, bind: 1.6 }, tent: { lunge: 1.6, bite: 1.4, stab: 0.7, bind: 0.7 } },
-      boom:  { call: 2, callR: 9, chase: 4, spdMul: 1.7, near: 1.5, windup: 1.0, r: 2.0, mult: 2.2, low: 0.2 },    // 자폭: 묶이면 가까운 call마리가 chase초 동안 달려와 붙으면 부풀어 터짐. HP low 이하면 붙었을 때 스스로
+      boom:  { call: 2, callR: 9, chase: 4, spdMul: 1.7, near: 1.5, windup: 1.15, r: 2.0, mult: 3.5, pctHp: 0.75, low: 0.2 },   // 2026-12-17: 안 피하면 죽는 수준 — 플레이어는 최소 최대 HP 75% (막기·보호막으로 줄일 수 있음), 망자 등은 공격 3.5배    // 자폭: 묶이면 가까운 call마리가 chase초 동안 달려와 붙으면 부풀어 터짐. HP low 이하면 붙었을 때 스스로
     },
   },
   // 45층 보스: 늑대인간 광전사 (wolf.js) — 1페이즈 불꽃 베기·사슬 채찍(끌어당김) → HP 50% 포효·광폭화 → 2페이즈 돌진 할퀴기·도약 내려찍기(용암 균열)·사슬 회전

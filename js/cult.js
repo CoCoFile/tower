@@ -308,7 +308,7 @@ function horrorBoomTick(e, a) {
   addEffect({ type: 'ring', x: e.x, y: e.y, max: 0.5, color: '#ff8a3a', r: B.r * 1.1 });
   spawnParticles(e.x, e.y, { n: 36, color: ['#b0182a', '#ff3a4a', '#5a0a1a', '#ff8a3a'], speed: 4.5, up: 4, size: 4, life: 0.9 });
   if (SPRITES[e.kind + '_explode']) addEffect({ type: 'sheet', x: e.x, y: e.y, max: 0.35, kind: e.kind, anim: 'explode', face: e.face, from: 3 });
-  for (const u of horrorTargets()) if (dist(e, u) <= B.r * H.hit + 0.3) applyHit(e, u, B.mult);
+  for (const u of horrorTargets()) if (dist(e, u) <= B.r * H.hit + 0.3) applyHit(e, u, B.mult, { pctHp: B.pctHp });   // 플레이어는 최소 최대 HP의 pctHp
   horrorEnd(e); e.cultInv = false; e.selfBoom = true;
   e.hp = 0; onDeath(e, null);
 }
