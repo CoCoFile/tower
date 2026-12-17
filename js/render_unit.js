@@ -188,6 +188,7 @@ Object.assign(Render, {
       if (mt.glow) { ctx.shadowColor = mt.glow; ctx.shadowBlur = 16; }
       if (roll) { ctx.translate(0, -h / 2); ctx.rotate(roll); ctx.translate(0, h / 2); }
       if (u.hitFlash > 0) ctx.filter = 'brightness(3)';
+      else if (u.stagT > 0) ctx.filter = 'brightness(2.2) saturate(0)';   // 강격 경직: 잠깐 하얗게 굳음
       else if (isP && u.overT > 0) { ctx.filter = 'brightness(1.9) saturate(0.3)'; ctx.shadowColor = '#d6c8ff'; ctx.shadowBlur = 18; }   // 과부하: 몸이 하얗게 빛남
       else if (isM) {                                     // 망자: 반투명 하늘색 얼음 + 흰 서리 테두리
         ctx.filter = 'grayscale(0.85) sepia(0.35) hue-rotate(165deg) saturate(2.4) brightness(1.4)';
@@ -271,9 +272,11 @@ Object.assign(Render, {
       isoEllipse(ctx, u.x, u.y, 0.5, null, '#d9b26a', 3);   // 덫에 묶임
     }
     if (u.stunT > 0) {
-      ctx.fillStyle = '#ffe14d'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('★ ★', s.x + Math.sin(G.time * 10) * 4, headY - 10);
+      const big = u.gongUntil > G.time;                    // 뇌진탕 징: 별이 더 크고 오래 돎
+      ctx.fillStyle = '#ffe14d'; ctx.font = (big ? 'bold 19px' : '14px') + ' sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(big ? '★ ★ ★' : '★ ★', s.x + Math.sin(G.time * (big ? 7 : 10)) * (big ? 7 : 4), headY - 10);
     }
+    if (u.team === 'enemy' && u.crushT > G.time) drawCrushMark(ctx, s.x, headY - (u.stunT > 0 ? 30 : 12));   // 갑옷 파쇄기: 금 간 방패
     if (u.castT > 0 && playerSkill(u, u.castSlot || 0).cast) {
       const k = 1 - u.castT / playerSkill(u, u.castSlot || 0).cast;
       ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 3;

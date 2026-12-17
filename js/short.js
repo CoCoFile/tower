@@ -40,6 +40,8 @@ const SHORT = {
   // ----- 장신구: 기예 · 무구 -----
   arms_sword: '검 소환: 3초마다 앞쪽 부채꼴 베기', arms_spear: '창 소환: 4초마다 관통 찌르기', arms_axe: '도끼 소환: 5초마다 회전 베기',
   arms_hammer: '망치 소환: 6초마다 내려찍기 · 기절', arms_shield: '방패 소환: 6초마다 들이받기 · 방어 +20',
+  strike_wrist: '강격 충격 피해 +20%', strike_gong: '강격 기절 +0.3초 · 기절 적 강격 피해 +25%', strike_wedge: '강격 시 앞으로 땅 갈라짐', strike_crusher: '강격 맞은 적 방어 -30',
+  strike_boots: '강격 후 2초 방어 +30', strike_heart: '강격 처치 시 게이지 +5', strike_master: '강격 세트 +2 · 30% 대강격',
   arms_whetstone: '무구 치명타 · 치명 피해 +30%', arms_duel_mark: '무구에 맞은 적 받는 피해 +10%', arms_armory_key: '무구가 처치하면 바로 다음 적', arms_master: '무구 세트 +2 · 평타마다 무구 즉시 공격',
   // ----- 보스 장신구 -----
   hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',
@@ -64,10 +66,16 @@ const SHORT_TIER = {
   over:    ['자동 과부하 · 스킬 낙뢰', '뇌기 속성 +10', '과부하 연장 · 뇌기 속성 +10', '모든 공격 뇌기화 · 번개 메아리'],
   chain:   ['스킬 연쇄 번개', '연쇄 피해 +10%', '튀는 횟수 +1 · 연쇄 피해 +10%', '끝 폭발 · 같은 적에게 다시 튐'],
   gale:    ['번개 돌진', '회피 쿨 -15%', '돌진 피해 · 이속 증가', '착지 폭발 · 회피 충전 +1'],
+  strike:  ['강격 활성화 · 충격 250% + 기절', '강격 피해 +15%', '강격 피해 +15% · 기절 +0.2초', '대지 진동 · 보스 경직'],
   arms:    ['공명 (다른 무구 쿨 단축)', '무구 피해 +10%', '무구 피해 +10%', '일제 공격'],
   crystal: ['얼음 결정 2개 · 반사', '반사 피해 +10%', '결정 최대 3 · 반사 +10%', '깨질 때 파편 · 반사 확산'],
 };
-function shortOf(id, fallback) { return SHORT[id] || fallback || ''; }
+// 지금 레벨 값을 보여 주는 짧은 설명 (강격 게이지 추가량)
+const SHORT_FN = {
+  strike_weight: p => `스킬 적중 시 게이지 +${strikeGainOf(p, 'strikeWeight', STRIKE.weight, 'strike_weight')}`,
+  strike_band: p => `피격 시 게이지 +${strikeGainOf(p, 'strikeBand', STRIKE.band, 'strike_band')}`,
+};
+function shortOf(id, fallback) { return (SHORT_FN[id] && typeof G !== 'undefined' && G.player ? SHORT_FN[id](G.player) : SHORT[id]) || fallback || ''; }
 
 // '자세히 보기' 상태 (모든 창 공통, 기억함)
 const Detail = {

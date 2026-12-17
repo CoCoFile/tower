@@ -302,6 +302,7 @@ function updateEnemy(e, dt) {
   if (e.lungeT > 0) { updateLunge(e, dt); return; }   // 창병 돌진 중
   if (e.chanT > 0) { e.chanT -= dt; if (e.stunT > 0) e.chanT = 0; return; }   // 보스 전장 기믹 시전 중 (제자리)
   if (e.sac) { cultSacTick(e); return; }               // 광신도 번제 의식 중 (무적, 안 끊김)
+  if (e.stagT > 0) { e.stagT -= dt; return; }           // 강격 8세트 보스 경직: 이동·공격 정지 (예고는 취소 안 하고 멈춰 있음)
   if (e.data.horror && (e.spawnT > 0 || (e.hact && e.hact.k === 'boom'))) { updateHorror(e, dt); return; }   // 괴생명체: 기어 나오기·자폭은 기절로 안 끊김
   if (e.stunT > 0) { cancelWindup(e); return; }
   if (e.data.horror) { updateHorror(e, dt); return; }   // 41~44층 괴생명체 (cult.js)

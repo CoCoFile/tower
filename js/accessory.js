@@ -18,7 +18,9 @@ const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip',
   'copper_neck', 'conductor_ring', 'thunder_charm', 'lightning_rod', 'fork_bolt', 'residual_current', 'discharge_band', 'storm_core', 'thunder_chain',
   'bolt_boots', 'gale_feather', 'static_shoes', 'wind_cloak', 'bolt_afterimage', 'counter_bolt', 'sprint_instinct', 'thunder_breach', 'bolt_step', 'thunder_drum',
   // 기예 · 무구 (원본 art/items/arms/sheet.png 3×3, 자르기 tools/arms_icons.py)
-  'arms_sword', 'arms_spear', 'arms_axe', 'arms_hammer', 'arms_shield', 'arms_whetstone', 'arms_duel_mark', 'arms_armory_key', 'arms_master'];
+  'arms_sword', 'arms_spear', 'arms_axe', 'arms_hammer', 'arms_shield', 'arms_whetstone', 'arms_duel_mark', 'arms_armory_key', 'arms_master',
+  // 기예 · 강격 (원본 art/items/strike/sheet.png 3×3, 자르기 tools/strike_icons.py)
+  'strike_wrist', 'strike_weight', 'strike_band', 'strike_gong', 'strike_wedge', 'strike_crusher', 'strike_boots', 'strike_heart', 'strike_master'];
 // 그림이 아직 없는 새 장신구는 비슷한 그림을 임시로 (assets/items/<id>.png가 생기면 이 줄에서 빼면 됨)
 const ACC_TEMP_ICON = { ash_mail: 'assets/items/flame_ward.png', heated_blade: 'assets/items/flame_edge.png' };
 for (const id of ACC_ICON_IDS) if (ACC_BY_ID[id] && !ACC_BY_ID[id].icon) ACC_BY_ID[id].icon = ACC_TEMP_ICON[id] || `assets/items/${id}.png`;
@@ -306,6 +308,7 @@ function accOnBasicHit(p, t) {
   if (!p.accs || !p.accs.length || t.dead) return;
   voltOnBasicHit(p, t);
   armsOnBasicHit(p, t);                                                    // 무구: 쿨 -0.3초 · 백병의 주인
+  strikeOnBasicHit(p, t);                                                  // 강격: 게이지 +1 / 가득 찼으면 이 평타가 강격
   const sh = fxLv(p, 'sheath');
   if (sh && (p.sheathN = (p.sheathN || 0) + 1) % 3 === 0 && !t.dead) {    // 불꽃 검집: 평타 3번째마다 불꽃 베기 (대상 + 그 앞 1칸)
     const d = norm(t.x - p.x, t.y - p.y);
@@ -416,6 +419,7 @@ function accOnDodge(p, fromX, fromY, teleport) {
 function accOnSkillHit(p, t) {
   voltOnSkillHit(p, t);
   armsOnSkillHit(p);                                                       // 무구: 스킬 한 번에 쿨 -1초
+  strikeOnSkillHit(p, t);                                                  // 강격: 게이지 +2 / 가득 찼으면 이 스킬에 맞은 적 전부 강격
   if (hasFx(p, 'flameSkill') && !t.dead) addBurn(p, t, 2 * fxLv(p, 'flameSkill'));
   if (hasFx(p, 'brand') && !t.dead) {                                      // 업화의 낙인
     if (!(t.brandT > 0)) addText(t, '낙인', '#ff4a2a', false, -36);
@@ -459,11 +463,13 @@ function condDef(p) {
   if (p.cloakDefT > 0) d += 30 * fxLv(p, 'windCloak');                     // 바람 망토: 번개 돌진 후 1초
   if (p.prisonT > 0) d += CRYSTAL.prisonDef;                               // 얼음 감옥 (방어 +100)
   if (p.armsShieldT > 0) d += ARMS.shieldDef;                              // 떠도는 방패: 휘두른 뒤 2초 (레벨 무관)
+  if (p.strikeDefT > 0) d += STRIKE.boots.def * fxLv(p, 'strikeBoots');    // 버팀 장화: 강격 뒤 2초
   return Math.round(d);
 }
 function updateCondDef(p, dt) {
   if (p.cloakDefT > 0) p.cloakDefT -= dt;
   if (p.armsShieldT > 0) p.armsShieldT -= dt;
+  if (p.strikeDefT > 0) p.strikeDefT -= dt;
   const want = p.dead ? 0 : condDef(p);
   if ((p.condDef || 0) !== want) { p.def += want - (p.condDef || 0); p.condDef = want; }
 }
@@ -473,7 +479,7 @@ function updateAccessory(p, dt) {
   if (p.skillWin > 0) p.skillWin -= dt;
   updateCondDef(p, dt);
   updateFirePatches(p, dt);
-  updateIce(p, dt); updateVolt(p, dt); updateArms(p, dt);
+  updateIce(p, dt); updateVolt(p, dt); updateArms(p, dt); updateStrike(p, dt);
   if (!p.accs || !p.accs.length || p.dead) return;
   if (hasFx(p, 'lavaHeal') && onLava(p)) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.015 * fxLv(p, 'lavaHeal') * dt);   // 마그마 갑옷
   // 용암 장화: 회피 중 지나간 자리에 불길
@@ -913,6 +919,7 @@ function blazeSpdMul(p) { return 1 + 0.02 * blazeN(p) * fxLv(p, 'blazeBuff'); }
 function accOnHurt(p, src) {
   if (!src || src.dead || src.team !== 'enemy') return;
   voltOnHurt(p, src);
+  strikeOnHurt(p);                                                         // 분노의 띠: 피격 시 강격 게이지
   if (hasFx(p, 'iceMail') && dist(src, p) <= 7 && !(G.time < (p.mailNext || 0))) { p.mailNext = G.time + 0.5; addChill(p, src, 3 * fxLv(p, 'iceMail')); }   // 서리 흉갑
   iceOnHurt(p, src);
 }

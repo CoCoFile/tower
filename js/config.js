@@ -889,6 +889,16 @@ const ACCESSORIES = [
   { id: 'arms_duel_mark',  el: 'craft', line: 'arms', rarity: 'rare',   name: '결투자의 표식', stat: { crit: 0.04 }, fx: 'armsDuel', desc: '무구에 맞은 적은 3초간 내가 주는 모든 피해 +10% (중첩 없음, 갱신)' },
   { id: 'arms_armory_key', el: 'craft', line: 'arms', rarity: 'epic',   name: '무기고의 열쇠', stat: { atk: 3 },   fx: 'armsKey',    desc: '무구가 적을 처치하면 그 무구가 쿨 없이 바로 5칸 안 다음 적을 공격 (한 번 공격에서 연쇄 최대 3회)' },
   { id: 'arms_master',     el: 'craft', line: 'arms', rarity: 'sig',    name: '백병의 주인', stat: { atk: 3 },     fx: 'armsMaster', sig: true, desc: '무구 세트 +2. 평타를 칠 때마다 쿨이 가장 짧게 남은 무구가 쿨을 무시하고 즉시 그 적을 공격 (무구마다 1초에 1번)' },
+  // ----- 기예: 강격 (2026-12-17, strike.js) — 게이지 10이면 다음 공격이 강격 (물리 충격 + 기절) -----
+  { id: 'strike_wrist',   el: 'craft', line: 'strike', rarity: 'common', name: '강철 손목대',   stat: { atk: 2 },     fx: 'strikeWrist',   desc: '강격 충격 피해 +20%' },
+  { id: 'strike_weight',  el: 'craft', line: 'strike', rarity: 'common', name: '무게추',        stat: { hp: 20 },     fx: 'strikeWeight',  desc: '스킬 적중 시 강격 게이지 +1 추가 (스킬 한 번에 1번, 레벨·숙련으로 늘어남: 반올림해 정수)' },
+  { id: 'strike_band',    el: 'craft', line: 'strike', rarity: 'common', name: '분노의 띠',     stat: { def: 3 },     fx: 'strikeBand',    desc: '피격 시 강격 게이지 +2 (0.5초마다 1번, 레벨·숙련으로 늘어남: 반올림해 정수)' },
+  { id: 'strike_gong',    el: 'craft', line: 'strike', rarity: 'common', name: '뇌진탕 징',     stat: { crit: 0.04 }, fx: 'strikeGong',    desc: '강격 기절 +0.3초, 기절 중인 적에게 주는 강격 피해 +25%' },
+  { id: 'strike_wedge',   el: 'craft', line: 'strike', rarity: 'rare',   name: '균열의 쐐기',   stat: { atk: 2 },     fx: 'strikeWedge',   desc: '강격이 터지면 공격 방향 직선 3칸으로 땅이 갈라짐: 지나간 적에게 ATK 80% (물리)' },
+  { id: 'strike_crusher', el: 'craft', line: 'strike', rarity: 'rare',   name: '갑옷 파쇄기',   stat: { crit: 0.04 }, fx: 'strikeCrusher', desc: '강격에 맞은 적은 5초간 방어 -30 (중첩 없음, 갱신, 0 아래로는 안 내려감)' },
+  { id: 'strike_boots',   el: 'craft', line: 'strike', rarity: 'rare',   name: '버팀 장화',     stat: { def: 4 },     fx: 'strikeBoots',   desc: '강격을 친 뒤 2초간 방어 +30' },
+  { id: 'strike_heart',   el: 'craft', line: 'strike', rarity: 'epic',   name: '거인의 맥박',   stat: { atk: 3 },     fx: 'strikeHeart',   desc: '강격으로 적을 처치하면 강격 게이지 +5 즉시 충전 (강격 한 번에 1번)' },
+  { id: 'strike_master',  el: 'craft', line: 'strike', rarity: 'sig',    name: '산을 쪼개는 자', stat: { atk: 3 },    fx: 'strikeMaster', sig: true, desc: '강격 세트 +2. 강격이 터질 때 30% 확률로 대강격: 충격 피해 2배 + 맞은 적 주변 1.5칸의 다른 적에게도 충격. 8세트 대지 진동이 있으면 진동 범위도 1.5배' },
   { id: 'glacier_neck', el: 'frost',   name: '빙하 목걸이',   stat: { hp: 25 } },
   { id: 'snow_ear',     el: 'frost',   name: '눈송이 귀걸이', stat: { cdRed: 0.06 } },
   { id: 'spark_ring',   el: 'thunder', name: '전기 반지',     stat: { atkSpd: 0.06 } },
@@ -967,6 +977,20 @@ const CRAFT_LINES = {
              { n: 4, desc: '무구 피해 +10%' },
              { n: 6, desc: '무구 피해 +10%' },
              { n: 8, desc: '일제 공격: 10초마다 가진 모든 무구가 5칸 안의 적 하나(보스 우선) 위에 나타나 동시에 내리꽂힘. 무구마다 자기 공격 피해의 150% + 착지 지점 주변 2칸 충격파 ATK 100%' } ] },
+  strike: { name: '강격', color: '#ff8a3d', icon: '🔨',
+    tiers: [ { n: 2, desc: '강격 활성화 (장신구 없이도 게이지 사용) + 정식 강격: 충격 ATK 250% + 기절 0.5초 (평타 적중 게이지 +1, 스킬 적중 +2, 10이 되면 다음 공격이 강격)' },
+             { n: 4, desc: '강격 피해 +15%' },
+             { n: 6, desc: '강격 피해 +15%, 강격 기절 +0.2초' },
+             { n: 8, desc: '대지 진동: 강격이 맞은 적 주변 2칸으로 충격파 (강격 충격 피해의 60%). 보스는 0.3초 경직 (이동·공격 정지, 이미 시작한 예고 공격은 취소 안 함)' } ] },
+};
+// 강격 (strike.js): 게이지 최대 max (정수). 평타 적중 +basic, 스킬 적중 +skill (스킬 한 번에 1번). 가득 차면 다음 공격이 강격
+//  강격 장신구 1개 이상 = 약한 강격(weak), 강격 2세트 = 정식(full, 대체). 충격 = 물리(ATK, 방어 적용, 속성 보너스 없음), 보스 기절 절반
+//  레벨·숙련: 피해 %·방어 +는 배율, 무게추·분노의 띠 게이지는 배율 후 반올림, 기절 시간·파쇄 -30·맥박 +5·대강격 30%는 고정
+const STRIKE = {
+  max: 10, basic: 1, skill: 2, weak: { mult: 2.0, stun: 0.3 }, full: { mult: 2.5, stun: 0.5 }, tierUp: 0.15, stun6: 0.2,
+  quake: { r: 2, mul: 0.6, stag: 0.3 }, wrist: 0.2, weight: 1, band: 2, bandGap: 0.5, gong: { stun: 0.3, mul: 0.25 },
+  wedge: { len: 3, w: 0.5, mult: 0.8 }, crush: { def: 30, dur: 5 }, boots: { def: 30, dur: 2 }, heart: 5,
+  master: { chance: 0.3, mul: 2, r: 1.5, quakeR: 1.5 }, stop: 0.08, bigStop: 0.15, cracks: 3,
 };
 // 세트 묶음 전부 (분류, 세트 목록). 세트를 나열하는 곳은 이걸 씀
 const SET_GROUPS = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES], ['craft', CRAFT_LINES]];

@@ -215,7 +215,7 @@ const HUD = {
     $('accd-card').innerHTML = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
         <div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a, G.state === 'pick' && G.pickChoices && G.pickChoices.includes(a))}</div>${a.boss ? `<div class="rar" style="color:${R.color}">보스 장비</div>` : ''}
         <div class="st">${accStatText(a)}</div></div></div>
-      <div class="accd-desc">${a.udesc || a.desc || ''}</div>
+      <div class="accd-desc">${a.udesc || a.desc || ''}${SHORT_FN[a.id] ? `<br><b style="color:#ff8a3d">지금: ${SHORT_FN[a.id](p)}</b>` : ''}</div>
       ${a.boss ? '' : `<div class="accd-lv">${accLvLine(p, a)}</div>`}
       ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과 · ${n}개</div><div class="accd-tiers">${tiers}</div>` : ''}`;
     G.detailOpen = true; G.detailAcc = a;
