@@ -7,7 +7,7 @@ function findThreat(p) {
   let best = null;
   const bk = b => b.pr !== undefined ? b.pr : b.eta;   // 보스 전장 기믹은 '남은 시간 - 가는 데 걸리는 시간'으로 비교
   for (const e of G.enemies) {
-    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee' || e.stunT > 0 || e.frozenT > 0 || e.data.wolf || e.data.horror || e.data.twin) continue;   // 늑대인간 광전사·괴생명체는 아래 wolfThreat·horrorThreat
+    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee' || e.stunT > 0 || e.frozenT > 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler) continue;   // 늑대인간 광전사·괴생명체는 아래 wolfThreat·horrorThreat
     if (e.atkFoe && e.atkFoe.team === 'minion' && !e.data.attacks) continue;   // 망자를 노리는 공격은 무시
     if (dist(e, p) <= e.range + 0.6) {
       if (!best || e.windupT < bk(best)) best = { kind: 'melee', src: e, eta: e.windupT };
@@ -32,8 +32,8 @@ function findThreat(p) {
     if (!best || eta < bk(best)) best = { kind: 'aoe', src: h, eta };
   }
   for (const e of G.enemies) {                         // 늑대인간 광전사: 부채꼴·직선·띠 = 근접처럼, 착지 원·사슬 회전 = 걸어서 빠짐
-    if (!e.data.wolf && !e.data.horror && !e.data.twin) continue;
-    const th = e.data.wolf ? wolfThreat(e, p) : e.data.twin ? twinThreat(e, p) : horrorThreat(e, p);
+    if (!e.data.wolf && !e.data.horror && !e.data.twin && !e.data.tentacler) continue;
+    const th = e.data.wolf ? wolfThreat(e, p) : e.data.twin ? twinThreat(e, p) : e.data.tentacler ? tentThreat(e, p) : horrorThreat(e, p);
     if (th && (!best || th.eta < bk(best))) best = th;
   }
   for (const e of G.enemies) {                         // 대드루이드 달빛 폭발 (근접처럼 막기·구르기)
@@ -270,7 +270,8 @@ function cancelWindup(e) {
   if (e.data && e.data.hero && (e.act || e.guardT > 0)) { e.act = null; e.anim = null; e.guardT = 0; }   // 용사: 기절·빙결이면 하던 기술 끊김
   if (e.data && e.data.wolf) wolfCancel(e);
   if (e.data && e.data.horror) horrorCancel(e);
-  if (e.data && e.data.twin) twinCancel(e);            // 쌍두 변이체: 연타·물기 끊김 (포효는 안 끊김)        // 괴생명체: 하던 기술 끊김 (자폭은 안 끊김, 묶기는 풀림)            // 늑대인간 광전사: 하던 기술 끊김 (포효는 안 끊김)
+  if (e.data && e.data.twin) twinCancel(e);
+  if (e.data && e.data.tentacler) tentCancel(e);        // 살점 사슬꾼: 끌기·묶기 풀림            // 쌍두 변이체: 연타·물기 끊김 (포효는 안 끊김)        // 괴생명체: 하던 기술 끊김 (자폭은 안 끊김, 묶기는 풀림)            // 늑대인간 광전사: 하던 기술 끊김 (포효는 안 끊김)
   if (!(e.windupT > 0)) return;
   e.windupT = 0; e.curAtk = null; e.aim = null;
   e.atkCd = Math.max(e.atkCd, 0.4);
@@ -307,7 +308,8 @@ function updateEnemy(e, dt) {
   if (e.data.horror && (e.spawnT > 0 || (e.hact && e.hact.k === 'boom'))) { updateHorror(e, dt); return; }   // 괴생명체: 기어 나오기·자폭은 기절로 안 끊김
   if (e.stunT > 0) { cancelWindup(e); return; }
   if (e.data.horror) { updateHorror(e, dt); return; }   // 41~44층 괴생명체 (cult.js)
-  if (e.data.twin) { updateTwin(e, dt); return; }       // 41층~ 쌍두 변이체 (twin.js)
+  if (e.data.twin) { updateTwin(e, dt); return; }
+  if (e.data.tentacler) { updateTentacler(e, dt); return; }   // 41층~ 살점 사슬꾼 (tentacler.js)       // 41층~ 쌍두 변이체 (twin.js)
   if (e.data.wolf) { updateWolf(e, dt); return; }       // 45층 늑대인간 광전사 (wolf.js)
   if (e.data.hero) { updateHero(e, dt); return; }       // 40층 용사 (hero.js)        // 기절하면 공격 예고가 끊김 (예고가 멈춘 채 남아 오토가 계속 막기만 하던 문제)
   if (e.rootT > 0) e.rootT -= dt;

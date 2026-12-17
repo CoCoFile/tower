@@ -497,6 +497,7 @@ const HUD = {
       $(id).classList.toggle('nomp', !!(s.mpCost && p.mp < s.mpCost));
     });
     slotCd('slot-dodge', p.dodgeCd, dodgeStat(p, 'cd'));
+    $('slot-dodge').classList.toggle('unbind', !!p.tentBy && p.tentHoldUntil > G.time);   // 사슬꾼 묶임: 회피 누르면 풀림 (폰에서 반짝)
     const tele = dodgeStat(p, 'type') === 'teleport';
     const chMax = dodgeStat(p, 'charges') || 1;
     $('slot-dodge-name').textContent = dodgeStat(p, 'name') + (chMax > 1 ? ` ${p.dodgeCharges ?? chMax}/${chMax}` : '');

@@ -103,7 +103,8 @@ const Render = {
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
     drawWolfTop(ctx);
     drawCultTop(ctx);
-    drawTwinTop(ctx);                                             // 쌍두 변이체: 베기 궤적·이빨 자국·포효 음파
+    drawTwinTop(ctx);
+    drawTentTop(ctx);                                             // 살점 사슬꾼: 긴 촉수·묶임 고리·끌림 잔상                                             // 쌍두 변이체: 베기 궤적·이빨 자국·포효 음파
     drawArmsTop(ctx);
     drawStrikeTop(ctx);                                           // 강격: 가득 참 맥박·섬광·맥박 빛 줄기 (strike.js)                                             // 무구: 떠도는 무기·잔상·섬광 (arms.js)                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
     drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)
@@ -213,11 +214,12 @@ const Render = {
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
     drawWolfGround(ctx);
     drawCultGround(ctx);
-    drawTwinGround(ctx);                                          // 쌍두 변이체: 연타(주황빛 붉은)·물기(진한 붉은) 경고
+    drawTwinGround(ctx);
+    drawTentGround(ctx);                                          // 살점 사슬꾼: 끌어당기기 직선·휘두르기 부채꼴 경고                                          // 쌍두 변이체: 연타(주황빛 붉은)·물기(진한 붉은) 경고
     drawArmsGround(ctx);
     drawStrikeGround(ctx);                                        // 강격: 게이지 반원·충격 고리·진동·금·쐐기                                          // 무구: 방패 방어 원                                          // 41~44층 번제 원·괴생명체 예고                                          // 45층 늑대인간 광전사: 예고·용암 균열
     for (const e of G.enemies) {
-      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin) continue;   // 늑대인간 광전사 예고는 wolf.js
+      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler) continue;   // 늑대인간 광전사 예고는 wolf.js
       const k = 1 - e.windupT / e.windupMax;
       if (e.data.kingAI) {                                       // 고블린 킹: 위엄만 바닥 원 (낙인·호령은 지팡이 드는 동작으로 예고)
         if (e.curAtk === 'majesty') {

@@ -661,3 +661,7 @@ body.cine-name #cine-name { opacity: 1; }
 .arm-ic.ready { border-color: #a9c4d6; }
 .arm-ic.flash { box-shadow: 0 0 8px #bfe4ff; border-color: #ffffff; }
 body.touch .arm-ic { width: 30px; height: 30px; }
+
+/* 살점 사슬꾼 묶임: 폰에서 회피 칸이 반짝여 "누르면 풀림" */
+body.touch #slot-dodge.unbind { animation: unbindFlash 0.2s infinite alternate; }
+@keyframes unbindFlash { from { box-shadow: 0 0 4px #ff6a7a; border-color: #ff6a7a; } to { box-shadow: 0 0 14px #ffd0d8; border-color: #ffffff; } }

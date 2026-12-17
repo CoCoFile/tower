@@ -77,7 +77,7 @@ function updateHorror(e, dt) {
   e.boomCall = 0;
   if (e.hp <= e.maxHp * H.boom.low && d <= H.boom.near) return horrorStartBoom(e);
   const can = [];
-  const bindOk = !(p.rootT > 0) && T >= (G.horrorBindAt || 0);
+  const bindOk = !(p.rootT > 0) && T >= (G.horrorBindAt || 0) && bindFree();   // 묶기 공유: 사슬꾼 끌어당기기와 동시에 1개만 (tentacler.js)
   if (c.bind <= 0 && bindOk && d >= H.bind.min && d <= H.bind.max) can.push('bind');
   if (c.lunge <= 0 && d >= H.lunge.min && d <= H.lunge.max) can.push('lunge');
   if (c.stab <= 0 && d >= H.stab.min && d <= H.stab.max) can.push('stab');
@@ -158,6 +158,7 @@ function horrorBegin(e, k, wind, extra) {
   return e.hact;
 }
 function horrorEnd(e) {
+  if (e.hact && e.hact.k === 'bind') bindDone(e);                          // 묶기 공유 해제 (다음 묶기는 2초 뒤)
   if (e.hact) { e.lastK = e.hact.k; if ((e.hact.k === 'claw' || e.hact.k === 'bite') && !e.dead) { const R = e.data.horror.ring; e.backUntil = G.time + R.backDur; horrorDropTok(e); } }   // 치고 빠지기
   e.hact = null; e.windupT = 0; e.curAtk = null;
 }
@@ -232,7 +233,7 @@ function horrorLungeTick(e, a, dt) {
 // 촉수 묶기: 경고선 → 촉수가 뻗음 → 맞으면 묶임(이동 불가, 처음 lock초는 구르기도 불가) → 주변 괴생명체에게 자폭 신호
 function horrorStartBind(e) {
   const B = e.data.horror.bind;
-  e.hcd.bind = B.cd * horrorCdMul(e, 'bind'); G.horrorBindAt = G.time + B.gap;
+  e.hcd.bind = B.cd * horrorCdMul(e, 'bind'); G.horrorBindAt = G.time + B.gap; bindTake(e);
   horrorBegin(e, 'bind', B.windup, { len: 0 });
   cultAnim(e, 'bind', [[0, 1, B.windup], [2, 3, B.len / B.speed + 0.1], [4, 4, B.dur + 0.4]]);
 }
@@ -327,7 +328,7 @@ function horrorTick(e, dt) {
 }
 
 // 죽을 때: 붙잡고 있던 촉수 풀림 (combat.js onDeath)
-function horrorDeath(e) { if (e.hact && e.hact.k === 'bind' && e.hact.ph === 'hold') horrorRelease(e); e.hact = null; }
+function horrorDeath(e) { if (e.hact && e.hact.k === 'bind' && e.hact.ph === 'hold') horrorRelease(e); if (e.hact && e.hact.k === 'bind') bindDone(e); e.hact = null; }
 
 // 오토가 볼 위협 (ai.js findThreat)
 function horrorThreat(e, p) {

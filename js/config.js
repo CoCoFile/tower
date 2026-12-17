@@ -460,6 +460,19 @@ const ENEMIES = {
       roar:  { see: 7, dur: 1.0, r: 2, push: 0.6, buff: 6, atkSpd: 0.3, spd: 0.2 },             // 첫 발견(7칸)·HP 50% 처음, 2칸 0.6칸 밀어냄, 6초 공속 +30%·이속 +20%
     },
   },
+  // 41층~ 살점 사슬꾼 (tentacler.js): 견제 몹. 4칸 거리 유지, 촉수로 끌어와 짧게 묶음. 혼자서는 약함
+  wolf_tentacler: {
+    name: '살점 사슬꾼', icon: '사', color: '#7a1a2a', size: 1.5,
+    hp: 380, atk: 14, def: 12, spd: 2.2, atkSpd: 0.8, range: 2.2, windup: 0.5,
+    exp: 130, attackType: 'melee',
+    tentacler: {
+      hit: 0.9, keep: 4,                                                                         // 약 4칸 거리 유지
+      pull: { first: 3, cd: 9, min: 2.5, max: 5.5, wind: 0.8, len: 5.5, w: 0.45, speed: 18, mult: 0.6, drag: 0.3, front: 1.2, bind: 0.8, missStop: 1 },   // 끌어당기기 (시야 필요, 방향 고정)
+      whip: { cd: 2.5, r: 2.2, arc: 140, wind: 0.5, mult: 1.1, kb: 0.5 },                         // 휘두르기
+      shareGap: 2, safe: 0.4,                                                                    // 안전장치: 묶기 공유(하나 끝나면 2초 뒤) · 끌려온 직후 0.4초 다른 적 공격 무효
+      coop: true, coopR: 3, coopCd: 0.5,                                                         // 협동: 명중 시 3칸 안 쌍두 변이체 연타 쿨을 0.5초로 (끄려면 coop: false)
+    },
+  },
   // 45층 보스: 늑대인간 광전사 (wolf.js) — 1페이즈 불꽃 베기·사슬 채찍(끌어당김) → HP 50% 포효·광폭화 → 2페이즈 돌진 할퀴기·도약 내려찍기(용암 균열)·사슬 회전
   //  수치는 전부 아래 wolf 안에서 조정. r·w는 바닥 예고 크기, 실제 판정은 hit(0.9)배로 조금 작게. 초 단위. 2페이즈는 cdMul·windMul로 빨라짐
   wolf_berserker_boss: {
@@ -585,7 +598,7 @@ const FLOORS = [
   { n: 41, spawns: [['wolf_twinhead', 1], ['wolf_cultist', 2]] },   // 2026-12-17 쌍두 변이체 추가
   { n: 42, spawns: [['wolf_twinhead', 1], ['wolf_cultist', 3]] },
   { n: 43, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 2]] },
-  { n: 44, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 3]] },
+  { n: 44, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 3], ['wolf_tentacler', 1]] },   // 살점 사슬꾼: 구역 계획상 46층부터, 46층이 없어 테스트용 1마리
   { n: 45, boss: true, spawns: [['wolf_berserker_boss', 1]] },   // 45층 보스: 늑대인간 광전사 (wolf.js)
 ];
 
