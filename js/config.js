@@ -448,6 +448,18 @@ const ENEMIES = {
       boom:  { call: 2, callR: 9, chase: 4, spdMul: 1.7, near: 1.5, windup: 1.15, r: 2.0, mult: 3.5, pctHp: 0.75, low: 0.2 },   // 2026-12-17: 안 피하면 죽는 수준 — 플레이어는 최소 최대 HP 75% (막기·보호막으로 줄일 수 있음), 망자 등은 공격 3.5배    // 자폭: 묶이면 가까운 call마리가 chase초 동안 달려와 붙으면 부풀어 터짐. HP low 이하면 붙었을 때 스스로
     },
   },
+  // 41층~ 쌍두 변이체 (twin.js): 앞뒤에 머리 달린 주력 근접. 괴생명체(650·18·18)보다 조금 약하게. r·arc = 바닥 경고 크기, 실제 판정 hit(0.9)배
+  wolf_twinhead: {
+    name: '쌍두 변이체', icon: '쌍', color: '#6a1a1a', size: 1.6,
+    hp: 500, atk: 16, def: 16, spd: 2.4, atkSpd: 0.8, range: 2, windup: 0.5,
+    exp: 160, attackType: 'melee',
+    twin: {
+      hit: 0.9, turn: 120,                                                                       // 몸 회전 초당 120°
+      combo: { cd: 2.5, reach: 2, front: 150, wind: 0.5, r: 2, arc: 120, mult: 0.8, r3: 2.4, arc3: 90, mult3: 1.4, kb: 0.8, gap3: 0.15, rec: 0.3 },   // 곡도 3연타
+      bite:  { cd: 4, r: 2.2, arc: 120, wind: 0.5, mult: 1.3, camp: 3 },                        // 등 뒤 120°·2.2칸, 등 뒤에 3초 붙으면 쿨 무시
+      roar:  { see: 7, dur: 1.0, r: 2, push: 0.6, buff: 6, atkSpd: 0.3, spd: 0.2 },             // 첫 발견(7칸)·HP 50% 처음, 2칸 0.6칸 밀어냄, 6초 공속 +30%·이속 +20%
+    },
+  },
   // 45층 보스: 늑대인간 광전사 (wolf.js) — 1페이즈 불꽃 베기·사슬 채찍(끌어당김) → HP 50% 포효·광폭화 → 2페이즈 돌진 할퀴기·도약 내려찍기(용암 균열)·사슬 회전
   //  수치는 전부 아래 wolf 안에서 조정. r·w는 바닥 예고 크기, 실제 판정은 hit(0.9)배로 조금 작게. 초 단위. 2페이즈는 cdMul·windMul로 빨라짐
   wolf_berserker_boss: {
@@ -570,10 +582,10 @@ const FLOORS = [
   // 40층 보스: 리자드맨 용사 + 용사 파티(앞 보스 3명, 약하게 — 소환 없음). 잡몹 없음
   { n: 40, boss: true, party: { hp: 0.3, atk: 0.5 }, spawns: [['lizard_hero', 1], ['lizard_assassin_boss', 1], ['lizard_hunter_boss', 1], ['lizard_druid_boss', 1]] },
   // 41~44층: 늑대 교단의 밤숲 — 늑대인간 광신도만 (쓰러지면 번제 → 괴생명체). 잡몹 대신 중간 보스급 괴생명체 3~6마리
-  { n: 41, spawns: [['wolf_cultist', 3]] },
-  { n: 42, spawns: [['wolf_cultist', 4]] },
-  { n: 43, spawns: [['wolf_cultist', 5]] },
-  { n: 44, spawns: [['wolf_cultist', 6]] },
+  { n: 41, spawns: [['wolf_twinhead', 1], ['wolf_cultist', 2]] },   // 2026-12-17 쌍두 변이체 추가
+  { n: 42, spawns: [['wolf_twinhead', 1], ['wolf_cultist', 3]] },
+  { n: 43, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 2]] },
+  { n: 44, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 3]] },
   { n: 45, boss: true, spawns: [['wolf_berserker_boss', 1]] },   // 45층 보스: 늑대인간 광전사 (wolf.js)
 ];
 

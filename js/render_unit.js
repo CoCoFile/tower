@@ -185,6 +185,7 @@ Object.assign(Render, {
       if (tilt) ctx.rotate(tilt);
       if (mt.rot) { ctx.translate(0, -h / 2); ctx.rotate(mt.rot); ctx.translate(0, h / 2); }
       if (mt.sx !== 1 || mt.sy !== 1) ctx.scale(mt.sx, mt.sy);
+      if (u.data && u.data.twin && !u.anim && !u.moving) ctx.scale(1, twinBreath(u));   // 쌍두 변이체 대기: 숨쉬기 (세로 1.5%)
       if (mt.glow) { ctx.shadowColor = mt.glow; ctx.shadowBlur = 16; }
       if (roll) { ctx.translate(0, -h / 2); ctx.rotate(roll); ctx.translate(0, h / 2); }
       if (u.hitFlash > 0) ctx.filter = 'brightness(3)';
