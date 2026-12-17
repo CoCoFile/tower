@@ -104,6 +104,7 @@ const Render = {
     drawWolfTop(ctx);
     drawCultTop(ctx);
     drawTwinTop(ctx);
+    drawEyeTop(ctx);                                              // 눈알 사제: 떠다니는 눈알·빛 줄기·버프 오라·포자·붉은 시야
     drawTentTop(ctx);                                             // 살점 사슬꾼: 긴 촉수·묶임 고리·끌림 잔상                                             // 쌍두 변이체: 베기 궤적·이빨 자국·포효 음파
     drawArmsTop(ctx);
     drawStrikeTop(ctx);                                           // 강격: 가득 참 맥박·섬광·맥박 빛 줄기 (strike.js)                                             // 무구: 떠도는 무기·잔상·섬광 (arms.js)                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
@@ -215,11 +216,12 @@ const Render = {
     drawWolfGround(ctx);
     drawCultGround(ctx);
     drawTwinGround(ctx);
+    drawEyeGround(ctx);                                           // 눈알 사제: 포자 점선·의식 문양
     drawTentGround(ctx);                                          // 살점 사슬꾼: 끌어당기기 직선·휘두르기 부채꼴 경고                                          // 쌍두 변이체: 연타(주황빛 붉은)·물기(진한 붉은) 경고
     drawArmsGround(ctx);
     drawStrikeGround(ctx);                                        // 강격: 게이지 반원·충격 고리·진동·금·쐐기                                          // 무구: 방패 방어 원                                          // 41~44층 번제 원·괴생명체 예고                                          // 45층 늑대인간 광전사: 예고·용암 균열
     for (const e of G.enemies) {
-      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler) continue;   // 늑대인간 광전사 예고는 wolf.js
+      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore) continue;   // 늑대인간 광전사 예고는 wolf.js
       const k = 1 - e.windupT / e.windupMax;
       if (e.data.kingAI) {                                       // 고블린 킹: 위엄만 바닥 원 (낙인·호령은 지팡이 드는 동작으로 예고)
         if (e.curAtk === 'majesty') {

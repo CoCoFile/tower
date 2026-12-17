@@ -44,7 +44,7 @@ Object.assign(Render, {
     const ctx = this.ctx, s = ISO.toScreen(u.x, u.y);
     if (u.dive && (u.dive.ph === 'under' || u.dive.ph === 'warn')) { this.drawRipple(u, s); return; }   // 물속: 물결만
     if (u.stl && u.stl.ph === 'hide') { this.drawStealthEyes(u, s); return; }
-    if (u.vanished) return;                                                                            // 난필: 사라진 동안                          // 은신: 눈빛만
+    if (u.vanished || (u.data && u.data.spore)) return;   // 눈알 포자는 eyepriest.js가 그림                                                                            // 난필: 사라진 동안                          // 은신: 눈빛만
     const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
     const size = isP ? 1 : info.size;
@@ -186,7 +186,8 @@ Object.assign(Render, {
       if (mt.rot) { ctx.translate(0, -h / 2); ctx.rotate(mt.rot); ctx.translate(0, h / 2); }
       if (mt.sx !== 1 || mt.sy !== 1) ctx.scale(mt.sx, mt.sy);
       if (u.data && u.data.twin && !u.anim && !u.moving) ctx.scale(1, twinBreath(u));
-      if (u.data && u.data.tentacler && !u.anim && !u.moving) ctx.scale(1, tentBreath(u));   // 살점 사슬꾼 대기: 숨쉬기   // 쌍두 변이체 대기: 숨쉬기 (세로 1.5%)
+      if (u.data && u.data.tentacler && !u.anim && !u.moving) ctx.scale(1, tentBreath(u));
+      if (u.data && u.data.eyepriest && !u.anim && !u.moving) ctx.scale(1, eyeBreath(u));   // 눈알 사제 대기: 숨쉬기   // 살점 사슬꾼 대기: 숨쉬기   // 쌍두 변이체 대기: 숨쉬기 (세로 1.5%)
       if (mt.glow) { ctx.shadowColor = mt.glow; ctx.shadowBlur = 16; }
       if (roll) { ctx.translate(0, -h / 2); ctx.rotate(roll); ctx.translate(0, h / 2); }
       if (u.hitFlash > 0) ctx.filter = 'brightness(3)';

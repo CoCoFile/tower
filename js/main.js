@@ -37,7 +37,7 @@ const Game = {
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
-    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0, G.player.bindBy = null, G.player.bindLockT = 0, G.player.tentBy = null, G.player.tentHoldUntil = 0, G.player.pullSafeUntil = 0); G.horrorBindAt = 0; G.horrorTok = []; G.horrorSlotAt = 0; G.horrorFrontA = null; G.horrorLastP = null; G.horrorRoleN = 0; G.armsFx = []; G.strikeFx = []; G.twinFx = []; G.tentFx = []; G.bindBusy = null; G.bindNextAt = 0;
+    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0, G.player.bindBy = null, G.player.bindLockT = 0, G.player.tentBy = null, G.player.tentHoldUntil = 0, G.player.pullSafeUntil = 0); G.horrorBindAt = 0; G.horrorTok = []; G.horrorSlotAt = 0; G.horrorFrontA = null; G.horrorLastP = null; G.horrorRoleN = 0; G.armsFx = []; G.strikeFx = []; G.twinFx = []; G.tentFx = []; G.eyeFx = []; G.player && (G.player.redVisionUntil = 0); G.bindBusy = null; G.bindNextAt = 0;
     G.stairs = null; G.shopDone = false; G.rescue = null; G.sheds = []; G.inkPuffs = [];
     const p = G.player;
     p.lastUsed = false; Ach.watch();

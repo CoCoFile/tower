@@ -188,7 +188,7 @@ function updateArms(p, dt) {
 // 4세트 방어 (accessory.js condDef)
 function armsGuardDef(p) { return p.armsGuard && p.armsGuard.until > G.time ? ARMS.guard.def * p.armsGuard.n : 0; }
 // 도끼 둔화: 적 공격 간격·예고가 길어짐 (ai.js)
-function armsAtkMul(e) { return e.axeSlowT > G.time ? (e.axeAtkMul || 1) : 1; }
+function armsAtkMul(e) { return (e.axeSlowT > G.time ? (e.axeAtkMul || 1) : 1) * eyeAtkMul(e); }   // 눈알 사제 의식 버프(공속 +30%)도 여기서 곱함
 // 평타 적중: 모든 무구 쿨 -0.3초
 function armsOnBasicHit(p, t) {
   for (const k of armsOwned(p)) { const s = armsState(p, k); s.cd = Math.max(0, s.cd - ARMS.basicCut); }

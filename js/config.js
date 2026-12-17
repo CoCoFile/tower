@@ -473,6 +473,22 @@ const ENEMIES = {
       coop: true, coopR: 3, coopCd: 0.5,                                                         // 협동: 명중 시 3칸 안 쌍두 변이체 연타 쿨을 0.5초로 (끄려면 coop: false)
     },
   },
+  // 41층~ 눈알 사제 (eyepriest.js): 원거리·지원 몹. 약 5칸 뒤(아군 뒤 선호)에서 눈알 포자 + 주변 아군 강화 의식
+  wolf_eyepriest: {
+    name: '눈알 사제', icon: '눈', color: '#6a1a22', size: 1.6,
+    hp: 320, atk: 13, def: 10, spd: 1.9, atkSpd: 0.8, range: 7, windup: 0.6,
+    exp: 140, attackType: 'ranged',
+    eyepriest: {
+      keep: 5, flee: 3, fleeMul: 0.8, behind: 2.2,                                               // 약 5칸 유지 · 3칸 안이면 ×0.8 속도로 물러남 · 아군 뒤 2.2칸
+      spore: { range: 7, cd: 3, wind: 0.6, speed: 6, mult: 0.9, hitR: 0.55, blind: 2 },          // 눈알 포자: 초당 6칸 직선, ATK 90% + 붉은 시야 2초 (쳐 내면 터짐)
+      ritual: { first: 4, cd: 10, breakCd: 5, cast: 1.2, lower: 0.3, r: 5, breakHp: 0.15, dur: 6, atkSpd: 0.3, spd: 0.15, regen: 0.01 },   // 버프 의식: 5칸 안 아군 6초 공속 +30%·이속 +15%·초당 최대 HP 1% (중첩 없음, 갱신만)
+    },
+  },
+  // 눈알 포자 투사체 (eyepriest.js가 만드는 HP 1 유닛. 쳐 내면 터짐. 도감·보상 없음)
+  wolf_eyespore: {
+    name: '눈알 포자', icon: '·', color: '#e8d0c0', size: 0.4, spore: true, hidden: true,
+    hp: 1, atk: 0, def: 0, spd: 0, atkSpd: 1, range: 0, windup: 0, exp: 0, attackType: 'melee',
+  },
   // 45층 보스: 늑대인간 광전사 (wolf.js) — 1페이즈 불꽃 베기·사슬 채찍(끌어당김) → HP 50% 포효·광폭화 → 2페이즈 돌진 할퀴기·도약 내려찍기(용암 균열)·사슬 회전
   //  수치는 전부 아래 wolf 안에서 조정. r·w는 바닥 예고 크기, 실제 판정은 hit(0.9)배로 조금 작게. 초 단위. 2페이즈는 cdMul·windMul로 빨라짐
   wolf_berserker_boss: {
@@ -597,7 +613,7 @@ const FLOORS = [
   // 41~44층: 늑대 교단의 밤숲 — 늑대인간 광신도만 (쓰러지면 번제 → 괴생명체). 잡몹 대신 중간 보스급 괴생명체 3~6마리
   { n: 41, spawns: [['wolf_twinhead', 1], ['wolf_cultist', 2]] },   // 2026-12-17 쌍두 변이체 추가
   { n: 42, spawns: [['wolf_twinhead', 1], ['wolf_cultist', 3]] },
-  { n: 43, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 2]] },
+  { n: 43, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 2], ['wolf_eyepriest', 1]] },   // 눈알 사제: 테스트용 1마리
   { n: 44, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 3], ['wolf_tentacler', 1]] },   // 살점 사슬꾼: 구역 계획상 46층부터, 46층이 없어 테스트용 1마리
   { n: 45, boss: true, spawns: [['wolf_berserker_boss', 1]] },   // 45층 보스: 늑대인간 광전사 (wolf.js)
 ];
