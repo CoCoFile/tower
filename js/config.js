@@ -934,7 +934,7 @@ const ICE_LINES = {
 };
 const VOLT_LINES = {
   over:  { name: '과부하', color: '#d6c8ff', icon: '💥',
-    tiers: [ { n: 2, desc: '10초마다 저절로 과부하 4초: 과부하 중 스킬에 맞은 적마다 낙뢰 ATK 60% 뇌기 (스킬 한 번에 적마다 1번)' },
+    tiers: [ { n: 2, desc: '6초마다 저절로 과부하 4초: 과부하 중 스킬에 맞은 적마다 낙뢰 ATK 60% 뇌기 (스킬 한 번에 적마다 1번)' },
              { n: 4, desc: '뇌기 속성 +10' },
              { n: 6, desc: '과부하 지속 +1초, 뇌기 속성 +10' },
              { n: 8, desc: '과부하 중 모든 공격이 뇌기로 바뀌고 피해 +30% + 번개 메아리 (과부하 중 스킬에 맞은 적마다 0.4초 뒤 그 스킬 위력 100% 뇌기)' } ] },
@@ -951,7 +951,7 @@ const VOLT_LINES = {
 };
 // 과부하: overEvery초마다 저절로 overDur초 (축전기만 있으면 capEvery·capDur), 스킬에 맞은 적마다 낙뢰 overBolt
 // 연쇄 번개: 스킬 한 번에 1번 — 처음 맞힌 적 mult → jumps번 튐(decay씩 감소). 4·6세트 +10%씩(tierUp), 6세트 튀는 횟수 +1, 8세트 끝 폭발 endBurst·같은 적 perTarget번
-const VOLT = { overEvery: 10, overDur: 4, capEvery: 15, capDur: 3, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, echo: 1.0, chain: { mult: 0.8, tierUp: 0.1, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8, perTarget: 3 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.8 } };
+const VOLT = { overEvery: 6, overDur: 4, capEvery: 15, capDur: 3, overBolt: 0.6, overAll: 0.3, heartChance: 0.3, echo: 1.0, chain: { mult: 0.8, tierUp: 0.1, jumps: 4, r: 2.5, decay: 0.15, endBurst: 0.8, perTarget: 3 }, dashDist: 3, dashDur: 0.2, drumCd: 40, drumDur: 8, boltStep: { n: 3, first: 0.15, gap: 0.15, mult: 0.8 } };
 // 한기: 중첩당 이동·공격 속도 -7% (보스 절반), 최대 10중첩. 깨짐: 최대 중첩 → 빙결(보스 절반) → 깨지며 주변 냉기 피해 + 한기 전이. 깨진 적은 5초 동안 한기 안 쌓임
 const CHILL = { per: 0.07, max: 10, dur: 1.5, bossMul: 0.5, freeze: 0.5, shatterMult: 0.6, shatterR: 1.5, shatterChill: 3, imm: 5, raiseAt: 5, auraR: 2, ringMult: 0.1, bigMul: 1.2, bigImm: 5, bigSide: 0.34, storePct: 0.4 };   // dur: 마지막으로 쌓인 뒤 이만큼 지나면 1초에 1씩 빠짐
 // 망자: 원래 적보다 약하게 (일반 50% · 해골 40% · 보스 30%). 2026-12-16: 원래 적의 90% 상한 없앰. 서리 기사 = 보통 망자의 2배 (knight)
