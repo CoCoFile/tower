@@ -206,7 +206,7 @@ const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_her
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 100, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

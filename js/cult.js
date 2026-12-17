@@ -69,7 +69,7 @@ function updateHorror(e, dt) {
   if (e.boomCall && T < e.boomCall) {
     if (d <= H.boom.near) return horrorStartBoom(e);
     if (!(e.rootT > 0)) moveToward(e, p.x, p.y, dt * H.boom.spdMul, H.boom.near * 0.8);
-    wolfSeparate(e); return;
+    wolfSeparate(e); return;   // 자폭하러 갈 때는 뭉쳐도 됨
   }
   e.boomCall = 0;
   if (e.hp <= e.maxHp * H.boom.low && d <= H.boom.near) return horrorStartBoom(e);
@@ -81,9 +81,53 @@ function updateHorror(e, dt) {
   if (c.bite <= 0 && d <= H.bite.r * 0.85) can.push('bite');
   if (c.claw <= 0 && d <= H.claw.r * 0.8) can.push('claw');
   const pick = can.find(k => k !== e.lastK || k === 'claw');
-  if (pick) return ({ claw: horrorStartMelee, bite: horrorStartMelee, stab: horrorStartStab, lunge: horrorStartLunge, bind: horrorStartBind })[pick](e, pick);
-  if (!(e.rootT > 0) && d > H.claw.r * 0.7) moveToward(e, p.x, p.y, dt, H.claw.r * 0.65);
-  wolfSeparate(e);
+  if (pick) { horrorDropTok(e); return ({ claw: horrorStartMelee, bite: horrorStartMelee, stab: horrorStartStab, lunge: horrorStartLunge, bind: horrorStartBind })[pick](e, pick); }
+  horrorMove(e, dt, d);
+}
+
+// ---------- 포위 이동 (2026-12-17) ----------
+// 뭉치지 않고 플레이어 둘레 원(ring.r)에 고르게 자리 잡아 천천히 돌며 압박. 한 번에 ring.tok마리만 파고들어 근접 공격(할퀴기·물기),
+// 나머지는 원 위에서 촉수 찌르기·묶기·달려들기(중거리 기술)로 압박. 수치 config wolf_horror.horror.ring
+function horrorActive() { return G.enemies.filter(o => !o.dead && o.data.horror && !(o.spawnT > 0) && !(o.hact && o.hact.k === 'boom') && !(o.boomCall > G.time)); }
+function horrorSlots() {
+  const T = G.time; if (G.horrorSlotAt > T) return; G.horrorSlotAt = T + 0.25;
+  const p = G.player, list = horrorActive(), n = list.length; if (!n) return;
+  const R = list[0].data.horror.ring;
+  G.horrorSpin = (G.horrorSpin || 0) + R.spin * 0.25;                  // 원 전체가 천천히 돎
+  const ang = o => Math.atan2(o.y - p.y, o.x - p.x);
+  list.sort((a, b) => ang(a) - ang(b));                                   // 지금 순서를 지켜서 자리를 나눔 (서로 엇갈리지 않게)
+  const step = Math.PI * 2 / n;
+  let sx = 0, sy = 0; list.forEach((o, i) => { const a = ang(o) - i * step; sx += Math.cos(a); sy += Math.sin(a); });
+  const a0 = Math.atan2(sy, sx) + R.spin * 0.25;
+  list.forEach((o, i) => { o.slotA = a0 + i * step; });
+  // 파고드는 차례: 근접 기술 준비된 순으로 ring.tok마리 (혼자·둘이면 다 파고듦)
+  G.horrorTok = (G.horrorTok || []).filter(o => list.includes(o) && o.tokUntil > T);
+  for (const o of list) if (G.horrorTok.length < (n <= 2 ? n : R.tok) && !G.horrorTok.includes(o) && o.hcd && (o.hcd.claw <= 0 || o.hcd.bite <= 0)) { G.horrorTok.push(o); o.tokUntil = T + R.tokDur; }
+}
+function horrorDropTok(e) { if (G.horrorTok) G.horrorTok = G.horrorTok.filter(o => o !== e); e.tokUntil = 0; }
+function horrorMove(e, dt, d) {
+  const H = e.data.horror, R = H.ring, p = G.player;
+  horrorSlots();
+  if (e.rootT > 0) { horrorSpread(e); return; }
+  if ((G.horrorTok || []).includes(e) || e.slotA == null) {               // 파고들기
+    if (d > H.claw.r * 0.7) moveToward(e, p.x, p.y, dt, H.claw.r * 0.65);
+  } else {
+    let tx = p.x + Math.cos(e.slotA) * R.r, ty = p.y + Math.sin(e.slotA) * R.r;
+    tx = clamp(tx, 0.6, CFG.MAP_W - 0.6); ty = clamp(ty, 0.6, CFG.MAP_H - 0.6);
+    if (Math.hypot(tx - e.x, ty - e.y) > 0.25) moveToward(e, tx, ty, dt * (d < R.r - 0.8 ? 0.8 : 1), 0.2);
+    e.face = faceFrom(p.x - e.x, p.y - e.y);                               // 움직여도 플레이어를 노려봄
+  }
+  horrorSpread(e);
+}
+// 괴생명체끼리는 ring.gap칸 넘게 떨어지려 함 (다른 몹과는 보통 겹침 방지)
+function horrorSpread(e) {
+  const gap = e.data.horror.ring.gap;
+  for (const o of G.enemies) {
+    if (o === e || o.dead) continue;
+    const dx = e.x - o.x, dy = e.y - o.y, dd = Math.hypot(dx, dy) || 0.01, minD = o.data.horror ? gap : 0.7 * ((e.data.size + o.data.size) / 2);
+    if (dd < minD) { const k = o.data.horror ? 0.12 : 0.5; e.x += dx / dd * (minD - dd) * k; e.y += dy / dd * (minD - dd) * k; }
+  }
+  clampToMap(e);
 }
 function horrorBegin(e, k, wind, extra) {
   e.hact = Object.assign({ k, t0: G.time, ph: 'wind', aim: { x: G.player.x, y: G.player.y } }, extra || {});
@@ -324,7 +368,7 @@ function drawCultTop(ctx) {
     if (e.dead || !e.data.horror || !e.hact) continue;
     const a = e.hact, H = e.data.horror;
     const mouth = ISO.toScreen(e.x, e.y), hY = (SPRITE_H[e.kind] || 100) * 0.55;
-    const m = { x: mouth.x + e.face * 14, y: mouth.y - hY };
+    const m = { x: mouth.x + e.face * 21, y: mouth.y - hY };
     if (a.k === 'bind' && (a.ph === 'out' || a.ph === 'hold' || a.ph === 'back') && a.d) {
       let tip;
       if (a.ph === 'hold') { const q = ISO.toScreen(G.player.x, G.player.y); tip = { x: q.x, y: q.y - 26 }; }

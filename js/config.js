@@ -430,17 +430,18 @@ const ENEMIES = {
   // 광신도가 번제로 부르는 괴생명체 (cult.js) — 하나하나 중간 보스급. 층마다 광신도 수 = 괴생명체 수(3~6)
   //  r·w·len은 바닥 예고 크기, 실제 판정은 hit(0.9)배. 초 단위
   wolf_horror: {
-    name: '괴생명체', icon: '괴', color: '#5a1a3a', size: 1.35, spawnDur: 1.0,
+    name: '괴생명체', icon: '괴', color: '#5a1a3a', size: 1.7, spawnDur: 1.0,   // 2026-12-17 더 크게 (그림 키 assets.js SPRITE_H 150)
     hp: 420, atk: 15, def: 14, spd: 2.3, atkSpd: 0.8, range: 1.7, windup: 0.55,
     exp: 160, attackType: 'melee',
     horror: {
       hit: 0.9,
-      claw:  { cd: 1.5, windup: 0.55, rec: 0.4, r: 1.8, arc: 110, mult: 1.0 },                     // 평타: 촉수팔 할퀴기 (앞 부채꼴)
-      bite:  { first: 3, cd: 6, windup: 0.6, rec: 0.45, r: 1.4, arc: 70, mult: 1.6, heal: 0.05 },   // 물기: 좁고 세게, 맞히면 최대 HP 5% 회복
+      claw:  { cd: 1.5, windup: 0.55, rec: 0.4, r: 2.0, arc: 110, mult: 1.0 },                     // 평타: 촉수팔 할퀴기 (앞 부채꼴)
+      bite:  { first: 3, cd: 6, windup: 0.6, rec: 0.45, r: 1.6, arc: 70, mult: 1.6, heal: 0.05 },   // 물기: 좁고 세게, 맞히면 최대 HP 5% 회복
       lunge: { first: 3, cd: 7, min: 3, max: 6.5, windup: 0.7, dist: 4.5, speed: 11, w: 0.6, rec: 0.35, mult: 1.3 },   // 달려들며 베기: 띠 예고 → 돌진 (막히면 멈춤)
       stab:  { first: 2, cd: 5, min: 1.6, max: 4.2, windup: 0.6, rec: 0.35, len: 4.2, w: 0.4, mult: 1.2 },          // 촉수 찌르기: 직선
       bind:  { first: 5, cd: 12, gap: 8, min: 2, max: 5.5, windup: 0.8, len: 5.5, speed: 18, w: 0.45, mult: 0.5, dur: 2.4, lock: 1.0 },   // 촉수 묶기: 맞으면 dur초 못 움직임, 처음 lock초는 구르기도 못 함 (그 뒤 구르면 풀림). gap = 괴생명체 전체에서 묶기 사이 최소 간격
-      boom:  { call: 2, callR: 9, chase: 4, spdMul: 1.7, near: 1.3, windup: 1.0, r: 2.0, mult: 2.2, low: 0.2 },    // 자폭: 묶이면 가까운 call마리가 chase초 동안 달려와 붙으면 부풀어 터짐. HP low 이하면 붙었을 때 스스로
+      ring:  { r: 3.3, gap: 2.2, spin: 0.18, tok: 2, tokDur: 3 },   // 포위: 플레이어 둘레 r칸 원에 고르게 서서 초당 spin rad씩 돎, 서로 gap칸 거리, 한 번에 tok마리만 파고들어 근접 공격(tokDur초)
+      boom:  { call: 2, callR: 9, chase: 4, spdMul: 1.7, near: 1.5, windup: 1.0, r: 2.0, mult: 2.2, low: 0.2 },    // 자폭: 묶이면 가까운 call마리가 chase초 동안 달려와 붙으면 부풀어 터짐. HP low 이하면 붙었을 때 스스로
     },
   },
   // 45층 보스: 늑대인간 광전사 (wolf.js) — 1페이즈 불꽃 베기·사슬 채찍(끌어당김) → HP 50% 포효·광폭화 → 2페이즈 돌진 할퀴기·도약 내려찍기(용암 균열)·사슬 회전
