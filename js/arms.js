@@ -288,11 +288,11 @@ function drawArmsWeapon(ctx, f, k) {
     const outer = [], inner = [];
     for (let i = 0; i <= 18; i++) { const aa = a0 + (a - a0) * (i / 18); outer.push(scr(tx + Math.cos(aa) * R, ty + Math.sin(aa) * R)); inner.push(scr(tx + Math.cos(aa) * R * 0.8, ty + Math.sin(aa) * R * 0.8)); }
     if (sw > 0 && vn < 1) armsTrail(ctx, outer, 0.85 * (1 - vn), 16, inner);
-    const rr = sw > 0 ? R * 0.55 : R * (1.1 - 0.55 * ap);                   // 나타날 땐 바깥에서 들어옴
+    const rr = sw > 0 ? R * 0.72 : R * (1.25 - 0.53 * ap);                  // 나타날 땐 바깥에서 들어옴 (대상에서 떨어져서 휘두름)
     const c = scr(tx + Math.cos(a) * rr, ty + Math.sin(a) * rr, L + 8);
     x = c.x; y = c.y; tip = sAng(a);
   } else if (f.key === 'spear') {                                          // θ쪽 2칸 밖에서 나타나 살짝 당겼다가 대상을 관통해 반대편으로
-    const st = W.back, pull = sw < 0.3 ? 0.5 * (sw / 0.3) : 0.5 - (W.len + 0.5) * eIn((sw - 0.3) / 0.7);
+    const st = W.back, pull = sw < 0.3 ? 0.6 * (sw / 0.3) : 0.6 - (W.len + 0.6) * eIn((sw - 0.3) / 0.7);
     const tipD = st - 0.6 + pull;                                           // 대상에서 θ쪽으로 창끝까지 거리 (음수 = 반대편)
     const c = scr(tx + ux * (tipD + 1.0), ty + uy * (tipD + 1.0), L + 6);
     x = c.x; y = c.y; tip = sAng(th + Math.PI);
@@ -302,10 +302,10 @@ function drawArmsWeapon(ctx, f, k) {
     const outer = [], inner = [], back = Math.min(spin, Math.PI * 1.4);
     for (let i = 0; i <= 22; i++) { const aa = a - f.sg * back * (1 - i / 22); outer.push(scr(tx + Math.cos(aa) * R, ty + Math.sin(aa) * R)); inner.push(scr(tx + Math.cos(aa) * R * 0.78, ty + Math.sin(aa) * R * 0.78)); }
     if (sw > 0 && vn < 1) armsTrail(ctx, outer, 0.8 * (1 - vn), 16, inner);
-    const c = scr(tx + Math.cos(a) * R * 0.55, ty + Math.sin(a) * R * 0.55, L + 8);
+    const c = scr(tx + Math.cos(a) * R * 0.72, ty + Math.sin(a) * R * 0.72, L + 8);
     x = c.x; y = c.y; tip = sAng(a);
   } else if (f.key === 'hammer') {                                         // θ쪽 비스듬한 위에서 나타나 크게 솟았다가 대상에게 내려찍음
-    const top = scr(tx + ux * 1.4, ty + uy * 1.4, 160), hit = scr(tx, ty, 18), q = eIn(sw);
+    const top = scr(tx + ux * 2.4, ty + uy * 2.4, 190), hit = scr(tx, ty, 18), q = eIn(sw);
     x = top.x + (hit.x - top.x) * q; y = top.y + (hit.y - top.y) * q + (1 - ap) * 30;
     const down = sAng(th + Math.PI);
     tip = -Math.PI / 2 + (down + Math.PI / 2) * q;
