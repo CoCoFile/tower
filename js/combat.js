@@ -104,7 +104,8 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.team !== 'player') { if (opt.ice) iceHitFx(tgt, crit); else if (opt.volt) voltHitFx(tgt, crit); }
   else SFX.play(crit ? 'crit' : 'hit', opt.fx ? 0.6 : 1);
   const col = tgt.team === 'player' ? '#ff6b6b' : tgt.team === 'minion' ? '#9fb8cc' : DMG_COLOR[(opt.fire ? 'fire' : opt.ice ? 'ice' : opt.volt ? 'volt' : 'normal') + (crit ? 'Crit' : '')];
-  addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : col, crit);
+  addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : opt.arms ? (crit ? '#ffe14d' : '#bfe4ff') : col, crit);
+  if (opt.arms) G.texts[G.texts.length - 1].size = crit ? 25 : 17;   // 무구 피해: 창백한 푸른색으로 조금 크게, 숫돌 치명은 노란색으로 더 크게
   if (opt.stun) {
     const st = opt.stun * (tgt.data && tgt.data.boss ? CFG.BOSS_STUN_MUL : 1);
     tgt.stunT = Math.max(tgt.stunT, st); tgt.windupT = 0;

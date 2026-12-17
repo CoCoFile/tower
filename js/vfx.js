@@ -9,7 +9,7 @@ function spawnParticles(x, y, opt) {
   const n = opt.n || 8;
   const colors = Array.isArray(opt.color) ? opt.color : [opt.color || '#fff'];
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, sp = (opt.speed || 2) * rand(0.4, 1);
+    const a = opt.dir ? Math.atan2(opt.dir.y, opt.dir.x) + rand(-0.7, 0.7) : Math.random() * Math.PI * 2, sp = (opt.speed || 2) * rand(0.4, 1);   // dir: 그 방향으로 튐 (무구 파편)
     G.particles.push({
       x, y, z: opt.z || 0.3,
       vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: (opt.up || 2) * rand(0.5, 1.2),

@@ -550,7 +550,7 @@ const Render = {
     const ctx = this.ctx, s = ISO.toScreen(t.x, t.y), k = t.t / t.max;
     ctx.save();
     ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
-    ctx.font = `bold ${t.big ? 20 : 14}px sans-serif`;
+    ctx.font = `bold ${t.size || (t.big ? 20 : 14)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
     const y = s.y - 70 + t.dy - k * 30;
