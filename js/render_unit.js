@@ -188,7 +188,8 @@ Object.assign(Render, {
       if (mt.glow) { ctx.shadowColor = mt.glow; ctx.shadowBlur = 16; }
       if (roll) { ctx.translate(0, -h / 2); ctx.rotate(roll); ctx.translate(0, h / 2); }
       if (u.hitFlash > 0) ctx.filter = 'brightness(3)';
-      else if (u.stagT > 0) ctx.filter = 'brightness(2.2) saturate(0)';   // 강격 경직: 잠깐 하얗게 굳음
+      else if (u.stagT > 0) ctx.filter = 'brightness(2.2) saturate(0)';   // 강격·망치 경직: 잠깐 하얗게 굳음
+      else if (u.axeSlowT > G.time) ctx.filter = 'brightness(0.72) saturate(0.7)';   // 도끼 둔화: 살짝 어두운 틴트
       else if (isP && u.overT > 0) { ctx.filter = 'brightness(1.9) saturate(0.3)'; ctx.shadowColor = '#d6c8ff'; ctx.shadowBlur = 18; }   // 과부하: 몸이 하얗게 빛남
       else if (isM) {                                     // 망자: 반투명 하늘색 얼음 + 흰 서리 테두리
         ctx.filter = 'grayscale(0.85) sepia(0.35) hue-rotate(165deg) saturate(2.4) brightness(1.4)';

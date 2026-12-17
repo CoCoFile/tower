@@ -35,7 +35,7 @@ function chillMul(e) {
   return Math.max(0.25, 1 - CHILL.per * e.chill * (e.data.boss ? CHILL.bossMul : 1));
 }
 // 공격 예고가 차오르는 속도: 둔화 + 절대영도 4개(중첩당 예고 +5%)
-function chillWindMul(e) { return chillMul(e); }   // 2026-12-16: 절대영도 6세트의 예고 느려짐 없앰
+function chillWindMul(e) { return chillMul(e) * armsAtkMul(e); }   // 도끼 둔화도 예고를 늘림   // 2026-12-16: 절대영도 6세트의 예고 느려짐 없앰
 
 // 한기 쌓기
 function addChill(p, e, n) {

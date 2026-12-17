@@ -277,7 +277,7 @@ function cancelWindup(e) {
 // ---------------- 적 AI ----------------
 function updateEnemy(e, dt) {
   if (e.dead) return;
-  e.atkCd -= dt * chillMul(e); e.stunT -= dt; e.hitFlash -= dt; e.swingT -= dt;   // 한기: 공격 속도 둔화
+  e.atkCd -= dt * chillMul(e) * armsAtkMul(e); e.stunT -= dt; e.hitFlash -= dt; e.swingT -= dt;   // 한기: 공격 속도 둔화
   if (e.atkAnimT > 0) e.atkAnimT -= dt;
   if (e.slowT > 0) e.slowT -= dt;
   if (e.dotT > 0) {                                   // 독: 0.5초마다 피해 (방어 무시)

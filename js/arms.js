@@ -1,12 +1,15 @@
 // ============================================================
-// arms.js — 기예 분류 · 무구 세트 (2026-12-17)
-//  무구 장신구(검·창·도끼·망치·방패) 1개 = 떠도는 무기 1자루. 평소엔 안 보이고, 쿨이 다 되면 5칸 안 가장 가까운 적 곁에 나타나 공격하고 사라짐
-//  피해 = 물리 (ATK 기준, 적 방어 적용, 화기·냉기·뇌기 보너스 없음). 레벨·숙련 배율(fxLv)은 무구 피해에만. 쿨·범위·기절·수는 고정
-//  쿨 단축: 평타 적중 -0.3초 · 스킬 적중 -1초(스킬 한 번에 1번) · 공명(2세트) 무구 하나가 공격할 때마다 다른 무구 -0.5초
+// arms.js — 기예 분류 · 무구 세트 (2026-12-17 개편 3: 무기 4종 영웅, 스킬 한 방)
+//  무구 장신구(장검·창·도끼·망치, 전부 영웅) 1개 = 떠도는 무기 1자루. 평소엔 안 보이고, 쿨이 끝나면 5칸 안 가장 가까운 적을
+//  대상 주변 무작위 방향에서 덮쳐 스킬급 한 방 + 고유 효과(출혈·깊은 상처·둔화·기절)
+//  피해 = 물리 (ATK 기준, 적 방어 적용, 화기·냉기·뇌기 보너스 없음). 레벨·숙련 배율(fxLv)은 피해(한 방·출혈·깊은 상처)에만.
+//  둔화 수치·기절·경직·지속·쿨은 고정
+//  쿨 단축: 평타 적중 -0.3초 · 스킬 적중 -1초(스킬 한 번에 1번) · 공명(2세트) 무구 하나가 공격할 때마다 다른 무구 -1.5초
+//  4세트: 무구가 공격할 때마다 2초간 방어 +8 (최대 3중첩, 지속 갱신)
 //  수치 config.js ARMS · CRAFT_LINES.arms. 그림은 장신구 아이콘을 키워 씀 (assets/items/arms_*.png)
-//  p.arms = { sword: { cd, max, lastMaster }, ... }   G.armsFx = 그릴 무기·섬광
+//  p.arms = { sword: { cd, max, resoT }, ... }   G.armsFx = 그릴 무기·자국·금
 // ============================================================
-const ARMS_KEYS = ['sword', 'spear', 'axe', 'hammer', 'shield'];
+const ARMS_KEYS = ['sword', 'spear', 'axe', 'hammer'];
 const ARMS_IMG = {};
 function armsImg(key) {
   const id = ARMS.w[key] ? ARMS.w[key].id : key;
@@ -16,33 +19,24 @@ function armsImg(key) {
 function armsOwned(p) { return ARMS_KEYS.filter(k => hasFx(p, ARMS.w[k].fx)); }
 function armsState(p, k) {
   const A = p.arms || (p.arms = {});
-  return A[k] || (A[k] = { cd: ARMS.w[k].cd * 0.5, max: ARMS.w[k].cd, lastMaster: -9 });   // 처음 얻으면 절반 쿨부터
+  return A[k] || (A[k] = { cd: ARMS.w[k].cd * 0.5, max: ARMS.w[k].cd });   // 처음 얻으면 절반 쿨부터
 }
-// 무구 피해 배율 = 그 무기 장신구의 레벨·숙련 × 세트 4·6단계
-function armsMul(p, k) { const t = comboTier(p, 'arms'); return fxLv(p, ARMS.w[k].fx) * (1 + (t >= 2 ? ARMS.tierUp : 0) + (t >= 3 ? ARMS.tierUp : 0)); }
-function armsFoe(e) { return e && !e.dead && !e.cultInv && !e.submerged && !e.hidden && !(e.spawnT > 0) && !e.data.totemInv; }
+// 무구 피해 배율 = 그 무기 장신구의 레벨·숙련
+function armsMul(p, k) { return fxLv(p, ARMS.w[k].fx); }
+// 지금 레벨의 실제 피해 % (아직 안 가졌으면 Lv1, 숙련 포함) — 카드 설명용
+function armsPct(p, k, base) { const id = ARMS.w[k].id; let v = p ? fxLv(p, ARMS.w[k].fx) : 0; if (!v) v = p ? mastMul(p, ACC_BY_ID[id]) : 1; return Math.round(base * 100 * (v || 1)); }
+function armsFoe(e) { return e && !e.dead && !e.cultInv && !e.submerged && !e.hidden && !(e.spawnT > 0); }
 function armsTarget(p, except) {
   let best = null, bd = ARMS.range;
   for (const e of G.enemies) { if (!armsFoe(e) || e === except) continue; const d = dist(p, e); if (d <= bd) { bd = d; best = e; } }
   return best;
 }
-// 한 대 맞히기 (물리). 숫돌이면 내 치명 확률로 치명, 치명 피해 +30%
-function armsHit(p, e, mult, fxRef) {
+// 한 대 맞히기 (물리, 치명 없음)
+function armsHit(p, e, mult) {
   if (!armsFoe(e)) return false;
-  const wh = fxLv(p, 'armsWhet'), crit = wh > 0 && Math.random() < (p.crit || 0);
   const was = e.dead;
-  applyHit(p, e, mult, { fx: true, arms: true, noCrit: !crit, forceCrit: crit, critDmg: crit ? ARMS.whetCrit * wh : 0 });
-  if (hasFx(p, 'armsDuel') && !e.dead) {                                   // 결투자의 표식
-    if (!(e.duelT > G.time)) addText(e, '표식', '#a9c4d6', false, -40);
-    e.duelT = G.time + ARMS.duelDur; e.duelK = fxLv(p, 'armsDuel');
-  }
-  if (fxRef && crit) fxRef.crit = true;
-  return !was && e.dead;                                                   // 이번에 쓰러뜨렸나
-}
-function armsFlash(x, y, crit, big) {
-  G.armsFx.push({ flash: true, x, y, t0: G.time, dur: 0.18, crit });
-  spawnParticles(x, y, { n: big ? 10 : 6, color: crit ? ['#fff2a0', '#ffd23f', '#ffffff'] : ['#ffffff', '#bfe4ff', '#7fc4ff'], speed: 2.4, up: 1.6, size: 2, life: 0.35 });
-  G.shake = Math.max(G.shake || 0, big ? 0.14 : 0.05);
+  applyHit(p, e, mult, { fx: true, arms: true, noCrit: true });
+  return !was && e.dead;
 }
 
 // ---------- 무기 하나 공격 (2026-12-17 개편 2: 대상 기준 무작위 방향에서 덮침, 크게) ----------
@@ -50,7 +44,7 @@ function armsFlash(x, y, crit, big) {
 //  나타남 0.08 → 휘두름 0.12(앞부분에서 가속) → 끝자세 0.06 → 사라짐 0.2. 판정은 궤적이 대상을 지나는 순간(hitAt)
 //  대상 = 5칸(ARMS.range) 안 가장 가까운 적, 헛스윙 대기 없음
 const ARMS_T = { appear: 0.08, swing: 0.12, hold: 0.06, vanish: 0.2,
-  hitAt: { sword: 0.6, spear: 0.76, axe: 0.4, hammer: 1.0, shield: 0.9 } };   // 휘두름 구간 중 판정 시점 비율
+  hitAt: { sword: 0.6, spear: 0.76, axe: 0.4, hammer: 1.0 } };   // 휘두름 구간 중 판정 시점 비율
 function armsTheta() {
   let th = 0;
   for (let i = 0; i < 12; i++) {
@@ -75,57 +69,47 @@ function armsArea(f) {
       const sx = f.tx + ux * W.back, sy = f.ty + uy * W.back;
       if (wolfSegDist(sx, sy, sx - ux * W.len, sy - uy * W.len, e) <= W.w / 2 + body) out.push(e);
     } else if (k === 'axe' || k === 'hammer') { if (l <= W.r + body) out.push(e); }   // 대상 중심 원
-    else if (k === 'shield') {                                             // θ쪽 3칸 지점 → 대상 돌진 경로
-      if (wolfSegDist(f.tx + ux * W.from, f.ty + uy * W.from, f.tx, f.ty, e) <= W.w / 2 + body) out.push(e);
-    }
   }
   return out;
 }
-// 무기 하나 공격. o: { depth(열쇠 연쇄), master(백병의 주인), from:{x,y}(어디서 날아오나), th(등장 방향 지정) }
+// 무기 하나 공격. o: { th(등장 방향 지정) }
 function armsStrike(p, k, t, o) {
   o = o || {};
   const W = ARMS.w[k], T = G.time;
   const th = o.th != null ? o.th : armsTheta();
-  const fx = { key: k, tx: t.x, ty: t.y, th, sg: Math.random() < 0.5 ? 1 : -1, tgt: t, t0: T, bright: !!o.master, from: o.from || null,
+  const fx = { key: k, tx: t.x, ty: t.y, th, sg: Math.random() < 0.5 ? 1 : -1, tgt: t, t0: T,
     dur: ARMS_T.appear + ARMS_T.swing + ARMS_T.hold + ARMS_T.vanish };
   G.armsFx.push(fx);
-  if (comboTier(p, 'arms') >= 1) {                                         // 공명: 다른 무구 쿨 -0.5초
-    for (const k2 of armsOwned(p)) if (k2 !== k) { const s = armsState(p, k2); s.cd = Math.max(0, s.cd - ARMS.resonance); }
-    G.armsFx.push({ reso: true, x: p.x, y: p.y, t0: T, dur: 0.3 });
+  const tier = comboTier(p, 'arms');
+  if (tier >= 1) {                                                         // 공명: 다른 무구 쿨 -1.5초 (쿨 아이콘 반짝)
+    for (const k2 of armsOwned(p)) if (k2 !== k) { const s = armsState(p, k2); s.cd = Math.max(0, s.cd - ARMS.resonance); s.resoT = T; }
   }
-  G.delayed.push({ t: ARMS_T.appear, fn: () => SFX.play('swing', 0.7) }); // 휘두르기 소리는 휘두름 시작에
+  if (tier >= 2) {                                                         // 4세트: 2초간 방어 +8 (최대 3중첩, 지속 갱신)
+    const g = p.armsGuard && p.armsGuard.until > T ? p.armsGuard : { n: 0 };
+    p.armsGuard = { n: Math.min(ARMS.guard.max, g.n + 1), until: T + ARMS.guard.dur };
+  }
+  G.delayed.push({ t: ARMS_T.appear, fn: () => SFX.play('swing', 0.8) }); // 휘두르기 소리는 휘두름 시작에
   G.delayed.push({ t: ARMS_T.appear + ARMS_T.swing * ARMS_T.hitAt[k], fn: () => {
     if (p.dead) return;
     if (armsFoe(t)) { fx.tx = t.x; fx.ty = t.y; }                          // 판정 순간의 대상 자리
-    if (k === 'shield') p.armsShieldT = ARMS.shieldDur;                    // 방어 +20은 나에게
     const hits = armsArea(fx);
     fx.hit = hits.length > 0;
     if (!hits.length) return;                                              // 아무도 안 맞음: 타격 소리·히트스톱·흔들림 없음
-    const killed = armsImpact(p, k, hits, armsMul(p, k) * W.mult, fx);
-    // 무기고의 열쇠: 처치한 자리에서 다음 대상 쪽으로 날아가, 그 대상 기준 새 무작위 방향에서 같은 동작 (최대 3회)
-    const depth = o.depth || 0;
-    if (killed && hasFx(p, 'armsKey') && depth < ARMS.keyChain) {
-      const nx = armsTarget(p, null);
-      if (nx) {
-        fx.dur = ARMS_T.appear + ARMS_T.swing + ARMS_T.hold + 0.05; SFX.play('block', 0.55);   // "철컥"
-        const from = { x: fx.tx, y: fx.ty };
-        G.delayed.push({ t: 0.06, fn: () => { if (armsFoe(nx)) armsStrike(p, k, nx, { depth: depth + 1, from }); } });
-      }
-    }
+    armsImpact(p, k, hits, armsMul(p, k) * W.mult, fx);
   } });
   return true;
 }
-// 타격감: 맞은 적 하얀 플래시 + 무구가 지나간 방향으로 살짝 밀림 + 베기 자국 + 파편(최대 24) / 한 번만: 히트스톱·흔들림·타격 소리
+// 타격감 (스킬 한 방처럼): 맞은 적 하얀 플래시 + 지나간 방향으로 살짝 밀림 + 타격 자국 + 파편(최대 24) / 한 번만: 히트스톱·흔들림·타격 소리
 const ARMS_FEEL = {
-  stop: { sword: 0.04, spear: 0.04, axe: 0.04, hammer: 0.07, shield: 0.04 },
-  shake: { sword: 0.06, spear: 0.06, axe: 0.06, hammer: 0.14, shield: 0.08 },
-  sfx: { sword: 'parry', axe: 'parry', spear: 'hit', hammer: 'rock', shield: 'block' },   // 챙 · 푹 · 쿵 · 텅
+  stop: { sword: 0.06, spear: 0.06, axe: 0.06, hammer: 0.1 },
+  shake: { sword: 0.08, spear: 0.08, axe: 0.08, hammer: 0.16 },
+  sfx: { sword: 'parry', axe: 'parry', spear: 'hit', hammer: 'rock' },   // 챙 · 푹 · 챙 · 쿵
   push: 0.2, shards: 24,
 };
-// 무구가 그 적을 지나간 방향: 창·방패 = 돌진 방향(-θ), 망치 = 대상에서 바깥, 검·도끼 = 도는 방향의 접선
+// 무구가 그 적을 지나간 방향: 창 = 찌른 방향(-θ), 망치 = 대상에서 바깥, 장검·도끼 = 도는 방향의 접선
 function armsPassDir(f, e) {
   const ux = Math.cos(f.th), uy = Math.sin(f.th);
-  if (f.key === 'spear' || f.key === 'shield') return { x: -ux, y: -uy };
+  if (f.key === 'spear') return { x: -ux, y: -uy };
   const r = norm(e.x - f.tx, e.y - f.ty);
   if (f.key === 'hammer') return r.l ? r : { x: -ux, y: -uy };
   if (!r.l) return { x: -ux, y: -uy };
@@ -133,57 +117,66 @@ function armsPassDir(f, e) {
   return { x: -r.y * sg, y: r.x * sg };
 }
 function armsImpact(p, k, hits, mult, fx) {
-  const W = ARMS.w[k], per = Math.max(2, Math.min(8, Math.floor(ARMS_FEEL.shards / hits.length)));
-  let killed = false;
+  const W = ARMS.w[k], T = G.time, lv = armsMul(p, k), per = Math.max(2, Math.min(8, Math.floor(ARMS_FEEL.shards / hits.length)));
   for (const e of hits) {
     const dir = armsPassDir(fx, e);
-    const kd = armsHit(p, e, mult, fx);
-    if (kd) { killed = true; G.armsFx.push({ pillar: true, x: e.x, y: e.y, t0: G.time, dur: 0.4 }); continue; }   // 처치: 푸른 빛이 위로 솟음
+    if (armsHit(p, e, mult)) { G.armsFx.push({ pillar: true, x: e.x, y: e.y, t0: T, dur: 0.4 }); continue; }   // 처치: 푸른 빛이 위로 솟음
     if (e.dead) continue;
     e.hitFlash = Math.max(e.hitFlash || 0, 0.08);
     if (!e.data.boss && !e.data.totem) { e.kbT = 0.08; e.kbVx = dir.x * ARMS_FEEL.push / 0.08; e.kbVy = dir.y * ARMS_FEEL.push / 0.08; }   // 0.2칸 (보스는 플래시만)
-    if (k === 'hammer') { const st = W.stun * (e.data.boss ? CFG.BOSS_STUN_MUL : 1); e.stunT = Math.max(e.stunT || 0, st); e.windupT = 0; }
-    if (k === 'shield' && !e.data.totem) { const kb = W.kb * (e.data.boss ? 0.5 : 1); e.kbT = 0.15; e.kbVx = dir.x * kb / 0.15; e.kbVy = dir.y * kb / 0.15; }   // 넉백 = 돌진 방향
-    G.armsFx.push({ mark: true, key: k, x: e.x, y: e.y, d: dir, t0: G.time, dur: 0.15, crit: fx.crit, seed: Math.random() });   // 베기 자국
-    spawnParticles(e.x, e.y, { n: per, color: fx.crit ? ['#fff2a0', '#ffd23f', '#ffffff'] : ['#ffffff', '#cfeaff', '#7fc4ff'], speed: 3, up: 1.4, size: 2, life: 0.35, dir });
+    // 고유 효과
+    if (k === 'sword') { if (!(e.bleedT > T)) addText(e, '출혈', '#a01a22', false, -40); e.bleedT = T + W.bleed.dur; e.bleedMul = W.bleed.dps * lv; e.bleedSrc = p; }   // 출혈 (중첩 없음, 지속 갱신)
+    if (k === 'spear') { if (!(e.woundT > T)) addText(e, '깊은 상처', '#d03a3a', false, -40); e.woundT = T + W.wound.dur; e.woundMul = W.wound.mult * lv; e.woundAng = Math.random(); }
+    if (k === 'axe') {                                                     // 둔화: 이동 -40%, 공격 -30% (보스 절반)
+      const b = e.data.boss ? 0.5 : 1;
+      e.slowT = Math.max(e.slowT || 0, W.slow.dur); e.slowMul = 1 - W.slow.move * b;
+      e.axeSlowT = T + W.slow.dur; e.axeAtkMul = 1 - W.slow.atk * b;
+    }
+    if (k === 'hammer') {                                                  // 기절 1초 · 보스는 0.3초 경직
+      if (e.data.boss) e.stagT = Math.max(e.stagT || 0, W.stag);
+      else { e.stunT = Math.max(e.stunT || 0, W.stun); e.windupT = 0; e.gongUntil = T + W.stun; }
+    }
+    G.armsFx.push({ mark: true, key: k, x: e.x, y: e.y, d: dir, t0: T, dur: 0.15, seed: Math.random() });   // 타격 자국
+    spawnParticles(e.x, e.y, { n: per, color: ['#ffffff', '#cfeaff', '#9fd8ff'], speed: 3, up: 1.4, size: 2, life: 0.35, dir });
   }
   hitStop(ARMS_FEEL.stop[k]);                                              // 같은 프레임에 겹쳐도 가장 큰 것 하나 (hitStop = max)
   G.shake = Math.max(G.shake || 0, ARMS_FEEL.shake[k]);
-  SFX.play(ARMS_FEEL.sfx[k], k === 'hammer' ? 1 : 0.8);
-  if (k === 'hammer') { addEffect({ type: 'ring', x: fx.tx, y: fx.ty, max: 0.35, color: '#cfeaff', r: W.r + 0.2 }); fx.crack = true; }
-  return killed;
+  SFX.play(ARMS_FEEL.sfx[k], k === 'hammer' ? 1 : 0.85);
+  if (k === 'hammer') {                                                    // 착지점 원형 충격파 + 바닥 금 (1초, 동시에 최대 3개)
+    addEffect({ type: 'ring', x: fx.tx, y: fx.ty, max: 0.4, color: '#cfeaff', r: W.r + 0.2 });
+    G.armsFx.push({ crack: true, x: fx.tx, y: fx.ty, t0: T, dur: 1.0, seed: Math.random() * 99 });
+    const c = G.armsFx.filter(f => f.crack); while (c.length > 3) G.armsFx.splice(G.armsFx.indexOf(c.shift()), 1);
+  }
 }
-// 일제 공격 (8세트): 모든 무구가 적 하나 위 하늘에 원형으로 → 잠깐 멈춤 → 동시에 내리꽂힘
-function armsVolley(p) {
-  const keys = armsOwned(p); if (!keys.length) return false;
-  let t = null;
-  for (const e of G.enemies) if (armsFoe(e) && e.data.boss && dist(p, e) <= ARMS.range) { t = e; break; }
-  t = t || armsTarget(p); if (!t) return false;
-  const fx = { volley: true, keys, x: t.x, y: t.y, t0: G.time, dur: 1.05 };
-  G.armsFx.push(fx);
-  addText(p, '일제 공격!', '#a9c4d6', true, -56);
-  SFX.play('charge', 0.6);
-  G.delayed.push({ t: 0.7, fn: () => {
-    if (p.dead) return;
-    const tx = armsFoe(t) ? t.x : fx.x, ty = armsFoe(t) ? t.y : fx.y; fx.x = tx; fx.y = ty;
-    for (const k of keys) {
-      const m = armsMul(p, k);
-      if (armsFoe(t)) armsHit(p, t, ARMS.w[k].mult * m * ARMS.volleyMul, fx);
-      for (const e of G.enemies) if (armsFoe(e) && Math.hypot(e.x - tx, e.y - ty) <= ARMS.volleyR + 0.25) armsHit(p, e, ARMS.volleyWave * m, fx);
-    }
-    G.shake = Math.max(G.shake || 0, 0.4); hitStop(0.06); SFX.play('boom', 0.8);
-    addEffect({ type: 'ring', x: tx, y: ty, max: 0.5, color: '#bfe4ff', r: ARMS.volleyR + 0.3 });
-    addEffect({ type: 'ring', x: tx, y: ty, max: 0.35, color: '#ffffff', r: ARMS.volleyR * 0.6 });
-    spawnParticles(tx, ty, { n: 30, color: ['#ffffff', '#bfe4ff', '#7fc4ff', '#a9c4d6'], speed: 4, up: 3, size: 3, life: 0.7 });
-    fx.crack = true;
-  } });
-  return true;
+// 깊은 상처: 그 적을 직접 공격할 때마다 ATK 15% 추가 (적마다 0.3초에 1번) — combat.js applyHit에서 부름
+//  발동: 평타 적중(opt.basic) · 스킬 본 판정(스킬 창 안 + fx·fire·ice·volt 표시 없음) · 무구 한 방(opt.arms)
+//  안 함: 지속 피해(화상·출혈·독·용암·오라) · 장신구·세트 추가타(fx 표시: 화염 날·낙뢰·연쇄·반사·폭발·강격 충격 등) · 망자 · 깊은 상처 자신
+function armsWoundDirect(p, opt) {
+  if (!p || p.team !== 'player' || opt.wound || opt.bleed || opt.dot) return false;
+  if (opt.basic || opt.arms) return true;
+  return p.skillWin > 0 && !opt.fx && !opt.fire && !opt.ice && !opt.volt && !opt.strike;
 }
-
+function armsWoundHit(p, e, opt) {
+  if (!(e.woundT > G.time) || e.dead || !armsWoundDirect(p, opt)) return;
+  if (G.time - (e.woundLast || -9) < ARMS.w.spear.wound.gap) return;
+  e.woundLast = G.time; e.woundFlashT = G.time;
+  applyHit(p, e, e.woundMul || ARMS.w.spear.wound.mult, { fx: true, wound: true, noCrit: true });
+}
 function updateArms(p, dt) {
   if (!G.armsFx) G.armsFx = [];
   const T = G.time;
   G.armsFx = G.armsFx.filter(f => T - f.t0 < f.dur + 0.05);
+  // 출혈: 0.5초마다 ATK 25%/초 (물리) + 피 방울 똑똑
+  for (const e of G.enemies) {
+    if (e.dead || !(e.bleedT > T)) continue;
+    e.bleedTick = (e.bleedTick || 0) - dt;
+    if (e.bleedTick <= 0) {
+      e.bleedTick = 0.5;
+      const src = e.bleedSrc && !e.bleedSrc.dead ? e.bleedSrc : p;
+      applyHit(src, e, (e.bleedMul || ARMS.w.sword.bleed.dps) * 0.5, { fx: true, bleed: true, noCrit: true });
+      if (!e.dead) spawnParticles(e.x, e.y, { n: 2, color: ['#8a0e18', '#b01a24'], speed: 0.3, up: 0.2, z: 0.9, size: 3, life: 0.5, grav: 14 });
+    }
+  }
   if (p.dead || !p.accs) return;
   const keys = armsOwned(p); if (!keys.length) return;
   for (const k of keys) {
@@ -191,20 +184,14 @@ function updateArms(p, dt) {
     if (s.cd > 0) { s.cd -= dt; if (s.cd <= 0) { s.cd = 0; s.flashT = T; } }
     if (s.cd <= 0) { const t = armsTarget(p); if (t) { s.cd = s.max; armsStrike(p, k, t); } }   // 5칸 안 가장 가까운 적 (없으면 준비된 채 기다림)
   }
-  if (comboTier(p, 'arms') >= 4) {                                         // 일제 공격 10초마다
-    p.armsVolleyT = (p.armsVolleyT === undefined ? ARMS.volleyEvery * 0.5 : p.armsVolleyT) - dt;
-    if (p.armsVolleyT <= 0 && armsVolley(p)) p.armsVolleyT = ARMS.volleyEvery;
-    else if (p.armsVolleyT < 0) p.armsVolleyT = 0;                         // 적이 없으면 준비된 채 기다림
-  }
 }
-// 평타 적중: 모든 무구 쿨 -0.3초 + 백병의 주인 (쿨이 가장 짧게 남은 무구가 즉시, 무구마다 1초에 1번)
+// 4세트 방어 (accessory.js condDef)
+function armsGuardDef(p) { return p.armsGuard && p.armsGuard.until > G.time ? ARMS.guard.def * p.armsGuard.n : 0; }
+// 도끼 둔화: 적 공격 간격·예고가 길어짐 (ai.js)
+function armsAtkMul(e) { return e.axeSlowT > G.time ? (e.axeAtkMul || 1) : 1; }
+// 평타 적중: 모든 무구 쿨 -0.3초
 function armsOnBasicHit(p, t) {
-  const keys = armsOwned(p); if (!keys.length) return;
-  for (const k of keys) { const s = armsState(p, k); s.cd = Math.max(0, s.cd - ARMS.basicCut); }
-  if (hasFx(p, 'armsMaster') && armsFoe(t)) {
-    const T = G.time, ok = keys.map(k => [k, armsState(p, k)]).filter(([, s]) => T - s.lastMaster >= ARMS.masterGap).sort((a, b) => a[1].cd - b[1].cd);
-    if (ok.length) { ok[0][1].lastMaster = T; armsStrike(p, ok[0][0], t, { master: true }); }   // 대상 기준 무작위 방향 (내 공격 방향과 상관없음)
-  }
+  for (const k of armsOwned(p)) { const s = armsState(p, k); s.cd = Math.max(0, s.cd - ARMS.basicCut); }
 }
 // 스킬 적중: 스킬 한 번에 1번, 모든 무구 쿨 -1초
 function armsOnSkillHit(p) {
@@ -215,29 +202,43 @@ function armsOnSkillHit(p) {
 // ---------- 그리기 ----------
 // 바닥: 방패 방어 원 (render.js drawGround)
 function drawArmsGround(ctx) {
-  const p = G.player; if (!p || p.dead || !(p.armsShieldT > 0)) return;
-  const k = clamp(p.armsShieldT / ARMS.shieldDur, 0, 1), pul = 0.5 + 0.5 * Math.sin(G.time * 8);
-  isoEllipse(ctx, p.x, p.y, 0.75, `rgba(127,196,255,${0.08 + 0.08 * k})`, `rgba(169,212,255,${0.45 + 0.35 * pul * k})`, 2);
+  const p = G.player, T = G.time;
+  for (const e of G.enemies) {                                             // 도끼 둔화: 발밑 회색빛 푸른 소용돌이 고리
+    if (e.dead || !(e.axeSlowT > T)) continue;
+    const s = ISO.toScreen(e.x, e.y), k = clamp((e.axeSlowT - T) / ARMS.w.axe.slow.dur, 0, 1);
+    ctx.save(); ctx.globalAlpha = 0.35 + 0.4 * k; ctx.strokeStyle = '#8fa8b8'; ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) { const a0 = T * 3 + i * 2.1; ctx.beginPath(); ctx.ellipse(s.x, s.y, 24 - i * 5, (24 - i * 5) * 0.5, 0, a0, a0 + 3.6); ctx.stroke(); }
+    ctx.restore();
+  }
+  if (G.armsFx) for (const f of G.armsFx) {                                // 망치 착지점 바닥 금 (1초)
+    if (!f.crack) continue;
+    const k = (T - f.t0) / f.dur; if (k < 0 || k > 1) continue;
+    const c = ISO.toScreen(f.x, f.y);
+    let sd = f.seed; const rnd = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; };
+    ctx.save(); ctx.globalAlpha = 0.85 * (1 - k * k); ctx.strokeStyle = '#1e2630'; ctx.lineWidth = 2.5;
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + rnd() * 0.3; let x = c.x, y = c.y; ctx.beginPath(); ctx.moveTo(x, y); for (let j = 1; j <= 3; j++) { const rr = j * (16 + rnd() * 10), aa = a + (rnd() - 0.5) * 0.4; x = c.x + Math.cos(aa) * rr; y = c.y + Math.sin(aa) * rr * 0.5; ctx.lineTo(x, y); } ctx.stroke(); }
+    ctx.restore();
+  }
+  if (!p || p.dead) return;
+  const n = p.armsGuard && p.armsGuard.until > T ? p.armsGuard.n : 0;     // 4세트 방어: 중첩 수만큼 고리
+  for (let i = 0; i < n; i++) isoEllipse(ctx, p.x, p.y, 0.6 + i * 0.14, null, `rgba(159,216,255,${0.35 + 0.1 * Math.sin(T * 6 + i)})`, 2);
 }
 // 무기·잔상·섬광 (render.js 유닛 위)
 function drawArmsTop(ctx) {
+  const T = G.time;
+  for (const e of G.enemies) {                                             // 깊은 상처: 몸에 짧은 사선 상처 자국 5초 (붉은 테두리), 추가 피해마다 번쩍
+    if (e.dead || !(e.woundT > T)) continue;
+    const s = ISO.toScreen(e.x, e.y), H = SPRITE_H[e.kind] || 60, cy = s.y - H * 0.5, fl = T - (e.woundFlashT || -9) < 0.15;
+    const a = -0.6 + (e.woundAng || 0) * 0.4, l = 11;
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = fl ? '#ffd0d0' : '#b01a24'; ctx.lineWidth = fl ? 6 : 5; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * l, cy - Math.sin(a) * l); ctx.lineTo(s.x + Math.cos(a) * l, cy + Math.sin(a) * l); ctx.stroke();
+    ctx.strokeStyle = fl ? '#ffffff' : '#3a0a0e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * l, cy - Math.sin(a) * l); ctx.lineTo(s.x + Math.cos(a) * l, cy + Math.sin(a) * l); ctx.stroke();
+    ctx.restore();
+  }
   if (!G.armsFx || !G.armsFx.length) return;
-  const T = G.time, S = (x, y) => ISO.toScreen(x, y);
   for (const f of G.armsFx) {
     const k = (T - f.t0) / f.dur; if (k < 0 || k > 1) continue;
-    if (f.flash) {                                                         // 타격 섬광
-      const s = S(f.x, f.y), r = 10 + 26 * k;
-      ctx.save(); ctx.globalAlpha = 1 - k; ctx.fillStyle = f.crit ? '#fff2a0' : '#ffffff';
-      ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(s.x + Math.cos(a) * rr, s.y - 30 + Math.sin(a) * rr * 0.8); } ctx.fill();
-      ctx.restore(); continue;
-    }
-    if (f.reso) {                                                          // 공명: 내 몸에서 짧은 푸른 선
-      const s = S(f.x, f.y);
-      ctx.save(); ctx.globalAlpha = 0.7 * (1 - k); ctx.strokeStyle = '#a9d4ff'; ctx.lineWidth = 1.5;
-      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + f.t0 * 3, r0 = 14 + 24 * k, r1 = r0 + 10; ctx.beginPath(); ctx.moveTo(s.x + Math.cos(a) * r0, s.y - 30 + Math.sin(a) * r0 * 0.6); ctx.lineTo(s.x + Math.cos(a) * r1, s.y - 30 + Math.sin(a) * r1 * 0.6); ctx.stroke(); }
-      ctx.restore(); continue;
-    }
-    if (f.volley) { drawArmsVolley(ctx, f, k); continue; }
+    if (f.crack) continue;                                                 // 바닥 금은 drawArmsGround
     if (f.mark) { drawArmsMark(ctx, f, k); continue; }
     if (f.pillar) { drawArmsPillar(ctx, f, k); continue; }
     drawArmsWeapon(ctx, f, k);
@@ -246,7 +247,7 @@ function drawArmsTop(ctx) {
 // 무기 그림 하나: tipAng = 날 끝이 가리킬 화면 각도 (아이콘은 날이 오른쪽 위 -45°). 크기 140px(방패 110px) ≈ 캐릭터 키 1.3배
 function armsSprite(ctx, key, x, y, tipAng, alpha, bright, size) {
   const im = armsImg(key); if (!im.complete || !im.naturalWidth) return;
-  const sz = size || (key === 'shield' ? 110 : 140);
+  const sz = size || 140;
   ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(tipAng + Math.PI / 4);
   if (bright) { ctx.shadowColor = '#d8f0ff'; ctx.shadowBlur = 14; }
   ctx.drawImage(im, -sz / 2, -sz / 2, sz, sz);
@@ -259,7 +260,7 @@ function armsTrail(ctx, pts, alpha, w, inner) {
   ctx.shadowColor = 'rgba(150,210,255,0.8)'; ctx.shadowBlur = 10;
   for (let i = 1; i < pts.length; i++) {
     const q = i / (pts.length - 1);
-    ctx.globalAlpha = alpha * (0.25 + 0.75 * q); ctx.strokeStyle = '#9fcff0'; ctx.lineWidth = (w || 16) * (0.35 + 0.65 * q);
+    ctx.globalAlpha = alpha * (0.25 + 0.75 * q); ctx.strokeStyle = '#9fd8ff'; ctx.lineWidth = (w || 16) * (0.35 + 0.65 * q);
     ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
   }
   ctx.shadowBlur = 0;
@@ -310,23 +311,6 @@ function drawArmsWeapon(ctx, f, k) {
     const down = sAng(th + Math.PI);
     tip = -Math.PI / 2 + (down + Math.PI / 2) * q;
     if (sw > 0 && sw < 1) armsTrail(ctx, [top, { x: (top.x + x) / 2, y: (top.y + y) / 2 - 10 }, { x, y }], 0.7, 14);
-    if (f.crack) {                                                         // 착지점 원형 충격 + 바닥 금
-      const c = ISO.toScreen(tx, ty);
-      ctx.save(); ctx.globalAlpha = 0.85 * (1 - vn); ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 2.5;
-      for (let i = 0; i < 8; i++) { const aa = i / 8 * Math.PI * 2 + 0.3; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + Math.cos(aa) * 26, c.y + Math.sin(aa) * 13); ctx.lineTo(c.x + Math.cos(aa + 0.25) * 48, c.y + Math.sin(aa + 0.25) * 24); ctx.stroke(); }
-      ctx.restore();
-    }
-  } else {                                                                 // 방패: θ쪽 3칸 밖에서 나타나 대상에게 돌진
-    const st = scr(tx + ux * W.from, ty + uy * W.from, L + 10), en = scr(tx + ux * 0.3, ty + uy * 0.3, L + 10), q = eIn(sw);
-    x = st.x + (en.x - st.x) * q; y = st.y + (en.y - st.y) * q; tip = -Math.PI / 4;
-    if (sw > 0 && vn < 1) armsTrail(ctx, [st, { x: (st.x + x) / 2, y: (st.y + y) / 2 }, { x, y }], 0.7 * (1 - vn), 22);
-  }
-  // 어디서 날아오나 (열쇠 연쇄): 처치한 자리에서 나타나는 동안 날아옴
-  if (f.from && ap < 1) {
-    const fS = scr(f.from.x, f.from.y, L + 8), q = 1 - (1 - ap) * (1 - ap);
-    const fx2 = fS.x + (x - fS.x) * q, fy2 = fS.y + (y - fS.y) * q;
-    armsTrail(ctx, [fS, { x: fx2, y: fy2 }], 0.7, 8);
-    x = fx2; y = fy2;
   }
   if (ap < 1) {                                                            // 나타남: 푸른 빛 점이 모임
     ctx.save(); ctx.fillStyle = '#cfeaff';
@@ -334,17 +318,17 @@ function drawArmsWeapon(ctx, f, k) {
     ctx.restore();
   }
   if (vn > 0 && !f.dust) { f.dust = true; spawnParticles(tx, ty, { n: 6, color: ['#cfeaff', '#7fc4ff', '#ffffff'], speed: 0.6, up: 2.6, size: 2, life: 0.5 }); }   // 사라짐: 푸른 가루
-  armsSprite(ctx, f.key, x, y, tip, alpha, f.bright);
+  armsSprite(ctx, f.key, x, y, tip, alpha, false);
 }
 // 맞은 적 몸 위 베기 자국(0.15초) · 처치 빛 기둥
 function drawArmsMark(ctx, f, k) {
   const s = ISO.toScreen(f.x, f.y), cx = s.x, cy = s.y - 30;
   ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineCap = 'round';
-  const col = f.crit ? '#fff2a0' : '#f4fbff';
+  const col = '#f4fbff';
   if (f.key === 'hammer') {                                                // 원형 충격 자국
     ctx.strokeStyle = col; ctx.lineWidth = 4 * (1 - k) + 1;
     ctx.beginPath(); ctx.ellipse(cx, cy + 14, 12 + 22 * k, (12 + 22 * k) * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
-  } else if (f.key === 'spear' || f.key === 'shield') {                    // 찌른 방향 짧은 빛 줄
+  } else if (f.key === 'spear') {                                         // 찌른 방향 짧은 빛 줄
     const a = ISO.toScreen(f.x - f.d.x * 0.5, f.y - f.d.y * 0.5), b = ISO.toScreen(f.x + f.d.x * 0.5, f.y + f.d.y * 0.5);
     ctx.strokeStyle = col; ctx.lineWidth = 5 * (1 - k) + 1.5; ctx.shadowColor = '#9fcff0'; ctx.shadowBlur = 8;
     ctx.beginPath(); ctx.moveTo(a.x, a.y - 30); ctx.lineTo(b.x, b.y - 30); ctx.stroke();
@@ -362,24 +346,6 @@ function drawArmsPillar(ctx, f, k) {
   ctx.fillStyle = g; ctx.fillRect(s.x - w / 2, s.y - h, w, h);
   ctx.restore();
 }
-function drawArmsVolley(ctx, f, k) {
-  const tS = ISO.toScreen(f.x, f.y), n = f.keys.length, T = k * f.dur;
-  const ap = clamp(T / 0.3, 0, 1), fall = clamp((T - 0.55) / 0.15, 0, 1), vn = clamp((T - 0.75) / 0.3, 0, 1);
-  if (ap < 1 || fall < 1) isoEllipse(ctx, f.x, f.y, ARMS.volleyR * (0.4 + 0.6 * ap), `rgba(127,196,255,${0.08 + 0.1 * ap})`, `rgba(191,228,255,${0.4 + 0.4 * Math.sin(T * 30) ** 2})`, 2);   // 떨어질 자리 예고
-  f.keys.forEach((key, i) => {
-    const a = i / n * Math.PI * 2 - Math.PI / 2;
-    const hx = tS.x + Math.cos(a) * 64, hy = tS.y - 160 + Math.sin(a) * 22;
-    const x = hx + (tS.x + Math.cos(a) * 14 - hx) * fall, y = hy + (tS.y - 18 - hy) * fall * fall;
-    if (fall > 0 && fall < 1) armsTrail(ctx, [{ x: hx, y: hy }, { x, y }], 0.7, 6);
-    armsSprite(ctx, key, x, y, Math.PI / 2, (0.4 + 0.6 * ap) * (1 - vn), true, key === 'shield' ? 90 : 120);   // 날 끝이 아래
-  });
-  if (f.crack && vn < 1) {
-    ctx.save(); ctx.globalAlpha = 0.85 * (1 - vn); ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 2.5;
-    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(tS.x, tS.y); ctx.lineTo(tS.x + Math.cos(a) * 30, tS.y + Math.sin(a) * 15); ctx.lineTo(tS.x + Math.cos(a + 0.2) * 58, tS.y + Math.sin(a + 0.2) * 29); ctx.stroke(); }
-    ctx.restore();
-  }
-}
-
 // ---------- HUD: 버프 칸에 무구 쿨 (아래에서 위로 차오름, 다 차면 테두리 반짝) ----------
 const ArmsHUD = {
   sig: '',
@@ -397,7 +363,7 @@ const ArmsHUD = {
       const k = node.dataset.k, s = armsState(p, k), fill = 1 - clamp(s.cd / s.max, 0, 1);
       node.firstChild.nextSibling.style.height = Math.round((1 - fill) * 100) + '%';
       node.classList.toggle('ready', s.cd <= 0);
-      node.classList.toggle('flash', G.time - (s.flashT || -9) < 0.35);
+      node.classList.toggle('flash', G.time - (s.flashT || -9) < 0.35 || G.time - (s.resoT || -9) < 0.3);   // 다 참 · 공명으로 확 줄어듦
     }
   },
 };

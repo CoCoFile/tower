@@ -105,7 +105,8 @@ function applyHit(src, tgt, mult, opt) {
   else SFX.play(crit ? 'crit' : 'hit', opt.fx ? 0.6 : 1);
   const col = tgt.team === 'player' ? '#ff6b6b' : tgt.team === 'minion' ? '#9fb8cc' : DMG_COLOR[(opt.fire ? 'fire' : opt.ice ? 'ice' : opt.volt ? 'volt' : 'normal') + (crit ? 'Crit' : '')];
   addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : opt.arms ? (crit ? '#ffe14d' : '#bfe4ff') : col, crit);
-  if (opt.arms) G.texts[G.texts.length - 1].size = crit ? 25 : 17;   // 무구 피해: 창백한 푸른색으로 조금 크게, 숫돌 치명은 노란색으로 더 크게
+  if (opt.arms) G.texts[G.texts.length - 1].size = 20;               // 무구 한 방: 스킬 피해처럼 크게, 창백한 푸른색
+  if (opt.bleed || opt.wound) { const t = G.texts[G.texts.length - 1]; t.color = opt.bleed ? '#8a1a22' : '#e04a4a'; t.size = 12; }   // 출혈: 작고 어두운 빨강 · 깊은 상처: 작은 붉은 숫자
   if (opt.stun) {
     const st = opt.stun * (tgt.data && tgt.data.boss ? CFG.BOSS_STUN_MUL : 1);
     tgt.stunT = Math.max(tgt.stunT, st); tgt.windupT = 0;
@@ -127,6 +128,7 @@ function applyHit(src, tgt, mult, opt) {
   }
   if (tgt.team === 'player' && src && src.team === 'enemy') accOnHurt(tgt, src);
   if (tgt.hp > 0 && opt.ice && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? (src && src.team === 'minion' ? fxLv(G.player, 'coldCrystal') : 0) : opt.chill);   // 망자 공격의 한기는 혼불 결정이 있을 때만 (2026-12-16)   // 내 냉기 적중은 한기 안 쌓음 (오라로), 망자는 1   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
+  if (tgt.hp > 0 && src && src.team === 'player' && tgt.team === 'enemy' && tgt.woundT > G.time) armsWoundHit(src, tgt, opt);   // 깊은 상처 (직접 공격만)
   if (tgt.hp <= 0) { tgt.hp = 0; onDeath(tgt, src); }
   else if (src && src.team === 'player' && !opt.fx) {
     accOnHit(src, tgt, baseMult, crit);

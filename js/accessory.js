@@ -18,7 +18,7 @@ const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip',
   'copper_neck', 'conductor_ring', 'thunder_charm', 'lightning_rod', 'fork_bolt', 'residual_current', 'discharge_band', 'storm_core', 'thunder_chain',
   'bolt_boots', 'gale_feather', 'static_shoes', 'wind_cloak', 'bolt_afterimage', 'counter_bolt', 'sprint_instinct', 'thunder_breach', 'bolt_step', 'thunder_drum',
   // 기예 · 무구 (원본 art/items/arms/sheet.png 3×3, 자르기 tools/arms_icons.py)
-  'arms_sword', 'arms_spear', 'arms_axe', 'arms_hammer', 'arms_shield', 'arms_whetstone', 'arms_duel_mark', 'arms_armory_key', 'arms_master',
+  'arms_sword', 'arms_spear', 'arms_axe', 'arms_hammer',   // 12-17 개편 3: 방패·숫돌·표식·열쇠·백병의 주인 삭제 (아이콘 파일은 남겨 둠)
   // 기예 · 강격 (원본 art/items/strike/sheet.png 3×3, 자르기 tools/strike_icons.py)
   'strike_wrist', 'strike_weight', 'strike_band', 'strike_gong', 'strike_wedge', 'strike_crusher', 'strike_boots', 'strike_heart', 'strike_master'];
 // 그림이 아직 없는 새 장신구는 비슷한 그림을 임시로 (assets/items/<id>.png가 생기면 이 줄에서 빼면 됨)
@@ -284,7 +284,6 @@ function accDmgMul(p, tgt) {
   if (hasFx(p, 'lavaStand') && onLava(p)) m *= 1 + 0.2 * fxLv(p, 'lavaStand');   // 용암 심장석
   m *= voltDmgMul(p, tgt);
   if (tgt && comboTier(p, 'zero') >= 4 && ((tgt.chill || 0) >= chillMax(p) || tgt.frozenT > 0)) m *= 1.2;   // 절대영도 8세트: 서리 균열
-  if (tgt && tgt.duelT > G.time) m *= 1 + ARMS.duelMul * (tgt.duelK || 1);   // 결투자의 표식: 무구에 맞은 적
   return m;
 }
 function accTakenMul(p, src) {
@@ -462,13 +461,12 @@ function condDef(p) {
   if (hasFx(p, 'iceMail') && G.enemies.some(e => !e.dead && e.chill > 0 && dist(e, p) <= 3)) d += 30 * fxLv(p, 'iceMail');   // 서리 흉갑: 주변 3칸에 한기 적
   if (p.cloakDefT > 0) d += 30 * fxLv(p, 'windCloak');                     // 바람 망토: 번개 돌진 후 1초
   if (p.prisonT > 0) d += CRYSTAL.prisonDef;                               // 얼음 감옥 (방어 +100)
-  if (p.armsShieldT > 0) d += ARMS.shieldDef;                              // 떠도는 방패: 휘두른 뒤 2초 (레벨 무관)
+  d += armsGuardDef(p);                                                     // 무구 4세트: 공격마다 방어 +8 (최대 3중첩)
   if (p.strikeDefT > 0) d += STRIKE.boots.def * fxLv(p, 'strikeBoots');    // 버팀 장화: 강격 뒤 2초
   return Math.round(d);
 }
 function updateCondDef(p, dt) {
   if (p.cloakDefT > 0) p.cloakDefT -= dt;
-  if (p.armsShieldT > 0) p.armsShieldT -= dt;
   if (p.strikeDefT > 0) p.strikeDefT -= dt;
   const want = p.dead ? 0 : condDef(p);
   if ((p.condDef || 0) !== want) { p.def += want - (p.condDef || 0); p.condDef = want; }

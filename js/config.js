@@ -879,16 +879,11 @@ const ACCESSORIES = [
   { id: 'bolt_step',       el: 'volt', line: 'gale', rarity: 'sig',    name: '번개 걸음',   stat: { spd: 0.06 }, fx: 'boltStep', sig: true, desc: '질풍 세트 +2. 돌진에 맞은 적에게 낙뢰 3연속 (각 ATK 80% 뇌기, 0.15초 간격), 낙뢰에 맞은 적에서 근처 적에게 연쇄 1번' },
   { id: 'thunder_drum',    el: 'volt', rarity: 'sig', name: '뇌신의 북', stat: {}, fx: 'thunderDrum', allVolt: true,
     desc: '모든 뇌기 세트 +1. [G] 폭풍 (쿨 40초): 8초 동안 공격·이동 속도 +30%, 스킬 쿨타임 2배 빠르게, 과부하 유지' },
-  // ----- 기예: 무구 (2026-12-17, arms.js) — 무기 장신구 1개 = 떠도는 무기 1자루. 무기 피해만 레벨·숙련 배율 -----
-  { id: 'arms_sword',      el: 'craft', line: 'arms', rarity: 'common', name: '떠도는 장검', stat: { atk: 2 },     fx: 'armsSword',  desc: '검 소환: 3초마다 5칸 안 가장 가까운 적 앞에 나타나 1.5칸 부채꼴 베기 ATK 70% (물리)' },
-  { id: 'arms_spear',      el: 'craft', line: 'arms', rarity: 'common', name: '떠도는 창',   stat: { crit: 0.04 }, fx: 'armsSpear',  desc: '창 소환: 4초마다 5칸 안 가장 가까운 적을 관통하는 직선 3칸 찌르기 ATK 90% (물리)' },
-  { id: 'arms_axe',        el: 'craft', line: 'arms', rarity: 'common', name: '떠도는 도끼', stat: { hp: 20 },     fx: 'armsAxe',    desc: '도끼 소환: 5초마다 5칸 안 가장 가까운 적 주변 1.5칸 회전 베기 ATK 80% (물리)' },
-  { id: 'arms_hammer',     el: 'craft', line: 'arms', rarity: 'common', name: '떠도는 망치', stat: { def: 3 },     fx: 'armsHammer', desc: '망치 소환: 6초마다 5칸 안 가장 가까운 적 1칸 내려찍기 ATK 130% + 0.5초 기절 (보스 절반, 물리)' },
-  { id: 'arms_shield',     el: 'craft', line: 'arms', rarity: 'rare',   name: '떠도는 방패', stat: { def: 4 },     fx: 'armsShield', desc: '방패 소환: 6초마다 내 옆에서 5칸 안 가장 가까운 적에게 돌진해 들이받기 ATK 50% + 넉백 (물리), 휘두른 뒤 2초간 내 방어 +20' },
-  { id: 'arms_whetstone',  el: 'craft', line: 'arms', rarity: 'rare',   name: '무구 숫돌',   stat: { atk: 2 },     fx: 'armsWhet',   desc: '무구가 치명타로 터질 수 있음 (내 치명 확률 적용), 무구 치명 피해 +30%' },
-  { id: 'arms_duel_mark',  el: 'craft', line: 'arms', rarity: 'rare',   name: '결투자의 표식', stat: { crit: 0.04 }, fx: 'armsDuel', desc: '무구에 맞은 적은 3초간 내가 주는 모든 피해 +10% (중첩 없음, 갱신)' },
-  { id: 'arms_armory_key', el: 'craft', line: 'arms', rarity: 'epic',   name: '무기고의 열쇠', stat: { atk: 3 },   fx: 'armsKey',    desc: '무구가 적을 처치하면 그 무구가 쿨 없이 바로 5칸 안 다음 적을 공격 (한 번 공격에서 연쇄 최대 3회)' },
-  { id: 'arms_master',     el: 'craft', line: 'arms', rarity: 'sig',    name: '백병의 주인', stat: { atk: 3 },     fx: 'armsMaster', sig: true, desc: '무구 세트 +2. 평타를 칠 때마다 쿨이 가장 짧게 남은 무구가 쿨을 무시하고 즉시 그 적을 공격 (무구마다 1초에 1번)' },
+  // ----- 기예: 무구 (2026-12-17 개편 3, arms.js) — 무기 장신구 1개 = 떠도는 무기 1자루, 스킬급 한 방 + 고유 효과. 전부 영웅. 피해만 레벨·숙련 배율 -----
+  { id: 'arms_sword',  el: 'craft', line: 'arms', rarity: 'epic', name: '떠도는 장검', stat: { atk: 3 },     fx: 'armsSword',  desc: '7초마다 5칸 안 가장 가까운 적 주변 무작위 방향에서 나타나, 대상을 중심으로 큰 반원(200°)을 그리며 벰: ATK 300% (물리). 맞은 적 출혈 4초 (초당 ATK 25% 물리, 중첩 없음·지속 갱신)' },
+  { id: 'arms_spear',  el: 'craft', line: 'arms', rarity: 'epic', name: '떠도는 창',   stat: { crit: 0.06 }, fx: 'armsSpear',  desc: '8초마다 가장 가까운 적의 한쪽 바깥에서 나타나 관통 찌르기: ATK 380% (물리). 찔린 적 깊은 상처 5초: 내가 그 적을 직접 공격(평타·스킬 본 판정·무구 한 방)할 때마다 ATK 15% 추가 (물리, 적마다 0.3초에 1번)' },
+  { id: 'arms_axe',    el: 'craft', line: 'arms', rarity: 'epic', name: '떠도는 도끼', stat: { hp: 30 },     fx: 'armsAxe',    desc: '9초마다 가장 가까운 적 주위를 한 바퀴 반 크게 회전: ATK 280% (물리). 맞은 적 3초 둔화 (이동 속도 -40%, 공격 속도 -30%, 보스 절반)' },
+  { id: 'arms_hammer', el: 'craft', line: 'arms', rarity: 'epic', name: '떠도는 망치', stat: { def: 4 },     fx: 'armsHammer', desc: '10초마다 가장 가까운 적 위로 솟았다가 내려찍기: ATK 450% (물리) + 기절 1초 (보스는 0.3초 경직)' },
   // ----- 기예: 강격 (2026-12-17, strike.js) — 게이지 10이면 다음 공격이 강격 (물리 충격 + 기절) -----
   { id: 'strike_wrist',   el: 'craft', line: 'strike', rarity: 'common', name: '강철 손목대',   stat: { atk: 2 },     fx: 'strikeWrist',   desc: '강격 충격 피해 +20%' },
   { id: 'strike_weight',  el: 'craft', line: 'strike', rarity: 'common', name: '무게추',        stat: { hp: 20 },     fx: 'strikeWeight',  desc: '스킬 적중 시 강격 게이지 +1 추가 (스킬 한 번에 1번, 레벨·숙련으로 늘어남: 반올림해 정수)' },
@@ -973,10 +968,8 @@ const VOLT_LINES = {
 // 기예 세트 (속성 아님): 무구
 const CRAFT_LINES = {
   arms: { name: '무구', color: '#a9c4d6', icon: '⚔',
-    tiers: [ { n: 2, desc: '공명: 무구 하나가 공격할 때마다 다른 모든 무구의 쿨 -0.5초' },
-             { n: 4, desc: '무구 피해 +10%' },
-             { n: 6, desc: '무구 피해 +10%' },
-             { n: 8, desc: '일제 공격: 10초마다 가진 모든 무구가 5칸 안의 적 하나(보스 우선) 위에 나타나 동시에 내리꽂힘. 무구마다 자기 공격 피해의 150% + 착지 지점 주변 2칸 충격파 ATK 100%' } ] },
+    tiers: [ { n: 2, desc: '공명: 무구 하나가 공격할 때마다 다른 모든 무구의 쿨 -1.5초' },
+             { n: 4, desc: '무구가 공격할 때마다 2초간 방어 +8 (최대 3중첩, 지속 갱신)' } ] },
   strike: { name: '강격', color: '#ff8a3d', icon: '🔨',
     tiers: [ { n: 2, desc: '강격 활성화 (장신구 없이도 게이지 사용) + 정식 강격: 충격 ATK 250% + 기절 0.5초 (평타 적중 게이지 +1, 스킬 적중 +2, 10이 되면 다음 공격이 강격)' },
              { n: 4, desc: '강격 피해 +15%' },
@@ -995,18 +988,17 @@ const STRIKE = {
 // 세트 묶음 전부 (분류, 세트 목록). 세트를 나열하는 곳은 이걸 씀
 const SET_GROUPS = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES], ['craft', CRAFT_LINES]];
 const ALL_LINES = Object.assign({}, FIRE_LINES, ICE_LINES, VOLT_LINES, CRAFT_LINES);
-// 무구 (arms.js): 무기마다 cd초, 5칸(range) 안 가장 가까운 적. 피해는 물리(ATK, 방어 적용, 속성 보너스 없음)
-//  평타 적중 -basicCut초, 스킬 적중 -skillCut초(스킬 한 번에 1번). 공명(2세트) -resonance초. 쿨·범위·기절·수는 레벨 무관
+// 무구 (arms.js, 2026-12-17 개편 3): 무기마다 cd초, 5칸(range) 안 가장 가까운 적을 대상 주변 무작위 방향 θ에서 덮침
+//  피해는 물리(ATK, 방어 적용, 속성 보너스 없음). 레벨·숙련은 피해(한 방·출혈·깊은 상처)에만, 둔화·기절·경직·지속·쿨은 고정
+//  평타 적중 -basicCut초, 스킬 적중 -skillCut초(스킬 한 번에 1번). 공명(2세트) -resonance초, 4세트 guard
 const ARMS = {
-  range: 5, basicCut: 0.3, skillCut: 1, resonance: 0.5, tierUp: 0.1, volleyEvery: 10, volleyMul: 1.5, volleyWave: 1.0, volleyR: 2,
-  whetCrit: 0.3, duelDur: 3, duelMul: 0.1, keyChain: 3, masterGap: 1, shieldDef: 20, shieldDur: 2,
+  range: 5, basicCut: 0.3, skillCut: 1, resonance: 1.5, guard: { def: 8, dur: 2, max: 3 },
   w: {
-    // 2026-12-17 개편: 대상 기준 무작위 방향 θ에서 덮침 (ARMS.range 5칸 안 가장 가까운 적)
-    sword:  { fx: 'armsSword',  id: 'arms_sword',  cd: 3, mult: 0.7, r: 3, arc: 200 },                    // 대상 중심 반지름 3칸, θ부터 200° 부채꼴 (12-17 2→3)
-    spear:  { fx: 'armsSpear',  id: 'arms_spear',  cd: 4, mult: 0.9, back: 3, len: 6, w: 0.9 },           // θ쪽 3칸 지점에서 대상 지나 직선 6칸, 폭 0.9칸 (12-17 2·4·0.6 → 3·6·0.9)
-    axe:    { fx: 'armsAxe',    id: 'arms_axe',    cd: 5, mult: 0.8, r: 2.8 },                            // 대상 중심 반지름 2.8칸 원 (12-17 2→2.8)
-    hammer: { fx: 'armsHammer', id: 'arms_hammer', cd: 6, mult: 1.3, r: 2.2, stun: 0.5 },                 // 대상 중심 반지름 2.2칸 + 기절 (12-17 1.5→2.2)
-    shield: { fx: 'armsShield', id: 'arms_shield', cd: 6, mult: 0.5, from: 4.5, w: 1.0, kb: 1.0 },        // θ쪽 4.5칸 지점 → 대상 돌진 경로, 폭 1칸, 넉백 = 돌진 방향 (12-17 3·0.6 → 4.5·1)
+    // 판정 거리는 12-17 플레이 피드백("너무 붙였다, 범위 넓히자")으로 넓힌 값 (기획서 원안: 검 2 · 창 2→4칸 폭 0.6 · 도끼 2 · 망치 1.5)
+    sword:  { fx: 'armsSword',  id: 'arms_sword',  cd: 7,  mult: 3.0, r: 3, arc: 200, bleed: { dps: 0.25, dur: 4 } },                       // 대상 중심 반지름 3칸, θ부터 200°
+    spear:  { fx: 'armsSpear',  id: 'arms_spear',  cd: 8,  mult: 3.8, back: 3, len: 6, w: 0.9, wound: { dur: 5, mult: 0.15, gap: 0.3 } },   // θ쪽 3칸 지점에서 대상 지나 직선 6칸, 폭 0.9칸
+    axe:    { fx: 'armsAxe',    id: 'arms_axe',    cd: 9,  mult: 2.8, r: 2.8, slow: { dur: 3, move: 0.4, atk: 0.3 } },                     // 대상 중심 반지름 2.8칸
+    hammer: { fx: 'armsHammer', id: 'arms_hammer', cd: 10, mult: 4.5, r: 2.2, stun: 1, stag: 0.3 },                                         // 대상 중심 반지름 2.2칸
   },
 };
 // 과부하: overEvery초마다 저절로 overDur초 (축전기만 있으면 capEvery·capDur), 스킬에 맞은 적마다 낙뢰 overBolt
