@@ -37,6 +37,10 @@ const SHORT = {
   bolt_boots: '번개 돌진 가능 · 거리 증가', gale_feather: '돌진 경로에 번개 흔적', static_shoes: '회피 끝에 뇌기 방전', wind_cloak: '돌진 후 방어 +30',
   bolt_afterimage: '돌진 시작 자리 잔상 폭발', counter_bolt: '돌진 직후 평타 강화', sprint_instinct: '이동 중 공속 · 이동하면 평타 강화', thunder_breach: '돌진 거리 증가 · 기절', bolt_step: '질풍 +2 · 돌진에 맞은 적 연속 낙뢰',
   thunder_drum: '모든 뇌기 세트 +1 · [G] 폭풍',
+  // ----- 장신구: 기예 · 무구 -----
+  arms_sword: '검 소환: 3초마다 앞쪽 부채꼴 베기', arms_spear: '창 소환: 4초마다 관통 찌르기', arms_axe: '도끼 소환: 5초마다 회전 베기',
+  arms_hammer: '망치 소환: 6초마다 내려찍기 · 기절', arms_shield: '방패 소환: 6초마다 들이받기 · 방어 +20',
+  arms_whetstone: '무구 치명타 · 치명 피해 +30%', arms_duel_mark: '무구에 맞은 적 받는 피해 +10%', arms_armory_key: '무구가 처치하면 바로 다음 적', arms_master: '무구 세트 +2 · 평타마다 무구 즉시 공격',
   // ----- 보스 장신구 -----
   hob_axe: 'Q 사용 시 충격파 + 기절', hob_skull: '처치 시 공격력 증가', hob_loincloth: '최대 HP 증가 · 받는 피해 감소',
   hob_horn: 'HP 50% 이하 시 함성', shaman_charm: '[T] 10초 동안 HP 지속 회복', fang_necklace: '처치 시 공속·이속 증가',
@@ -60,6 +64,7 @@ const SHORT_TIER = {
   over:    ['자동 과부하 · 스킬 낙뢰', '뇌기 속성 +10', '과부하 연장 · 뇌기 속성 +10', '모든 공격 뇌기화 · 번개 메아리'],
   chain:   ['스킬 연쇄 번개', '연쇄 피해 +10%', '튀는 횟수 +1 · 연쇄 피해 +10%', '끝 폭발 · 같은 적에게 다시 튐'],
   gale:    ['번개 돌진', '회피 쿨 -15%', '돌진 피해 · 이속 증가', '착지 폭발 · 회피 충전 +1'],
+  arms:    ['공명 (다른 무구 쿨 단축)', '무구 피해 +10%', '무구 피해 +10%', '일제 공격'],
   crystal: ['얼음 결정 2개 · 반사', '반사 피해 +10%', '결정 최대 3 · 반사 +10%', '깨질 때 파편 · 반사 확산'],
 };
 function shortOf(id, fallback) { return SHORT[id] || fallback || ''; }

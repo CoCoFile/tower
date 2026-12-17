@@ -7,7 +7,7 @@ function calcDamage(src, tgt, mult, opt) {
   const crit = !opt.noCrit && (!!opt.forceCrit || Math.random() < (src.crit + (opt.critBonus || 0)));   // noCrit: 얼음 결정 반사 (서리 결정석이 없으면 치명 없음)
   let dmg = src.atk * mult * (CFG.DEF_K / (CFG.DEF_K + tgt.def));
   dmg *= rand(1 - CFG.DMG_VARIANCE, 1 + CFG.DMG_VARIANCE);
-  if (crit) dmg *= CFG.CRIT_MULT + (src.critDmg || 0);   // 특성: 치명타 피해
+  if (crit) dmg *= CFG.CRIT_MULT + (src.critDmg || 0) + (opt.critDmg || 0);   // 특성: 치명타 피해 · 무구 숫돌
   if (opt.pctHp && tgt.team === 'player') dmg = Math.max(dmg, tgt.maxHp * opt.pctHp);   // 최대 HP 비율 피해 (괴생명체 자폭). 막기·보호막·받는 피해 감소는 뒤에서 그대로 적용
   return { dmg: Math.max(1, Math.round(dmg)), crit };
 }

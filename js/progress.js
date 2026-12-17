@@ -124,13 +124,13 @@ const Mastery = {
     const L = this.list();
     if (!L.length) return '<div class="mlock">얻어 본 장신구가 여기에 나옴</div>';
     // 하위 탭: 화기 / 냉기 / 뇌기 (옆 숫자 = 지금 숙련할 수 있는 개수), 안에서는 세트별로 묶고 레어도 높은 순
-    const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기']];
+    const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기'], ['craft', '⚔ 기예']];
     if (!ELS.some(([k]) => k === this.el)) this.el = (ELS.find(([k]) => L.some(x => ACC_BY_ID[x.id].el === k)) || ELS[0])[0];
     const sub = `<div class="msub">${ELS.map(([k, nm]) => {
       const mine = L.filter(x => ACC_BY_ID[x.id].el === k), n = mine.filter(x => this.canBuy(x.id)).length;
       return `<button data-mel="${k}" class="${this.el === k ? 'on' : ''}">${nm} <span class="msub-c">${mine.length}</span>${n ? ` <span class="mtab-n">${n}</span>` : ''}</button>`;
     }).join('')}</div>`;
-    const LINES = Object.assign({}, FIRE_LINES, ICE_LINES, VOLT_LINES), RO = { sig: 0, epic: 1, rare: 2, common: 3 };
+    const LINES = ALL_LINES, RO = { sig: 0, epic: 1, rare: 2, common: 3 };
     const order = Object.keys(LINES);
     const mine = L.filter(x => ACC_BY_ID[x.id].el === this.el).sort((x, y) => {
       const a = ACC_BY_ID[x.id], b = ACC_BY_ID[y.id];
@@ -170,7 +170,7 @@ function codexAccProgress(p) {
   let ch = false;
   const rm = (G.run && G.run.maxed) || {};   // 판마다 한 번씩 셈 (숙련 다음 단계 조건)
   for (const id of new Set(p.accs || [])) { const a = ACC_BY_ID[id]; if (!a.boss && !rm[id] && accLv(p, id) >= accMaxLv(a)) { rm[id] = 1; c.maxed[id] = (+c.maxed[id] || 0) + 1; ch = true; } }
-  if (!c.set8) for (const g of Object.keys(Object.assign({}, FIRE_LINES, typeof ICE_LINES !== 'undefined' ? ICE_LINES : {}, typeof VOLT_LINES !== 'undefined' ? VOLT_LINES : {}))) if (comboCount(p, g) >= 8) { c.set8 = 1; ch = true; break; }
+  if (!c.set8) for (const g of Object.keys(ALL_LINES)) if (comboCount(p, g) >= 8) { c.set8 = 1; ch = true; break; }
   if (ch) Codex.saveSoon();
   Ach.watch();
 }
@@ -481,9 +481,9 @@ const PrepUI = {
     if (MO.length) {
       const sel = Mastery.pick();
       // 속성 하위 탭(화기·냉기·뇌기) + 세트별 묶음 (2026-12-10 사용자: "카테고리별로 나누고")
-      const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기']].filter(([k]) => MO.some(id => ACC_BY_ID[id].el === k));
+      const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기'], ['craft', '⚔ 기예']].filter(([k]) => MO.some(id => ACC_BY_ID[id].el === k));
       if (!ELS.some(([k]) => k === this.mel)) this.mel = (sel && ELS.find(([k]) => ACC_BY_ID[sel].el === k) || ELS[0])[0];
-      const LINES = Object.assign({}, FIRE_LINES, ICE_LINES, VOLT_LINES), order = Object.keys(LINES), RO = { sig: 0, epic: 1, rare: 2, common: 3 };
+      const LINES = ALL_LINES, order = Object.keys(LINES), RO = { sig: 0, epic: 1, rare: 2, common: 3 };
       const list = MO.filter(id => ACC_BY_ID[id].el === this.mel).sort((x, y) => {
         const fa = Fav.mast(x) ? 0 : 1, fb = Fav.mast(y) ? 0 : 1, a = ACC_BY_ID[x], b = ACC_BY_ID[y];
         return fa - fb || (a.line ? order.indexOf(a.line) : 99) - (b.line ? order.indexOf(b.line) : 99) || (RO[a.rarity] ?? 4) - (RO[b.rarity] ?? 4);

@@ -272,7 +272,7 @@ const EquipUI = {
 const AutoSetUI = {
   render() {
     const sel = autoSets();
-    const els = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES]].filter(([el]) => ACTIVE_ELEMENTS.includes(el));
+    const els = SET_GROUPS.filter(([el]) => ACTIVE_ELEMENTS.includes(el));   // 화기·냉기·뇌기·기예
     const rows = els.map(([el, L]) => {
       const E = ELEMENTS[el] || {};
       return `<div class="as-row"><div class="as-el" style="color:${E.color || '#ccc'}">${E.icon || ''} ${E.name || el}</div>${Object.keys(L).map(g => {

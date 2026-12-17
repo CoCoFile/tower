@@ -452,6 +452,7 @@ const HUD = {
     { const sh = Math.max(0, p.crystHp || 0), tot = Math.max(p.maxHp, p.hp + sh);   // 방어막(얼음 결정 임시 체력)은 HP 뒤에 회색으로
       $('p-hp').style.width = (p.hp / tot * 100) + '%';
       const se = $('p-shield'); se.style.left = (p.hp / tot * 100) + '%'; se.style.width = (sh / tot * 100) + '%'; }
+    ArmsHUD.update(p);                                                     // 무구 쿨 (arms.js)
     $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${Math.round(p.maxHp)}` + (p.ashHp >= 1 ? `  🔥+${Math.round(p.ashHp)}` : '') + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '') + (p.overT > 0 ? '  ⚡과부하' : overOn(p) && p.overWait > 0 ? `  ⚡${Math.ceil(p.overWait)}` : '') + (hasFx(p, 'conductor') ? `  ⚡도체 ${(p.condN || 0) % 3}/3` : '');
     this.show('p-mp-bar', !!p.maxMp);
     if (p.maxMp) {

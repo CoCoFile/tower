@@ -706,6 +706,7 @@ const ELEMENTS = {
   // 냉기: 세트(ICE_LINES)별. 세트 없는 공용 냉기템(혹한의 뿔피리)만 여기로 → 모든 냉기 세트 +1
   ice:    { name: '냉기', color: '#8fdcff', icon: '❄', tiers: [], allIce: true },
   volt:   { name: '뇌기', color: '#b49cff', icon: '⚡', tiers: [], allVolt: true },   // 뇌신의 북: 모든 뇌기 세트 +1
+  craft:  { name: '기예', color: '#a9c4d6', icon: '⚔', tiers: [] },   // 2026-12-17 속성이 아닌 분류: 세트(CRAFT_LINES) 무구 (나중에 암살·강격)
   frost:  { name: '냉기(옛)', color: '#8fd8ff', icon: '❄',
     tiers: [ { n: 2, desc: '받는 피해 -10%' },
              { n: 4, desc: '평타에 냉기 속성: 2초간 30% 둔화' },
@@ -878,6 +879,16 @@ const ACCESSORIES = [
   { id: 'bolt_step',       el: 'volt', line: 'gale', rarity: 'sig',    name: '번개 걸음',   stat: { spd: 0.06 }, fx: 'boltStep', sig: true, desc: '질풍 세트 +2. 돌진에 맞은 적에게 낙뢰 3연속 (각 ATK 80% 뇌기, 0.15초 간격), 낙뢰에 맞은 적에서 근처 적에게 연쇄 1번' },
   { id: 'thunder_drum',    el: 'volt', rarity: 'sig', name: '뇌신의 북', stat: {}, fx: 'thunderDrum', allVolt: true,
     desc: '모든 뇌기 세트 +1. [G] 폭풍 (쿨 40초): 8초 동안 공격·이동 속도 +30%, 스킬 쿨타임 2배 빠르게, 과부하 유지' },
+  // ----- 기예: 무구 (2026-12-17, arms.js) — 무기 장신구 1개 = 떠도는 무기 1자루. 무기 피해만 레벨·숙련 배율 -----
+  { id: 'arms_sword',      el: 'craft', line: 'arms', rarity: 'common', name: '떠도는 장검', stat: { atk: 2 },     fx: 'armsSword',  desc: '검 소환: 3초마다 5칸 안 가장 가까운 적 앞에 나타나 1.5칸 부채꼴 베기 ATK 70% (물리)' },
+  { id: 'arms_spear',      el: 'craft', line: 'arms', rarity: 'common', name: '떠도는 창',   stat: { crit: 0.04 }, fx: 'armsSpear',  desc: '창 소환: 4초마다 5칸 안 가장 가까운 적을 관통하는 직선 3칸 찌르기 ATK 90% (물리)' },
+  { id: 'arms_axe',        el: 'craft', line: 'arms', rarity: 'common', name: '떠도는 도끼', stat: { hp: 20 },     fx: 'armsAxe',    desc: '도끼 소환: 5초마다 5칸 안 가장 가까운 적 주변 1.5칸 회전 베기 ATK 80% (물리)' },
+  { id: 'arms_hammer',     el: 'craft', line: 'arms', rarity: 'common', name: '떠도는 망치', stat: { def: 3 },     fx: 'armsHammer', desc: '망치 소환: 6초마다 5칸 안 가장 가까운 적 1칸 내려찍기 ATK 130% + 0.5초 기절 (보스 절반, 물리)' },
+  { id: 'arms_shield',     el: 'craft', line: 'arms', rarity: 'rare',   name: '떠도는 방패', stat: { def: 4 },     fx: 'armsShield', desc: '방패 소환: 6초마다 내 옆에서 5칸 안 가장 가까운 적에게 돌진해 들이받기 ATK 50% + 넉백 (물리), 휘두른 뒤 2초간 내 방어 +20' },
+  { id: 'arms_whetstone',  el: 'craft', line: 'arms', rarity: 'rare',   name: '무구 숫돌',   stat: { atk: 2 },     fx: 'armsWhet',   desc: '무구가 치명타로 터질 수 있음 (내 치명 확률 적용), 무구 치명 피해 +30%' },
+  { id: 'arms_duel_mark',  el: 'craft', line: 'arms', rarity: 'rare',   name: '결투자의 표식', stat: { crit: 0.04 }, fx: 'armsDuel', desc: '무구에 맞은 적은 3초간 내가 주는 모든 피해 +10% (중첩 없음, 갱신)' },
+  { id: 'arms_armory_key', el: 'craft', line: 'arms', rarity: 'epic',   name: '무기고의 열쇠', stat: { atk: 3 },   fx: 'armsKey',    desc: '무구가 적을 처치하면 그 무구가 쿨 없이 바로 5칸 안 다음 적을 공격 (한 번 공격에서 연쇄 최대 3회)' },
+  { id: 'arms_master',     el: 'craft', line: 'arms', rarity: 'sig',    name: '백병의 주인', stat: { atk: 3 },     fx: 'armsMaster', sig: true, desc: '무구 세트 +2. 평타를 칠 때마다 쿨이 가장 짧게 남은 무구가 쿨을 무시하고 즉시 그 적을 공격 (무구마다 1초에 1번)' },
   { id: 'glacier_neck', el: 'frost',   name: '빙하 목걸이',   stat: { hp: 25 } },
   { id: 'snow_ear',     el: 'frost',   name: '눈송이 귀걸이', stat: { cdRed: 0.06 } },
   { id: 'spark_ring',   el: 'thunder', name: '전기 반지',     stat: { atkSpd: 0.06 } },
@@ -888,7 +899,7 @@ const ACCESSORIES = [
   { id: 'flower_neck',  el: 'nature',  name: '꽃 목걸이',     stat: { lifesteal: 0.03 } },
 ];
 // 레벨업 장신구로 나오는 속성 (화염·냉기. 다른 속성 켜려면 추가)
-const ACTIVE_ELEMENTS = ['fire', 'ice', 'volt'];
+const ACTIVE_ELEMENTS = ['fire', 'ice', 'volt', 'craft'];   // craft = 기예 (속성 아님, 무구 세트)
 // 화상 공통 수치
 // 레어도: 등장 가중치(낮을수록 드묾)와 표시
 const RARITY = {
@@ -948,6 +959,30 @@ const VOLT_LINES = {
              { n: 4, desc: '회피 쿨타임 -15%' },
              { n: 6, desc: '돌진 피해 +15%, 돌진 후 2초 이동 속도 +15%' },
              { n: 8, desc: '돌진 착지 지점 번개 폭발 (주변 1.5칸 ATK 150% + 0.5초 기절) + 회피 충전 +1' } ] },
+};
+// 기예 세트 (속성 아님): 무구
+const CRAFT_LINES = {
+  arms: { name: '무구', color: '#a9c4d6', icon: '⚔',
+    tiers: [ { n: 2, desc: '공명: 무구 하나가 공격할 때마다 다른 모든 무구의 쿨 -0.5초' },
+             { n: 4, desc: '무구 피해 +10%' },
+             { n: 6, desc: '무구 피해 +10%' },
+             { n: 8, desc: '일제 공격: 10초마다 가진 모든 무구가 5칸 안의 적 하나(보스 우선) 위에 나타나 동시에 내리꽂힘. 무구마다 자기 공격 피해의 150% + 착지 지점 주변 2칸 충격파 ATK 100%' } ] },
+};
+// 세트 묶음 전부 (분류, 세트 목록). 세트를 나열하는 곳은 이걸 씀
+const SET_GROUPS = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES], ['craft', CRAFT_LINES]];
+const ALL_LINES = Object.assign({}, FIRE_LINES, ICE_LINES, VOLT_LINES, CRAFT_LINES);
+// 무구 (arms.js): 무기마다 cd초, 5칸(range) 안 가장 가까운 적. 피해는 물리(ATK, 방어 적용, 속성 보너스 없음)
+//  평타 적중 -basicCut초, 스킬 적중 -skillCut초(스킬 한 번에 1번). 공명(2세트) -resonance초. 쿨·범위·기절·수는 레벨 무관
+const ARMS = {
+  range: 5, basicCut: 0.3, skillCut: 1, resonance: 0.5, tierUp: 0.1, volleyEvery: 10, volleyMul: 1.5, volleyWave: 1.0, volleyR: 2,
+  whetCrit: 0.3, duelDur: 3, duelMul: 0.1, keyChain: 3, masterGap: 1, shieldDef: 20, shieldDur: 2,
+  w: {
+    sword:  { fx: 'armsSword',  id: 'arms_sword',  cd: 3, mult: 0.7, r: 1.5, arc: 120 },
+    spear:  { fx: 'armsSpear',  id: 'arms_spear',  cd: 4, mult: 0.9, len: 3, w: 0.5 },
+    axe:    { fx: 'armsAxe',    id: 'arms_axe',    cd: 5, mult: 0.8, r: 1.5 },
+    hammer: { fx: 'armsHammer', id: 'arms_hammer', cd: 6, mult: 1.3, r: 1.0, stun: 0.5 },
+    shield: { fx: 'armsShield', id: 'arms_shield', cd: 6, mult: 0.5, w: 0.6, kb: 1.0 },
+  },
 };
 // 과부하: overEvery초마다 저절로 overDur초 (축전기만 있으면 capEvery·capDur), 스킬에 맞은 적마다 낙뢰 overBolt
 // 연쇄 번개: 스킬 한 번에 1번 — 처음 맞힌 적 mult → jumps번 튐(decay씩 감소). 4·6세트 +10%씩(tierUp), 6세트 튀는 횟수 +1, 8세트 끝 폭발 endBurst·같은 적 perTarget번

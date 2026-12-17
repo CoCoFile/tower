@@ -102,7 +102,8 @@ const Render = {
     drawEclipse(ctx);                                             // 용사 2페이즈: 일식 (화면 어둡게 + 검은 태양)
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
     drawWolfTop(ctx);
-    drawCultTop(ctx);                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
+    drawCultTop(ctx);
+    drawArmsTop(ctx);                                             // 무구: 떠도는 무기·잔상·섬광 (arms.js)                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
     drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)
     for (const t of G.texts) this.drawText(t);
     ctx.restore();
@@ -209,7 +210,8 @@ const Render = {
     drawArenaGround(ctx);                                         // 보스 전장 기믹 예고
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
     drawWolfGround(ctx);
-    drawCultGround(ctx);                                          // 41~44층 번제 원·괴생명체 예고                                          // 45층 늑대인간 광전사: 예고·용암 균열
+    drawCultGround(ctx);
+    drawArmsGround(ctx);                                          // 무구: 방패 방어 원                                          // 41~44층 번제 원·괴생명체 예고                                          // 45층 늑대인간 광전사: 예고·용암 균열
     for (const e of G.enemies) {
       if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror) continue;   // 늑대인간 광전사 예고는 wolf.js
       const k = 1 - e.windupT / e.windupMax;
