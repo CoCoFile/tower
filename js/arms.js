@@ -45,37 +45,48 @@ function armsFlash(x, y, crit, big) {
   G.shake = Math.max(G.shake || 0, big ? 0.14 : 0.05);
 }
 
-// ---------- 무기 하나 공격 (2026-12-17 개편: 캐릭터를 축으로 크게) ----------
+// ---------- 무기 하나 공격 (2026-12-17 개편 2: 대상 기준 무작위 방향에서 덮침, 크게) ----------
+//  대상 주변 360° 중 무작위 방향 θ에서 나타나 대상을 가로질러 휘두르고 사라짐. 직전 무구와 60° 안쪽이면 다시 뽑음
 //  나타남 0.08 → 휘두름 0.12(앞부분에서 가속) → 끝자세 0.06 → 사라짐 0.2. 판정은 궤적이 대상을 지나는 순간(hitAt)
-//  ARMS.range(5칸)는 방향을 정하는 거리. 판정 범위(ARMS.w)에 적이 하나도 없으면 쿨이 다 돼도 기다림 (헛스윙 금지)
+//  대상 = 5칸(ARMS.range) 안 가장 가까운 적, 헛스윙 대기 없음
 const ARMS_T = { appear: 0.08, swing: 0.12, hold: 0.06, vanish: 0.2,
-  hitAt: { sword: 0.71, spear: 0.8, axe: 0.4, hammer: 1.0, shield: 0.85 } };   // 휘두름 구간 중 판정 시점 비율
-// 판정: 축(ox,oy)에서 방향 d로. len = 방패 돌진 거리
-function armsArea(k, ox, oy, d, len) {
-  const W = ARMS.w[k], out = [];
+  hitAt: { sword: 0.6, spear: 0.76, axe: 0.4, hammer: 1.0, shield: 0.9 } };   // 휘두름 구간 중 판정 시점 비율
+function armsTheta() {
+  let th = 0;
+  for (let i = 0; i < 12; i++) {
+    th = Math.random() * Math.PI * 2;
+    const last = G.armsLastTh; if (last == null) break;
+    if (Math.abs(Math.atan2(Math.sin(th - last), Math.cos(th - last))) >= Math.PI / 3) break;   // 60° 안쪽이면 다시
+  }
+  G.armsLastTh = th; return th;
+}
+// 판정: f = { key, tx, ty(대상 자리), th(등장 방향), sg(검·도끼 도는 방향 ±1) }
+function armsArea(f) {
+  const k = f.key, W = ARMS.w[k], out = [], ux = Math.cos(f.th), uy = Math.sin(f.th), body = 0.3;
   for (const e of G.enemies) {
     if (!armsFoe(e)) continue;
-    const vx = e.x - ox, vy = e.y - oy, l = Math.hypot(vx, vy), body = 0.3;
-    if (k === 'sword') { if (l <= W.r + body && (l < 0.5 || Math.acos(clamp((vx * d.x + vy * d.y) / l, -1, 1)) <= W.arc / 2 * Math.PI / 180)) out.push(e); }
-    else if (k === 'spear') { if (wolfSegDist(ox, oy, ox + d.x * W.len, oy + d.y * W.len, e) <= W.w / 2 + body) out.push(e); }
-    else if (k === 'axe') { if (l <= W.r + body) out.push(e); }
-    else if (k === 'hammer') { if (Math.hypot(e.x - (ox + d.x * W.fwd), e.y - (oy + d.y * W.fwd)) <= W.r + body) out.push(e); }
-    else if (k === 'shield') { if (wolfSegDist(ox, oy, ox + d.x * len, oy + d.y * len, e) <= W.w / 2 + body) out.push(e); }
+    const vx = e.x - f.tx, vy = e.y - f.ty, l = Math.hypot(vx, vy);
+    if (k === 'sword') {                                                   // 대상 중심 반지름 2칸, θ에서 sg 방향으로 200°
+      if (l > W.r + body) continue;
+      if (l < 0.5) { out.push(e); continue; }
+      let da = (Math.atan2(vy, vx) - f.th) * f.sg; da = ((da % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      if (da <= W.arc * Math.PI / 180) out.push(e);
+    } else if (k === 'spear') {                                            // θ쪽 2칸 지점 → 대상 지나 반대쪽으로 직선 4칸
+      const sx = f.tx + ux * W.back, sy = f.ty + uy * W.back;
+      if (wolfSegDist(sx, sy, sx - ux * W.len, sy - uy * W.len, e) <= W.w / 2 + body) out.push(e);
+    } else if (k === 'axe' || k === 'hammer') { if (l <= W.r + body) out.push(e); }   // 대상 중심 원
+    else if (k === 'shield') {                                             // θ쪽 3칸 지점 → 대상 돌진 경로
+      if (wolfSegDist(f.tx + ux * W.from, f.ty + uy * W.from, f.tx, f.ty, e) <= W.w / 2 + body) out.push(e);
+    }
   }
   return out;
 }
-// 무기 하나 공격. 반환 false = 판정 범위에 적이 없어 안 휘두름 (쿨 그대로 대기)
-//  o: { depth(열쇠 연쇄), master(백병의 주인), at:{x,y}(연쇄 대상 쪽으로 날아가 그 자리 기준), from:{x,y}(날아오는 출발점) }
+// 무기 하나 공격. o: { depth(열쇠 연쇄), master(백병의 주인), from:{x,y}(어디서 날아오나), th(등장 방향 지정) }
 function armsStrike(p, k, t, o) {
   o = o || {};
   const W = ARMS.w[k], T = G.time;
-  const fly = !!o.at;
-  let ox = p.x, oy = p.y;
-  const d0 = norm(t.x - ox, t.y - oy), d = d0.l ? d0 : { x: p.face || 1, y: 0 };
-  if (fly) { ox = t.x - d.x * 0.8; oy = t.y - d.y * 0.8; }               // 연쇄 대상이 범위 밖: 그 대상 앞에서 같은 동작
-  const len = k === 'shield' ? Math.min(W.len, Math.max(1, Math.hypot(t.x - ox, t.y - oy))) : 0;
-  if (!armsArea(k, ox, oy, d, len).length) return false;
-  const fx = { key: k, ox, oy, d, len, t0: T, follow: !fly, bright: !!o.master, from: o.from || null,
+  const th = o.th != null ? o.th : armsTheta();
+  const fx = { key: k, tx: t.x, ty: t.y, th, sg: Math.random() < 0.5 ? 1 : -1, tgt: t, t0: T, bright: !!o.master, from: o.from || null,
     dur: ARMS_T.appear + ARMS_T.swing + ARMS_T.hold + ARMS_T.vanish };
   G.armsFx.push(fx);
   if (comboTier(p, 'arms') >= 1) {                                         // 공명: 다른 무구 쿨 -0.5초
@@ -85,53 +96,61 @@ function armsStrike(p, k, t, o) {
   G.delayed.push({ t: ARMS_T.appear, fn: () => SFX.play('swing', 0.7) }); // 휘두르기 소리는 휘두름 시작에
   G.delayed.push({ t: ARMS_T.appear + ARMS_T.swing * ARMS_T.hitAt[k], fn: () => {
     if (p.dead) return;
-    if (fx.follow) { fx.ox = p.x; fx.oy = p.y; }                           // 캐릭터를 축으로 (움직여도 따라감)
-    const hits = armsArea(k, fx.ox, fx.oy, d, len);
+    if (armsFoe(t)) { fx.tx = t.x; fx.ty = t.y; }                          // 판정 순간의 대상 자리
+    if (k === 'shield') p.armsShieldT = ARMS.shieldDur;                    // 방어 +20은 나에게
+    const hits = armsArea(fx);
     fx.hit = hits.length > 0;
-    if (k === 'shield') p.armsShieldT = ARMS.shieldDur;
     if (!hits.length) return;                                              // 아무도 안 맞음: 타격 소리·히트스톱·흔들림 없음
-    const killed = armsImpact(p, k, hits, d, armsMul(p, k) * W.mult, fx);
-    // 무기고의 열쇠: 처치하면 사라지지 않고 바로 다음 적에게 (한 번 공격에 최대 3회)
+    const killed = armsImpact(p, k, hits, armsMul(p, k) * W.mult, fx);
+    // 무기고의 열쇠: 처치한 자리에서 다음 대상 쪽으로 날아가, 그 대상 기준 새 무작위 방향에서 같은 동작 (최대 3회)
     const depth = o.depth || 0;
     if (killed && hasFx(p, 'armsKey') && depth < ARMS.keyChain) {
       const nx = armsTarget(p, null);
       if (nx) {
         fx.dur = ARMS_T.appear + ARMS_T.swing + ARMS_T.hold + 0.05; SFX.play('block', 0.55);   // "철컥"
-        const inReach = armsArea(k, p.x, p.y, norm(nx.x - p.x, nx.y - p.y), k === 'shield' ? Math.min(W.len, dist(p, nx)) : 0).includes(nx);
-        const from = { x: fx.ox + d.x * 1.2, y: fx.oy + d.y * 1.2 };
-        G.delayed.push({ t: 0.06, fn: () => { if (armsFoe(nx)) armsStrike(p, k, nx, { depth: depth + 1, from, at: inReach ? null : { x: nx.x, y: nx.y } }); } });
+        const from = { x: fx.tx, y: fx.ty };
+        G.delayed.push({ t: 0.06, fn: () => { if (armsFoe(nx)) armsStrike(p, k, nx, { depth: depth + 1, from }); } });
       }
     }
   } });
   return true;
 }
-// 타격감: 맞은 적 하얀 플래시 + 살짝 밀림 + 베기 자국 + 파편(최대 24) / 한 번만: 히트스톱·흔들림·타격 소리
+// 타격감: 맞은 적 하얀 플래시 + 무구가 지나간 방향으로 살짝 밀림 + 베기 자국 + 파편(최대 24) / 한 번만: 히트스톱·흔들림·타격 소리
 const ARMS_FEEL = {
   stop: { sword: 0.04, spear: 0.04, axe: 0.04, hammer: 0.07, shield: 0.04 },
   shake: { sword: 0.06, spear: 0.06, axe: 0.06, hammer: 0.14, shield: 0.08 },
   sfx: { sword: 'parry', axe: 'parry', spear: 'hit', hammer: 'rock', shield: 'block' },   // 챙 · 푹 · 쿵 · 텅
   push: 0.2, shards: 24,
 };
-function armsImpact(p, k, hits, d, mult, fx) {
+// 무구가 그 적을 지나간 방향: 창·방패 = 돌진 방향(-θ), 망치 = 대상에서 바깥, 검·도끼 = 도는 방향의 접선
+function armsPassDir(f, e) {
+  const ux = Math.cos(f.th), uy = Math.sin(f.th);
+  if (f.key === 'spear' || f.key === 'shield') return { x: -ux, y: -uy };
+  const r = norm(e.x - f.tx, e.y - f.ty);
+  if (f.key === 'hammer') return r.l ? r : { x: -ux, y: -uy };
+  if (!r.l) return { x: -ux, y: -uy };
+  const sg = f.key === 'axe' ? 1 : f.sg;
+  return { x: -r.y * sg, y: r.x * sg };
+}
+function armsImpact(p, k, hits, mult, fx) {
   const W = ARMS.w[k], per = Math.max(2, Math.min(8, Math.floor(ARMS_FEEL.shards / hits.length)));
   let killed = false;
   for (const e of hits) {
+    const dir = armsPassDir(fx, e);
     const kd = armsHit(p, e, mult, fx);
     if (kd) { killed = true; G.armsFx.push({ pillar: true, x: e.x, y: e.y, t0: G.time, dur: 0.4 }); continue; }   // 처치: 푸른 빛이 위로 솟음
     if (e.dead) continue;
     e.hitFlash = Math.max(e.hitFlash || 0, 0.08);
-    const v = k === 'axe' || k === 'hammer' ? norm(e.x - (fx.ox + (k === 'hammer' ? d.x * W.fwd : 0)), e.y - (fx.oy + (k === 'hammer' ? d.y * W.fwd : 0))) : d;
-    const dir = v.l === 0 ? d : v;
-    if (!e.data.boss && !e.data.totem) { e.kbT = 0.08; e.kbVx = dir.x * ARMS_FEEL.push / 0.08; e.kbVy = dir.y * ARMS_FEEL.push / 0.08; }   // 공격 방향으로 0.2칸 (보스는 플래시만)
+    if (!e.data.boss && !e.data.totem) { e.kbT = 0.08; e.kbVx = dir.x * ARMS_FEEL.push / 0.08; e.kbVy = dir.y * ARMS_FEEL.push / 0.08; }   // 0.2칸 (보스는 플래시만)
     if (k === 'hammer') { const st = W.stun * (e.data.boss ? CFG.BOSS_STUN_MUL : 1); e.stunT = Math.max(e.stunT || 0, st); e.windupT = 0; }
-    if (k === 'shield' && !e.data.totem) { const kb = W.kb * (e.data.boss ? 0.5 : 1); e.kbT = 0.15; e.kbVx = dir.x * kb / 0.15; e.kbVy = dir.y * kb / 0.15; }
+    if (k === 'shield' && !e.data.totem) { const kb = W.kb * (e.data.boss ? 0.5 : 1); e.kbT = 0.15; e.kbVx = dir.x * kb / 0.15; e.kbVy = dir.y * kb / 0.15; }   // 넉백 = 돌진 방향
     G.armsFx.push({ mark: true, key: k, x: e.x, y: e.y, d: dir, t0: G.time, dur: 0.15, crit: fx.crit, seed: Math.random() });   // 베기 자국
     spawnParticles(e.x, e.y, { n: per, color: fx.crit ? ['#fff2a0', '#ffd23f', '#ffffff'] : ['#ffffff', '#cfeaff', '#7fc4ff'], speed: 3, up: 1.4, size: 2, life: 0.35, dir });
   }
   hitStop(ARMS_FEEL.stop[k]);                                              // 같은 프레임에 겹쳐도 가장 큰 것 하나 (hitStop = max)
   G.shake = Math.max(G.shake || 0, ARMS_FEEL.shake[k]);
   SFX.play(ARMS_FEEL.sfx[k], k === 'hammer' ? 1 : 0.8);
-  if (k === 'hammer') { const cx = fx.ox + d.x * W.fwd, cy = fx.oy + d.y * W.fwd; addEffect({ type: 'ring', x: cx, y: cy, max: 0.35, color: '#cfeaff', r: W.r + 0.2 }); fx.crack = true; }
+  if (k === 'hammer') { addEffect({ type: 'ring', x: fx.tx, y: fx.ty, max: 0.35, color: '#cfeaff', r: W.r + 0.2 }); fx.crack = true; }
   return killed;
 }
 // 일제 공격 (8세트): 모든 무구가 적 하나 위 하늘에 원형으로 → 잠깐 멈춤 → 동시에 내리꽂힘
@@ -170,7 +189,7 @@ function updateArms(p, dt) {
   for (const k of keys) {
     const s = armsState(p, k);
     if (s.cd > 0) { s.cd -= dt; if (s.cd <= 0) { s.cd = 0; s.flashT = T; } }
-    if (s.cd <= 0) { const t = armsTarget(p); if (t && armsStrike(p, k, t)) s.cd = s.max; }   // 5칸 안 적 방향으로, 판정 범위에 적이 없으면 준비된 채 기다림
+    if (s.cd <= 0) { const t = armsTarget(p); if (t) { s.cd = s.max; armsStrike(p, k, t); } }   // 5칸 안 가장 가까운 적 (없으면 준비된 채 기다림)
   }
   if (comboTier(p, 'arms') >= 4) {                                         // 일제 공격 10초마다
     p.armsVolleyT = (p.armsVolleyT === undefined ? ARMS.volleyEvery * 0.5 : p.armsVolleyT) - dt;
@@ -184,10 +203,7 @@ function armsOnBasicHit(p, t) {
   for (const k of keys) { const s = armsState(p, k); s.cd = Math.max(0, s.cd - ARMS.basicCut); }
   if (hasFx(p, 'armsMaster') && armsFoe(t)) {
     const T = G.time, ok = keys.map(k => [k, armsState(p, k)]).filter(([, s]) => T - s.lastMaster >= ARMS.masterGap).sort((a, b) => a[1].cd - b[1].cd);
-    for (const [k, st] of ok) {                                            // 판정 범위에 그 적이 없으면 그 적 쪽으로 날아가 그 자리 기준으로
-      const inReach = armsArea(k, p.x, p.y, norm(t.x - p.x, t.y - p.y), k === 'shield' ? Math.min(ARMS.w[k].len, dist(p, t)) : 0).includes(t);
-      if (armsStrike(p, k, t, { master: true, from: inReach ? null : { x: p.x, y: p.y }, at: inReach ? null : { x: t.x, y: t.y } })) { st.lastMaster = T; break; }
-    }
+    if (ok.length) { ok[0][1].lastMaster = T; armsStrike(p, ok[0][0], t, { master: true }); }   // 대상 기준 무작위 방향 (내 공격 방향과 상관없음)
   }
 }
 // 스킬 적중: 스킬 한 번에 1번, 모든 무구 쿨 -1초
@@ -257,61 +273,55 @@ function armsTrail(ctx, pts, alpha, w, inner) {
 }
 const ARMS_LIFT = 22;   // 궤적·무기를 바닥에서 띄우는 높이(px). 궤적 반지름은 판정 범위와 같은 칸 수로 (쿼터뷰 납작)
 function drawArmsWeapon(ctx, f, k) {
-  const p = G.player, Tt = k * f.dur;
-  if (f.follow && p && !p.dead && Tt < ARMS_T.appear + ARMS_T.swing * ARMS_T.hitAt[f.key] + 0.01) { f.ox = p.x; f.oy = p.y; }   // 판정 순간까지 캐릭터를 따라감
+  const Tt = k * f.dur;
+  if (f.tgt && armsFoe(f.tgt) && Tt < ARMS_T.appear + ARMS_T.swing * ARMS_T.hitAt[f.key] + 0.01) { f.tx = f.tgt.x; f.ty = f.tgt.y; }   // 판정 순간까지 대상을 따라감
   const A = ARMS_T.appear, S = ARMS_T.swing, Hd = ARMS_T.hold, V = ARMS_T.vanish;
   const ap = clamp(Tt / A, 0, 1), sw = clamp((Tt - A) / S, 0, 1), vn = clamp((Tt - A - S - Hd) / V, 0, 1);
   const eIn = q => q * q;                                                  // 앞부분에서 가속
-  const W = ARMS.w[f.key], d = f.d, ox = f.ox, oy = f.oy, L = ARMS_LIFT;
+  const W = ARMS.w[f.key], tx = f.tx, ty = f.ty, th = f.th, ux = Math.cos(th), uy = Math.sin(th), L = ARMS_LIFT;
   const scr = (x, y, lift) => { const s = ISO.toScreen(x, y); return { x: s.x, y: s.y - (lift === undefined ? L : lift) }; };
-  const wAng = Math.atan2(d.y, d.x);                                       // 월드 방향 각도
+  const sAng = (wa) => { const a = scr(tx, ty), b = scr(tx + Math.cos(wa), ty + Math.sin(wa)); return Math.atan2(b.y - a.y, b.x - a.x); };   // 월드 각도 → 화면 각도
   const alpha = (0.5 + 0.5 * ap) * (1 - vn);
-  const sAng = (wa) => { const a = scr(ox, oy), b = scr(ox + Math.cos(wa), oy + Math.sin(wa)); return Math.atan2(b.y - a.y, b.x - a.x); };   // 월드 각도 → 화면 각도
   let x, y, tip;
-  if (f.key === 'sword') {                                                 // 등 뒤에서 나타나 나를 축으로 대상 방향 200° 반원
-    const half = W.arc / 2 * Math.PI / 180, a0 = wAng - half, a1 = wAng + half, a = a0 + (a1 - a0) * eIn(sw), R = W.r;
+  if (f.key === 'sword') {                                                 // θ쪽 바깥에서 나타나 대상을 중심으로 200° 반원을 그리며 반대편까지
+    const R = W.r, a0 = th, a1 = th + f.sg * W.arc * Math.PI / 180, a = a0 + (a1 - a0) * eIn(sw);
     const outer = [], inner = [];
-    for (let i = 0; i <= 18; i++) { const aa = a0 + (a - a0) * (i / 18); outer.push(scr(ox + Math.cos(aa) * R, oy + Math.sin(aa) * R)); inner.push(scr(ox + Math.cos(aa) * R * 0.82, oy + Math.sin(aa) * R * 0.82)); }
+    for (let i = 0; i <= 18; i++) { const aa = a0 + (a - a0) * (i / 18); outer.push(scr(tx + Math.cos(aa) * R, ty + Math.sin(aa) * R)); inner.push(scr(tx + Math.cos(aa) * R * 0.8, ty + Math.sin(aa) * R * 0.8)); }
     if (sw > 0 && vn < 1) armsTrail(ctx, outer, 0.85 * (1 - vn), 16, inner);
-    const aa = sw > 0 ? a : wAng + Math.PI;                                // 나타날 땐 등 뒤
-    const c = scr(ox + Math.cos(aa) * R * 0.5, oy + Math.sin(aa) * R * 0.5, L + 8);
-    x = c.x; y = c.y; tip = sAng(aa);
-  } else if (f.key === 'spear') {                                          // 몸 옆에서 뒤로 살짝 당겼다가 대상 방향으로 길게 찌름
-    const pull = sw < 0.3 ? -0.5 * (sw / 0.3) : -0.5 + (W.len + 0.5) * eIn((sw - 0.3) / 0.7);
-    const side = { x: -d.y * 0.35, y: d.x * 0.35 };
-    const tipW = { x: ox + side.x + d.x * (0.8 + pull), y: oy + side.y + d.y * (0.8 + pull) };
-    const c = scr(tipW.x - d.x * 1.0, tipW.y - d.y * 1.0, L + 6);
-    x = c.x; y = c.y; tip = sAng(wAng);
-    if (sw > 0.3 && vn < 1) {
-      const s0 = scr(ox + side.x, oy + side.y), s1 = scr(tipW.x, tipW.y);
-      armsTrail(ctx, [s0, { x: (s0.x + s1.x) / 2, y: (s0.y + s1.y) / 2 }, s1], 0.85 * (1 - vn), 12);
-    }
-  } else if (f.key === 'axe') {                                            // 내 주위를 한 바퀴 반 크게 회전
-    const a0 = wAng + Math.PI, spin = Math.PI * 3 * eIn(sw), a = a0 + spin, R = W.r;
-    const outer = [], inner = [];
-    const from = a - Math.min(spin, Math.PI * 1.4);
-    for (let i = 0; i <= 22; i++) { const aa = from + (a - from) * (i / 22); outer.push(scr(ox + Math.cos(aa) * R, oy + Math.sin(aa) * R)); inner.push(scr(ox + Math.cos(aa) * R * 0.8, oy + Math.sin(aa) * R * 0.8)); }
-    if (sw > 0 && vn < 1) armsTrail(ctx, outer, 0.8 * (1 - vn), 16, inner);
-    const c = scr(ox + Math.cos(a) * R * 0.55, oy + Math.sin(a) * R * 0.55, L + 8);
+    const rr = sw > 0 ? R * 0.55 : R * (1.1 - 0.55 * ap);                   // 나타날 땐 바깥에서 들어옴
+    const c = scr(tx + Math.cos(a) * rr, ty + Math.sin(a) * rr, L + 8);
     x = c.x; y = c.y; tip = sAng(a);
-  } else if (f.key === 'hammer') {                                         // 머리 위로 높이 솟았다가 앞쪽 1.5칸에 내려찍음
-    const top = scr(ox, oy, 150), hit = scr(ox + d.x * W.fwd, oy + d.y * W.fwd, 18);
-    const up = clamp(ap * 1.0, 0, 1), q = eIn(sw);
-    x = top.x + (hit.x - top.x) * q; y = top.y + (hit.y - top.y) * q + (1 - up) * 30;
-    tip = -Math.PI / 2 + (sAng(wAng) + Math.PI / 2) * q;                    // 머리 위로 들었다가 앞으로 넘어오며 내려찍음
+  } else if (f.key === 'spear') {                                          // θ쪽 2칸 밖에서 나타나 살짝 당겼다가 대상을 관통해 반대편으로
+    const st = W.back, pull = sw < 0.3 ? 0.5 * (sw / 0.3) : 0.5 - (W.len + 0.5) * eIn((sw - 0.3) / 0.7);
+    const tipD = st - 0.6 + pull;                                           // 대상에서 θ쪽으로 창끝까지 거리 (음수 = 반대편)
+    const c = scr(tx + ux * (tipD + 1.0), ty + uy * (tipD + 1.0), L + 6);
+    x = c.x; y = c.y; tip = sAng(th + Math.PI);
+    if (sw > 0.3 && vn < 1) { const s0 = scr(tx + ux * st, ty + uy * st), s1 = scr(tx + ux * tipD, ty + uy * tipD); armsTrail(ctx, [s0, { x: (s0.x + s1.x) / 2, y: (s0.y + s1.y) / 2 }, s1], 0.85 * (1 - vn), 12); }
+  } else if (f.key === 'axe') {                                            // θ쪽에서 나타나 대상 주위를 한 바퀴 반
+    const R = W.r, spin = Math.PI * 3 * eIn(sw), a = th + spin * f.sg;
+    const outer = [], inner = [], back = Math.min(spin, Math.PI * 1.4);
+    for (let i = 0; i <= 22; i++) { const aa = a - f.sg * back * (1 - i / 22); outer.push(scr(tx + Math.cos(aa) * R, ty + Math.sin(aa) * R)); inner.push(scr(tx + Math.cos(aa) * R * 0.78, ty + Math.sin(aa) * R * 0.78)); }
+    if (sw > 0 && vn < 1) armsTrail(ctx, outer, 0.8 * (1 - vn), 16, inner);
+    const c = scr(tx + Math.cos(a) * R * 0.55, ty + Math.sin(a) * R * 0.55, L + 8);
+    x = c.x; y = c.y; tip = sAng(a);
+  } else if (f.key === 'hammer') {                                         // θ쪽 비스듬한 위에서 나타나 크게 솟았다가 대상에게 내려찍음
+    const top = scr(tx + ux * 1.4, ty + uy * 1.4, 160), hit = scr(tx, ty, 18), q = eIn(sw);
+    x = top.x + (hit.x - top.x) * q; y = top.y + (hit.y - top.y) * q + (1 - ap) * 30;
+    const down = sAng(th + Math.PI);
+    tip = -Math.PI / 2 + (down + Math.PI / 2) * q;
     if (sw > 0 && sw < 1) armsTrail(ctx, [top, { x: (top.x + x) / 2, y: (top.y + y) / 2 - 10 }, { x, y }], 0.7, 14);
     if (f.crack) {                                                         // 착지점 원형 충격 + 바닥 금
-      const c = ISO.toScreen(ox + d.x * W.fwd, oy + d.y * W.fwd);
+      const c = ISO.toScreen(tx, ty);
       ctx.save(); ctx.globalAlpha = 0.85 * (1 - vn); ctx.strokeStyle = '#2a3440'; ctx.lineWidth = 2.5;
       for (let i = 0; i < 8; i++) { const aa = i / 8 * Math.PI * 2 + 0.3; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(c.x + Math.cos(aa) * 26, c.y + Math.sin(aa) * 13); ctx.lineTo(c.x + Math.cos(aa + 0.25) * 48, c.y + Math.sin(aa + 0.25) * 24); ctx.stroke(); }
       ctx.restore();
     }
-  } else {                                                                 // 방패: 내 앞에서 나타나 대상 방향으로 돌진
-    const st = scr(ox + d.x * 0.5, oy + d.y * 0.5, L + 10), en = scr(ox + d.x * f.len, oy + d.y * f.len, L + 10), q = eIn(sw);
+  } else {                                                                 // 방패: θ쪽 3칸 밖에서 나타나 대상에게 돌진
+    const st = scr(tx + ux * W.from, ty + uy * W.from, L + 10), en = scr(tx + ux * 0.3, ty + uy * 0.3, L + 10), q = eIn(sw);
     x = st.x + (en.x - st.x) * q; y = st.y + (en.y - st.y) * q; tip = -Math.PI / 4;
     if (sw > 0 && vn < 1) armsTrail(ctx, [st, { x: (st.x + x) / 2, y: (st.y + y) / 2 }, { x, y }], 0.7 * (1 - vn), 22);
   }
-  // 어디서 날아오나 (열쇠 연쇄·백병의 주인 원거리): 나타나는 동안 그 자리에서 날아옴
+  // 어디서 날아오나 (열쇠 연쇄): 처치한 자리에서 나타나는 동안 날아옴
   if (f.from && ap < 1) {
     const fS = scr(f.from.x, f.from.y, L + 8), q = 1 - (1 - ap) * (1 - ap);
     const fx2 = fS.x + (x - fS.x) * q, fy2 = fS.y + (y - fS.y) * q;
@@ -323,7 +333,7 @@ function drawArmsWeapon(ctx, f, k) {
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + f.t0, r = 40 * (1 - ap); ctx.globalAlpha = 0.85 * (1 - ap); ctx.fillRect(x + Math.cos(a) * r - 2, y + Math.sin(a) * r * 0.7 - 2, 4, 4); }
     ctx.restore();
   }
-  if (vn > 0 && !f.dust) { f.dust = true; const c = f.key === 'hammer' ? { x: ox + d.x * W.fwd, y: oy + d.y * W.fwd } : { x: ox + d.x, y: oy + d.y }; spawnParticles(c.x, c.y, { n: 6, color: ['#cfeaff', '#7fc4ff', '#ffffff'], speed: 0.6, up: 2.6, size: 2, life: 0.5 }); }   // 사라짐: 푸른 가루
+  if (vn > 0 && !f.dust) { f.dust = true; spawnParticles(tx, ty, { n: 6, color: ['#cfeaff', '#7fc4ff', '#ffffff'], speed: 0.6, up: 2.6, size: 2, life: 0.5 }); }   // 사라짐: 푸른 가루
   armsSprite(ctx, f.key, x, y, tip, alpha, f.bright);
 }
 // 맞은 적 몸 위 베기 자국(0.15초) · 처치 빛 기둥

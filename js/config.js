@@ -1001,12 +1001,12 @@ const ARMS = {
   range: 5, basicCut: 0.3, skillCut: 1, resonance: 0.5, tierUp: 0.1, volleyEvery: 10, volleyMul: 1.5, volleyWave: 1.0, volleyR: 2,
   whetCrit: 0.3, duelDur: 3, duelMul: 0.1, keyChain: 3, masterGap: 1, shieldDef: 20, shieldDur: 2,
   w: {
-    // 2026-12-17 개편: 캐릭터를 축으로 크게. 판정 = 내 위치 기준 (ARMS.range는 방향 정하는 거리만)
-    sword:  { fx: 'armsSword',  id: 'arms_sword',  cd: 3, mult: 0.7, r: 2.5, arc: 200 },          // 나를 중심 반지름 2.5칸, 대상 방향 200° 부채꼴
-    spear:  { fx: 'armsSpear',  id: 'arms_spear',  cd: 4, mult: 0.9, len: 4, w: 0.6 },            // 내 위치에서 대상 방향 직선 4칸, 폭 0.6칸, 관통
-    axe:    { fx: 'armsAxe',    id: 'arms_axe',    cd: 5, mult: 0.8, r: 2 },                      // 나를 중심 반지름 2칸 원
-    hammer: { fx: 'armsHammer', id: 'arms_hammer', cd: 6, mult: 1.3, r: 1.5, fwd: 1.5, stun: 0.5 },   // 내 앞 1.5칸 지점 중심 반지름 1.5칸 + 기절
-    shield: { fx: 'armsShield', id: 'arms_shield', cd: 6, mult: 0.5, len: 4, w: 0.6, kb: 1.0 },   // 내 위치 → 대상 돌진 경로 (최대 4칸)
+    // 2026-12-17 개편: 대상 기준 무작위 방향 θ에서 덮침 (ARMS.range 5칸 안 가장 가까운 적)
+    sword:  { fx: 'armsSword',  id: 'arms_sword',  cd: 3, mult: 0.7, r: 2, arc: 200 },                    // 대상 중심 반지름 2칸, θ부터 200° 부채꼴
+    spear:  { fx: 'armsSpear',  id: 'arms_spear',  cd: 4, mult: 0.9, back: 2, len: 4, w: 0.6 },           // θ쪽 2칸 지점에서 대상 지나 직선 4칸, 폭 0.6칸
+    axe:    { fx: 'armsAxe',    id: 'arms_axe',    cd: 5, mult: 0.8, r: 2 },                              // 대상 중심 반지름 2칸 원
+    hammer: { fx: 'armsHammer', id: 'arms_hammer', cd: 6, mult: 1.3, r: 1.5, stun: 0.5 },                 // 대상 중심 반지름 1.5칸 + 기절
+    shield: { fx: 'armsShield', id: 'arms_shield', cd: 6, mult: 0.5, from: 3, w: 0.6, kb: 1.0 },          // θ쪽 3칸 지점 → 대상 돌진 경로, 폭 0.6칸, 넉백 = 돌진 방향
   },
 };
 // 과부하: overEvery초마다 저절로 overDur초 (축전기만 있으면 capEvery·capDur), 스킬에 맞은 적마다 낙뢰 overBolt
