@@ -58,7 +58,10 @@ function horrorTargets() { const p = G.player; return [p].concat(p.minions || []
 function updateHorror(e, dt) {
   const H = e.data.horror, p = G.player, T = G.time;
   if (e.spawnT > 0) { e.spawnT -= dt; if (e.spawnT <= 0) { e.cultInv = false; addText(e, '끼에에엑!', '#d05a8a', false, -70); } return; }
-  if (!e.hcd) e.hcd = { claw: rand(0.3, 1), bite: H.bite.first, lunge: H.lunge.first + rand(0, 2), stab: H.stab.first + rand(0, 1.5), bind: H.bind.first + rand(0, 3) };
+  if (!e.hcd) {
+    e.hcd = { claw: rand(0.3, 1), bite: H.bite.first, lunge: H.lunge.first + rand(0, 2), stab: H.stab.first + rand(0, 1.5), bind: H.bind.first + rand(0, 3) };
+    if (!e.role) { G.horrorRoleN = (G.horrorRoleN || 0) + 1; e.role = G.horrorRoleN % 2 ? 'rush' : 'tent'; }   // 번갈아 돌격형·촉수형
+  }
   if (e.rootT > 0) e.rootT -= dt;
   if (e.hact) { horrorTick(e, dt); return; }
   if (p.dead) return;
@@ -86,35 +89,55 @@ function updateHorror(e, dt) {
 }
 
 // ---------- 포위 이동 (2026-12-17) ----------
-// 뭉치지 않고 플레이어 둘레 원(ring.r)에 고르게 자리 잡아 천천히 돌며 압박. 한 번에 ring.tok마리만 파고들어 근접 공격(할퀴기·물기),
-// 나머지는 원 위에서 촉수 찌르기·묶기·달려들기(중거리 기술)로 압박. 수치 config wolf_horror.horror.ring
+// 뭉치지 않고 플레이어 둘레에 고르게 서서 압박. 조합 = 포위 + 뒤 잡기 + 치고 빠지기 + 역할(돌격형·촉수형) + 공격 차례(토큰)
+//  · 뒤 잡기: 플레이어가 보는 쪽(공격 대상·이동 방향) 앞 ring.open 각도는 비우고 나머지 원호(옆·뒤)에 고르게 섬
+//  · 역할: 돌격형 = 가까운 원(ring.rushR), 달려들기·물기 자주, 파고들기 우선 / 촉수형 = 먼 원(ring.tentR), 찌르기·묶기 자주
+//  · 토큰: 한 번에 ring.tok마리만 원 안으로 파고들어 할퀴기·물기 → 때리면 바로 뒤로 빠져 원으로 돌아감(ring.backDur초)
+//  수치 config wolf_horror.horror.ring · roles
+function horrorCdMul(e, k) { const R = e.data.horror.roles[e.role || 'rush']; return (R && R[k]) || 1; }
 function horrorActive() { return G.enemies.filter(o => !o.dead && o.data.horror && !(o.spawnT > 0) && !(o.hact && o.hact.k === 'boom') && !(o.boomCall > G.time)); }
+// 플레이어가 보는 방향: 공격 대상 쪽 → 아니면 최근 이동 방향 → 아니면 그대로
+function horrorFront(p) {
+  const t = p.target && !p.target.dead ? p.target : null;
+  if (t) return Math.atan2(t.y - p.y, t.x - p.x);
+  const lp = G.horrorLastP; G.horrorLastP = { x: p.x, y: p.y };
+  if (lp && Math.hypot(p.x - lp.x, p.y - lp.y) > 0.05) return Math.atan2(p.y - lp.y, p.x - lp.x);
+  return G.horrorFrontA != null ? G.horrorFrontA : 0;
+}
 function horrorSlots() {
   const T = G.time; if (G.horrorSlotAt > T) return; G.horrorSlotAt = T + 0.25;
   const p = G.player, list = horrorActive(), n = list.length; if (!n) return;
   const R = list[0].data.horror.ring;
-  G.horrorSpin = (G.horrorSpin || 0) + R.spin * 0.25;                  // 원 전체가 천천히 돎
-  const ang = o => Math.atan2(o.y - p.y, o.x - p.x);
-  list.sort((a, b) => ang(a) - ang(b));                                   // 지금 순서를 지켜서 자리를 나눔 (서로 엇갈리지 않게)
-  const step = Math.PI * 2 / n;
-  let sx = 0, sy = 0; list.forEach((o, i) => { const a = ang(o) - i * step; sx += Math.cos(a); sy += Math.sin(a); });
-  const a0 = Math.atan2(sy, sx) + R.spin * 0.25;
-  list.forEach((o, i) => { o.slotA = a0 + i * step; });
-  // 파고드는 차례: 근접 기술 준비된 순으로 ring.tok마리 (혼자·둘이면 다 파고듦)
+  // 보는 방향은 천천히 따라감 (휙휙 돌면 자리가 요동침)
+  const want = horrorFront(p), cur = G.horrorFrontA != null ? G.horrorFrontA : want;
+  let da = Math.atan2(Math.sin(want - cur), Math.cos(want - cur)); da = clamp(da, -R.turn * 0.25, R.turn * 0.25);
+  const front = G.horrorFrontA = cur + da;
+  const back = front + Math.PI, arc = Math.PI * 2 - R.open * Math.PI / 180;   // 앞쪽 open도는 비움
+  const rel = o => { const a = Math.atan2(o.y - p.y, o.x - p.x) - back; return Math.atan2(Math.sin(a), Math.cos(a)); };
+  list.sort((a, b) => rel(a) - rel(b));                                    // 지금 순서를 지켜서 자리를 나눔 (서로 엇갈리지 않게)
+  const sway = Math.sin(T * R.sway) * 0.25;                                // 살짝 좌우로 흔들리며 압박
+  list.forEach((o, i) => { o.slotA = back + sway + (n === 1 ? 0 : (i / (n - 1) - 0.5) * Math.min(arc, (n - 1) * R.minStep)); });
+  // 파고드는 차례: 근접 기술 준비된 애 중 돌격형 먼저, ring.tok마리 (혼자·둘이면 다 파고듦)
   G.horrorTok = (G.horrorTok || []).filter(o => list.includes(o) && o.tokUntil > T);
-  for (const o of list) if (G.horrorTok.length < (n <= 2 ? n : R.tok) && !G.horrorTok.includes(o) && o.hcd && (o.hcd.claw <= 0 || o.hcd.bite <= 0)) { G.horrorTok.push(o); o.tokUntil = T + R.tokDur; }
+  const want2 = list.filter(o => !G.horrorTok.includes(o) && !(o.backUntil > T) && o.hcd && (o.hcd.claw <= 0 || o.hcd.bite <= 0)).sort((a, b) => (a.role === 'rush' ? 0 : 1) - (b.role === 'rush' ? 0 : 1));
+  for (const o of want2) if (G.horrorTok.length < (n <= 2 ? n : R.tok)) { G.horrorTok.push(o); o.tokUntil = T + R.tokDur; }
 }
 function horrorDropTok(e) { if (G.horrorTok) G.horrorTok = G.horrorTok.filter(o => o !== e); e.tokUntil = 0; }
 function horrorMove(e, dt, d) {
-  const H = e.data.horror, R = H.ring, p = G.player;
+  const H = e.data.horror, R = H.ring, p = G.player, T = G.time;
   horrorSlots();
   if (e.rootT > 0) { horrorSpread(e); return; }
-  if ((G.horrorTok || []).includes(e) || e.slotA == null) {               // 파고들기
+  if (e.backUntil > T) {                                                   // 치고 빠지기: 뒤로 휙 물러남
+    const b = norm(e.x - p.x, e.y - p.y);
+    if (b.l) moveToward(e, e.x + b.x, e.y + b.y, dt * R.backSpd, 0);
+    e.face = faceFrom(p.x - e.x, p.y - e.y);
+  } else if ((G.horrorTok || []).includes(e) || e.slotA == null) {         // 파고들기
     if (d > H.claw.r * 0.7) moveToward(e, p.x, p.y, dt, H.claw.r * 0.65);
   } else {
-    let tx = p.x + Math.cos(e.slotA) * R.r, ty = p.y + Math.sin(e.slotA) * R.r;
+    const r = e.role === 'tent' ? R.tentR : R.rushR;
+    let tx = p.x + Math.cos(e.slotA) * r, ty = p.y + Math.sin(e.slotA) * r;
     tx = clamp(tx, 0.6, CFG.MAP_W - 0.6); ty = clamp(ty, 0.6, CFG.MAP_H - 0.6);
-    if (Math.hypot(tx - e.x, ty - e.y) > 0.25) moveToward(e, tx, ty, dt * (d < R.r - 0.8 ? 0.8 : 1), 0.2);
+    if (Math.hypot(tx - e.x, ty - e.y) > 0.25) moveToward(e, tx, ty, dt * (d < r - 0.8 ? 0.8 : 1), 0.2);
     e.face = faceFrom(p.x - e.x, p.y - e.y);                               // 움직여도 플레이어를 노려봄
   }
   horrorSpread(e);
@@ -134,7 +157,10 @@ function horrorBegin(e, k, wind, extra) {
   e.curAtk = 'h_' + k; e.windupMax = wind; e.windupT = wind; e.atkFoe = G.player; e.atkSeq = (e.atkSeq || 0) + 1; e.aim = e.hact.aim;
   return e.hact;
 }
-function horrorEnd(e) { if (e.hact) e.lastK = e.hact.k; e.hact = null; e.windupT = 0; e.curAtk = null; }
+function horrorEnd(e) {
+  if (e.hact) { e.lastK = e.hact.k; if ((e.hact.k === 'claw' || e.hact.k === 'bite') && !e.dead) { const R = e.data.horror.ring; e.backUntil = G.time + R.backDur; horrorDropTok(e); } }   // 치고 빠지기
+  e.hact = null; e.windupT = 0; e.curAtk = null;
+}
 // 기절·빙결로 끊김 (ai.js cancelWindup). 자폭은 안 끊김, 묶기는 풀림
 function horrorCancel(e) {
   const a = e.hact; if (!a || a.k === 'boom') return;
@@ -145,7 +171,7 @@ function horrorCancel(e) {
 // 할퀴기(평타) · 물기: 앞 부채꼴, 예고 끝에 판정
 function horrorStartMelee(e, k) {
   const S = e.data.horror[k], key = k === 'bite' ? 'bite' : 'attack';
-  e.hcd[k] = S.cd;
+  e.hcd[k] = S.cd * horrorCdMul(e, k);
   horrorBegin(e, k, S.windup, { hitAt: G.time + S.windup, until: G.time + S.windup + S.rec });
   cultAnim(e, key, [[0, 1, S.windup], [2, 5, S.rec]]);
 }
@@ -164,7 +190,7 @@ function horrorMeleeHit(e, k) {
 // 촉수 찌르기: 직선 띠 (중거리)
 function horrorStartStab(e) {
   const S = e.data.horror.stab;
-  e.hcd.stab = S.cd;
+  e.hcd.stab = S.cd * horrorCdMul(e, 'stab');
   horrorBegin(e, 'stab', S.windup, { hitAt: G.time + S.windup, until: G.time + S.windup + S.rec });
   cultAnim(e, 'tentacle', [[0, 0, S.windup], [1, 4, S.rec]]);
 }
@@ -179,7 +205,7 @@ function horrorStabHit(e) {
 // 달려들기: 띠 예고 → 빠르게 돌진하며 경로에 닿으면 1번 베기
 function horrorStartLunge(e) {
   const L = e.data.horror.lunge;
-  e.hcd.lunge = L.cd;
+  e.hcd.lunge = L.cd * horrorCdMul(e, 'lunge');
   horrorBegin(e, 'lunge', L.windup);
   cultAnim(e, 'lunge', [[0, 1, L.windup], [2, 5, L.dist / L.speed + L.rec]]);
 }
@@ -206,7 +232,7 @@ function horrorLungeTick(e, a, dt) {
 // 촉수 묶기: 경고선 → 촉수가 뻗음 → 맞으면 묶임(이동 불가, 처음 lock초는 구르기도 불가) → 주변 괴생명체에게 자폭 신호
 function horrorStartBind(e) {
   const B = e.data.horror.bind;
-  e.hcd.bind = B.cd; G.horrorBindAt = G.time + B.gap;
+  e.hcd.bind = B.cd * horrorCdMul(e, 'bind'); G.horrorBindAt = G.time + B.gap;
   horrorBegin(e, 'bind', B.windup, { len: 0 });
   cultAnim(e, 'bind', [[0, 1, B.windup], [2, 3, B.len / B.speed + 0.1], [4, 4, B.dur + 0.4]]);
 }
