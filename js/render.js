@@ -102,7 +102,8 @@ const Render = {
     drawEclipse(ctx);                                             // 용사 2페이즈: 일식 (화면 어둡게 + 검은 태양)
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
     drawWolfTop(ctx);
-    drawBloodpTop(ctx);                                           // 피의 대사제: 낫 궤적·가시·흡수 촉수·낙인·피의 비
+    drawBloodpTop(ctx);
+    drawCocoonTop(ctx);                                           // 살점 고치: 안쪽 빛·부화 경고·남은 시간 바                                           // 피의 대사제: 낫 궤적·가시·흡수 촉수·낙인·피의 비
     drawCultTop(ctx);
     drawTwinTop(ctx);
     drawEyeTop(ctx);                                              // 눈알 사제: 떠다니는 눈알·빛 줄기·버프 오라·포자·붉은 시야

@@ -297,6 +297,7 @@ function updateEnemy(e, dt) {
     }
   }
   if (updateBurn(e, dt)) return;
+  if (e.data.cocoon) { updateCocoon(e, dt); return; }   // 살점 고치: 설치물, 부화 시계만 (cocoon.js)
   if (updateChill(e, dt)) { cancelWindup(e); return; }   // 빙결 중엔 아무것도 못 함 (풀리면 깨짐), 하던 공격 예고는 끊김
   if (e.data.totem) { updateTotem(e, dt); return; }
   if (e.data.kingAI) { updateKing(e, dt); return; }

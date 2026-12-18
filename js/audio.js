@@ -70,6 +70,11 @@ const SFX = {
     // 베기 휘두름: 짧은 바람 소리
     swing: (b, t) => { _noise(b, t, { dur: 0.12, vol: 0.10, f: 2600, f2: 900, q: 1.2 }); },
     // 적중: 퍽 (저음 쿵 + 짧은 타격 노이즈)
+    squish: (b, t, k) => {                              // 철퍽: 살점 고치 맞음·깨짐
+      _tone(b, t, { type: 'sine', f: 120, f2: 50, dur: 0.14, vol: 0.28 * k });
+      _noise(b, t, { dur: 0.1, vol: 0.2 * k, f: 700, q: 2.5 });
+      _noise(b, t + 0.03, { dur: 0.06, vol: 0.1 * k, f: 1400, q: 3 });
+    },
     hit: (b, t, k) => {
       _tone(b, t, { type: 'sine', f: 170, f2: 60, dur: 0.12, vol: 0.32 * k });
       _noise(b, t, { dur: 0.07, vol: 0.22 * k, f: 1800, q: 0.9 });

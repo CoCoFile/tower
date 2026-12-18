@@ -77,6 +77,7 @@ const Game = {
         G.enemies.push(e);
       }
     }
+    cocoonPlace(p);                                    // 살점 고치: 플레이어에서 4칸 이상, 서로 3칸 이상 떨어진 자리
     Render.floorCache = null;
     if (G.run) { G.run.floorT0 = G.time; G.run.floorHurt = false; }
     G.state = 'play';

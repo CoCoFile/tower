@@ -9,7 +9,7 @@
 // ============================================================
 let EYE_IMG = null;
 function eyeImg() { if (!EYE_IMG) { EYE_IMG = new Image(); EYE_IMG.src = vurl('assets/units/wolf_eyepriest/eyes.png'); } return EYE_IMG; }
-function eyeAllies(e, r) { return G.enemies.filter(o => o !== e && !o.dead && !o.data.boss && !o.data.spore && !o.cultInv && dist(o, e) <= r); }
+function eyeAllies(e, r) { return G.enemies.filter(o => o !== e && !o.dead && !o.data.boss && !o.data.spore && !o.data.cocoon && !o.cultInv && dist(o, e) <= r); }
 function eyeAtkMul(e) { return e.eyeBuffT > G.time ? 1 + ENEMIES.wolf_eyepriest.eyepriest.ritual.atkSpd : 1; }   // ai.js armsAtkMul에서 곱함
 function eyeSpdMul(u) { return u.eyeBuffT > G.time ? 1 + ENEMIES.wolf_eyepriest.eyepriest.ritual.spd : 1; }    // player.js moveToward
 

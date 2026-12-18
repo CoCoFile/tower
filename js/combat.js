@@ -98,6 +98,7 @@ function applyHit(src, tgt, mult, opt) {
   if (src && src.talExtra && src.team === 'player' && tgt.team === 'enemy' && !opt.fx && Math.random() < 0.15) G.delayed.push({ t: 0.08, fn: () => { if (!tgt.dead) applyHit(src, tgt, 0.5, { fx: true }); } });   // 특성(공격 10): 추가 피해
   if (G.run && dmg > 0) runDmg(src, tgt, dmg);
   tgt.hitFlash = 0.12;
+  if (tgt.data && tgt.data.cocoon) cocoonOnHit(tgt);    // 살점 고치: 살점 파편 + 철퍽
   if (tgt.team === 'player') { if (!blocked) SFX.play('hurt'); }
   else if (opt.fx && opt.fire) SFX.play('fire');
   else if (opt.ice) SFX.play('ice', opt.fx ? 0.6 : 1);
@@ -117,7 +118,7 @@ function applyHit(src, tgt, mult, opt) {
   if (opt.slow && tgt.team === 'enemy') { tgt.slowT = opt.slowDur; tgt.slowMul = 1 - opt.slow; }
   if (opt.poison && tgt.team === 'player' && dmg > 0) poisonPlayer(tgt, src, opt.poison);   // 리자드맨 독침·독 폭탄
   if (opt.dot && tgt.team === 'enemy') { tgt.dotT = opt.dotDur; tgt.dotDps = src.atk * opt.dot; tgt.dotSrc = src; tgt.dotTick = 0.5; tgt.burn = false; }
-  if (opt.knockback && tgt.team === 'enemy' && !tgt.data.totem) {
+  if (opt.knockback && tgt.team === 'enemy' && !tgt.data.totem && !tgt.data.cocoon) {
     // 공격자 반대 방향으로 0.15초 동안 밀림 (보스는 절반)
     const d = norm(tgt.x - src.x, tgt.y - src.y);
     const kb = opt.knockback * (tgt.data.boss ? 0.5 : 1);
@@ -177,7 +178,8 @@ function onDeath(u, src) {
     if (u.data.eyepriest) eyeDeath(u);                  // 눈알 사제: 떠다니던 눈알이 떨어짐 (걸어 둔 버프는 유지)
     if (u.data.tentacler) tentDeath(u);                 // 살점 사슬꾼: 묶고 있던 중이면 즉시 풀림                   // 괴생명체: 붙잡던 촉수 풀림
     if (u.data.wolf) wolfDeath(u);
-    if (u.data.bloodp) bpDeath(u);                       // 피의 대사제: 살점 속으로 가라앉음 + 남은 광신도·괴생명체도 쓰러짐                       // 늑대인간 광전사: 눈빛 꺼지고 기울며 연기 속으로
+    if (u.data.bloodp) bpDeath(u);
+    if (u.data.cocoon) cocoonDeath(u);                   // 살점 고치: 깨짐 시트 + 저지!                       // 피의 대사제: 살점 속으로 가라앉음 + 남은 광신도·괴생명체도 쓰러짐                       // 늑대인간 광전사: 눈빛 꺼지고 기울며 연기 속으로
     if (u.data.kingAI) {                                // 고블린 킹: 왕좌 자리에 쓰러진 모습이 남음 (death 시트 재생 후 마지막 프레임 유지)
       const th = G.map && G.map.obstacles.find(o => o.throne);
       if (th) { th.corpse = true; th.t0 = G.time; }
@@ -186,7 +188,7 @@ function onDeath(u, src) {
     const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
     else if ((u.data.twin || u.data.tentacler || u.data.eyepriest) && SPRITES[u.kind + '_death']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: SPRITE_ANIMS[u.kind].death.dur + 1.0, play: SPRITE_ANIMS[u.kind].death.dur, kind: u.kind, anim: 'death', face: u.face });   // 쌍두 변이체: 사망 재생 후 1초 뒤 사라짐
-    else if (!u.data.kingAI && !u.data.hero && !u.data.wolf && !u.data.bloodp && !u.selfBoom) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
+    else if (!u.data.kingAI && !u.data.hero && !u.data.wolf && !u.data.bloodp && !u.data.cocoon && !u.selfBoom) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
     gainExp(G.player, u.exp);
     accOnKill(G.player, u, src);
     if (u.data.drop) dropBossItem(u);

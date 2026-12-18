@@ -484,6 +484,17 @@ const ENEMIES = {
       ritual: { first: 4, cd: 10, breakCd: 5, cast: 1.2, lower: 0.3, r: 5, breakHp: 0.15, dur: 6, atkSpd: 0.3, spd: 0.15, regen: 0.01 },   // 버프 의식: 5칸 안 아군 6초 공속 +30%·이속 +15%·초당 최대 HP 1% (중첩 없음, 갱신만)
     },
   },
+  // 41~60층 설치형 몹: 살점 고치 (cocoon.js). 움직이지도 공격하지도 않음. 14초(+0~3초) 뒤 괴생명체 부화, 그 전에 깨면 막음
+  wolf_cocoon: {
+    name: '살점 고치', icon: '고', color: '#8a2a2a', size: 1.1, fixed: true,
+    hp: 300, atk: 0, def: 20, spd: 0, atkSpd: 0, range: 0, windup: 0, exp: 40, attackType: 'none',
+    cocoon: {
+      hatch: 14, jitter: 3, warn: 3, into: 'wolf_horror',                  // 층 시작(생성) 14초 + 0~3초 뒤 부화 → 괴생명체. 3초 전부터 경고
+      pulse: 1.2, pulseFast: 0.4, pulseAmp: [0.01, 0.03],                  // 맥박 주기(대기 1.2초 / 부화 직전 0.4초), 크기 1~3%
+      shell: 2,                                                             // 빈 껍질·납작한 덩어리가 남는 시간
+      fromPlayer: 4, apart: 3,                                              // 배치: 플레이어 시작 자리에서 4칸 이상, 서로 3칸 이상
+    },
+  },
   // 눈알 포자 투사체 (eyepriest.js가 만드는 HP 1 유닛. 쳐 내면 터짐. 도감·보상 없음)
   wolf_eyespore: {
     name: '눈알 포자', icon: '·', color: '#e8d0c0', size: 0.4, spore: true, hidden: true,
@@ -635,7 +646,7 @@ const FLOORS = [
   // 46~49층: 교단 신전 깊은 곳 — 쌍두 변이체·살점 사슬꾼·눈알 사제·광신도 (2026-12-18)
   { n: 46, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 1]] },
   { n: 47, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_cultist', 2]] },
-  { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
+  { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_cocoon', 2]] },   // 살점 고치: 구역 계획상 51층부터, 51층이 없어 테스트용 2개
   { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
   { n: 50, boss: true, spawns: [['wolf_blood_priestess', 1], ['wolf_cultist', 2]] },   // 50층 보스: 피의 대사제 (bloodp.js)
 ];

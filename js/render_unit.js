@@ -178,7 +178,8 @@ Object.assign(Render, {
     }
     const mt = motionTransform(u);                       // 기술 동작 (뛰기·회전·찌르기 등)
     if (u.data && u.data.wolf) wolfMotion(u, mt, img, scale);
-    if (u.data && u.data.bloodp) bloodpMotion(u, mt);   // 피의 대사제: 이동 출렁·기울기 · 2페이즈 1.15배·붉은 빛 · 경직 휘청   // 늑대인간 광전사: 시트별 몸 위치·숨쉬기·웅크림·도약 높이·광폭화 윤곽
+    if (u.data && u.data.bloodp) bloodpMotion(u, mt);
+    if (u.data && u.data.cocoon) cocoonMotion(u, mt);   // 살점 고치: 맥박 · 부화 직전 빠른 맥박·흔들림   // 피의 대사제: 이동 출렁·기울기 · 2페이즈 1.15배·붉은 빛 · 경직 휘청   // 늑대인간 광전사: 시트별 몸 위치·숨쉬기·웅크림·도약 높이·광폭화 윤곽
     if (img) {
       const w = sw * scale, h = sh * scale;
       ctx.translate(s.x + lunge + mt.dx * u.face + (SPRITE_SHIFT[u.kind] || 0) * H * u.face, s.y + bobY + mt.dy + (SPRITE_SINK[u.kind] || 0) * H);
