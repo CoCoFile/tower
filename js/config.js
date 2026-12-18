@@ -559,6 +559,21 @@ const ENEMIES = {
       deathHold: 2,                                                                                                          // 사망: 시트 재생 뒤 2초 남았다가 사라짐
     },
   },
+  // 55층 보스: 엉겨 붙은 짐승 (tangled.js) — 돌진형. 물어뜯기 2연타·팔 휘두르기·사방 물기·돌진(벽에 박히면 쓰러짐 = 피해 ×2) → HP 50% 찢어지기(갈라진 늑대 2마리) → 2페이즈 돌진 2연속
+  //  수치는 전부 아래 tangled 안. r·len·w는 바닥 예고 크기, 실제 판정은 hit(0.9)배. 초 단위
+  wolf_tangled_boss: {
+    name: '엉겨 붙은 짐승', icon: '엉', color: '#3a2a2a', size: 2.6, boss: true,
+    hp: 2300, atk: 21, def: 26, spd: 2.2, atkSpd: 1, range: 3, windup: 0.5, exp: 2000, attackType: 'melee',
+    tangled: {
+      hit: 0.9, turn: 150, ccMul: 1 / 3,                                                         // 초당 150° 회전(예고 중엔 안 돎) · 기절·빙결 1/3 · 밀림 면역
+      bite:   { cd: 2.2, r: 3.0, arc: 60, wind: 0.5, mult: 1.0, gap: 0.35, wind2: 0.25, mult2: 1.2, rec: 0.4 },          // 물어뜯기: 앞 60° 3칸, 1타 100% → 0.35초 뒤 2타 120% (2타 예고 0.25초)
+      sweep:  { first: 3, cd: 5, r: 3.2, arc: 150, sideArc: 220, wind: 0.6, mult: 1.3, kb: 1.2, rec: 0.45 },             // 팔 휘두르기: 앞 150° 3.2칸, 1.2칸 밀어냄 (앞이나 옆 ±110° 안일 때)
+      thrash: { cd: 6, near: 2.5, frontArc: 120, stay: 2, r: 2.8, wind: 0.7, mult: 1.1, rec: 0.5 },                    // 사방 물기: 옆·뒤(앞 120° 밖) 2.5칸 안에 2초 머물면 → 몸 둘레 2.8칸
+      charge: { first: 5, cd: 9, prefer: 4, wind: 1.0, w: 1.6, speed: 14, mult: 1.5, side: 2, margin: 0.9, bodyR: 1.2, down: 2.5, rise: 0.5, crashShake: 0.3 },   // 돌진: 4칸보다 멀 때, 맵 가장자리(벽)까지 직선, 박히면 쓰러짐 2.5초(피해 ×2) → 일어남 0.5초
+      phase2: { at: 0.5, roar: 1.0, rip: 1.2, r: 3, kb: 1.5, dropOff: 1.4, rejoin: 10, rejoinRun: 0.8, heal: 0.08, defCut: 0.3, cdMul: 0.8, windMul: 0.9, spdMul: 1.2, reel: 0.6, wind2: 0.7 },   // HP 50% 찢어지기(무적 2.2초) → 갈라진 늑대 2, 10초 뒤 재흡수(HP 8%씩), 둘 다 잡으면 방어 -30%. 2페이즈 돌진: 첫 충돌 0.6초 비틀 → 두 번째 예고 0.7초
+      deathHold: 2, deathFade: 0.6, weakMul: 2,
+    },
+  },
   // 20층 최종 보스: 고블린 킹 — 왕좌에 앉아 움직이지 않음. 마법·부하로 싸움 (ai.js updateKing)
   goblin_king: {
     name: '고블린 킹', icon: '왕', color: '#c9a23a', size: 2.2, boss: true, fixed: true,
@@ -599,7 +614,7 @@ ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
 // 층 구성
 // ------------------------------------------------------------
 // 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
-const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 50 ? 'temple' : 'stone';   // 41~45층: 늑대 교단의 어둡고 칙칙한 신전 (render_map.js buildTempleFloor), 45층은 신전 안 사슬의 의식장   // 21~40층 리자드맨의 늪지 정원
+const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 55 ? 'temple' : 'stone';   // 41~45층: 늑대 교단의 어둡고 칙칙한 신전 (render_map.js buildTempleFloor), 45층은 신전 안 사슬의 의식장   // 21~40층 리자드맨의 늪지 정원
 // 보스 전장 기믹 (arena.js): 층마다 레이드형 1 + 탄막·코스형 1. mult = 보스 공격력 배율, cd·first 초 (HP 50% 아래면 쿨 25% 빨리)
 const ARENA_CFG = {
   altar:   { p1: { kind: 'spiral', first: 6, cd: 15, cast: 3.2, arms: 3, every: 0.2, speed: 2.8, spin: 1.5, mult: 0.4, size: 5, color: '#7dff8a', text: '영혼 불꽃 나선!' },
@@ -676,6 +691,7 @@ const FLOORS = [
   { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_cocoon', 2]] },   // 살점 고치: 구역 계획상 51층부터, 51층이 없어 테스트용 2개
   { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_splitjaw', 3]] },   // 갈라진 늑대: 구역 계획상 51층부터, 51층이 없어 테스트용 3마리
   { n: 50, boss: true, spawns: [['wolf_blood_priestess', 1], ['wolf_cultist', 2]] },   // 50층 보스: 피의 대사제 (bloodp.js)
+  { n: 51, boss: true, spawns: [['wolf_tangled_boss', 1], ['wolf_cultist', 2]] },   // 임시: 55층으로 옮길 것 — 55층 보스 엉겨 붙은 짐승 (tangled.js) 테스트용
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

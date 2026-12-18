@@ -79,7 +79,7 @@ Object.assign(Render, {
     const baseH = stillImg ? stillImg.height : (walkImg ? walkImg.height : 0);
     const scale = baseH ? H / baseH : 1;
 
-    let img = stillImg, sx = 0, sw = 0, sh = 0, padPx = 0;
+    let img = (u.tgP2 && SPRITES[u.kind + '_idle2']) || stillImg, sx = 0, sw = 0, sh = 0, padPx = 0;   // 엉겨 붙은 짐승 2페이즈: 멈춤 자세 교체 (배율은 base 기준 그대로)
     let bobY = 0, tilt = 0, roll = 0;   // 시트 없을 때 대체 모션
     if (u.dodgeT > 0 && u.team === 'player' && dodgeStat(u, 'type') === 'leap') {
       const k = clamp(1 - u.dodgeT / (u.dodgeDur || CFG.DODGE.dur), 0, 1);
@@ -180,7 +180,8 @@ Object.assign(Render, {
     if (u.data && u.data.wolf) wolfMotion(u, mt, img, scale);
     if (u.data && u.data.bloodp) bloodpMotion(u, mt);
     if (u.data && u.data.cocoon) cocoonMotion(u, mt);
-    if (u.data && u.data.statue) statueMotion(u, mt);   // 먹힌 석상: 등 털기 떨림   // 살점 고치: 맥박 · 부화 직전 빠른 맥박·흔들림   // 피의 대사제: 이동 출렁·기울기 · 2페이즈 1.15배·붉은 빛 · 경직 휘청   // 늑대인간 광전사: 시트별 몸 위치·숨쉬기·웅크림·도약 높이·광폭화 윤곽
+    if (u.data && u.data.statue) statueMotion(u, mt);
+    if (u.data && u.data.tangled) tangledMotion(u, mt);   // 엉겨 붙은 짐승: 2컷 공격 사이 당김·밀기·떨림, 2페이즈 붉은 기운   // 먹힌 석상: 등 털기 떨림   // 살점 고치: 맥박 · 부화 직전 빠른 맥박·흔들림   // 피의 대사제: 이동 출렁·기울기 · 2페이즈 1.15배·붉은 빛 · 경직 휘청   // 늑대인간 광전사: 시트별 몸 위치·숨쉬기·웅크림·도약 높이·광폭화 윤곽
     if (img) {
       const w = sw * scale, h = sh * scale;
       ctx.translate(s.x + lunge + mt.dx * u.face + (SPRITE_SHIFT[u.kind] || 0) * H * u.face, s.y + bobY + mt.dy + (SPRITE_SINK[u.kind] || 0) * H);

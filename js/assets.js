@@ -29,7 +29,8 @@ const SPRITE_FILES = {
   wolf_blood_priestess: 'assets/units/wolf_blood_priestess/base.png',
   wolf_cocoon: 'assets/units/wolf_cocoon/base.png',
   wolf_splitjaw: 'assets/units/wolf_splitjaw/base.png',
-  wolf_statue: 'assets/units/wolf_statue/base.png',   // walk 첫 컷 (멈춤 자세)   // run 첫 컷 (멈춤 자세)
+  wolf_statue: 'assets/units/wolf_statue/base.png',
+  wolf_tangled_boss: 'assets/units/wolf_tangled_boss/base.png',   // walk 첫 컷 (멈춤 자세)   // walk 첫 컷 (멈춤 자세)   // run 첫 컷 (멈춤 자세)
   snake_dancer: 'assets/units/snake_dancer/base.png',
   snake_shed: 'assets/units/snake_dancer/shed.png',
   frost_knight: 'assets/units/frost_knight/base.png',   // 서리 기사 (망자의 서리 왕관, 원본 art/units/서리기사/, 처리 /tmp/fk_proc.py: 초록 빼고 몸 키 230px)
@@ -172,6 +173,18 @@ const SPRITE_ANIMS = {
     slam: { file: 'assets/units/wolf_statue/slam.png', frames: 10, windup: 4, dur: 3.0, pad: 24 },   // 0~1 어깨 뒤로 · 2~3 머리 위로 · 4 내려치는 중 · 5 땅에 닿음 · 6~7 박힘 · 8~9 복귀 (캔버스가 더 높음, 바닥선은 같게)
     death: { file: 'assets/units/wolf_statue/death.png', frames: 8, dur: 0.96, pad: 24 },   // 무릎 꿇고 돌무더기로 부서짐, 살점만 남음 (컷당 0.12초)
   },
+  wolf_tangled_boss: {   // 55층 보스 엉겨 붙은 짐승 (원본 art/units/엉겨 붙은 짐승_boss/ 정리된 시트 칸 672px → tools/tangled_sheets.py ×0.625, 칸 420px, 192색)
+    //  바닥선 두 종류(walk·run 472/512, 나머지 600/640)가 둘 다 바닥선 아래 40px → 축소 후 pad 25로 같음 → 시트가 바뀌어도 발 위치 그대로
+    walk: { file: 'assets/units/wolf_tangled_boss/walk.png', frames: 8, fps: 7, pad: 25 },
+    run: { file: 'assets/units/wolf_tangled_boss/run.png', frames: 8, fps: 11, pad: 25 },   // 돌진 질주
+    bite: { file: 'assets/units/wolf_tangled_boss/bite.png', frames: 2, pad: 25 },     // 0 예고(입 크게) · 1 물어 다묾
+    sweep: { file: 'assets/units/wolf_tangled_boss/sweep.png', frames: 2, pad: 25 },   // 0 등 위 몸통이 팔을 치켜듦 · 1 팔이 앞으로
+    thrash: { file: 'assets/units/wolf_tangled_boss/thrash.png', frames: 2, pad: 25 }, // 0 웅크림 · 1 머리들 입 벌림
+    crash: { file: 'assets/units/wolf_tangled_boss/crash.png', frames: 2, pad: 25 },   // 0 쓰러짐(등 위 몸통 노출) · 1 일어나는 중
+    tear: { file: 'assets/units/wolf_tangled_boss/tear.png', frames: 2, pad: 25 },     // 0 포효(뒷다리로 섬) · 1 머리 둘이 뜯겨 나감
+    idle2: { file: 'assets/units/wolf_tangled_boss/idle2.png', frames: 1, pad: 0 },    // 2페이즈 멈춤 자세 (원본 phase2.png, 바닥선 아래를 잘라 발이 아래끝)
+    death: { file: 'assets/units/wolf_tangled_boss/death.png', frames: 3, dur: 0.9, pad: 25 },   // 0 무너짐 · 1 주저앉음 · 2 시체 더미 (끝 프레임 유지)
+  },
   lizard_hunter: {   // 36층~ 일반 몹 (원본 art/units/lizard_hunter/ 6장 시트, 처리 /home/claude/hero/proc.py)
     walk: { file: 'assets/units/lizard_hunter/walk.png', frames: 6, fps: 9, pad: 6 },
     attack: { file: 'assets/units/lizard_hunter/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 6 },
@@ -254,7 +267,7 @@ const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_her
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, wolf_twinhead: 140, wolf_tentacler: 130, wolf_eyepriest: 135, wolf_blood_priestess: 230, wolf_cocoon: 82, wolf_splitjaw: 88, wolf_statue: 197, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, wolf_twinhead: 140, wolf_tentacler: 130, wolf_eyepriest: 135, wolf_blood_priestess: 230, wolf_cocoon: 82, wolf_splitjaw: 88, wolf_statue: 197, wolf_tangled_boss: 207, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};
