@@ -28,6 +28,7 @@ const SPRITE_FILES = {
   wolf_eyepriest: 'assets/units/wolf_eyepriest/base.png',
   wolf_blood_priestess: 'assets/units/wolf_blood_priestess/base.png',
   wolf_cocoon: 'assets/units/wolf_cocoon/base.png',
+  wolf_splitjaw: 'assets/units/wolf_splitjaw/base.png',   // run 첫 컷 (멈춤 자세)
   snake_dancer: 'assets/units/snake_dancer/base.png',
   snake_shed: 'assets/units/snake_dancer/shed.png',
   frost_knight: 'assets/units/frost_knight/base.png',   // 서리 기사 (망자의 서리 왕관, 원본 art/units/서리기사/, 처리 /tmp/fk_proc.py: 초록 빼고 몸 키 230px)
@@ -160,6 +161,11 @@ const SPRITE_ANIMS = {
     hatch: { file: 'assets/units/wolf_cocoon/hatch.png', frames: 6, dur: 1.2, pad: 1 },   // 부화: 0~1 부풂 · 2~3 위가 찢어지며 촉수 솟음 · 4~5 빈 껍질 (끝 프레임 유지)
     destroy: { file: 'assets/units/wolf_cocoon/destroy.png', frames: 5, dur: 0.6, pad: 1 },   // 깨짐: 0 금 감 · 1~2 터지며 꺼짐 · 3~4 납작한 덩어리 (끝 프레임 유지)
   },
+  wolf_splitjaw: {   // 갈라진 늑대 (원본 art/units/갈라진 늑대/, 도트화 tools/splitjaw_sheets.py: 네 발 짐승이라 몸 길이(첫 컷 가로) 240px 기준, 160색)
+    walk: { file: 'assets/units/wolf_splitjaw/run.png', frames: 8, fps: 12, pad: 6 },   // 질주 반복 (멈춰 있을 때는 첫 컷 = base.png)
+    pounce: { file: 'assets/units/wolf_splitjaw/pounce.png', frames: 7, windup: 2, dur: 1.4, pad: 1 },   // 0~1 웅크림 · 2~3 도약 · 4 턱이 꽃처럼 벌어지며 물기 · 5 착지 · 6 복귀 (원본 7번째 깨진 컷 뺌)
+    death: { file: 'assets/units/wolf_splitjaw/death.png', frames: 6, dur: 1.0, pad: 8 },   // 비틀거리다 엎어져 축 늘어짐 (끝 프레임 유지)
+  },
   lizard_hunter: {   // 36층~ 일반 몹 (원본 art/units/lizard_hunter/ 6장 시트, 처리 /home/claude/hero/proc.py)
     walk: { file: 'assets/units/lizard_hunter/walk.png', frames: 6, fps: 9, pad: 6 },
     attack: { file: 'assets/units/lizard_hunter/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 6 },
@@ -242,7 +248,7 @@ const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_her
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, wolf_twinhead: 140, wolf_tentacler: 130, wolf_eyepriest: 135, wolf_blood_priestess: 230, wolf_cocoon: 82, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, wolf_twinhead: 140, wolf_tentacler: 130, wolf_eyepriest: 135, wolf_blood_priestess: 230, wolf_cocoon: 82, wolf_splitjaw: 92, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

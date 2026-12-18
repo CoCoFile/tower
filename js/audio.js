@@ -70,6 +70,15 @@ const SFX = {
     // 베기 휘두름: 짧은 바람 소리
     swing: (b, t) => { _noise(b, t, { dur: 0.12, vol: 0.10, f: 2600, f2: 900, q: 1.2 }); },
     // 적중: 퍽 (저음 쿵 + 짧은 타격 노이즈)
+    chomp: (b, t, k) => {                               // 콱: 갈라진 늑대 물기
+      _tone(b, t, { type: 'square', f: 180, f2: 70, dur: 0.08, vol: 0.18 * k });
+      _noise(b, t, { dur: 0.05, vol: 0.28 * k, f: 2400, q: 1.5 });
+      _noise(b, t + 0.05, { dur: 0.04, vol: 0.18 * k, f: 3200, q: 2 });
+    },
+    growl: (b, t, k) => {                               // 낮은 으르렁
+      _tone(b, t, { type: 'sawtooth', f: 70, f2: 55, dur: 0.7, vol: 0.06 * k, att: 0.08, curve: 'lin' });
+      _noise(b, t, { dur: 0.7, vol: 0.08 * k, f: 220, q: 4, att: 0.08 });
+    },
     squish: (b, t, k) => {                              // 철퍽: 살점 고치 맞음·깨짐
       _tone(b, t, { type: 'sine', f: 120, f2: 50, dur: 0.14, vol: 0.28 * k });
       _noise(b, t, { dur: 0.1, vol: 0.2 * k, f: 700, q: 2.5 });

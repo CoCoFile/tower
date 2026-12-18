@@ -484,6 +484,19 @@ const ENEMIES = {
       ritual: { first: 4, cd: 10, breakCd: 5, cast: 1.2, lower: 0.3, r: 5, breakHp: 0.15, dur: 6, atkSpd: 0.3, spd: 0.15, regen: 0.01 },   // 버프 의식: 5칸 안 아군 6초 공속 +30%·이속 +15%·초당 최대 HP 1% (중첩 없음, 갱신만)
     },
   },
+  // 41~60층 떼 사냥 몹: 갈라진 늑대 (splitjaw.js). 같은 층의 갈라진 늑대끼리 한 무리 — 원을 그리며 돌다가 동시에 덮침. 한 마리는 약함
+  wolf_splitjaw: {
+    name: '갈라진 늑대', icon: '갈', color: '#3a3438', size: 1.6,
+    hp: 180, atk: 12, def: 8, spd: 3.6, atkSpd: 1, range: 1.2, windup: 0.3,
+    exp: 70, attackType: 'melee',
+    splitjaw: {
+      hit: 0.9, body: 0.35,                                                                     // 판정 = 예고 × 0.9 + 몸 반폭(가로로 긴 몸)
+      circle: { r: 3.5, angSpd: 0.55, flip: [4, 6], backNear: 1.2, back: 1.5 },                 // 반지름 3.5칸 원(초당 0.55 rad), 4~6초마다 방향 바꿈, 플레이어가 1.2칸 더 다가오면 1.5칸 바깥으로
+      pounce: { first: 3, cd: 6, wind: 0.7, stagger: 0.15, len: 4.5, w: 0.5, dash: 0.25, mult: 1.0, kb: 0.5, land: 0.5, maxLines: 3, startR: 7 },   // 동시 덮치기 (우두머리 쿨)
+      bite: { r: 1.2, wind: 0.3, mult: 0.6, cd: 1.5 },                                          // 근접 물기
+      solo: { first: 1.5, cd: 3, wind: 0.6 },                                                   // 혼자 남으면: 쫓아가며 3초마다 혼자 덮치기
+    },
+  },
   // 41~60층 설치형 몹: 살점 고치 (cocoon.js). 움직이지도 공격하지도 않음. 14초(+0~3초) 뒤 괴생명체 부화, 그 전에 깨면 막음
   wolf_cocoon: {
     name: '살점 고치', icon: '고', color: '#8a2a2a', size: 1.1, fixed: true,
@@ -647,7 +660,7 @@ const FLOORS = [
   { n: 46, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 1]] },
   { n: 47, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_cultist', 2]] },
   { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_cocoon', 2]] },   // 살점 고치: 구역 계획상 51층부터, 51층이 없어 테스트용 2개
-  { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
+  { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_splitjaw', 3]] },   // 갈라진 늑대: 구역 계획상 51층부터, 51층이 없어 테스트용 3마리
   { n: 50, boss: true, spawns: [['wolf_blood_priestess', 1], ['wolf_cultist', 2]] },   // 50층 보스: 피의 대사제 (bloodp.js)
 ];
 
