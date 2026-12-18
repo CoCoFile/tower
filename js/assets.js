@@ -26,6 +26,7 @@ const SPRITE_FILES = {
   wolf_twinhead: 'assets/units/wolf_twinhead/base.png',
   wolf_tentacler: 'assets/units/wolf_tentacler/base.png',
   wolf_eyepriest: 'assets/units/wolf_eyepriest/base.png',
+  wolf_blood_priestess: 'assets/units/wolf_blood_priestess/base.png',
   snake_dancer: 'assets/units/snake_dancer/base.png',
   snake_shed: 'assets/units/snake_dancer/shed.png',
   frost_knight: 'assets/units/frost_knight/base.png',   // 서리 기사 (망자의 서리 왕관, 원본 art/units/서리기사/, 처리 /tmp/fk_proc.py: 초록 빼고 몸 키 230px)
@@ -146,6 +147,14 @@ const SPRITE_ANIMS = {
     spore: { file: 'assets/units/wolf_eyepriest/spore.png', frames: 7, windup: 3, dur: 0.8, pad: 2 },   // 눈알 포자 발사: 지팡이 들어 올림(예고) → 4~5번째 장 지팡이 끝에서 눈알 튀어나감
     death: { file: 'assets/units/wolf_eyepriest/death.png', frames: 6, dur: 1.2, pad: 12 },   // 비틀대다 무릎 꿇고 엎어져 망토만 남음, 지팡이 바닥에 (끝 프레임 유지)
   },
+  wolf_blood_priestess: {   // 50층 보스 피의 대사제 (원본 art/units/피의 대사제_boss/ 7장, 도트화 tools/bloodp_sheets.py: 살점 덩어리 바닥 가운데 기준, 몸 키 240px, 192색)
+    walk: { file: 'assets/units/wolf_blood_priestess/move.png', frames: 8, fps: 7, pad: 1 },   // 살점 위로 미끄러짐 (움직임이 작아 출렁·기울기는 bloodp.js에서)
+    sweep: { file: 'assets/units/wolf_blood_priestess/sweep.png', frames: 10, windup: 3, dur: 1.3, pad: 1 },   // 낫 휘두르기: 0~2 들어 올림 · 3~5 휘두름 · 6~7 끝자세 · 8~9 복귀 (원본 ×1.44)
+    slam: { file: 'assets/units/wolf_blood_priestess/slam.png', frames: 8, windup: 3, dur: 1.4, pad: 1 },   // 피의 웅덩이: 0~2 들어 올림 · 3 바닥 찍기 · 4~7 복귀 (원본 ×1.11)
+    absorb: { file: 'assets/units/wolf_blood_priestess/absorb.png', frames: 10, windup: 3, dur: 2.2, pad: 1 },   // 제물 흡수: 0~2 촉수 뻗음 · 3~5 살점 입이 벌어져 삼킴 · 6~7 만족 · 8~9 복귀 (원본 ×1.46)
+    phase2: { file: 'assets/units/wolf_blood_priestess/phase2.png', frames: 8, dur: 2.0, pad: 6 },   // 2페이즈 전환: 울부짖으며 촉수가 늘고 커짐 (원본 ×1.24, 커지는 비율 유지)
+    death: { file: 'assets/units/wolf_blood_priestess/death.png', frames: 8, dur: 1.6, pad: 30 },   // 낫을 떨구고 살점 속으로 가라앉음 (끝 프레임 유지). pad = 떨어진 낫이 바닥선 아래로 내려온 만큼
+  },
   lizard_hunter: {   // 36층~ 일반 몹 (원본 art/units/lizard_hunter/ 6장 시트, 처리 /home/claude/hero/proc.py)
     walk: { file: 'assets/units/lizard_hunter/walk.png', frames: 6, fps: 9, pad: 6 },
     attack: { file: 'assets/units/lizard_hunter/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 6 },
@@ -228,7 +237,7 @@ const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_her
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, wolf_twinhead: 140, wolf_tentacler: 130, wolf_eyepriest: 135, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, wolf_twinhead: 140, wolf_tentacler: 130, wolf_eyepriest: 135, wolf_blood_priestess: 230, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

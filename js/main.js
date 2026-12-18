@@ -37,7 +37,7 @@ const Game = {
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
-    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0, G.player.bindBy = null, G.player.bindLockT = 0, G.player.tentBy = null, G.player.tentHoldUntil = 0, G.player.pullSafeUntil = 0); G.horrorBindAt = 0; G.horrorTok = []; G.horrorSlotAt = 0; G.horrorFrontA = null; G.horrorLastP = null; G.horrorRoleN = 0; G.armsFx = []; G.strikeFx = []; G.twinFx = []; G.tentFx = []; G.eyeFx = []; G.player && (G.player.redVisionUntil = 0); G.bindBusy = null; G.bindNextAt = 0;
+    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0, G.player.bindBy = null, G.player.bindLockT = 0, G.player.tentBy = null, G.player.tentHoldUntil = 0, G.player.pullSafeUntil = 0); G.horrorBindAt = 0; G.horrorTok = []; G.horrorSlotAt = 0; G.horrorFrontA = null; G.horrorLastP = null; G.horrorRoleN = 0; G.armsFx = []; G.strikeFx = []; G.twinFx = []; G.tentFx = []; G.eyeFx = []; G.player && (G.player.redVisionUntil = 0); G.bindBusy = null; G.bindNextAt = 0; G.bpMarks = []; G.bpPools = []; G.bpFx = []; G.bpDim = 0; G.player && (G.player.bpSlow = false);
     G.stairs = null; G.shopDone = false; G.rescue = null; G.sheds = []; G.inkPuffs = [];
     const p = G.player;
     p.lastUsed = false; Ach.watch();
@@ -80,7 +80,7 @@ const Game = {
     Render.floorCache = null;
     if (G.run) { G.run.floorT0 = G.time; G.run.floorHurt = false; }
     G.state = 'play';
-    BGM.play(n === 40 && !G.rescue ? 'hero' : n === 45 ? 'wolfboss' : f.boss ? 'boss' : FLOOR_THEME(n));   // 45층 신전 광전사전: 음산한 보스 곡   // 40층 용사전 전용 곡 (광폭화 rage · 2페이즈 eclipse는 hero.js)
+    BGM.play(n === 40 && !G.rescue ? 'hero' : n === 45 || n === 50 ? 'wolfboss' : f.boss ? 'boss' : FLOOR_THEME(n));   // 45층 신전 광전사전: 음산한 보스 곡   // 40층 용사전 전용 곡 (광폭화 rage · 2페이즈 eclipse는 hero.js)
     HUD.banner(`${n}F`, f.boss ? `보스 — ${f.spawns.filter(s => ENEMIES[s[0]].boss).map(s => ENEMIES[s[0]].name + (s[1] > 1 ? ' ×' + s[1] : '')).join(' + ')}` : G.map.name);
     if (f.boss && !quiet) Talk.maybe(n);                         // 보스 층 처음이면 대사
   },
@@ -243,7 +243,8 @@ const Game = {
       Rescue.update(dt);                               // 봉인된 방: 마법진 연출                        // 알현실: 보물 더미 금화 폭탄
       updateArena(dt);                                 // 보스 전장 기믹 (5·10·15·25·30·35층)
       updateHeroFx(dt);                                // 40층 용사: 검은 불길·검은 화상
-      updateWolfLava(dt);                              // 45층 늑대인간 광전사: 용암 균열
+      updateWolfLava(dt);
+      updateBloodpWorld(dt);                           // 50층 피의 대사제: 원 예고 → 가시·핏방울, 피 웅덩이, 피의 비                              // 45층 늑대인간 광전사: 용암 균열
       updateTraps(dt);
       resolveObstacles(p); for (const e of G.enemies) if (!e.dead && !e.data.totem && !e.data.fixed) resolveObstacles(e); for (const a of G.allies) if (a.ally) resolveObstacles(a);
       updateAccessory(p, dt);

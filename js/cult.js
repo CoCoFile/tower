@@ -19,7 +19,7 @@ function cultAnim(e, key, segs) {
 // ---------- 광신도: 번제 ----------
 // combat.js onDeath 맨 앞에서 부름. true면 죽지 않음
 function cultTrySacrifice(u) {
-  if (!u.data.cultist || u.summonedHorror) return false;
+  if (!u.data.cultist || u.summonedHorror || u.bpMark) return false;   // 피의 대사제 낙인이 찍힌 광신도는 번제 없이 그냥 죽음 (흡수 실패)
   u.hp = 1; u.dead = false;
   if (u.sac) return true;                               // 이미 의식 중 (화상 등으로 또 불림)
   const C = u.data.cultist;

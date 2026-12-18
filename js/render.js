@@ -102,6 +102,7 @@ const Render = {
     drawEclipse(ctx);                                             // 용사 2페이즈: 일식 (화면 어둡게 + 검은 태양)
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
     drawWolfTop(ctx);
+    drawBloodpTop(ctx);                                           // 피의 대사제: 낫 궤적·가시·흡수 촉수·낙인·피의 비
     drawCultTop(ctx);
     drawTwinTop(ctx);
     drawEyeTop(ctx);                                              // 눈알 사제: 떠다니는 눈알·빛 줄기·버프 오라·포자·붉은 시야
@@ -214,6 +215,7 @@ const Render = {
     drawArenaGround(ctx);                                         // 보스 전장 기믹 예고
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
     drawWolfGround(ctx);
+    drawBloodpGround(ctx);                                        // 피의 대사제: 휘두르기 부채꼴·웅덩이·원 예고
     drawCultGround(ctx);
     drawTwinGround(ctx);
     drawEyeGround(ctx);                                           // 눈알 사제: 포자 점선·의식 문양
@@ -221,7 +223,7 @@ const Render = {
     drawArmsGround(ctx);
     drawStrikeGround(ctx);                                        // 강격: 게이지 반원·충격 고리·진동·금·쐐기                                          // 무구: 방패 방어 원                                          // 41~44층 번제 원·괴생명체 예고                                          // 45층 늑대인간 광전사: 예고·용암 균열
     for (const e of G.enemies) {
-      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore) continue;   // 늑대인간 광전사 예고는 wolf.js
+      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore || e.data.bloodp) continue;   // 늑대인간 광전사 예고는 wolf.js
       const k = 1 - e.windupT / e.windupMax;
       if (e.data.kingAI) {                                       // 고블린 킹: 위엄만 바닥 원 (낙인·호령은 지팡이 드는 동작으로 예고)
         if (e.curAtk === 'majesty') {
@@ -354,7 +356,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '신전으로 ▲' : G.floor === 44 ? '의식장으로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '신전으로 ▲' : G.floor === 44 ? '의식장으로 ▲' : G.floor === 49 ? '피의 제단으로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임
@@ -507,13 +509,14 @@ const Render = {
     }
     if (e.type === 'sheet') {                            // 스프라이트 시트 1회 재생 (토템 부서짐 등)
       const a = SPRITE_ANIMS[e.kind][e.anim], im = SPRITES[e.kind + '_' + e.anim], still = SPRITES[e.kind];
-      const sw = im.width / a.frames, scale = (SPRITE_H[e.kind] || 64) / (still ? still.height : im.height);
+      const sw = im.width / a.frames, scale = (SPRITE_H[e.kind] || 64) / (still ? still.height : im.height) * (e.sc || 1);   // sc: 피의 대사제 2페이즈 1.15배
       const kp = e.play ? Math.min(1, e.t / e.play) : k;   // play: 그 시간 동안 재생하고 끝 장면 유지 (쌍두 변이체 사망)
-      if (e.play) ctx.globalAlpha = clamp((e.max - e.t) / 0.3, 0, 1);
+      if (e.play) ctx.globalAlpha = clamp((e.max - e.t) / (e.fade || 0.3), 0, 1);
+      if (e.filter) ctx.filter = e.filter;
       const f0 = e.from || 0, f = Math.min(a.frames - 1, f0 + Math.floor(kp * (a.frames - f0)));   // from: 그 장부터 재생 (괴생명체 자폭 뒷부분)
       ctx.translate(s.x + (SPRITE_SHIFT[e.kind] || 0) * (SPRITE_H[e.kind] || 64) * (e.face < 0 ? -1 : 1), s.y + (SPRITE_SINK[e.kind] || 0) * (SPRITE_H[e.kind] || 64)); if (e.face < 0) ctx.scale(-1, 1);
-      ctx.drawImage(im, f * sw, 0, sw, im.height, -sw * scale / 2, -im.height * scale, sw * scale, im.height * scale);
-      ctx.restore(); return;
+      ctx.drawImage(im, f * sw, 0, sw, im.height, -sw * scale / 2, -im.height * scale + (e.pad ? (a.pad || 0) * scale : 0), sw * scale, im.height * scale);
+      ctx.filter = 'none'; ctx.restore(); return;
     }
     ctx.globalAlpha = 1 - k;
     switch (e.type) {

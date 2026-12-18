@@ -505,6 +505,22 @@ const ENEMIES = {
       spin:   { first: 7, cd: 11, near: 2.2, windup: 0.5, dur: 1.5, r: 2.4, tick: 0.3, mult: 0.35 },   // 사슬 회전 (2페이즈): 붙어 있으면 머리 위로 사슬을 돌려 2.4칸 원 지속 피해 1.5초
     },
   },
+  // 50층 보스: 피의 대사제 (bloodp.js) — 광신도를 삼켜 힘을 얻는 늑대 여사제. 1페이즈 낫 휘두르기·피의 웅덩이·제물 흡수·광신도 호출 → HP 50% 2페이즈(커지고 붉어짐) + 피의 비
+  //  수치는 전부 아래 bloodp 안. r는 바닥 예고 크기, 실제 판정은 hit(0.9)배. 초 단위. 2페이즈는 cdMul·windMul
+  wolf_blood_priestess: {
+    name: '피의 대사제', icon: '피', color: '#6a0a14', size: 1.9, boss: true,
+    hp: 1900, atk: 19, def: 24, spd: 2.0, atkSpd: 1, range: 2.6, windup: 0.6, exp: 1700, attackType: 'melee',
+    bloodp: {
+      hit: 0.9,
+      sweep:  { cd: 2.2, range: 2.6, wind: 0.6, r: 2.8, arc: 160, mult: 1.3, kb: 0.6, act: 0.25, rec: 0.45 },            // 낫 휘두르기: 앞 160° 부채꼴 2.8칸 (sweep 0~2 예고 · 3~5 휘두름 · 6~9 복귀)
+      pool:   { first: 4, cd: 8, wind: 0.7, n: 4, gap: 0.3, r: 1.1, spread: [1.0, 1.9], delay: 0.8, chain: 0.5, mult: 1.1, slow: 0.3, slowMul: 0.6, dur: 4, tick: 0.5, dps: 0.15 },   // 피의 웅덩이: 붉은 원 4개(0.3초 간격) → 바닥 찍기 0.8초 뒤부터 차례로 가시 → 웅덩이 4초(초당 ATK 15%)
+      absorb: { first: 8, cd: 14, near: 6, wind: 1.0, pullTo: 1.3, eat: 0.5, heal: 0.08, heal2: 0.05, atk: 0.2, stack: 2, dur: 10, fail: 1.2 },   // 제물 흡수: 낙인 1.0초 → 삼킴, 최대 HP 8%(2페이즈 5%) 회복 + 10초 공격력 +20%(최대 2중첩). 그 사이 광신도를 잡으면 실패·1.2초 경직
+      call:   { every: 12, n: 2, max: 3 },                                                                                  // 광신도 호출 (1페이즈): 광신도가 0마리면 12초마다 가장자리에서 2마리 (동시 최대 3)
+      phase2: { at: 0.5, dur: 2.0, r: 3, kb: 1.6, cdMul: 0.75, windMul: 0.9, scale: 1.15 },                               // HP 50%: 무적 2초 전환, 3칸 밀어냄 → 쿨 ×0.75, 예고 ×0.9, 몸 1.15배
+      rain:   { first: 3, cd: 10, dur: 5, every: 0.35, per: 2, r: 0.9, delay: 0.8, mult: 0.7, near: 3, max: 12 },          // 피의 비 (2페이즈): 5초 동안 0.35초마다 원 2개(절반은 플레이어 3칸 안) → 0.8초 뒤 핏방울 ATK 70%. 그동안 제자리에서 낫 휘두르기만
+      deathHold: 2,                                                                                                          // 사망: 시트 재생 뒤 2초 남았다가 사라짐
+    },
+  },
   // 20층 최종 보스: 고블린 킹 — 왕좌에 앉아 움직이지 않음. 마법·부하로 싸움 (ai.js updateKing)
   goblin_king: {
     name: '고블린 킹', icon: '왕', color: '#c9a23a', size: 2.2, boss: true, fixed: true,
@@ -545,7 +561,7 @@ ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
 // 층 구성
 // ------------------------------------------------------------
 // 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
-const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 45 ? 'temple' : 'stone';   // 41~45층: 늑대 교단의 어둡고 칙칙한 신전 (render_map.js buildTempleFloor), 45층은 신전 안 사슬의 의식장   // 21~40층 리자드맨의 늪지 정원
+const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 50 ? 'temple' : 'stone';   // 41~45층: 늑대 교단의 어둡고 칙칙한 신전 (render_map.js buildTempleFloor), 45층은 신전 안 사슬의 의식장   // 21~40층 리자드맨의 늪지 정원
 // 보스 전장 기믹 (arena.js): 층마다 레이드형 1 + 탄막·코스형 1. mult = 보스 공격력 배율, cd·first 초 (HP 50% 아래면 쿨 25% 빨리)
 const ARENA_CFG = {
   altar:   { p1: { kind: 'spiral', first: 6, cd: 15, cast: 3.2, arms: 3, every: 0.2, speed: 2.8, spin: 1.5, mult: 0.4, size: 5, color: '#7dff8a', text: '영혼 불꽃 나선!' },
@@ -613,9 +629,15 @@ const FLOORS = [
   // 41~44층: 늑대 교단의 밤숲 — 늑대인간 광신도만 (쓰러지면 번제 → 괴생명체). 잡몹 대신 중간 보스급 괴생명체 3~6마리
   { n: 41, spawns: [['wolf_twinhead', 1], ['wolf_cultist', 2]] },   // 2026-12-17 쌍두 변이체 추가
   { n: 42, spawns: [['wolf_twinhead', 1], ['wolf_cultist', 3]] },
-  { n: 43, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 2], ['wolf_eyepriest', 1]] },   // 눈알 사제: 테스트용 1마리
-  { n: 44, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 3], ['wolf_tentacler', 1]] },   // 살점 사슬꾼: 구역 계획상 46층부터, 46층이 없어 테스트용 1마리
+  { n: 43, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 2]] },
+  { n: 44, spawns: [['wolf_twinhead', 2], ['wolf_cultist', 3]] },
   { n: 45, boss: true, spawns: [['wolf_berserker_boss', 1]] },   // 45층 보스: 늑대인간 광전사 (wolf.js)
+  // 46~49층: 교단 신전 깊은 곳 — 쌍두 변이체·살점 사슬꾼·눈알 사제·광신도 (2026-12-18)
+  { n: 46, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 1]] },
+  { n: 47, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_cultist', 2]] },
+  { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
+  { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
+  { n: 50, boss: true, spawns: [['wolf_blood_priestess', 1], ['wolf_cultist', 2]] },   // 50층 보스: 피의 대사제 (bloodp.js)
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

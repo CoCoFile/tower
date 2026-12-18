@@ -176,7 +176,8 @@ function onDeath(u, src) {
     if (u.data.horror) horrorDeath(u);
     if (u.data.eyepriest) eyeDeath(u);                  // 눈알 사제: 떠다니던 눈알이 떨어짐 (걸어 둔 버프는 유지)
     if (u.data.tentacler) tentDeath(u);                 // 살점 사슬꾼: 묶고 있던 중이면 즉시 풀림                   // 괴생명체: 붙잡던 촉수 풀림
-    if (u.data.wolf) wolfDeath(u);                       // 늑대인간 광전사: 눈빛 꺼지고 기울며 연기 속으로
+    if (u.data.wolf) wolfDeath(u);
+    if (u.data.bloodp) bpDeath(u);                       // 피의 대사제: 살점 속으로 가라앉음 + 남은 광신도·괴생명체도 쓰러짐                       // 늑대인간 광전사: 눈빛 꺼지고 기울며 연기 속으로
     if (u.data.kingAI) {                                // 고블린 킹: 왕좌 자리에 쓰러진 모습이 남음 (death 시트 재생 후 마지막 프레임 유지)
       const th = G.map && G.map.obstacles.find(o => o.throne);
       if (th) { th.corpse = true; th.t0 = G.time; }
@@ -185,7 +186,7 @@ function onDeath(u, src) {
     const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
     else if ((u.data.twin || u.data.tentacler || u.data.eyepriest) && SPRITES[u.kind + '_death']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: SPRITE_ANIMS[u.kind].death.dur + 1.0, play: SPRITE_ANIMS[u.kind].death.dur, kind: u.kind, anim: 'death', face: u.face });   // 쌍두 변이체: 사망 재생 후 1초 뒤 사라짐
-    else if (!u.data.kingAI && !u.data.hero && !u.data.wolf && !u.selfBoom) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
+    else if (!u.data.kingAI && !u.data.hero && !u.data.wolf && !u.data.bloodp && !u.selfBoom) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
     gainExp(G.player, u.exp);
     accOnKill(G.player, u, src);
     if (u.data.drop) dropBossItem(u);
