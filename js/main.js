@@ -81,7 +81,7 @@ const Game = {
     Render.floorCache = null;
     if (G.run) { G.run.floorT0 = G.time; G.run.floorHurt = false; }
     G.state = 'play';
-    BGM.play(n === 40 && !G.rescue ? 'hero' : n === 45 || n === 50 || n === 55 ? 'wolfboss' : f.boss ? 'boss' : FLOOR_THEME(n));   // 45층 신전 광전사전: 음산한 보스 곡   // 40층 용사전 전용 곡 (광폭화 rage · 2페이즈 eclipse는 hero.js)
+    BGM.play(n === 40 && !G.rescue ? 'hero' : n === 45 || n === 50 || n === 55 || n === 60 ? 'wolfboss' : f.boss ? 'boss' : FLOOR_THEME(n));   // 45층 신전 광전사전: 음산한 보스 곡   // 40층 용사전 전용 곡 (광폭화 rage · 2페이즈 eclipse는 hero.js)
     HUD.banner(`${n}F`, f.boss ? `보스 — ${f.spawns.filter(s => ENEMIES[s[0]].boss).map(s => ENEMIES[s[0]].name + (s[1] > 1 ? ' ×' + s[1] : '')).join(' + ')}` : G.map.name);
     if (f.boss && !quiet) Talk.maybe(n);                         // 보스 층 처음이면 대사
   },

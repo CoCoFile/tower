@@ -9,14 +9,14 @@ const PATH_SHAPE = { 1: 'diag', 2: 'right', 3: 'cross', 4: 'left', 5: 'boss', 6:
                      21: 'diag', 22: 'right', 23: 'ring', 24: 'left', 25: 'boss',
                      26: 'diag', 27: 'right', 28: 'ring', 29: 'left', 30: 'boss',
                      31: 'diag', 32: 'right', 33: 'ring', 34: 'left', 35: 'boss', 36: 'diag', 37: 'right', 38: 'ring', 39: 'left', 40: 'boss',
-                     41: 'diag', 42: 'right', 43: 'ring', 44: 'left', 45: 'boss', 46: 'diag', 47: 'right', 48: 'ring', 49: 'left', 50: 'boss', 51: 'diag', 52: 'right', 53: 'ring', 54: 'left', 55: 'boss' };   // 21~29층 늪지
+                     41: 'diag', 42: 'right', 43: 'ring', 44: 'left', 45: 'boss', 46: 'diag', 47: 'right', 48: 'ring', 49: 'left', 50: 'boss', 51: 'diag', 52: 'right', 53: 'ring', 54: 'left', 55: 'boss', 56: 'diag', 57: 'right', 58: 'ring', 59: 'left', 60: 'boss' };   // 21~29층 늪지
 const GRASS_LAYOUT = { 1: 'meadow', 2: 'grove', 3: 'rocky', 4: 'stream', 5: 'boss',            // 초원
                        6: 'tunnel', 7: 'mushroom', 8: 'crystal', 9: 'river', 10: 'lair', 15: 'warcamp',   // 동굴
                        21: 'marsh', 22: 'reeds', 23: 'deadwood', 24: 'bog', 25: 'swamplair',
                        26: 'shadowmarsh', 27: 'mistreeds', 28: 'drowned', 29: 'deepmire', 30: 'hunterlair',
                        31: 'mossgarden', 32: 'fernbog', 33: 'rootwood', 34: 'glowmire', 35: 'grovelair',
                        36: 'oldtemple', 37: 'bonemarsh', 38: 'fogfen', 39: 'warpath', 40: 'herolair',
-                       41: 'nave', 42: 'crypt', 43: 'altarhall', 44: 'sanctum', 45: 'wolflair', 46: 'nave', 47: 'crypt', 48: 'altarhall', 49: 'sanctum', 50: 'bloodlair', 51: 'nave', 52: 'crypt', 53: 'altarhall', 54: 'sanctum', 55: 'tanglelair' };   // 55: 엉겨 붙은 짐승 아레나   // 41~44 늑대 교단 신전   // 41~45 늑대 교단의 밤숲   // 36~39 사냥꾼, 40 용사 파티   // 31~35 드루이드   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
+                       41: 'nave', 42: 'crypt', 43: 'altarhall', 44: 'sanctum', 45: 'wolflair', 46: 'nave', 47: 'crypt', 48: 'altarhall', 49: 'sanctum', 50: 'bloodlair', 51: 'nave', 52: 'crypt', 53: 'altarhall', 54: 'sanctum', 55: 'tanglelair', 56: 'nave', 57: 'crypt', 58: 'altarhall', 59: 'sanctum', 60: 'tanglelair' };   // 55: 엉겨 붙은 짐승 아레나   // 41~44 늑대 교단 신전   // 41~45 늑대 교단의 밤숲   // 36~39 사냥꾼, 40 용사 파티   // 31~35 드루이드   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
 const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 언덕', stream: '시냇가', boss: '고블린 제단',
                       tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴', warcamp: '고블린 전쟁 진영', throne: '고블린 킹의 알현실',
                       marsh: '늪지 정원 — 물가', reeds: '갈대밭', deadwood: '죽은 나무 숲', bog: '깊은 수렁', swamplair: '가라앉은 사당 — 암살자의 늪',

@@ -614,7 +614,7 @@ ENEMIES.hob_guard = Object.assign({}, ENEMIES.hobgoblin, {
 // 층 구성
 // ------------------------------------------------------------
 // 층 테마: 1~5층 고블린 초원 (5층 보스 뒤 동굴 입구) / 6~10층 고블린 동굴 (render.js buildGrassFloor·buildCaveFloor)
-const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 55 ? 'temple' : 'stone';   // 41~45층: 늑대 교단의 어둡고 칙칙한 신전 (render_map.js buildTempleFloor), 45층은 신전 안 사슬의 의식장   // 21~40층 리자드맨의 늪지 정원
+const FLOOR_THEME = n => n <= 5 ? 'grass' : n <= 20 ? 'cave' : n <= 40 ? 'swamp' : n <= 60 ? 'temple' : 'stone';   // 41~45층: 늑대 교단의 어둡고 칙칙한 신전 (render_map.js buildTempleFloor), 45층은 신전 안 사슬의 의식장   // 21~40층 리자드맨의 늪지 정원
 // 보스 전장 기믹 (arena.js): 층마다 레이드형 1 + 탄막·코스형 1. mult = 보스 공격력 배율, cd·first 초 (HP 50% 아래면 쿨 25% 빨리)
 const ARENA_CFG = {
   altar:   { p1: { kind: 'spiral', first: 6, cd: 15, cast: 3.2, arms: 3, every: 0.2, speed: 2.8, spin: 1.5, mult: 0.4, size: 5, color: '#7dff8a', text: '영혼 불꽃 나선!' },
@@ -687,7 +687,7 @@ const FLOORS = [
   { n: 45, boss: true, spawns: [['wolf_berserker_boss', 1]] },   // 45층 보스: 늑대인간 광전사 (wolf.js)
   // 46~49층: 교단 신전 깊은 곳 — 쌍두 변이체·살점 사슬꾼·눈알 사제·광신도 (2026-12-18)
   { n: 46, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 1]] },
-  { n: 47, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_cultist', 2], ['wolf_statue', 1]] },   // 먹힌 석상: 구역 계획상 56층부터, 56층이 없어 테스트용 1마리
+  { n: 47, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_cultist', 2]] },
   { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
   { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
   { n: 50, boss: true, spawns: [['wolf_blood_priestess', 1], ['wolf_cultist', 2]] },   // 50층 보스: 피의 대사제 (bloodp.js)
@@ -697,6 +697,12 @@ const FLOORS = [
   { n: 53, spawns: [['wolf_splitjaw', 3], ['wolf_cocoon', 2], ['wolf_eyepriest', 1], ['wolf_twinhead', 1]] },
   { n: 54, spawns: [['wolf_splitjaw', 3], ['wolf_cocoon', 2], ['wolf_eyepriest', 1], ['wolf_tentacler', 1]] },
   { n: 55, boss: true, spawns: [['wolf_tangled_boss', 1], ['wolf_cultist', 2]] },   // 55층 보스: 엉겨 붙은 짐승 (tangled.js)
+  // 56~59층: 교단 본산 — 먹힌 석상이 원거리·지원 몹을 막아 줌 + 갈라진 늑대·살점 고치 섞임 (2026-12-19)
+  { n: 56, spawns: [['wolf_statue', 1], ['wolf_eyepriest', 1], ['wolf_tentacler', 1], ['wolf_splitjaw', 2], ['wolf_cultist', 1]] },
+  { n: 57, spawns: [['wolf_statue', 1], ['wolf_eyepriest', 1], ['wolf_twinhead', 1], ['wolf_cultist', 2], ['wolf_cocoon', 2]] },
+  { n: 58, spawns: [['wolf_statue', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_splitjaw', 2], ['wolf_cocoon', 1]] },
+  { n: 59, spawns: [['wolf_statue', 1], ['wolf_eyepriest', 1], ['wolf_tentacler', 1], ['wolf_splitjaw', 2], ['wolf_twinhead', 1], ['wolf_cultist', 1]] },
+  { n: 60, boss: true, spawns: [['wolf_tangled_boss', 1], ['wolf_cultist', 2]] },   // 임시: 60층 보스 교주가 생기면 교체 — 지금은 55층 보스 엉겨 붙은 짐승
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)
