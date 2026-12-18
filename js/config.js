@@ -688,10 +688,15 @@ const FLOORS = [
   // 46~49층: 교단 신전 깊은 곳 — 쌍두 변이체·살점 사슬꾼·눈알 사제·광신도 (2026-12-18)
   { n: 46, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 1]] },
   { n: 47, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_cultist', 2], ['wolf_statue', 1]] },   // 먹힌 석상: 구역 계획상 56층부터, 56층이 없어 테스트용 1마리
-  { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_cocoon', 2]] },   // 살점 고치: 구역 계획상 51층부터, 51층이 없어 테스트용 2개
-  { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_splitjaw', 3]] },   // 갈라진 늑대: 구역 계획상 51층부터, 51층이 없어 테스트용 3마리
+  { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
+  { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2]] },
   { n: 50, boss: true, spawns: [['wolf_blood_priestess', 1], ['wolf_cultist', 2]] },   // 50층 보스: 피의 대사제 (bloodp.js)
-  { n: 51, boss: true, spawns: [['wolf_tangled_boss', 1], ['wolf_cultist', 2]] },   // 임시: 55층으로 옮길 것 — 55층 보스 엉겨 붙은 짐승 (tangled.js) 테스트용
+  // 51~54층: 짐승 사육장 — 갈라진 늑대 무리 + 살점 고치 + 눈알 사제 (2026-12-19)
+  { n: 51, spawns: [['wolf_splitjaw', 3], ['wolf_cocoon', 2], ['wolf_eyepriest', 1]] },
+  { n: 52, spawns: [['wolf_splitjaw', 3], ['wolf_cocoon', 2], ['wolf_eyepriest', 1], ['wolf_cultist', 1]] },
+  { n: 53, spawns: [['wolf_splitjaw', 3], ['wolf_cocoon', 2], ['wolf_eyepriest', 1], ['wolf_twinhead', 1]] },
+  { n: 54, spawns: [['wolf_splitjaw', 3], ['wolf_cocoon', 2], ['wolf_eyepriest', 1], ['wolf_tentacler', 1]] },
+  { n: 55, boss: true, spawns: [['wolf_tangled_boss', 1], ['wolf_cultist', 2]] },   // 55층 보스: 엉겨 붙은 짐승 (tangled.js)
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)

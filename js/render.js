@@ -363,7 +363,7 @@ const Render = {
       }
     }
     ctx.fillStyle = '#bfe6ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '신전으로 ▲' : G.floor === 44 ? '의식장으로 ▲' : G.floor === 49 ? '피의 제단으로 ▲' : G.floor === 50 ? '짐승의 우리로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
+    ctx.fillText(G.floor === 40 && Rescue.avail() ? '봉인된 방 ▲' : G.floor >= FLOORS.length ? '탈출' : G.floor === 40 ? '신전으로 ▲' : G.floor === 44 ? '의식장으로 ▲' : G.floor === 49 ? '피의 제단으로 ▲' : G.floor === 54 ? '짐승의 우리로 ▲' : G.floor === 5 ? '동굴로 ▲' : G.floor === 20 ? '늪으로 ▲' : G.floor === 25 || G.floor === 30 || G.floor === 35 ? '더 깊은 늪으로 ▲' : FLOOR_THEME(G.floor) === 'cave' ? '더 깊이 ▲' : '다음 층 ▲', sc.x, sc.y - 56);
   },
 
   // 독 안개 (리자드맨 독 폭탄): 초록 연기 덩어리가 천천히 일렁임
