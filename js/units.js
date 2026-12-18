@@ -32,6 +32,7 @@ function createPlayer(cls, build) {
 // 층 보정: 층마다 ×(1+FLOOR_SCALE) 복리
 function floorScale(floor) { const L = CFG.FLOOR_SCALE_LATE, f = L ? Math.min(floor, L.from) : floor; return Math.pow(1 + CFG.FLOOR_SCALE, Math.max(0, f - 1)) * (L ? Math.pow(1 + L.rate, Math.max(0, floor - L.from)) : 1); }
 function earlyEase(floor) {
+  const EE = CFG.EASE_END; if (EE && floor >= EE.from) return { hp: EE.hp, atk: EE.atk };   // 41층부터 (소환·생성되는 적도 createEnemy(그 층)이라 같이 적용)
   const K = CFG.EARLY_EASE; if (!K || !K.length) return { hp: 1, atk: 1 };
   if (floor <= K[0][0]) return { hp: K[0][1], atk: K[0][2] };
   for (let i = 1; i < K.length; i++) if (floor <= K[i][0]) {
@@ -43,9 +44,9 @@ function earlyEase(floor) {
 function createEnemy(type, floor) {
   Codex.meet(type);
   const e = ENEMIES[type];
-  const s = floorScale(floor), LB = CFG.LATE_BOSS, lb = e.boss && LB && floor >= LB.from;
+  const s = floorScale(floor), LB = CFG.LATE_BOSS, lb = e.boss && LB && floor >= LB.from, lbAtk = lb && !(LB.atkTo && floor > LB.atkTo);
   return makeUnit(
-    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL * earlyEase(floor).hp * (lb ? LB.hp : 1)), atk: e.atk * s * CFG.ENEMY_ATK_MUL * earlyEase(floor).atk * (lb ? LB.atk : 1), def: e.def * s * earlyEase(floor).hp, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
+    { hp: Math.round(e.hp * s * CFG.ENEMY_HP_MUL * earlyEase(floor).hp * (lb ? LB.hp : 1)), atk: e.atk * s * CFG.ENEMY_ATK_MUL * earlyEase(floor).atk * (lbAtk ? LB.atk : 1), def: e.def * s * earlyEase(floor).hp, spd: e.spd, atkSpd: e.atkSpd, range: e.range, crit: e.crit || 0 },
     {
       team: 'enemy', kind: type, type, data: e,
       windupT: 0, windupMax: e.windup,
