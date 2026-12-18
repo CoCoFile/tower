@@ -181,7 +181,9 @@ Object.assign(Render, {
     if (u.data && u.data.bloodp) bloodpMotion(u, mt);
     if (u.data && u.data.cocoon) cocoonMotion(u, mt);
     if (u.data && u.data.statue) statueMotion(u, mt);
-    if (u.data && u.data.tangled) tangledMotion(u, mt);   // 엉겨 붙은 짐승: 2컷 공격 사이 당김·밀기·떨림, 2페이즈 붉은 기운   // 먹힌 석상: 등 털기 떨림   // 살점 고치: 맥박 · 부화 직전 빠른 맥박·흔들림   // 피의 대사제: 이동 출렁·기울기 · 2페이즈 1.15배·붉은 빛 · 경직 휘청   // 늑대인간 광전사: 시트별 몸 위치·숨쉬기·웅크림·도약 높이·광폭화 윤곽
+    if (u.data && u.data.tangled) tangledMotion(u, mt);
+    if (u.data && u.data.cultlead) cultLeadMotion(u, mt);
+    if (u.data && u.data.crawler) crawlerMotion(u, mt);   // 엉겨 붙은 짐승: 2컷 공격 사이 당김·밀기·떨림, 2페이즈 붉은 기운   // 먹힌 석상: 등 털기 떨림   // 살점 고치: 맥박 · 부화 직전 빠른 맥박·흔들림   // 피의 대사제: 이동 출렁·기울기 · 2페이즈 1.15배·붉은 빛 · 경직 휘청   // 늑대인간 광전사: 시트별 몸 위치·숨쉬기·웅크림·도약 높이·광폭화 윤곽
     if (img) {
       const w = sw * scale, h = sh * scale;
       ctx.translate(s.x + lunge + mt.dx * u.face + (SPRITE_SHIFT[u.kind] || 0) * H * u.face, s.y + bobY + mt.dy + (SPRITE_SINK[u.kind] || 0) * H);
@@ -210,7 +212,9 @@ Object.assign(Render, {
         else if (gold) ctx.filter = gold.trim();
         if (u.berserk && u.data && u.data.hero && !u.frozenT) { ctx.filter = 'brightness(0.8) saturate(1.15)'; }   // 광폭화: 몸이 어둡게 + 보랏빛 윤곽
       }
-      if (u.data && u.data.bloodp && u.bpP2 && ctx.filter === 'none') ctx.filter = bloodpFilter(u);   // 피의 대사제 2페이즈: 붉은 틴트
+      if (u.data && u.data.bloodp && u.bpP2 && ctx.filter === 'none') ctx.filter = bloodpFilter(u);
+      if (u.data && u.data.crawler && ctx.filter === 'none') ctx.filter = crawlerFilter(u) || 'none';   // 컷 바뀔 때 붉은 번쩍
+      if (u.data && u.data.cultlead) ctx.globalAlpha *= cultLeadAlpha(u);   // 달그림자 이동: 점점 투명   // 피의 대사제 2페이즈: 붉은 틴트
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
       ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h + padPx * scale, w, h);
       ctx.imageSmoothingEnabled = true;
@@ -473,7 +477,7 @@ function drawRootVines(ctx, s, H, t) {
 }
 
 // 보스 기운: 발밑에서 맥동하는 빛 + 천천히 도는 룬 고리 두 겹 + 위로 피어오르는 빛 알갱이 (보스마다 색)
-const BOSS_AURA = { wolf_berserker_boss: '#ff3a2a', snake_dancer: '#5fe0c8', snake_bound: '#b98aff', lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
+const BOSS_AURA = { wolf_berserker_boss: '#ff3a2a', dog_shaman: '#ffe9a8', dog_bound: '#ffd0a0', wolf_cult_leader_boss: '#d8d0ff', wolf_crawler_boss: '#ff3a3a', snake_dancer: '#5fe0c8', snake_bound: '#b98aff', lizard_hero: '#ffe68a', goblin_shaman: '#7dff6a', hobgoblin: '#ff6a3a', hob_guard: '#ffd23f', goblin_king: '#ffd23f',
   lizard_assassin_boss: '#a070ff', lizard_hunter_boss: '#ff9f43', lizard_druid_boss: '#bff6e8' };
 function drawBossAura(ctx, e) {
   const col = e.berserk ? '#7a2ad0' : BOSS_AURA[e.kind] || '#ff5a5a', s = ISO.toScreen(e.x, e.y), R = 0.85 * (e.data.size || 1.5) * CFG.TILE_W / Math.SQRT2, t = G.time;

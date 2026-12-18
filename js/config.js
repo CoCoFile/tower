@@ -574,6 +574,44 @@ const ENEMIES = {
       deathHold: 2, deathFade: 0.6, weakMul: 2,
     },
   },
+  // 60층 달의 제단 (cultlead.js · crawler.js · rescue.js DogRescue) — 교주 → 자결 연출 → 땅을 기는 늑대 → 박수무당 개 구출
+  //  수치는 각 보스의 cultlead / crawler 안, 무대는 MOON_ALTAR. r·len·w는 바닥 예고 크기, 실제 판정은 hit(0.9)배. 초 단위
+  wolf_cult_leader_boss: {
+    name: '교주', icon: '교', color: '#5a1a22', size: 1.8, boss: true,
+    hp: 2400, atk: 22, def: 24, spd: 1.8, atkSpd: 1, range: 2.5, windup: 0.6, exp: 0, attackType: 'melee',   // 경험치는 최종 처치 때 한 번에 (땅을 기는 늑대)
+    cultlead: {
+      hit: 0.9, ccMul: 0.5, keep: [4, 6],                                                          // 밀림 면역, 기절·빙결 절반, 4~6칸 거리 유지 (떠서 이동)
+      shade: { near: 3, stay: 3, fade: 0.5, gap: 0.4, appear: 0.3, dist: [6, 8], cd: 8 },           // 달그림자 이동: 3칸 안에 3초 → 0.5초 사라짐 → 0.4초 뒤 6~8칸 떨어진 곳에 나타남
+      call: { every: 12, n: 2, max: 3 },                                                           // 광신도: 0마리면 12초마다 가장자리에서 2마리 (동시 최대 3)
+      swing: { trig: 2.5, cd: 3, wind: 0.6, r: 2.8, arc: 140, mult: 1.2, kb: 1.5, rec: 0.4 },      // 지팡이 쳐내기
+      chain: { first: 3, cd: 7, wind: 0.5, n: 3, n2: 5, gap: 0.3, r: 1.0, delay: 0.8, mult: 0.9, bind: 0.6 },   // 사슬 주술: 원 3개(2페이즈 5개) 0.3초 간격 → 0.8초 뒤 사슬 (공용 묶임 규칙)
+      brand: { first: 5, cd: 10, cast: 0.6, dur: 3, r: 1.8, mult: 1.5 },                          // 달빛 낙인: 3초 뒤 그 자리 폭발 (근처 광신도도 맞음)
+      drain: { first: 10, cd: 18, dur: 3, goMax: 2.5, goSpd: 2.2, breakPct: 0.06, stagger: 2, staggerMul: 1.3, heal: 0.08, atk: 0.2, atkDur: 10 },   // 힘 흡수: 제단 앞으로 → 3초, 그 사이 최대 HP 6% 깎으면 끊김(휘청 2초, 피해 ×1.3), 못 끊으면 HP 8% + 10초 공격력 +20%
+      phase2: { at: 0.5, inv: 2, drainDur: 1.5, cdMul: 0.8, windMul: 1 },                          // HP 50%: 무적 2초 → 강제 흡수 1.5초(못 끊음), 쿨 ×0.8
+      moon: { fill: 25, full: 5, atk: 0.3, spd: 0.2 },                                             // 보름달 게이지: 25초에 가득 → 만월 5초 교주·광신도 공격력 +30%·이속 +20%
+      pillar: { first: 6, cd: 12, n: 3, r: 0.9, spacing: 2.2, lead: 1.0, dur: 6, tick: 0.5, mult: 0.25, cultHeal: 0.05 },   // 달빛 기둥 3개: 경로 1초 미리 보이고 6초에 걸쳐 가로지름, 0.5초마다 ATK 25%, 광신도 초당 5% 회복
+      sermon: { first: 4, cd: 9, cast: 0.8, rings: 3, gap: 0.6, speed: 5, maxR: 7, w: 0.5, mult: 0.8 },   // 피의 설교: 붉은 고리 3개
+      suicide: { kneel: 1.0, stab: 1.0, fall: 0.4, flow: 1.2, chainGap: 0.25, dark: 1.0, corpse: 4 },   // 자결 연출 (약 6초)
+    },
+  },
+  wolf_crawler_boss: {
+    name: '땅을 기는 늑대', icon: '무', color: '#2a1a14', size: 3.2, boss: true,
+    hp: 3600, atk: 25, def: 28, spd: 2.6, atkSpd: 1, range: 3.5, windup: 0.6, exp: 3000, attackType: 'melee',
+    crawler: {
+      hit: 0.9, ccMul: 1 / 3, turn: 120, bodyR: 1.4, step: 0.5, intro: 1.4, spawnOff: 1.6,           // 밀림 면역, 기절·빙결 1/3, 초당 120° 회전, 기어가는 박자 0.5초
+      slash: { trig: 3.5, cd: 2.5, wind: 0.6, r: 3.6, arc: 150, mult: 1.2, gap: 0.3, mult2: 1.4, rec: 0.4 },   // 신칼 베기 2연타 (40% 팔이 떨어지면 2타 없음)
+      bite: { cd: 5, wind: 0.5, dashWind: 0.25, len: 4.5, w: 1.2, mult: 1.6, bleed: 3, tick: 0.5, bleedPct: 0.1, rec: 0.45 },   // 물어뜯기: 직선 + 출혈 3초(0.5초마다 ATK 10%)
+      bell: { first: 4, cd: 9, wind: 0.6, rings: 3, rings2: 2, gap: 0.5, speed: 6, maxR: 8, w: 0.5, mult: 0.6, stun: 0.5 },   // 방울 울림: 소리 고리 3개(80%에 2개), 맞으면 0.5초 경직
+      throw: { cd: 8, wind: 0.5, n: 5, n2: 8, armCut: 2, arc: 60, speed: 8, home: 40, range: 9, hitR: 0.45, mult: 0.5, stick: 5, stack: 3, bind: 1, trap: 3 },   // 부적: 3장 쌓이면 1초 묶임, 2페이즈 8장 + 바닥 함정 3초, 60%에 -2장
+      dash: { cd: 10, prefer: 5, hops: 3, len: 3, dur: 0.25, pause: 0.15, zig: 35, mult: 1.0 },     // 기어 돌진: 지그재그 3번 → 바로 물어뜯기
+      resist: { marks: [0.75, 0.5, 0.25], every: 20, dur: 2.5, dur2: 3.5, vuln: 1.5 },               // 무당의 저항: 받는 피해 ×1.5 (20%에 3.5초)
+      arms: { marks: [0.8, 0.6, 0.4, 0.2] },                                                         // 팔이 떨어져 나감 → 80% 방울 3→2 · 60% 부적 -2 · 40% 베기 2타 없음 · 20% 저항 3.5초
+      phase2: { at: 0.5, inv: 2.2, cdMul: 0.8, spdMul: 1.2, gutR: 6 },                              // 미친 굿판: 무적 2.2초(포효), 쿨 ×0.8 · 이동 ×1.2, 가운데 굿판 원 r 6
+      frenzy: { cd: 10, dur: 2, r: 3.2, tick: 0.4, mult: 0.35, slamWind: 0.4, slamR: 4, slamArc: 180, slamMult: 1.8 },   // 미친 굿: 2초 주변 지속 피해 → 앞 r 4 내려찍기
+      gaze: { cd: 9, wind: 1.0, lines: [4, 6], spread: 50, len: 7, w: 0.6, mult: 1.1 },            // 붉은 눈 응시: 선 4~6개 → 핏빛 가시
+      rite: { at: 0.3, every: 25, goMax: 3, goSpd: 1.6, hold: 4, safe: 3, safeR: 1.2, apart: 3, reach: 6, mult: 2.5, cap: 0.45, breath: 1.5, breathMul: 1.3 },   // 마지막 굿: 안전한 원 3개 밖 ATK 250%(최대 HP 45% 상한) → 숨 고르기 1.5초(피해 ×1.3)
+    },
+  },
   // 20층 최종 보스: 고블린 킹 — 왕좌에 앉아 움직이지 않음. 마법·부하로 싸움 (ai.js updateKing)
   goblin_king: {
     name: '고블린 킹', icon: '왕', color: '#c9a23a', size: 2.2, boss: true, fixed: true,
@@ -702,7 +740,7 @@ const FLOORS = [
   { n: 57, spawns: [['wolf_statue', 1], ['wolf_eyepriest', 1], ['wolf_twinhead', 1], ['wolf_cultist', 2], ['wolf_cocoon', 2]] },
   { n: 58, spawns: [['wolf_statue', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_splitjaw', 2], ['wolf_cocoon', 1]] },
   { n: 59, spawns: [['wolf_statue', 1], ['wolf_eyepriest', 1], ['wolf_tentacler', 1], ['wolf_splitjaw', 2], ['wolf_twinhead', 1], ['wolf_cultist', 1]] },
-  { n: 60, boss: true, spawns: [['wolf_tangled_boss', 1], ['wolf_cultist', 2]] },   // 임시: 60층 보스 교주가 생기면 교체 — 지금은 55층 보스 엉겨 붙은 짐승
+  { n: 60, boss: true, spawns: [['wolf_cult_leader_boss', 1], ['wolf_cultist', 2]] },   // 60층 달의 제단: 교주 → 자결 → 땅을 기는 늑대(연출에서 생성) → 박수무당 개 구출
 ];
 
 // 타이틀에 보이는 직업 (전사 먼저 완성 중 — 나머지 직업은 코드만 유지)
@@ -1195,6 +1233,8 @@ const TALK_FACE = {
   lizard_hero:          { crop: [54, 15, 132, 120] },
   snake_dancer:         { src: 'assets/units/snake_dancer/portrait.png', name: '뱀 무희', pixel: true },
   snake_bound:          { src: 'assets/units/snake_dancer/portrait_bound.png', name: '뱀 무희', pixel: true },   // 사슬에 묶여 있을 때
+  dog_shaman:           { src: 'assets/units/dog_shaman/portrait.png', name: '박수무당 개', pixel: true },
+  dog_bound:            { src: 'assets/units/dog_shaman/portrait_bound.png', name: '박수무당 개', pixel: true },   // 구출 직후 (사슬)
 };
 const BOSS_TALKS = {
   5: [
@@ -1257,6 +1297,20 @@ const RESCUE = {
   r: 3.6,                                     // 바닥 마법진 반지름
   freeDur: 1.8,                               // 해방(사슬 끊기) 시트 길이
 };
+const MOON_ALTAR = {                          // 60층 달의 제단 무대 (cultlead.js)
+  altar: [3.0, 3.0],                          // 제단 자리 (화면 위쪽 가운데, 계단 (1.5,1.5) 앞)
+  pillarR: 1.35, front: 1.5, circleR: 2.1, slabR: 1.5,   // 제단 기둥 4개 거리, 교주가 흡수하러 서는 자리(제단에서 +x·+y), 핏빛 마법진·돌판 반지름
+  dogH: 96,                                   // 묶인 무당 개(bound.png) 화면 높이
+  chainEnds: [[0, 107], [0, 200], [255, 107], [255, 200]],   // bound.png(256×248) 사슬 끝 → 제단 기둥으로 이어 그림
+  cardDur: 1.8,                               // 이름 카드
+  melt: { fall: 0.6, dur: 2, hand: 0.8 },     // 구출: death 0 0.6초 → 2초 녹음 → 빌던 손 0.8초
+};
+const MOON_TALK_OUT = [                       // 구출 대화 (임시 대사 — 사용자가 나중에 바꿈)
+  ['dog_bound', '…방울 소리가… 멈췄군요.'],
+  ['dog_bound', '굿을 멈출 수가 없었습니다. 제 손이 제 것이 아니었어요.'],
+  ['dog_shaman', '늑대들을 원망하진 마십시오. 저들도 누군가의 주술에 홀린 겁니다.'],
+  ['dog_shaman', '주술을 내려 준 자는… 더 위에 있습니다.'],
+];
 const RESCUE_TALK_IN = [
   ['snake_bound', '…누구야? 거기 누구 있어?'],
   ['me', '구하러 왔소. 조금만 버티시오.'],

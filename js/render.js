@@ -101,6 +101,8 @@ const Render = {
     drawArenaTop(ctx);                                            // 고블린 돌격대·영혼 사슬·관통 화살
     drawEclipse(ctx);                                             // 용사 2페이즈: 일식 (화면 어둡게 + 검은 태양)
     drawHeroTop(ctx);                                             // 40층 용사: 검 궤적·빛기둥·검은 폭발·섬광
+    drawCultLeadTop(ctx);
+    drawCrawlerTop(ctx);
     drawWolfTop(ctx);
     drawBloodpTop(ctx);
     drawCocoonTop(ctx);
@@ -112,6 +114,7 @@ const Render = {
     drawEyeTop(ctx);                                              // 눈알 사제: 떠다니는 눈알·빛 줄기·버프 오라·포자·붉은 시야
     drawTentTop(ctx);                                             // 살점 사슬꾼: 긴 촉수·묶임 고리·끌림 잔상                                             // 쌍두 변이체: 베기 궤적·이빨 자국·포효 음파
     drawArmsTop(ctx);
+    MoonAltar.drawTop(ctx);
     drawStrikeTop(ctx);                                           // 강격: 가득 참 맥박·섬광·맥박 빛 줄기 (strike.js)                                             // 무구: 떠도는 무기·잔상·섬광 (arms.js)                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
     drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)
     for (const t of G.texts) this.drawText(t);
@@ -218,6 +221,8 @@ const Render = {
     for (const e of G.enemies) if (e.data.boss && !e.dead && !e.submerged && !e.hidden && !e.data.totem) drawBossAura(ctx, e);   // 보스 발밑 기운
     drawArenaGround(ctx);                                         // 보스 전장 기믹 예고
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
+    MoonAltar.drawGround(ctx);
+    drawCrawlerGround(ctx);
     drawWolfGround(ctx);
     drawBloodpGround(ctx);
     drawSplitjawGround(ctx);
@@ -230,7 +235,7 @@ const Render = {
     drawArmsGround(ctx);
     drawStrikeGround(ctx);                                        // 강격: 게이지 반원·충격 고리·진동·금·쐐기                                          // 무구: 방패 방어 원                                          // 41~44층 번제 원·괴생명체 예고                                          // 45층 늑대인간 광전사: 예고·용암 균열
     for (const e of G.enemies) {
-      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore || e.data.bloodp || e.data.splitjaw || e.data.statue || e.data.tangled) continue;   // 늑대인간 광전사 예고는 wolf.js
+      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore || e.data.bloodp || e.data.splitjaw || e.data.statue || e.data.tangled || e.data.cultlead || e.data.crawler) continue;   // 늑대인간 광전사 예고는 wolf.js
       const k = 1 - e.windupT / e.windupMax;
       if (e.data.kingAI) {                                       // 고블린 킹: 위엄만 바닥 원 (낙인·호령은 지팡이 드는 동작으로 예고)
         if (e.curAtk === 'majesty') {

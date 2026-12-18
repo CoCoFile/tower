@@ -665,3 +665,11 @@ body.touch .arm-ic { width: 30px; height: 30px; }
 /* 살점 사슬꾼 묶임: 폰에서 회피 칸이 반짝여 "누르면 풀림" */
 body.touch #slot-dodge.unbind { animation: unbindFlash 0.2s infinite alternate; }
 @keyframes unbindFlash { from { box-shadow: 0 0 4px #ff6a7a; border-color: #ff6a7a; } to { box-shadow: 0 0 14px #ffd0d8; border-color: #ffffff; } }
+
+/* 60층 땅을 기는 늑대: 보스 바가 위에서 내려옴 + 저항 지점 눈금 (2026-12-19) */
+#boss-bar .bar.boss { position: relative; }
+#boss-bar .btick { display: none; position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: #fff4d0; box-shadow: 0 0 3px #000; }
+#boss-bar.crawler .btick { display: block; }
+#boss-bar.crawler { animation: bbDrop 0.7s ease-out; }
+#boss-bar.crawler #boss-name { color: #ff9a8a; font-weight: bold; }
+@keyframes bbDrop { from { transform: translateY(-46px); opacity: 0; } to { transform: none; opacity: 1; } }

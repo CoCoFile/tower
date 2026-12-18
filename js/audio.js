@@ -70,6 +70,23 @@ const SFX = {
     // 베기 휘두름: 짧은 바람 소리
     swing: (b, t) => { _noise(b, t, { dur: 0.12, vol: 0.10, f: 2600, f2: 900, q: 1.2 }); },
     // 적중: 퍽 (저음 쿵 + 짧은 타격 노이즈)
+    bell: (b, t, k) => {                                // 깨진 방울 (땅을 기는 늑대)
+      _tone(b, t, { type: 'triangle', f: 1760, f2: 1640, dur: 0.35, vol: 0.09 * k });
+      _tone(b, t, { type: 'square', f: 2350, f2: 2200, dur: 0.18, vol: 0.03 * k });
+      _noise(b, t, { dur: 0.05, vol: 0.06 * k, f: 5000, q: 3 });
+    },
+    paper: (b, t, k) => {                               // 종이 펄럭 (부적)
+      _noise(b, t, { dur: 0.12, vol: 0.12 * k, f: 2600, q: 0.8 });
+      _noise(b, t + 0.07, { dur: 0.08, vol: 0.08 * k, f: 3400, q: 0.8 });
+    },
+    scrape: (b, t, k) => {                              // 쇠 긁힘 (신칼)
+      _noise(b, t, { dur: 0.22, vol: 0.12 * k, f: 3800, f2: 1800, q: 6 });
+      _tone(b, t, { type: 'sawtooth', f: 900, f2: 600, dur: 0.18, vol: 0.03 * k });
+    },
+    whine: (b, t, k) => {                               // 낮게 우는 개 소리 (무당의 저항)
+      _tone(b, t, { type: 'triangle', f: 520, f2: 380, dur: 0.6, vol: 0.07 * k, att: 0.1 });
+      _tone(b, t + 0.4, { type: 'triangle', f: 440, f2: 300, dur: 0.7, vol: 0.05 * k, att: 0.1 });
+    },
     inhale: (b, t, k) => {                              // 숨 들이쉼: 엉겨 붙은 짐승 돌진 예고
       _noise(b, t, { dur: 0.7, vol: 0.14 * k, f: 500, f2: 1600, q: 1.2, att: 0.4 });
     },
@@ -245,6 +262,14 @@ const SONGS = {
   wolfboss: { bpm: 96, lead: 'sawtooth', leadVol: 0.03, oct: -1, bassType: 'sawtooth', drums: 'doom', pad: 0.018, choir: true, sub: true, power: true, bell: true, echo: 0.3,
     chords: ['B1 F#2 B2', 'C2 G2 C3', 'B1 F#2 B2', 'F1 C2 F2', 'G1 D2 G2', 'C2 G2 C3', 'A1 E2 A2', 'B1 F#2 B2'],
     mel: 'B4 - - D5 F5 - - - | E5 - D5 - C5 - - - | B4 - - D5 F5 - B5 - | A5 - - - F5 - - . | G5 - - - F5 - E5 - | D5 - - - C5 - - - | E5 - - - D5 - C5 - | B4 - - - - - - .' },
+  // 60층 달의 제단 교주전: 같은 로크리안을 더 느리고 낮게 (84bpm, 종소리 많이)
+  moonlead: { bpm: 84, lead: 'triangle', leadVol: 0.04, oct: -1, bassType: 'sawtooth', drums: 'doom', pad: 0.022, choir: true, sub: true, power: true, bell: true, echo: 0.4,
+    chords: ['B1 F#2 B2', 'C2 G2 C3', 'B1 F#2 B2', 'F1 C2 F2', 'G1 D2 G2', 'C2 G2 C3', 'A1 E2 A2', 'B1 F#2 B2'],
+    mel: 'B4 - - - . . C5 - | B4 - - - F4 - - . | . . D5 - C5 - B4 - | G4 - - - . . . . | F5 - - - E5 - - . | D5 - - - . . C5 - | B4 - - - F4 - - . | B4 - - - - - - .' },
+  // 60층 땅을 기는 늑대: 가장 무겁게 (104bpm, 두 옥타브 아래 베이스)
+  crawler: { bpm: 104, lead: 'sawtooth', leadVol: 0.034, oct: -1, bassType: 'sawtooth', drums: 'doom', pad: 0.02, choir: true, sub: true, power: true, bell: true, echo: 0.25,
+    chords: ['B1 F#2 B2', 'B1 F#2 B2', 'C2 G2 C3', 'B1 F#2 B2', 'F1 C2 F2', 'F1 C2 F2', 'G1 D2 G2', 'B1 F#2 B2'],
+    mel: 'B4 - B4 - D5 - F5 - | F5 - - - E5 - - . | C5 - C5 - E5 - G5 - | F5 - - - B4 - - . | F5 - - - E5 - D5 - | C5 - - - B4 - - . | D5 - - - E5 - F5 - | B4 - - - - - - .' },
   // 타이틀: 초원 곡을 느리고 조용하게
   title: { bpm: 90, lead: 'triangle', leadVol: 0.05, bassType: 'triangle', drums: 'none', pad: 0.02, echo: 0.25,
     chords: ['C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3', 'C3 E3 G3', 'A2 C3 E3', 'F2 A2 C3', 'G2 B2 D3'],

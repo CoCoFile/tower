@@ -474,7 +474,8 @@ const HUD = {
     if (boss) {
       const nb = G.enemies.filter(e => e.data.boss && !e.dead).length;
       const bz = !!boss.berserk, txt = boss.data.name + (nb > 1 ? ` 외 보스 ${nb - 1}` : ''), nm = $('boss-name');
-      $('boss-bar').classList.toggle('berserk', bz);          // 용사 광폭화: 보라색 불타는 막대 + 피가 떨어지는 이름
+      $('boss-bar').classList.toggle('berserk', bz);
+      $('boss-bar').classList.toggle('crawler', !!boss.data.crawler);   // 땅을 기는 늑대: 위에서 내려오는 바 + 75·50·25% 눈금(저항 지점)          // 용사 광폭화: 보라색 불타는 막대 + 피가 떨어지는 이름
       BossFlame.step(bz);
       if (nm.dataset.t !== txt + bz) {
         nm.dataset.t = txt + bz;

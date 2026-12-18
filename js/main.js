@@ -37,7 +37,7 @@ const Game = {
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
-    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0, G.player.bindBy = null, G.player.bindLockT = 0, G.player.tentBy = null, G.player.tentHoldUntil = 0, G.player.pullSafeUntil = 0); G.horrorBindAt = 0; G.horrorTok = []; G.horrorSlotAt = 0; G.horrorFrontA = null; G.horrorLastP = null; G.horrorRoleN = 0; G.armsFx = []; G.strikeFx = []; G.twinFx = []; G.tentFx = []; G.eyeFx = []; G.player && (G.player.redVisionUntil = 0); G.bindBusy = null; G.bindNextAt = 0; G.bpMarks = []; G.bpPools = []; G.bpFx = []; G.bpDim = 0; G.sj = null; G.sjFx = []; G.stFx = []; G.statueWeakShown = false; G.tgFx = []; G.tgWeakShown = false; G.hitFrom = null; G.player && (G.player.bpSlow = false);
+    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0, G.player.bindBy = null, G.player.bindLockT = 0, G.player.tentBy = null, G.player.tentHoldUntil = 0, G.player.pullSafeUntil = 0); G.horrorBindAt = 0; G.horrorTok = []; G.horrorSlotAt = 0; G.horrorFrontA = null; G.horrorLastP = null; G.horrorRoleN = 0; G.armsFx = []; G.strikeFx = []; G.twinFx = []; G.tentFx = []; G.eyeFx = []; G.player && (G.player.redVisionUntil = 0); G.bindBusy = null; G.bindNextAt = 0; G.bpMarks = []; G.bpPools = []; G.bpFx = []; G.bpDim = 0; G.sj = null; G.sjFx = []; G.stFx = []; G.statueWeakShown = false; G.tgFx = []; G.tgWeakShown = false; G.altar = null; G.player && (G.player.clBrand = null, G.player.crBleed = null, G.player.crTalis = []); G.hitFrom = null; G.player && (G.player.bpSlow = false);
     G.stairs = null; G.shopDone = false; G.rescue = null; G.sheds = []; G.inkPuffs = [];
     const p = G.player;
     p.lastUsed = false; Ach.watch();
@@ -77,17 +77,19 @@ const Game = {
         G.enemies.push(e);
       }
     }
+    if (G.map.layout === 'moonaltar') MoonAltar.setup();   // 60층 달의 제단
     cocoonPlace(p);                                    // 살점 고치: 플레이어에서 4칸 이상, 서로 3칸 이상 떨어진 자리
     Render.floorCache = null;
     if (G.run) { G.run.floorT0 = G.time; G.run.floorHurt = false; }
     G.state = 'play';
-    BGM.play(n === 40 && !G.rescue ? 'hero' : n === 45 || n === 50 || n === 55 || n === 60 ? 'wolfboss' : f.boss ? 'boss' : FLOOR_THEME(n));   // 45층 신전 광전사전: 음산한 보스 곡   // 40층 용사전 전용 곡 (광폭화 rage · 2페이즈 eclipse는 hero.js)
+    BGM.play(n === 40 && !G.rescue ? 'hero' : n === 60 ? 'moonlead' : n === 45 || n === 50 || n === 55 ? 'wolfboss' : f.boss ? 'boss' : FLOOR_THEME(n));   // 45층 신전 광전사전: 음산한 보스 곡   // 40층 용사전 전용 곡 (광폭화 rage · 2페이즈 eclipse는 hero.js)
     HUD.banner(`${n}F`, f.boss ? `보스 — ${f.spawns.filter(s => ENEMIES[s[0]].boss).map(s => ENEMIES[s[0]].name + (s[1] > 1 ? ' ×' + s[1] : '')).join(' + ')}` : G.map.name);
     if (f.boss && !quiet) Talk.maybe(n);                         // 보스 층 처음이면 대사
   },
 
   onFloorCleared() {
-    if (G.rescue) { Rescue.onCleared(); return; }      // 봉인된 방: 계단 없음
+    if (G.rescue) { Rescue.onCleared(); return; }
+    if (G.altar && (G.altar.rescuing || G.altar.phase === 'suicide')) return;   // 60층: 구출 연출 중엔 계단 없음 (끝에 바로 승리)      // 봉인된 방: 계단 없음
     if (shamanStory()) return;                       // 샤먼 첫 처치: 그 판은 여기서 끝
     const r = G.run;
     if (r && r.floorT0 != null) {                     // 정산 보너스: 빠른 클리어·무피격 층
@@ -237,7 +239,8 @@ const Game = {
         else { if (p.moveTarget && G.mode !== 'manual') p.moveTarget = null; autoControl(p, dt); }
       }
       for (const e of G.enemies) updateEnemy(e, dt);
-      updateTangledWorld(dt);                          // 엉겨 붙은 짐승: 떨어져 나간 늑대 재흡수
+      updateTangledWorld(dt);
+      MoonAltar.update(dt); updateCrawlerWorld(dt);   // 60층 달의 제단                          // 엉겨 붙은 짐승: 떨어져 나간 늑대 재흡수
       updateProjectiles(dt);
       updatePoison(dt);
       updateCaveFall(dt);                              // 동굴: 떨어지는 종유석

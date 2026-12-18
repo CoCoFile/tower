@@ -30,7 +30,12 @@ const SPRITE_FILES = {
   wolf_cocoon: 'assets/units/wolf_cocoon/base.png',
   wolf_splitjaw: 'assets/units/wolf_splitjaw/base.png',
   wolf_statue: 'assets/units/wolf_statue/base.png',
-  wolf_tangled_boss: 'assets/units/wolf_tangled_boss/base.png',   // walk 첫 컷 (멈춤 자세)   // walk 첫 컷 (멈춤 자세)   // run 첫 컷 (멈춤 자세)
+  wolf_tangled_boss: 'assets/units/wolf_tangled_boss/base.png',
+  wolf_cult_leader_boss: 'assets/units/wolf_cult_leader_boss/base.png',   // idle 컷 (바닥선 아래를 잘라 발이 아래끝)
+  wolf_crawler_boss: 'assets/units/wolf_crawler_boss/base.png',           // idle 컷
+  dog_shaman: 'assets/units/dog_shaman/base.png',                         // SD 무당 개 (구출 뒤 일어선 모습)
+  dog_shaman_bound: 'assets/units/dog_shaman/bound.png',                  // 사슬에 묶여 무릎 꿇음 (제단)
+  dog_shaman_bound_free: 'assets/units/dog_shaman/bound_free.png',        // 구출 직후 쓰러짐 (몸 밖 사슬을 지움)   // walk 첫 컷 (멈춤 자세)   // walk 첫 컷 (멈춤 자세)   // run 첫 컷 (멈춤 자세)
   snake_dancer: 'assets/units/snake_dancer/base.png',
   snake_shed: 'assets/units/snake_dancer/shed.png',
   frost_knight: 'assets/units/frost_knight/base.png',   // 서리 기사 (망자의 서리 왕관, 원본 art/units/서리기사/, 처리 /tmp/fk_proc.py: 초록 빼고 몸 키 230px)
@@ -185,6 +190,26 @@ const SPRITE_ANIMS = {
     idle2: { file: 'assets/units/wolf_tangled_boss/idle2.png', frames: 1, pad: 0 },    // 2페이즈 멈춤 자세 (원본 phase2.png, 바닥선 아래를 잘라 발이 아래끝)
     death: { file: 'assets/units/wolf_tangled_boss/death.png', frames: 3, dur: 0.9, pad: 25 },   // 0 무너짐 · 1 주저앉음 · 2 시체 더미 (끝 프레임 유지)
   },
+  wolf_cult_leader_boss: {   // 60층 교주 (원본 art/units/교주_boss/ 칸 640×640 바닥선 600 → tools/moonaltar_sheets.py ×0.5, 칸 320, pad 20, 160색). 걷기 시트 없음: 떠서 이동(코드)
+    swing: { file: 'assets/units/wolf_cult_leader_boss/swing.png', frames: 2, pad: 20 },     // 0 예고 · 1 휘두름
+    chain: { file: 'assets/units/wolf_cult_leader_boss/chain.png', frames: 2, pad: 20 },     // 0 지팡이 치켜듦 · 1 땅 찍기
+    cast: { file: 'assets/units/wolf_cult_leader_boss/cast.png', frames: 1, pad: 20 },       // 설교 (낙인·피의 설교)
+    drain: { file: 'assets/units/wolf_cult_leader_boss/drain.png', frames: 1, pad: 20 },     // 힘 흡수 (사슬 끝 x≈14, y≈177 → 무당 개까지 코드로)
+    stagger: { file: 'assets/units/wolf_cult_leader_boss/stagger.png', frames: 1, pad: 20 },
+    vanish: { file: 'assets/units/wolf_cult_leader_boss/vanish.png', frames: 1, pad: 20 },
+    death: { file: 'assets/units/wolf_cult_leader_boss/death.png', frames: 4, dur: 0.4, pad: 20 },   // 0 무릎 · 1 가슴 찌르기 · 2 쓰러짐 · 3 시체
+  },
+  wolf_crawler_boss: {   // 60층 땅을 기는 늑대 (원본 art/units/박수무당 개/ 칸 800×512 바닥선 480 → ×0.6, 칸 480×307, pad 19, 192색). 걷기 시트 없음: idle을 코드로 꿈틀
+    slash: { file: 'assets/units/wolf_crawler_boss/slash.png', frames: 2, pad: 19 },
+    bite: { file: 'assets/units/wolf_crawler_boss/bite.png', frames: 2, pad: 19 },
+    bell: { file: 'assets/units/wolf_crawler_boss/bell.png', frames: 1, pad: 19 },     // 이 컷만 팔 1개 → 바뀌는 순간 붉은 번쩍으로 가림
+    throw: { file: 'assets/units/wolf_crawler_boss/throw.png', frames: 1, pad: 19 },
+    resist: { file: 'assets/units/wolf_crawler_boss/resist.png', frames: 1, pad: 19 },
+    dash: { file: 'assets/units/wolf_crawler_boss/dash.png', frames: 1, pad: 19 },
+    roar: { file: 'assets/units/wolf_crawler_boss/roar.png', frames: 1, pad: 19 },
+    frenzy: { file: 'assets/units/wolf_crawler_boss/frenzy.png', frames: 1, pad: 19 },
+    death: { file: 'assets/units/wolf_crawler_boss/death.png', frames: 2, dur: 0.6, pad: 19 },   // 0 무너짐 · 1 쓰러진 몸(빌던 손) — 녹는 연출은 rescue.js DogRescue.drawMelt
+  },
   lizard_hunter: {   // 36층~ 일반 몹 (원본 art/units/lizard_hunter/ 6장 시트, 처리 /home/claude/hero/proc.py)
     walk: { file: 'assets/units/lizard_hunter/walk.png', frames: 6, fps: 9, pad: 6 },
     attack: { file: 'assets/units/lizard_hunter/attack.png', frames: 6, windup: 3, dur: 0.4, pad: 6 },
@@ -267,7 +292,7 @@ const SPRITE_SHIFT = { goblin_shaman: 0.09, lizard_druid_boss: 0.136, lizard_her
 
 const SPRITE_H = {
   warrior: 96, archer: 72, snake_dancer: 104, mage: 72, rogue: 72,
-  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, wolf_twinhead: 140, wolf_tentacler: 130, wolf_eyepriest: 135, wolf_blood_priestess: 230, wolf_cocoon: 82, wolf_splitjaw: 88, wolf_statue: 197, wolf_tangled_boss: 207, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
+  goblin: 48, goblin_archer: 48, lizard_spear: 64, lizard_dart: 64, lizard_assassin_boss: 135, lizard_assassin: 66, lizard_hunter_boss: 175, lizard_druid: 66, lizard_druid_boss: 147, lizard_hunter: 66, lizard_hero: 197, wolf_berserker_boss: 205, wolf_cultist: 62, wolf_horror: 150, wolf_twinhead: 140, wolf_tentacler: 130, wolf_eyepriest: 135, wolf_blood_priestess: 230, wolf_cocoon: 82, wolf_splitjaw: 88, wolf_statue: 197, wolf_tangled_boss: 207, wolf_cult_leader_boss: 268, wolf_crawler_boss: 265, frost_knight: 112, goblin_shaman: 160, heal_totem: 125, hobgoblin: 185, goblin_king: 190, royal_guard: 54, hob_guard: 165, royal_shaman: 92,
 };
 
 const SPRITES = {};

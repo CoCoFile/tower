@@ -16,14 +16,14 @@ const GRASS_LAYOUT = { 1: 'meadow', 2: 'grove', 3: 'rocky', 4: 'stream', 5: 'bos
                        26: 'shadowmarsh', 27: 'mistreeds', 28: 'drowned', 29: 'deepmire', 30: 'hunterlair',
                        31: 'mossgarden', 32: 'fernbog', 33: 'rootwood', 34: 'glowmire', 35: 'grovelair',
                        36: 'oldtemple', 37: 'bonemarsh', 38: 'fogfen', 39: 'warpath', 40: 'herolair',
-                       41: 'nave', 42: 'crypt', 43: 'altarhall', 44: 'sanctum', 45: 'wolflair', 46: 'nave', 47: 'crypt', 48: 'altarhall', 49: 'sanctum', 50: 'bloodlair', 51: 'nave', 52: 'crypt', 53: 'altarhall', 54: 'sanctum', 55: 'tanglelair', 56: 'nave', 57: 'crypt', 58: 'altarhall', 59: 'sanctum', 60: 'tanglelair' };   // 55: 엉겨 붙은 짐승 아레나   // 41~44 늑대 교단 신전   // 41~45 늑대 교단의 밤숲   // 36~39 사냥꾼, 40 용사 파티   // 31~35 드루이드   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
+                       41: 'nave', 42: 'crypt', 43: 'altarhall', 44: 'sanctum', 45: 'wolflair', 46: 'nave', 47: 'crypt', 48: 'altarhall', 49: 'sanctum', 50: 'bloodlair', 51: 'nave', 52: 'crypt', 53: 'altarhall', 54: 'sanctum', 55: 'tanglelair', 56: 'nave', 57: 'crypt', 58: 'altarhall', 59: 'sanctum', 60: 'moonaltar' };   // 55: 엉겨 붙은 짐승 아레나   // 41~44 늑대 교단 신전   // 41~45 늑대 교단의 밤숲   // 36~39 사냥꾼, 40 용사 파티   // 31~35 드루이드   // 늪지 정원 (26~ 맵 전체가 늪, 암살자 등장)
 const LAYOUT_NAME = { meadow: '풀밭', grove: '고블린 숲', rocky: '바위 언덕', stream: '시냇가', boss: '고블린 제단',
                       tunnel: '고블린 동굴 — 종유석 통로', mushroom: '버섯 동굴', crystal: '수정 동굴', river: '지하 물길', lair: '홉고블린 족장의 소굴', warcamp: '고블린 전쟁 진영', throne: '고블린 킹의 알현실',
                       marsh: '늪지 정원 — 물가', reeds: '갈대밭', deadwood: '죽은 나무 숲', bog: '깊은 수렁', swamplair: '가라앉은 사당 — 암살자의 늪',
                       shadowmarsh: '그림자 늪', mistreeds: '안개 갈대숲', drowned: '가라앉은 숲', deepmire: '검은 수렁', hunterlair: '사냥꾼의 사냥터',
                       mossgarden: '이끼 정원', fernbog: '고사리 늪', rootwood: '뿌리 숲', glowmire: '반딧불 수렁', grovelair: '달의 성소 — 대드루이드',
                       oldtemple: '낡은 신전 터', bonemarsh: '뼈의 늪', fogfen: '짙은 안개 습지', warpath: '용사의 길', herolair: '용사의 결투장',
-                      nave: '교단 신전 — 기둥 회랑', crypt: '교단 신전 — 뼈의 납골당', altarhall: '교단 신전 — 번제의 제단', sanctum: '교단 신전 — 늑대신의 성소', pinewood: '밤의 침엽수림', pinerocks: '바위 비탈', pinegrove: '빽빽한 전나무숲', cultpath: '교단의 사냥길', wolflair: '사슬의 의식장 — 늑대인간 광전사', bloodlair: '피의 제단 — 피의 대사제', tanglelair: '짐승의 우리 — 엉겨 붙은 짐승' };
+                      nave: '교단 신전 — 기둥 회랑', crypt: '교단 신전 — 뼈의 납골당', altarhall: '교단 신전 — 번제의 제단', sanctum: '교단 신전 — 늑대신의 성소', pinewood: '밤의 침엽수림', pinerocks: '바위 비탈', pinegrove: '빽빽한 전나무숲', cultpath: '교단의 사냥길', wolflair: '사슬의 의식장 — 늑대인간 광전사', bloodlair: '피의 제단 — 피의 대사제', tanglelair: '짐승의 우리 — 엉겨 붙은 짐승', moonaltar: '달의 제단 — 교주' };
 // 장애물 종류: r = 부딪힘 반경(칸)
 const OBST = { tree: { r: 0.42 }, bush: { r: 0.32 }, rock: { r: 0.36 }, bigrock: { r: 0.55 }, stump: { r: 0.3 },
                stalagmite: { r: 0.34 }, crystal: { r: 0.34 }, mushroom: { r: 0.3 }, bones: { r: 0.28 },
@@ -56,10 +56,10 @@ function genFloorMap(n) {
   let seed = 7919 + n * 104729;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const layout = GRASS_LAYOUT[n] || (n > 20 ? ['marsh', 'reeds', 'deadwood', 'bog', 'swamplair'][(n - 21) % 5] : n > 10 ? ['tunnel', 'mushroom', 'crystal', 'river', 'lair'][(n - 11) % 5] : 'meadow');   // 11층~: 동굴 배치 반복
-  const boss = layout === 'boss' || layout === 'lair' || layout === 'warcamp' || layout === 'herolair' || layout === 'swamplair' || layout === 'hunterlair' || layout === 'grovelair' || layout === 'wolflair' || layout === 'bloodlair' || layout === 'tanglelair', theme = FLOOR_THEME(n);
+  const boss = layout === 'boss' || layout === 'lair' || layout === 'warcamp' || layout === 'herolair' || layout === 'swamplair' || layout === 'hunterlair' || layout === 'grovelair' || layout === 'wolflair' || layout === 'bloodlair' || layout === 'tanglelair' || layout === 'moonaltar', theme = FLOOR_THEME(n);
   const spawn = { x: W - 2, y: H - 2 };
   const stairs = { x: 1.5, y: 1.5 };
-  const clearing = boss ? { x: 5, y: 5, r: layout === 'swamplair' ? 1.8 : layout === 'warcamp' || layout === 'herolair' || layout === 'wolflair' || layout === 'bloodlair' ? 3.0 : layout === 'tanglelair' ? 3.4 : 2.6, lake: layout === 'swamplair' } : null;
+  const clearing = boss ? { x: 5, y: 5, r: layout === 'swamplair' ? 1.8 : layout === 'warcamp' || layout === 'herolair' || layout === 'wolflair' || layout === 'bloodlair' ? 3.0 : layout === 'tanglelair' || layout === 'moonaltar' ? 3.4 : 2.6, lake: layout === 'swamplair' } : null;
 
   // 흙길: 층마다 모양이 다름 (PATH_SHAPE). 곡선(2차 베지어) + 살짝 구불구불
   const path = [];
@@ -232,6 +232,10 @@ function genFloorMap(n) {
   else if (layout === 'pinerocks') { scatter('bigrock', 3); scatter('rock', 3); scatter('tree', 4); }
   else if (layout === 'pinegrove') { for (let g = 0; g < 3; g++) { const cx = 2.5 + rnd() * (W - 5), cy = 2.5 + rnd() * (H - 5); cluster('tree', 4, cx, cy, 3.6); } scatter('stump', 2); }
   else if (layout === 'cultpath') { scatter('tree', 5); scatter('bones', 3); scatter('banner', 2); scatter('stake', 3); }
+  else if (layout === 'moonaltar') {                                      // 달의 제단: 넓은 원형 아레나, 가장자리 화로. 제단 기둥 4개는 MoonAltar.setup이 놓음 (계단 근처라 force가 거름)
+    for (const [x, y] of [[W - 0.7, 0.7], [0.7, H - 0.7], [W - 0.7, H - 0.7], [W / 2, 0.6], [0.6, H / 2]]) place('tbrazier', x, y);
+    scatter('candles', 3); scatter('bones', 2);
+  }
   else if (layout === 'tanglelair') {                                     // 짐승의 우리: 돌진이 벽까지 가도록 안쪽은 비움. 장식은 맵 가장자리에만
     for (const [x, y] of [[0.7, 0.7], [W - 0.7, 0.7], [0.7, H - 0.7], [W - 0.7, H - 0.7]]) place('tbrazier', x, y);
     for (let k = 0; k < 6; k++) { const t = 0.2 + k * 0.12; place(k % 2 ? 'bones' : 'candles', t * W, k < 3 ? 0.55 : H - 0.55); }

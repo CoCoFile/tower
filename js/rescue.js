@@ -153,3 +153,73 @@ const Rescue = {
     }
   },
 };
+
+// ============================================================
+// DogRescue — 60층 달의 제단: 땅을 기는 늑대 처치 → 박수무당 개 구출 (2026-12-19, 뱀 구출과 같은 흐름)
+//  처음 한 번만 구출 연출 (Meta.d.story.dog). 그 뒤로는 60층 처치 = 그냥 클리어
+//  흐름: 슬로·번쩍(crawler.js) → death 0 0.6초 → death 1 → 2초 동안 검게 어두워지며 아래부터 녹음(빌던 손이 마지막) → 손이 내려가며 사라짐
+//        → 하얀 빛이 퍼지고 그 자리에 무당 개가 쓰러져 있음(사슬 없는 bound) → 달이 원래 색, 굿판·깃발 사라짐
+//        → 대화(MOON_TALK_OUT) → 일어섬(base) → 배너 '구출' → Game.victory('박수무당 개 구출')
+// ============================================================
+const DogRescue = {
+  avail() { const m = Meta.load(); return !(m.story && m.story.dog); },
+  begin(e) {
+    const A = G.altar; if (!A) return;
+    A.rescue = { t0: G.time, ph: 'melt', x: e.x, y: e.y, first: this.avail() };
+    A.rescuing = A.rescue.first;                          // 처음이면 층 클리어(계단)를 막고 대화 뒤 바로 승리
+  },
+  update(dt) {
+    const A = G.altar, R = A.rescue, T = G.time, M = MOON_ALTAR.melt;
+    const t = T - R.t0;
+    if (R.ph === 'melt' && Math.random() < dt * 40 && t > M.fall) {   // 검은 알갱이가 흩어짐
+      const k = clamp((t - M.fall) / M.dur, 0, 1);
+      spawnParticles(R.x + rand(-1.6, 1.6), R.y + rand(-0.5, 0.5), { n: 1, color: ['#0a0406', '#2a1418'], speed: 0.5, up: 1.4 + k * 2, z: 0.3 + k, grav: -0.4, life: 0.9 });
+    }
+    if (R.ph === 'melt' && t >= M.fall + M.dur + M.hand) {
+      R.ph = 'light'; R.t1 = T;
+      MoonAltar.flash(0.4); SFX.play('heal', 1); SFX.play('magic', 0.8);
+      addEffect({ type: 'ring', x: R.x, y: R.y, max: 0.9, color: 'rgba(255,255,255,0.9)', r: 3 });
+      spawnParticles(R.x, R.y, { n: 40, color: ['#ffffff', '#fff4d0', '#ffd8e0'], speed: 3, up: 4, z: 0.6, life: 1.2 });
+      const o = G.map.obstacles.find(q => q.type === 'altar_dog');
+      A.dog.x = R.x; A.dog.y = R.y; if (o) { o.x = R.x; o.y = R.y; }
+      A.dogHidden = false; A.dogPose = 'bound_free'; A.dogDark = 0;
+      A.phase = 'done'; A.doneT = T; A.edge = 0; A.moonGrow = 0; A.crDeath = null;
+      if (!R.first) { A.rescue = null; return; }        // 이미 구한 적 있음: 그냥 클리어 (계단)
+      G.delayed.push({ t: 1.2, fn: () => { if (G.altar && G.altar.rescue) Talk.play(MOON_TALK_OUT, () => DogRescue.stand()); } });
+    }
+  },
+  stand() {
+    const A = G.altar; if (!A) return;
+    A.dogPose = 'base';                                    // base.png (일어선 모습)
+    spawnParticles(A.dog.x, A.dog.y, { n: 20, color: ['#ffffff', '#ffe9a8'], speed: 2, up: 3, life: 0.8 });
+    SFX.play('levelup', 0.8);
+    HUD.banner('구출', '박수무당 개가 풀려났다');
+    G.delayed.push({ t: 1.6, fn: () => DogRescue.finish() });
+  },
+  finish() {
+    const m = Meta.load(); m.story = m.story || {}; m.story.dog = 1; Meta.save();
+    if (G.run) { G.run.unl = G.run.unl || []; G.run.unl.push({ icon: '🐕', name: '박수무당 개 구출', desc: '빙의된 무당 개를 굿에서 풀어 줌' }); }
+    if (G.altar) { G.altar.rescue = null; G.altar.rescuing = false; }
+    Game.victory('박수무당 개 구출');
+  },
+  // 땅을 기는 늑대가 녹아 사라짐 (crawler.js drawCrawlerTop에서): death 0 → 1, 검게 어두워지며 아래부터 녹음, 빌던 손이 마지막에 내려가며 사라짐
+  drawMelt(ctx) {
+    const A = G.altar, D = A.crDeath, M = MOON_ALTAR.melt; if (!D) return;
+    const kind = 'wolf_crawler_boss', im = SPRITES[kind + '_death'], base = SPRITES[kind], an = SPRITE_ANIMS[kind].death; if (!im || !base) return;
+    const t = G.time - D.t0, f = t < M.fall ? 0 : 1, sw = im.width / an.frames, sh = im.height, sc = (SPRITE_H[kind] || 265) / base.height;
+    const s = ISO.toScreen(D.x, D.y);
+    const mk = clamp((t - M.fall) / M.dur, 0, 1), hk = clamp((t - M.fall - M.dur) / M.hand, 0, 1);
+    if (hk >= 1) return;
+    // 위에서부터 남길 높이: 녹는 동안 아래부터 잘려 나감, 맨 위(빌던 손) 12%만 남았다가 내려가며 사라짐
+    const top = (() => { if (!this._top) { const c = document.createElement('canvas'); c.width = sw; c.height = sh; const x = c.getContext('2d'); x.drawImage(im, sw, 0, sw, sh, 0, 0, sw, sh); const d = x.getImageData(0, 0, sw, sh).data; let y0 = sh; for (let y = 0; y < sh && y0 === sh; y++) for (let xx = 0; xx < sw; xx++) if (d[(y * sw + xx) * 4 + 3] > 0) { y0 = y; break; } this._top = y0; } return this._top; })();
+    const bottom = sh - (an.pad || 0), body = bottom - top;
+    const keep = f === 0 ? sh : top + body * (1 - 0.88 * mk);
+    ctx.save();
+    ctx.translate(s.x, s.y + hk * 40); if (D.face < 0) ctx.scale(-1, 1);
+    ctx.globalAlpha = 1 - hk;
+    ctx.filter = `brightness(${1 - 0.85 * mk})`;
+    ctx.beginPath(); ctx.rect(-sw * sc / 2, -sh * sc + (an.pad || 0) * sc, sw * sc, keep * sc); ctx.clip();
+    ctx.drawImage(im, f * sw, 0, sw, sh, -sw * sc / 2, -sh * sc + (an.pad || 0) * sc, sw * sc, sh * sc);
+    ctx.restore();
+  },
+};

@@ -616,7 +616,8 @@ Object.assign(Render, {
   // 맵 안 장애물 (캐릭터와 깊이 정렬). 플레이어가 나무 뒤에 있으면 나무를 반투명하게
   drawObstacle(o) {
     if (o.throne) { if (o.corpse) this.drawKingCorpse(o); return; }
-    if (o.type === 'rescue_npc') { Rescue.drawNpc(this.ctx, o); return; }   // 봉인된 방: 묶인 뱀 무희
+    if (o.type === 'rescue_npc') { Rescue.drawNpc(this.ctx, o); return; }
+    if (o.type === 'altar_dog') { MoonAltar.drawDog(this.ctx, o); return; }   // 60층 제단의 무당 개   // 봉인된 방: 묶인 뱀 무희
     if (o.type === 'herocorpse') { drawHeroCorpse(this.ctx, o); return; }   // 40층 용사 쓰러진 모습   // 왕좌는 킹 그림에 포함. 쓰러지면 쓰러진 모습이 남음
     const ctx = this.ctx, s = ISO.toScreen(o.x, o.y), sc = o.s, p = G.player, M = G.map;
     const behind = p && !p.dead && (p.x + p.y) < (o.x + o.y) && Math.hypot(p.x - o.x, p.y - o.y) < 2.2;
