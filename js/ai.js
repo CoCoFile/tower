@@ -7,7 +7,7 @@ function findThreat(p) {
   let best = null;
   const bk = b => b.pr !== undefined ? b.pr : b.eta;   // 보스 전장 기믹은 '남은 시간 - 가는 데 걸리는 시간'으로 비교
   for (const e of G.enemies) {
-    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee' || e.stunT > 0 || e.frozenT > 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore || e.data.bloodp || e.data.splitjaw) continue;   // 늑대인간 광전사·괴생명체는 아래 wolfThreat·horrorThreat
+    if (e.dead || e.windupT <= 0 || e.data.attackType !== 'melee' || e.stunT > 0 || e.frozenT > 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore || e.data.bloodp || e.data.splitjaw || e.data.statue) continue;   // 늑대인간 광전사·괴생명체는 아래 wolfThreat·horrorThreat
     if (e.atkFoe && e.atkFoe.team === 'minion' && !e.data.attacks) continue;   // 망자를 노리는 공격은 무시
     if (dist(e, p) <= e.range + 0.6) {
       if (!best || e.windupT < bk(best)) best = { kind: 'melee', src: e, eta: e.windupT };
@@ -32,8 +32,8 @@ function findThreat(p) {
     if (!best || eta < bk(best)) best = { kind: 'aoe', src: h, eta };
   }
   for (const e of G.enemies) {                         // 늑대인간 광전사: 부채꼴·직선·띠 = 근접처럼, 착지 원·사슬 회전 = 걸어서 빠짐
-    if (!e.data.wolf && !e.data.horror && !e.data.twin && !e.data.tentacler && !e.data.eyepriest && !e.data.bloodp && !e.data.splitjaw) continue;
-    const th = e.data.splitjaw ? sjThreat(e, p) : e.data.bloodp ? bloodpThreat(e, p) : e.data.wolf ? wolfThreat(e, p) : e.data.twin ? twinThreat(e, p) : e.data.tentacler ? tentThreat(e, p) : e.data.eyepriest ? eyeThreat(e, p) : horrorThreat(e, p);
+    if (!e.data.wolf && !e.data.horror && !e.data.twin && !e.data.tentacler && !e.data.eyepriest && !e.data.bloodp && !e.data.splitjaw && !e.data.statue) continue;
+    const th = e.data.statue ? statueThreat(e, p) : e.data.splitjaw ? sjThreat(e, p) : e.data.bloodp ? bloodpThreat(e, p) : e.data.wolf ? wolfThreat(e, p) : e.data.twin ? twinThreat(e, p) : e.data.tentacler ? tentThreat(e, p) : e.data.eyepriest ? eyeThreat(e, p) : horrorThreat(e, p);
     if (th && (!best || th.eta < bk(best))) best = th;
   }
   for (const e of G.enemies) {                         // 대드루이드 달빛 폭발 (근접처럼 막기·구르기)
@@ -270,7 +270,8 @@ function cancelWindup(e) {
   if (e.data && e.data.hero && (e.act || e.guardT > 0)) { e.act = null; e.anim = null; e.guardT = 0; }   // 용사: 기절·빙결이면 하던 기술 끊김
   if (e.data && e.data.wolf) wolfCancel(e);
   if (e.data && e.data.bloodp) bpCancel(e);
-  if (e.data && e.data.splitjaw) sjCancel(e);          // 갈라진 늑대: 덮치기·물기 끊김            // 피의 대사제: 하던 기술 끊김 (전환은 안 끊김, 흡수면 낙인 풀림)
+  if (e.data && e.data.splitjaw) sjCancel(e);
+  if (e.data && e.data.statue) statueCancel(e);        // 먹힌 석상: 예고 중이면 끊김 (박힘은 그대로)          // 갈라진 늑대: 덮치기·물기 끊김            // 피의 대사제: 하던 기술 끊김 (전환은 안 끊김, 흡수면 낙인 풀림)
   if (e.data && e.data.horror) horrorCancel(e);
   if (e.data && e.data.twin) twinCancel(e);
   if (e.data && e.data.eyepriest) eyeCancel(e);        // 눈알 사제: 포자·의식 끊김 (의식이면 쿨 5초 + 문양 깨짐)
@@ -285,6 +286,7 @@ function updateEnemy(e, dt) {
   if (e.data.spore) { updateEyeSpore(e, dt); return; }
   if (e.bpMark) { e.windupT = 0; e.curAtk = null; return; }   // 피의 대사제 제물 낙인: 꼼짝 못 함 (끌려가는 건 bloodp.js)   // 눈알 포자: 직선 비행만 (eyepriest.js)
   if (e.eyeBuffT > G.time && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * ENEMIES.wolf_eyepriest.eyepriest.ritual.regen * dt);   // 눈알 사제 의식: 초당 최대 HP 1%
+  if (e.data.statue) statueResist(e, dt);              // 먹힌 석상: 밀림 면역, 기절·빙결 절반
   e.atkCd -= dt * chillMul(e) * armsAtkMul(e); e.stunT -= dt; e.hitFlash -= dt; e.swingT -= dt;   // 한기: 공격 속도 둔화
   if (e.atkAnimT > 0) e.atkAnimT -= dt;
   if (e.slowT > 0) e.slowT -= dt;
@@ -320,7 +322,8 @@ function updateEnemy(e, dt) {
   if (e.data.eyepriest) { updateEyepriest(e, dt); return; }   // 41층~ 눈알 사제 (eyepriest.js)   // 41층~ 살점 사슬꾼 (tentacler.js)       // 41층~ 쌍두 변이체 (twin.js)
   if (e.data.wolf) { updateWolf(e, dt); return; }
   if (e.data.bloodp) { updateBloodp(e, dt); return; }
-  if (e.data.splitjaw) { updateSplitjaw(e, dt); return; }   // 41층~ 갈라진 늑대 무리 (splitjaw.js)   // 50층 피의 대사제 (bloodp.js)       // 45층 늑대인간 광전사 (wolf.js)
+  if (e.data.splitjaw) { updateSplitjaw(e, dt); return; }
+  if (e.data.statue) { updateStatue(e, dt); return; }   // 41층~ 먹힌 석상 (statue.js)   // 41층~ 갈라진 늑대 무리 (splitjaw.js)   // 50층 피의 대사제 (bloodp.js)       // 45층 늑대인간 광전사 (wolf.js)
   if (e.data.hero) { updateHero(e, dt); return; }       // 40층 용사 (hero.js)        // 기절하면 공격 예고가 끊김 (예고가 멈춘 채 남아 오토가 계속 막기만 하던 문제)
   if (e.rootT > 0) e.rootT -= dt;
   const p = G.player;

@@ -70,6 +70,14 @@ const SFX = {
     // 베기 휘두름: 짧은 바람 소리
     swing: (b, t) => { _noise(b, t, { dur: 0.12, vol: 0.10, f: 2600, f2: 900, q: 1.2 }); },
     // 적중: 퍽 (저음 쿵 + 짧은 타격 노이즈)
+    stomp: (b, t, k) => {                               // 쿵: 먹힌 석상 발소리·내려찍기
+      _tone(b, t, { type: 'sine', f: 75, f2: 35, dur: 0.22, vol: 0.4 * k });
+      _noise(b, t, { dur: 0.12, vol: 0.12 * k, f: 300, q: 1 });
+    },
+    ting: (b, t, k) => {                                // 팅: 먹힌 석상 앞(돌)에 맞음
+      _tone(b, t, { type: 'triangle', f: 1900, f2: 1500, dur: 0.12, vol: 0.12 * k });
+      _tone(b, t, { type: 'sine', f: 3100, dur: 0.06, vol: 0.06 * k });
+    },
     chomp: (b, t, k) => {                               // 콱: 갈라진 늑대 물기
       _tone(b, t, { type: 'square', f: 180, f2: 70, dur: 0.08, vol: 0.18 * k });
       _noise(b, t, { dur: 0.05, vol: 0.28 * k, f: 2400, q: 1.5 });

@@ -69,6 +69,6 @@ os.makedirs(OUT, exist_ok=True); rep = {}
 CW, CH = build('run', 8, set(), rep)
 build('pounce', 8, {6}, rep)
 build('death', 6, set(), rep)
-Image.open(OUT + 'run.png').crop((0, 0, CW, CH)).save(OUT + 'base.png')   # 멈춤 = run 첫 컷
+Image.open(OUT + 'run.png').crop((0, 0, CW, CH - rep['run']['pad'])).save(OUT + 'base.png')   # 멈춤 = run 첫 컷 (정지 그림은 pad가 안 먹으니 바닥선 아래를 잘라 발이 아래끝)
 rep['base'] = dict(size=[CW, CH], note='run 첫 컷')
 print(json.dumps(rep, ensure_ascii=False))

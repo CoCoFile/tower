@@ -104,7 +104,8 @@ const Render = {
     drawWolfTop(ctx);
     drawBloodpTop(ctx);
     drawCocoonTop(ctx);
-    drawSplitjawTop(ctx);                                         // 갈라진 늑대: 돌진 잔상·이빨 자국                                           // 살점 고치: 안쪽 빛·부화 경고·남은 시간 바                                           // 피의 대사제: 낫 궤적·가시·흡수 촉수·낙인·피의 비
+    drawSplitjawTop(ctx);
+    drawStatueTop(ctx);                                           // 먹힌 석상: 박힘 중 등 살점 맥동·약점 섬광·먼지 고리                                         // 갈라진 늑대: 돌진 잔상·이빨 자국                                           // 살점 고치: 안쪽 빛·부화 경고·남은 시간 바                                           // 피의 대사제: 낫 궤적·가시·흡수 촉수·낙인·피의 비
     drawCultTop(ctx);
     drawTwinTop(ctx);
     drawEyeTop(ctx);                                              // 눈알 사제: 떠다니는 눈알·빛 줄기·버프 오라·포자·붉은 시야
@@ -218,7 +219,8 @@ const Render = {
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
     drawWolfGround(ctx);
     drawBloodpGround(ctx);
-    drawSplitjawGround(ctx);                                      // 갈라진 늑대: 덮치기 경고 선                                        // 피의 대사제: 휘두르기 부채꼴·웅덩이·원 예고
+    drawSplitjawGround(ctx);
+    drawStatueGround(ctx);                                        // 먹힌 석상: 내려찍기 경고·등 털기 원·땅 갈라짐                                      // 갈라진 늑대: 덮치기 경고 선                                        // 피의 대사제: 휘두르기 부채꼴·웅덩이·원 예고
     drawCultGround(ctx);
     drawTwinGround(ctx);
     drawEyeGround(ctx);                                           // 눈알 사제: 포자 점선·의식 문양
@@ -226,7 +228,7 @@ const Render = {
     drawArmsGround(ctx);
     drawStrikeGround(ctx);                                        // 강격: 게이지 반원·충격 고리·진동·금·쐐기                                          // 무구: 방패 방어 원                                          // 41~44층 번제 원·괴생명체 예고                                          // 45층 늑대인간 광전사: 예고·용암 균열
     for (const e of G.enemies) {
-      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore || e.data.bloodp || e.data.splitjaw) continue;   // 늑대인간 광전사 예고는 wolf.js
+      if (e.dead || e.windupT <= 0 || e.data.wolf || e.data.horror || e.data.twin || e.data.tentacler || e.data.eyepriest || e.data.spore || e.data.bloodp || e.data.splitjaw || e.data.statue) continue;   // 늑대인간 광전사 예고는 wolf.js
       const k = 1 - e.windupT / e.windupMax;
       if (e.data.kingAI) {                                       // 고블린 킹: 위엄만 바닥 원 (낙인·호령은 지팡이 드는 동작으로 예고)
         if (e.curAtk === 'majesty') {

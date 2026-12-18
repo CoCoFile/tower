@@ -5,7 +5,7 @@
 function calcDamage(src, tgt, mult, opt) {
   opt = opt || {};
   const crit = !opt.noCrit && (!!opt.forceCrit || Math.random() < (src.crit + (opt.critBonus || 0)));   // noCrit: 얼음 결정 반사 (서리 결정석이 없으면 치명 없음)
-  const def = tgt.crushT > G.time ? Math.max(0, tgt.def - STRIKE.crush.def) : tgt.def;   // 갑옷 파쇄기: 강격 맞은 적 방어 -30 (0 아래로는 안 내려감)
+  const def = opt.ignoreDef ? 0 : tgt.crushT > G.time ? Math.max(0, tgt.def - STRIKE.crush.def) : tgt.def;   // ignoreDef: 먹힌 석상 등 약점   // 갑옷 파쇄기: 강격 맞은 적 방어 -30 (0 아래로는 안 내려감)
   let dmg = src.atk * mult * (CFG.DEF_K / (CFG.DEF_K + def));
   dmg *= rand(1 - CFG.DMG_VARIANCE, 1 + CFG.DMG_VARIANCE);
   if (crit) dmg *= CFG.CRIT_MULT + (src.critDmg || 0) + (opt.critDmg || 0);   // 특성: 치명타 피해 · 무구 숫돌
@@ -52,6 +52,7 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.vulnUntil > G.time && src && src.team === 'player') mult *= tgt.data.wolf.rush.vulnMul;   // 늑대인간 광전사 돌진 뒤 빈틈: 받는 피해 증가
   if (tgt.guardT > 0 && tgt.data && tgt.data.hero) { heroGuardBlock(tgt, src); return; }   // 용사 방패 가드: 피해 0
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
+  if (tgt.data && tgt.data.statue) { const m = statueHitMod(src, tgt, mult, opt); if (m) { mult = m.mult; opt = m.opt; } }   // 먹힌 석상: 등 뒤 120°면 약점
   let { dmg, crit } = calcDamage(src, tgt, mult, opt);
   if (crit && src && src.team === 'player' && tgt.team === 'enemy' && !opt.fx && src.accs) voltOnCrit(src, tgt);   // 고전압 코일
   // 검투사 연격: 적중마다 콤보
@@ -109,6 +110,7 @@ function applyHit(src, tgt, mult, opt) {
   addText(tgt, (blocked ? '막기 ' : '') + dmg + (crit ? '!' : ''), blocked ? '#9ab' : opt.arms ? (crit ? '#ffe14d' : '#bfe4ff') : col, crit);
   if (opt.strike) { const t = G.texts[G.texts.length - 1]; t.color = crit ? '#ffd23f' : '#ff8a3d'; t.size = crit ? 30 : 21; t.pop = true; }   // 강격 충격: 주황, 1.5배, 살짝 튀어 오름
   if (opt.arms) G.texts[G.texts.length - 1].size = 20;               // 무구 한 방: 스킬 피해처럼 크게, 창백한 푸른색
+  if (opt.statueWeak || opt.statueFront) statueOnHit(tgt, opt, dmg);   // 약점: 붉은 섬광·붉은 숫자 / 앞: 회색 불꽃·팅·회색 숫자
   if (opt.bleed || opt.wound) { const t = G.texts[G.texts.length - 1]; t.color = opt.bleed ? '#8a1a22' : '#e04a4a'; t.size = 12; }   // 출혈: 작고 어두운 빨강 · 깊은 상처: 작은 붉은 숫자
   if (opt.stun) {
     const st = opt.stun * (tgt.data && tgt.data.boss ? CFG.BOSS_STUN_MUL : 1);
@@ -180,7 +182,8 @@ function onDeath(u, src) {
     if (u.data.wolf) wolfDeath(u);
     if (u.data.bloodp) bpDeath(u);
     if (u.data.cocoon) cocoonDeath(u);
-    if (u.data.splitjaw) sjDeath(u);                   // 살점 고치: 깨짐 시트 + 저지!                       // 피의 대사제: 살점 속으로 가라앉음 + 남은 광신도·괴생명체도 쓰러짐                       // 늑대인간 광전사: 눈빛 꺼지고 기울며 연기 속으로
+    if (u.data.splitjaw) sjDeath(u);
+    if (u.data.statue) statueDeath(u);                   // 먹힌 석상: 돌무더기로 부서짐 → 1초 → 0.5초 사라짐                   // 살점 고치: 깨짐 시트 + 저지!                       // 피의 대사제: 살점 속으로 가라앉음 + 남은 광신도·괴생명체도 쓰러짐                       // 늑대인간 광전사: 눈빛 꺼지고 기울며 연기 속으로
     if (u.data.kingAI) {                                // 고블린 킹: 왕좌 자리에 쓰러진 모습이 남음 (death 시트 재생 후 마지막 프레임 유지)
       const th = G.map && G.map.obstacles.find(o => o.throne);
       if (th) { th.corpse = true; th.t0 = G.time; }
@@ -188,8 +191,8 @@ function onDeath(u, src) {
     }
     const br = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].break;
     if (br && SPRITES[u.kind + '_break']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: br.dur, kind: u.kind, anim: 'break', face: u.face });
-    else if ((u.data.twin || u.data.tentacler || u.data.eyepriest || u.data.splitjaw) && SPRITES[u.kind + '_death']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: SPRITE_ANIMS[u.kind].death.dur + 1.0, play: SPRITE_ANIMS[u.kind].death.dur, kind: u.kind, anim: 'death', face: u.face });   // 쌍두 변이체: 사망 재생 후 1초 뒤 사라짐
-    else if (!u.data.kingAI && !u.data.hero && !u.data.wolf && !u.data.bloodp && !u.data.cocoon && !u.selfBoom) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
+    else if ((u.data.twin || u.data.tentacler || u.data.eyepriest || u.data.splitjaw) && SPRITES[u.kind + '_death']) addEffect({ type: 'sheet', x: u.x, y: u.y, max: SPRITE_ANIMS[u.kind].death.dur + 1.0, play: SPRITE_ANIMS[u.kind].death.dur, kind: u.kind, anim: 'death', face: u.face, pad: !!u.data.splitjaw });   // 쌍두 변이체: 사망 재생 후 1초 뒤 사라짐
+    else if (!u.data.kingAI && !u.data.hero && !u.data.wolf && !u.data.bloodp && !u.data.cocoon && !u.data.statue && !u.selfBoom) addEffect({ type: 'puff', x: u.x, y: u.y, max: 0.5, color: '#bbb', r: 0.8 });
     gainExp(G.player, u.exp);
     accOnKill(G.player, u, src);
     if (u.data.drop) dropBossItem(u);
@@ -247,10 +250,12 @@ function projectileImpact(p, unit) {
     addEffect({ type: 'explosion', x: p.x, y: p.y, max: 0.4, color: p.color, r: p.aoe });
     const targets = p.team !== 'enemy' ? G.enemies : [G.player].concat(G.player.minions || []);
     for (const t of targets) {
-      if (!t.dead && dist(p, t) <= p.aoe) applyHit(p.src, t, p.mult, Object.assign({ critBonus: p.critBonus }, p.hitOpt));
+      if (!t.dead && dist(p, t) <= p.aoe) { G.hitFrom = p; applyHit(p.src, t, p.mult, Object.assign({ critBonus: p.critBonus }, p.hitOpt)); G.hitFrom = null; }
     }
   } else if (unit) {
+    G.hitFrom = { x: p.x - (p.vx || 0) * 0.2, y: p.y - (p.vy || 0) * 0.2 };   // 투사체가 날아온 방향 (먹힌 석상 등 약점)
     applyHit(p.src, unit, p.mult, Object.assign({ critBonus: p.critBonus }, p.hitOpt));
+    G.hitFrom = null;
     if (p.kind === 'wind' && typeof windBladeHit === 'function') windBladeHit(p);   // 뱀 무희: 꽃이 피고 흩어짐
     else addEffect({ type: 'spark', x: p.x, y: p.y, max: 0.2, color: p.color, r: 0.3 });
   }

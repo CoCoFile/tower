@@ -497,6 +497,20 @@ const ENEMIES = {
       solo: { first: 1.5, cd: 3, wind: 0.6 },                                                   // 혼자 남으면: 쫓아가며 3초마다 혼자 덮치기
     },
   },
+  // 41~60층 탱커 몹: 먹힌 석상 (statue.js). 앞은 돌(방어 45), 등 뒤 120°가 약점(방어 무시 ×1.5). 아주 느리고 초당 70°만 돎. 예고 긴 미늘창 내려찍기 → 박힘(반격 틈)
+  wolf_statue: {
+    name: '먹힌 석상', icon: '석', color: '#6a645c', size: 1.9,
+    hp: 900, atk: 20, def: 45, spd: 1.4, atkSpd: 1, range: 3.2, windup: 1.3,
+    exp: 260, attackType: 'melee',
+    statue: {
+      hit: 0.9, turn: 70, ccMul: 0.5,                                                            // 판정 = 예고 × 0.9 · 초당 70° 회전 · 기절·빙결 시간 ×0.5 (밀림 면역)
+      weakArc: 120, weakMul: 1.5,                                                                // 등 뒤 120°: 방어 무시 + 피해 ×1.5
+      slam: { first: 2, cd: 4.5, range: 3.2, faceArc: 40, wind: 1.3, down: 0.06, len: 3.5, w: 1.4, tipAt: 3.2, tipR: 1.3, mult: 1.5, tipMult: 2.0, kb: 0.6, stuck: 1.2, rec: 0.4 },   // 미늘창 내려찍기: 플레이어가 앞 ±40° 안일 때만 시작
+      shake: { win: 2, hits: 4, cd: 6, wind: 0.5, r: 1.8, mult: 0.4, kb: 1.5 },                 // 등 털기: 2초 안 약점 4번 → 0.5초 원 예고 → ATK 40% + 1.5칸 밀쳐냄
+      guard: { r: 6, ahead: 1.5 },                                                               // 6칸 안 원거리·지원 아군과 플레이어 사이(아군에서 1.5칸)에 섬
+      deathHold: 1, deathFade: 0.5,
+    },
+  },
   // 41~60층 설치형 몹: 살점 고치 (cocoon.js). 움직이지도 공격하지도 않음. 14초(+0~3초) 뒤 괴생명체 부화, 그 전에 깨면 막음
   wolf_cocoon: {
     name: '살점 고치', icon: '고', color: '#8a2a2a', size: 1.1, fixed: true,
@@ -658,7 +672,7 @@ const FLOORS = [
   { n: 45, boss: true, spawns: [['wolf_berserker_boss', 1]] },   // 45층 보스: 늑대인간 광전사 (wolf.js)
   // 46~49층: 교단 신전 깊은 곳 — 쌍두 변이체·살점 사슬꾼·눈알 사제·광신도 (2026-12-18)
   { n: 46, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 1]] },
-  { n: 47, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_cultist', 2]] },
+  { n: 47, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_cultist', 2], ['wolf_statue', 1]] },   // 먹힌 석상: 구역 계획상 56층부터, 56층이 없어 테스트용 1마리
   { n: 48, spawns: [['wolf_twinhead', 1], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_cocoon', 2]] },   // 살점 고치: 구역 계획상 51층부터, 51층이 없어 테스트용 2개
   { n: 49, spawns: [['wolf_twinhead', 2], ['wolf_tentacler', 1], ['wolf_eyepriest', 1], ['wolf_cultist', 2], ['wolf_splitjaw', 3]] },   // 갈라진 늑대: 구역 계획상 51층부터, 51층이 없어 테스트용 3마리
   { n: 50, boss: true, spawns: [['wolf_blood_priestess', 1], ['wolf_cultist', 2]] },   // 50층 보스: 피의 대사제 (bloodp.js)
