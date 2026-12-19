@@ -193,6 +193,7 @@ function onDeath(u, src) {
     if (u.data.splitjaw) { sjDeath(u); tangledSplitDied(u); }   // 떨어져 나간 늑대면 보스 쪽 집계
     if (u.data.statue) statueDeath(u);
     if (u.data.crawler) crawlerDeath(u);
+    HeroSpirit.onKill(u);                                // 40층 리자드맨 용사: 용사의 기운 (progress.js)
     if (u.data.tangled) tangledDeath(u);                 // 엉겨 붙은 짐승: 시체 더미 2초 → 사라짐, 떨어져 나간 늑대도 쓰러짐                   // 먹힌 석상: 돌무더기로 부서짐 → 1초 → 0.5초 사라짐                   // 살점 고치: 깨짐 시트 + 저지!                       // 피의 대사제: 살점 속으로 가라앉음 + 남은 광신도·괴생명체도 쓰러짐                       // 늑대인간 광전사: 눈빛 꺼지고 기울며 연기 속으로
     if (u.data.kingAI) {                                // 고블린 킹: 왕좌 자리에 쓰러진 모습이 남음 (death 시트 재생 후 마지막 프레임 유지)
       const th = G.map && G.map.obstacles.find(o => o.throne);

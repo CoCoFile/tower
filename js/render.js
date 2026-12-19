@@ -114,6 +114,7 @@ const Render = {
     drawEyeTop(ctx);                                              // 눈알 사제: 떠다니는 눈알·빛 줄기·버프 오라·포자·붉은 시야
     drawTentTop(ctx);                                             // 살점 사슬꾼: 긴 촉수·묶임 고리·끌림 잔상                                             // 쌍두 변이체: 베기 궤적·이빨 자국·포효 음파
     drawArmsTop(ctx);
+    HeroSpirit.drawPop(ctx);
     MoonAltar.drawTop(ctx);
     drawStrikeTop(ctx);                                           // 강격: 가득 참 맥박·섬광·맥박 빛 줄기 (strike.js)                                             // 무구: 떠도는 무기·잔상·섬광 (arms.js)                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
     drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)

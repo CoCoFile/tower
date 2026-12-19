@@ -105,7 +105,7 @@ const Meta = {
     const gu = this.val('goldUp');
     if (gu) { const b = Math.round(sum * gu); parts.push(['골드 강화', `+${Math.round(gu * 100)}%`, b]); sum += b; }
     const d = this.load(), add = sum - (r.hunt || 0); d.gold += add; d.total += add; this.save();
-    return { sum, parts, unl: r.unl || [] };
+    return { sum, parts, unl: r.unl || [], spirit: r.spirit || [] };
   },
   records() { try { return JSON.parse(localStorage.getItem('tower.records')) || {}; } catch (e) { return {}; } },
   saveRecords(r) { try { localStorage.setItem('tower.records', JSON.stringify(r)); } catch (e) {} },
@@ -113,7 +113,8 @@ const Meta = {
     if (!res) return '';
     return `<div class="settle">${res.parts.map(([n, c, v]) => `<span class="sn">${n}</span><span class="sc">${c}</span><b>+${v}</b>`).join('')}</div>
       <div class="settle-sum">💰 골드 <b>+${res.sum}</b> <small>보유 ${this.load().gold}</small></div>`
-      + (res.unl && res.unl.length ? `<div class="settle-unl"><div class="su-h">🔓 해금</div>${res.unl.map(u => `<div class="su-r"><span>${u.icon}</span><b>${u.name}</b></div>`).join('')}</div>` : '');
+      + HeroSpirit.settleLine(res.spirit)
+      + (res.unl && res.unl.length ? `<div class="settle-unl"><div class="su-h">🔓 해금</div>${res.unl.map(u => `<div class="su-r"><span>${unlIcon(u)}</span><b>${u.name}</b></div>`).join('')}</div>` : '');
   },
 };
 
@@ -121,6 +122,7 @@ const Meta = {
 function tryMetaRevive(p) {
   if (!(p.revives > 0)) return false;
   p.revives--;
+  if (G.run) G.run.revUsed = true;   // 용사의 기운: 부활 없이 조건
   p.hp = Math.round(p.maxHp * META.REVIVE_HP); p.dead = false; p.invulnT = Math.max(p.invulnT, 2);
   p.stunT = 0;
   addText(p, '부활!', '#7dffb0', true, -56);
@@ -151,7 +153,7 @@ const MetaUI = {
   render() {
     Talent.d();                        // 옛 특성 포인트 환급 처리
     const d = Meta.load();
-    $('meta-gold').innerHTML = `💰 <b>${d.gold}</b> 골드` + (d.refund ? ` <span class="mrefund">강화 개편 환급 +${d.refund}</span>` : '');
+    $('meta-gold').innerHTML = `💰 <b>${d.gold}</b> 골드` + (this.tab === 'mastery' && Mastery.spiritOn() ? ` <span class="mspirit-have"><img src="${HERO_SPIRIT.icon}" alt=""> ✦ <b>${Mastery.spirit()}</b></span>` : '') + (d.refund ? ` <span class="mrefund">강화 개편 환급 +${d.refund}</span>` : '');
     const row = u => {
       const l = Meta.lv(u.id), max = l >= u.max, c = max ? 0 : u.cost(l), lk = Meta.locked(u), ok = !max && !lk && d.gold >= c;
       const cur = l ? u.text(u.per * l) : (u.base ? u.base() : '없음');
@@ -188,6 +190,7 @@ const MetaUI = {
     Talent.bind(body, () => this.render());
     body.querySelectorAll('[data-mel]').forEach(b => b.onclick = () => { if (Mastery.el === b.dataset.mel) return; Mastery.el = b.dataset.mel; SFX.play('click'); this.render(); $('meta-body').scrollTop = 0; });
     body.querySelectorAll('[data-mast]').forEach(b => b.onclick = e => { e.stopPropagation(); if (Mastery.buy(b.dataset.mast)) { SFX.play('levelup'); this.render(); } });
+    body.querySelectorAll('[data-mspirit]').forEach(b => b.onclick = e => { e.stopPropagation(); if (Mastery.openBySpirit(b.dataset.mspirit)) { SFX.play('loot'); this.render(); } });   // 용사의 기운으로 판 수 조건 채움
     body.querySelectorAll('[data-mrow]').forEach(r => bindPress(r, () => {}, () => { SFX.play('click'); ItemDetail.mast(r.dataset.mrow, () => this.render(), false); }));
     if (typeof fitOverlay === 'function') fitOverlay($('meta'));
   },

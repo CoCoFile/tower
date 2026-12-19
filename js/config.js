@@ -809,6 +809,16 @@ const ACHIEVEMENTS = [
 ];
 
 // 스토리 해금 (2026-12-09): 보스를 처음 쓰러뜨리면 다음 판부터 열림. 샤먼 첫 처치만 그 판이 끝남(황금의 저주 장면)
+// 용사의 기운 (2026-12-19): 40층 리자드맨 용사를 처음 쓰러뜨리면 해금 (STORY_UNLOCKS 'hero'). 판 밖 재화 Meta.d.spirit
+//  얻기: 용사를 쓰러뜨릴 때마다 처치 +1 · 그 판 부활 깃털 안 씀 +1 · 전투 시작 fastSec초 안 +1 (한 판 최대 +3)
+//  쓰기: 숙련 다음 단계가 '최대 레벨 판 수' 부족으로 잠겼을 때 그 조건만 채움 (골드 비용은 그대로). Meta.d.spiritOpen[id] = 기운으로 연 최고 단계
+//  halfLv: 해금 뒤로는 최대 레벨의 절반(올림) 이상을 찍은 판도 숙련 판 수 1판으로 셈
+const HERO_SPIRIT = {
+  boss: 'lizard_hero', icon: 'assets/items/hero_spirit.png',
+  gain: { kill: 1, noRevive: 1, fast: 1 }, fastSec: 120,
+  cost: { common: 1, rare: 1, epic: 2, sig: 3 },
+  halfLv: true,
+};
 const STORY_UNLOCKS = [
   { id: 'acc',     boss: 'goblin_shaman',        icon: '💍', name: '장신구 · 저주 상쇄 5',      text: '샤먼이 쥐고 있던 저주 매듭이 풀렸다. 장신구에 깃든 힘을 다룰 수 있다' },
   { id: 'shop',    boss: 'hobgoblin',            icon: '🎒', name: '보급 상점 · 저주 상쇄 10',    text: '족장의 보급품 창고를 차지했다. 출발 전과 보스를 넘을 때 소모품을 살 수 있다' },
@@ -817,7 +827,7 @@ const STORY_UNLOCKS = [
   { id: 'mastery', boss: 'lizard_assassin_boss', icon: '🔨', name: '장신구 숙련 · 저주 상쇄 25',  text: '그림자 무리의 기술을 엿보았다. 다뤄 본 장신구의 효과를 영구히 끌어올릴 수 있다' },
   { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '도약 2회 · 저주 상쇄 30',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 도약을 2번 이어서 쓸 수 있다' },
   { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장 · 저주 상쇄 35', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },
-  { id: 'hero',    boss: 'lizard_hero',          icon: '⚔', name: '저주 상쇄 40 · 장신구 칸 20 · 장비 칸 4', text: '용사가 실력을 인정했다. 남은 저주를 끊어 낼 힘이 생겼다' },
+  { id: 'hero',    boss: 'lizard_hero',          icon: '⚔', img: 'assets/items/hero_spirit.png', name: '저주 상쇄 40 · 장신구 칸 20 · 장비 칸 4 · 용사의 기운', text: '용사가 실력을 인정했다. 남은 저주를 끊어 낼 힘이 생겼다. 용사의 기운으로 장신구 숙련을 더 쉽게 다룬다' },
 ];
 
 // 소모품 (판마다 사서 씀): 출발 준비 창 · 보스를 잡고 다음 구역으로 갈 때 상점

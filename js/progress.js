@@ -108,7 +108,19 @@ const Mastery = {
   cost(id) { return (MASTERY_COST[ACC_BY_ID[id].rarity || 'common'] || 60) * (this.lv(id) + 1); },
   maxRuns(id) { return +((Codex.load().maxed || {})[id] || 0); },     // 최대 레벨을 찍은 판 수
   need(id) { return this.lv(id); },                                       // 다음 단계에 필요한 최대 레벨 횟수 (처음 = 0)
-  open(id) { return this.lv(id) < this.max(id) && this.maxRuns(id) >= this.need(id); },
+  open(id) { return this.lv(id) < this.max(id) && (this.maxRuns(id) >= this.need(id) || this.spiritOpened(id) >= this.need(id)); },
+  // 용사의 기운 (HERO_SPIRIT): 해금(40층 용사 첫 처치) 뒤에만
+  spiritOn() { return typeof HERO_SPIRIT !== 'undefined' && Story.has('hero'); },
+  spirit() { return +(Meta.load().spirit || 0); },
+  spiritOpened(id) { return +((Meta.load().spiritOpen || {})[id] || 0); },
+  spiritCost(id) { return HERO_SPIRIT.cost[ACC_BY_ID[id].rarity || 'common'] || 1; },
+  halfLv(id) { return Math.ceil(accMaxLv(ACC_BY_ID[id]) / 2); },
+  openBySpirit(id) {                                                      // 기운으로 그 단계의 판 수 조건만 채움 (골드로 사는 건 그대로)
+    if (!this.spiritOn() || this.open(id) || this.lv(id) >= this.max(id)) return false;
+    const m = Meta.load(), c = this.spiritCost(id);
+    if ((m.spirit || 0) < c) return false;
+    m.spirit -= c; m.spiritOpen = m.spiritOpen || {}; m.spiritOpen[id] = this.need(id); Meta.save(); return true;
+  },
   canBuy(id) { return this.open(id) && Meta.load().gold >= this.cost(id); },
   buy(id) {
     if (!this.canBuy(id)) return false;
@@ -152,12 +164,14 @@ const Mastery = {
       const a = ACC_BY_ID[id], R = RARITY[a.rarity] || RARITY.common, n = this.lv(id), M = this.max(id), full = n >= M, c = full ? 0 : this.cost(id);
       const lock = !full && !this.open(id), pct = k => Math.round(mastPct(k) * 100);
       const txt = n === 0 ? `들고 출발 <span class="mnext">→ 숙련 시작</span>`
-        : `효과 +${pct(n)}%${full ? '' : lock ? ` <span class="mlk">🔒 최대 Lv ${this.maxRuns(id)}/${this.need(id)}회</span>` : ` <span class="mnext">→ +${pct(n + 1)}%</span>`}`;
+        : `효과 +${pct(n)}%${full ? '' : lock ? ` <span class="mlk">🔒 ${this.spiritOn() && HERO_SPIRIT.halfLv ? `Lv ${this.halfLv(id)} 이상` : '최대 Lv'} ${this.maxRuns(id)}/${this.need(id)}회</span>` : ` <span class="mnext">→ +${pct(n + 1)}%</span>`}`;
+      const sc = lock && this.spiritOn() ? this.spiritCost(id) : 0, sOk = sc && this.spirit() >= sc;   // 판 수가 모자라면 기운으로 열기
+      const sBtn = sc ? `<button class="mspirit" ${sOk ? `data-mspirit="${id}"` : 'disabled'}><img src="${HERO_SPIRIT.icon}" alt=""> 기운 <b class="${sOk ? '' : 'short'}">${sc}</b>으로 열기</button>` : '';
       return `<div class="mrow${full ? ' max' : ''}" data-mrow="${id}">
         <div class="mic">${a.icon ? `<img src="${a.icon}" alt="">` : '◆'}</div>
         <div class="mname" style="color:${R.color}">${Fav.mark(Fav.mast(id))}${a.name}<div class="mdots">${'●'.repeat(n)}${'○'.repeat(M - n)}</div></div>
         <div class="mtxt">${txt}</div>
-        <button class="mbuy" ${!full && !lock && Meta.load().gold >= c ? `data-mast="${id}"` : 'disabled'}>${full ? '최대' : lock ? '🔒' : `💰 ${c}`}</button></div>`;
+        ${sBtn}<button class="mbuy" ${!full && !lock && Meta.load().gold >= c ? `data-mast="${id}"` : 'disabled'}>${full ? '최대' : lock ? '🔒' : `💰 ${c}`}</button></div>`;
     }
   },
 };
@@ -169,11 +183,44 @@ function codexAccProgress(p) {
   const c = Codex.load(); c.maxed = c.maxed || {};
   let ch = false;
   const rm = (G.run && G.run.maxed) || {};   // 판마다 한 번씩 셈 (숙련 다음 단계 조건)
-  for (const id of new Set(p.accs || [])) { const a = ACC_BY_ID[id]; if (!a.boss && !rm[id] && accLv(p, id) >= accMaxLv(a)) { rm[id] = 1; c.maxed[id] = (+c.maxed[id] || 0) + 1; ch = true; } }
+  const half = typeof HERO_SPIRIT !== 'undefined' && HERO_SPIRIT.halfLv && Story.on('hero');   // 용사의 기운 해금 뒤: 최대 레벨 절반(올림) 이상도 1판
+  for (const id of new Set(p.accs || [])) { const a = ACC_BY_ID[id]; if (!a.boss && !rm[id] && accLv(p, id) >= (half ? Math.ceil(accMaxLv(a) / 2) : accMaxLv(a))) { rm[id] = 1; c.maxed[id] = (+c.maxed[id] || 0) + 1; ch = true; } }
   if (!c.set8) for (const g of Object.keys(ALL_LINES)) if (comboCount(p, g) >= 8) { c.set8 = 1; ch = true; break; }
   if (ch) Codex.saveSoon();
   Ach.watch();
 }
+
+// ---------------- 용사의 기운 얻기 (HERO_SPIRIT) ----------------
+//  용사(lizard_hero)를 쓰러뜨릴 때마다: 처치 +1 · 그 판 부활 안 씀 +1 · 전투 시작부터 fastSec초 안 +1. 첫 처치(해금되는 판)도 받음
+const HeroSpirit = {
+  onKill(e) {
+    if (typeof HERO_SPIRIT === 'undefined' || e.kind !== HERO_SPIRIT.boss || !G.run) return;
+    const H = HERO_SPIRIT, got = [];
+    got.push(['처치', H.gain.kill]);
+    if (!G.run.revUsed) got.push(['부활 없이', H.gain.noRevive]);
+    if (e.spT0 != null && G.time - e.spT0 <= H.fastSec) got.push(['빠른 처치', H.gain.fast]);
+    const n = got.reduce((s, x) => s + x[1], 0);
+    const m = Meta.load(); m.spirit = (m.spirit || 0) + n; Meta.save();
+    G.run.spirit = (G.run.spirit || []).concat(got);
+    addText(G.player, '용사의 기운 +' + n, '#ffd23f', true, -90);
+    G.spiritPop = { t0: G.time, n };
+  },
+  // 처치 순간 플레이어 머리 위 아이콘 (render.js 위 레이어)
+  drawPop(ctx) {
+    const P = G.spiritPop; if (!P || !G.player) return;
+    const k = (G.time - P.t0) / 1.8; if (k >= 1) { G.spiritPop = null; return; }
+    const im = this._im || (this._im = Object.assign(new Image(), { src: vurl(HERO_SPIRIT.icon) }));
+    if (!im.complete || !im.naturalWidth) return;
+    const s = ISO.toScreen(G.player.x, G.player.y), sz = 34 * (k < 0.15 ? k / 0.15 : 1);
+    ctx.save(); ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
+    ctx.drawImage(im, s.x - sz / 2 - 62, s.y - 118 - k * 20 - sz / 2, sz, sz); ctx.restore();
+  },
+  settleLine(list) {                                                         // 정산 창: 받은 것만 "용사의 기운 +1 (처치) +1 (부활 없이) +1 (빠른 처치)"
+    if (!list || !list.length) return '';
+    return `<div class="settle-spirit"><img src="${HERO_SPIRIT.icon}" alt=""> 용사의 기운 ${list.map(([nm, v]) => `<b>+${v}</b> <small>(${nm})</small>`).join(' ')} <small class="ss-have">보유 ${Mastery.spirit()}</small></div>`;
+  },
+};
+function unlIcon(u) { return u.img ? `<img class="unl-img" src="${u.img}" alt="">` : u.icon; }   // 해금 알림 아이콘 (그림이 있으면 그림)
 
 // ---------------- 저주 상쇄 (공격·방어·속도, 각 20칸, 5포인트마다 능력) ----------------
 // 2026-12-09: 보스 첫 처치마다 5포인트(5층 샤먼부터), 포인트는 공짜. 대신 찍은 만큼 판마다 유지비, 다시 찍기 공짜

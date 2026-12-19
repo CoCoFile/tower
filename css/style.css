@@ -673,3 +673,13 @@ body.touch #slot-dodge.unbind { animation: unbindFlash 0.2s infinite alternate; 
 #boss-bar.crawler { animation: bbDrop 0.7s ease-out; }
 #boss-bar.crawler #boss-name { color: #ff9a8a; font-weight: bold; }
 @keyframes bbDrop { from { transform: translateY(-46px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 용사의 기운 (2026-12-19) */
+.mspirit { min-width: 0; padding: 6px 10px; margin-right: 6px; background: #3a2e10; border-color: #c9a040; color: #ffe08a; white-space: nowrap; }
+.mspirit img, .mspirit-have img, .settle-spirit img { width: 22px; height: 22px; vertical-align: middle; image-rendering: auto; }
+.mspirit b.short { color: #ff5a5a; }
+.mspirit:disabled { opacity: .55; cursor: default; }
+.mspirit-have { margin-left: 12px; color: #ffe08a; }
+.settle-spirit { margin: 6px 0; color: #ffe08a; }
+.settle-spirit small { color: #c9b070; }
+.unl-img { width: 28px; height: 28px; vertical-align: middle; }

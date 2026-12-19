@@ -35,6 +35,7 @@ function heroAnim(e, key, dur, wind) { e.anim = { key, t0: G.time, dur, wind: wi
 
 function updateHero(e, dt) {
   const H = e.data.hero, p = G.player, T = G.time, cdm = e.berserk ? H.berserk.cdMul : 1;
+  if (e.spT0 == null) e.spT0 = T;   // 용사의 기운: 빠른 처치 기준 (전투 시작)
   if (!e.hcd) e.hcd = { slash: 0.5, rush: H.rush.first, ult: H.ult.first, guard: H.guard.first, buff: H.buff.first };
   // 광폭화 1페이즈 (2026-12-11 사용자): 동료가 다 쓰러지면 강제 연출 — 피해 무시, 무대 가운데로 천천히 걸어가 길게 변신 (괴성·흔들림)
   if (!e.berserk && !e.cine && !heroPartyAlive() && G.enemies.some(o => o.party)) heroCineStart(e);

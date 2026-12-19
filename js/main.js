@@ -149,7 +149,7 @@ const Game = {
     HUD.show('title', true);
     G.state = 'title';
     const nu = Story.fresh();                        // 새로 열린 것 알림
-    $('title-note').innerHTML = nu.map(u => `<div>${u.icon} <b>${u.name} 해금</b> — ${u.text}</div>`).join('');
+    $('title-note').innerHTML = nu.map(u => `<div>${unlIcon(u)} <b>${u.name} 해금</b> — ${u.text}</div>`).join('');
     $('title-note').classList.toggle('hidden', !nu.length);
     BGM.play('title');
   },
