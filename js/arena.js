@@ -6,28 +6,32 @@
 //   lanes  돌격대 줄(띠 사이로 피함)  line  맵을 가로지르는 베기선
 //   cover  엄폐(장애물 뒤로 숨기)     safe  안전지대만 빼고 전부
 //   beam   두 샤먼 사이 광선
+//  45·50·55층 (늑대 교단) 패턴은 arena_wolf.js: sweep 불꽃 사슬 회전, ccage 사슬 감옥, flood 피의 홍수, hcage 철창
 // ============================================================
-const ARENA_OF = { herolair: 'hero', boss: 'altar', lair: 'den', warcamp: 'warcamp', swamplair: 'shrine', hunterlair: 'hunt', grovelair: 'moon' };
-const ARENA_BOSS = { altar: 'goblin_shaman', den: 'hobgoblin', warcamp: 'hobgoblin', shrine: 'lizard_assassin_boss', hunt: 'lizard_hunter_boss', moon: 'lizard_druid_boss' };
+const ARENA_OF = { herolair: 'hero', boss: 'altar', lair: 'den', warcamp: 'warcamp', swamplair: 'shrine', hunterlair: 'hunt', grovelair: 'moon', wolflair: 'chain', bloodlair: 'blood', tanglelair: 'cage' };
+const ARENA_BOSS = { altar: 'goblin_shaman', den: 'hobgoblin', warcamp: 'hobgoblin', shrine: 'lizard_assassin_boss', hunt: 'lizard_hunter_boss', moon: 'lizard_druid_boss', chain: 'wolf_berserker_boss', blood: 'wolf_blood_priestess', cage: 'wolf_tangled_boss' };
 const COVER_TYPES = new Set(['barricade', 'rockpillar', 'deadtree', 'mossrock', 'bigrock', 'rock', 'stump', 'runestone', 'moonstone', 'lantern', 'ruinpillar', 'tent', 'wardrum', 'tree', 'stalagmite']);
 
 function arenaFree(e) {
-  return e && !e.dead && !(e.windupT > 0) && !e.dive && !e.stl && !e.leap && !(e.lungeT > 0) && !(e.stunT > 0) && !(e.frozenT > 0) && !(e.chanT > 0) && !e.hidden && !e.submerged && !(e.roarAnimT > 0);
+  return e && !e.dead && !(e.windupT > 0) && !e.dive && !e.stl && !e.leap && !(e.lungeT > 0) && !(e.stunT > 0) && !(e.frozenT > 0) && !(e.chanT > 0) && !e.hidden && !e.submerged && !(e.roarAnimT > 0)
+    && !e.wact && !e.bact && !e.tact && !(e.arRestT > 0);   // 45·50·55층 보스: 자기 기술 중이거나 전장 시전 직후 1초는 시전 안 함
 }
 function arenaCast(e, dur, text, color) {
   e.chanT = dur; e.chanMax = dur; e.chanCol = color || '#ffd23f';
   addText(e, text, color || '#ffd23f', true, -70);
 }
+function arenaCastR(e, dur, text, color) { arenaCast(e, dur, text, color); e.arRestAfter = 1; }   // 시전 끝나고 1초 쉼 (ai.js) — 45·50·55층 보스 자체 패턴과 안 겹치게
 const arenaMapClamp = q => { q.x = clamp(q.x, 0.5, CFG.MAP_W - 0.5); q.y = clamp(q.y, 0.5, CFG.MAP_H - 0.5); return q; };
 
 function updateArena(dt) {
   const M = G.map, p = G.player;
+  if (p && p.arSlow) { p.slowT -= dt; if (!(p.slowT > 0)) { p.arSlow = false; p.slowT = 0; } }   // 피의 수로 둔화
   if (!M || !M.arena || G.state !== 'play') return;
   const A = ARENA_CFG[M.arena];
   if (!A) return;                                      // 장식만 있는 전장 (40층 용사의 결투장)
   if (!G.ar || G.ar.floor !== G.floor) G.ar = { floor: G.floor, t: [A.p1.first, A.p2.first], busy: 0, emit: [], flash: [] };
   const S = G.ar;
-  arenaEmitters(dt); arenaRings(); arenaLanes(); arenaBeams(dt);
+  arenaEmitters(dt); arenaRings(); arenaLanes(); arenaBeams(dt); arenaWolfTick(dt);
   S.flash = S.flash.filter(f => G.time < f.until);
   if (p.dead) return;
   const boss = G.enemies.find(e => !e.dead && e.kind === ARENA_BOSS[M.arena]);
@@ -110,12 +114,20 @@ const ARENA_FN = {
     const axis = Math.random() < 0.5 ? 'x' : 'y', L = axis === 'x' ? CFG.MAP_H : CFG.MAP_W, bands = [];
     let o = rand(0.2, 1.6);
     while (o + c.bw < L - 0.2) { bands.push([o, o + c.bw]); o += c.bw + rand(1.5, enr ? 2.0 : 2.6); }
-    const t0 = G.time + c.warn;
-    const h = { shape: 'lanes', axis, bands, dir: Math.random() < 0.5 ? 1 : -1, t0, run: c.run, until: t0 + c.run, dur: c.warn, src: b, mult: c.mult, hit: new Set() };
+    const t0 = G.time + c.warn, stag = c.stag || 0, tail = stag * (bands.length - 1);
+    if (c.look && Math.random() < 0.5) bands.reverse();             // 차례로 흐를 때 어느 끝부터일지
+    const h = { shape: 'lanes', axis, bands, dir: Math.random() < 0.5 ? 1 : -1, t0, run: c.run, stag, until: t0 + c.run + tail, dur: c.warn, src: b, mult: c.mult, hit: bands.map(() => new Set()),
+      look: c.look || null, kb: c.kb, slow: c.slow, slowDur: c.slowDur };
     G.hazards.push(h);
-    arenaCast(b, 0.9, c.text, '#ff8a4a'); SFX.play('warcry', 0.9);
-    G.delayed.push({ t: c.warn, fn: () => { G.shake = Math.max(G.shake || 0, 0.3); SFX.play('quake', 0.5); } });
-    return c.warn + c.run + 0.6;
+    if (c.look) {                                                    // 45~55층: 패턴 끝까지 보스가 멈춰 섬
+      arenaCastR(b, c.warn + c.run + tail, c.text, c.look === 'blood' ? '#ff3a4a' : '#b8a890');
+      SFX.play(c.look === 'blood' ? 'squish' : 'growl', 1);
+      for (let k = 0; k < bands.length; k++) G.delayed.push({ t: c.warn + k * stag, fn: () => { G.shake = Math.max(G.shake || 0, 0.2); SFX.play(c.look === 'blood' ? 'squish' : 'growl', 0.6); } });
+    } else {
+      arenaCast(b, 0.9, c.text, '#ff8a4a'); SFX.play('warcry', 0.9);
+      G.delayed.push({ t: c.warn, fn: () => { G.shake = Math.max(G.shake || 0, 0.3); SFX.play('quake', 0.5); } });
+    }
+    return c.warn + c.run + tail + 0.6;
   },
   // 레이드: 영혼 사슬 — 두 샤먼 사이에 광선. 선을 넘지 말 것 (샤먼이 둘 다 살아 있을 때만)
   tether(b, c, enr) {
@@ -256,18 +268,26 @@ function arenaRings() {
     }
   }
 }
-function laneFront(h) { const L = h.axis === 'x' ? CFG.MAP_W : CFG.MAP_H, k = (G.time - h.t0) / h.run; return h.dir > 0 ? -1 + (L + 2) * k : L + 1 - (L + 2) * k; }
+function laneT0(h, i) { return h.t0 + (h.stag || 0) * (i || 0); }   // 띠마다 출발 시각 (피의 수로: 0.5초씩 차례로)
+function laneFront(h, i) { const L = h.axis === 'x' ? CFG.MAP_W : CFG.MAP_H, k = (G.time - laneT0(h, i)) / h.run; return h.dir > 0 ? -1 + (L + 2) * k : L + 1 - (L + 2) * k; }
 function inLane(h, u, pad) { const v = h.axis === 'x' ? u.y : u.x; return h.bands.some(b => v > b[0] - (pad || 0) && v < b[1] + (pad || 0)); }
 function arenaLanes() {
   for (const h of G.hazards) {
     if (h.shape !== 'lanes' || G.time < h.t0 || G.time > h.until) continue;
-    const f = laneFront(h);
-    for (const u of arenaTargets()) {
-      const v = h.axis === 'x' ? u.x : u.y;
-      if (h.hit.has(u) || !inLane(h, u, 0.1) || Math.abs(v - f) > 0.8) continue;
-      h.hit.add(u); applyHit(h.src, u, h.mult);
-      if (u === G.player) { const kb = h.axis === 'x' ? { x: h.dir, y: 0 } : { x: 0, y: h.dir }; u.x += kb.x * 0.6; u.y += kb.y * 0.6; clampToMap(u); }
-    }
+    h.bands.forEach((b, i) => {
+      const t0 = laneT0(h, i); if (G.time < t0 || G.time > t0 + h.run) return;
+      const f = laneFront(h, i), hit = h.hit[i];
+      for (const u of arenaTargets()) {
+        const v = h.axis === 'x' ? u.x : u.y, w = h.axis === 'x' ? u.y : u.x;
+        if (hit.has(u) || w < b[0] - 0.1 || w > b[1] + 0.1 || Math.abs(v - f) > 0.8) continue;
+        hit.add(u);
+        const was = u.hp; applyHit(h.src, u, h.mult);
+        if (u !== G.player) continue;
+        const kb = h.axis === 'x' ? { x: h.dir, y: 0 } : { x: 0, y: h.dir }, kd = h.kb !== undefined ? (u.invulnT > 0 || u.blocking ? 0 : h.kb * kbMul(u)) : 0.6;
+        u.x += kb.x * kd; u.y += kb.y * kd; clampToMap(u);
+        if (h.slow && u.hp < was) { u.slowT = Math.max(u.slowT || 0, h.slowDur); u.slowMul = 1 - h.slow; u.arSlow = true; }   // 피의 수로: 둔화
+      }
+    });
   }
 }
 function beamSeg(h) { return { x1: h.a.x, y1: h.a.y, x2: h.b.x, y2: h.b.y }; }
@@ -371,6 +391,7 @@ function arenaThreat(h, p) {
     if (best === null) return null;
     return { kind: 'goto', src: h, eta: Math.max(0.05, eta), tx: h.axis === 'x' ? p.x : best, ty: h.axis === 'x' ? best : p.y };
   }
+  if (h.shape === 'sweep' || h.shape === 'ccage' || h.shape === 'flood' || h.shape === 'hcage') return arenaWolfThreat(h, p);
   if (h.shape === 'ring') {
     const r = ringR(h), d = dist(h, p);
     if (r > d + h.w || inRingGap(h, p)) return null;
@@ -426,17 +447,21 @@ function drawArenaGround(ctx) {
       ctx.strokeStyle = `rgba(200,150,255,${0.5 + 0.4 * k})`; ctx.lineWidth = 2; ctx.stroke();
       arenaPoly(ctx, rectOf(h, h.w * k)); ctx.fillStyle = 'rgba(160,90,255,0.25)'; ctx.fill();
     } else if (h.shape === 'lanes') {
-      const W = CFG.MAP_W, H = CFG.MAP_H, warn = T < h.t0;
-      for (const b of h.bands) {
+      const W = CFG.MAP_W, H = CFG.MAP_H;
+      for (const [bi, b] of h.bands.entries()) {
+        const t0b = laneT0(h, bi), warn = T < t0b; if (T > t0b + h.run + 0.15) continue;
+        const kb = clamp(1 - (t0b - T) / (t0b - h.t0 + h.dur), 0, 1);
         const pts = h.axis === 'x' ? [{ x: 0, y: b[0] }, { x: W, y: b[0] }, { x: W, y: b[1] }, { x: 0, y: b[1] }] : [{ x: b[0], y: 0 }, { x: b[1], y: 0 }, { x: b[1], y: H }, { x: b[0], y: H }];
         arenaPoly(ctx, pts);
-        ctx.fillStyle = warn ? `rgba(255,110,50,${0.18 + 0.24 * k})` : 'rgba(255,80,40,0.35)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(255,140,70,0.85)'; ctx.lineWidth = 2; ctx.stroke();
+        const col = h.look === 'blood' ? '200,20,40' : h.look === 'wolves' ? '170,150,130' : '255,110,50';
+        ctx.fillStyle = warn ? `rgba(${col},${0.16 + 0.24 * kb})` : `rgba(${col},0.32)`; ctx.fill();
+        ctx.strokeStyle = h.look === 'blood' ? 'rgba(255,70,80,0.85)' : h.look === 'wolves' ? 'rgba(220,200,170,0.8)' : 'rgba(255,140,70,0.85)'; ctx.lineWidth = 2; ctx.stroke();
+        if (h.look === 'blood' && !warn) drawBloodLane(ctx, h, bi, b);
         if (warn) for (let q = 0; q < 4; q++) {                       // 달려올 방향 화살표
           const along = ((q / 4 + T * 0.8) % 1) * (h.axis === 'x' ? W : H), m = (b[0] + b[1]) / 2, sgn = h.dir;
           const c0 = h.axis === 'x' ? { x: along, y: m } : { x: m, y: along }, c1 = h.axis === 'x' ? { x: along + 0.5 * sgn, y: m } : { x: m, y: along + 0.5 * sgn };
           const s0 = ISO.toScreen(c0.x, c0.y), s1 = ISO.toScreen(c1.x, c1.y);
-          ctx.strokeStyle = 'rgba(255,200,120,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke();
+          ctx.strokeStyle = h.look === 'blood' ? 'rgba(255,150,150,0.7)' : 'rgba(255,200,120,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s0.x, s0.y); ctx.lineTo(s1.x, s1.y); ctx.stroke();
         }
       }
     } else if (h.shape === 'ring') {
@@ -448,6 +473,8 @@ function drawArenaGround(ctx) {
       draw(r, 'rgba(255,220,150,0.95)', 3);
       const g0 = ISO.toScreen(h.x + Math.cos(h.gapA) * Math.max(0.5, r), h.y + Math.sin(h.gapA) * Math.max(0.5, r)), g1 = ISO.toScreen(h.x + Math.cos(h.gapA) * 14, h.y + Math.sin(h.gapA) * 14);
       ctx.strokeStyle = 'rgba(140,255,170,0.25)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(g0.x, g0.y); ctx.lineTo(g1.x, g1.y); ctx.stroke();   // 틈 방향
+    } else if (h.shape === 'sweep' || h.shape === 'ccage' || h.shape === 'flood' || h.shape === 'hcage') {
+      drawArenaWolfGround(ctx, h, k);
     } else if (h.shape === 'beam') {
       const s = beamSeg(h), a = ISO.toScreen(s.x1, s.y1), b = ISO.toScreen(s.x2, s.y2);
       if (T < h.warnUntil) { ctx.setLineDash([8, 6]); ctx.strokeStyle = `rgba(125,255,138,${0.4 + 0.4 * Math.sin(T * 20)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x, a.y - 30); ctx.lineTo(b.x, b.y - 30); ctx.stroke(); ctx.setLineDash([]); }
@@ -495,7 +522,8 @@ function drawArenaTop(ctx) {
   if (!G.map || !G.map.arena) return;
   const T = G.time;
   for (const h of G.hazards) {
-    if (h.shape === 'lanes' && T >= h.t0 - 0.1 && T <= h.until + 0.2) {
+    if (h.shape === 'lanes' && h.look && T >= h.t0 - 0.1 && T <= h.until + 0.2) drawArenaWolfLanes(ctx, h);
+    else if (h.shape === 'lanes' && T >= h.t0 - 0.1 && T <= h.until + 0.2) {
       const f = laneFront(h);
       for (const b of h.bands) for (let q = 0; q < 5; q++) {
         const m = b[0] + (q + 0.5) / 5 * (b[1] - b[0]), off = (q % 2) * 0.45 + Math.sin(q * 3.1) * 0.2, v = f - h.dir * off;
@@ -523,6 +551,7 @@ function drawArenaTop(ctx) {
       ctx.restore();
     }
   }
+  drawArenaWolfTop(ctx);
   for (const f of G.ar && G.ar.floor === G.floor ? G.ar.flash : []) if (f.shape === 'shot') {
     const a = clamp((f.until - T) / f.max, 0, 1), s0 = ISO.toScreen(f.x1, f.y1), s1 = ISO.toScreen(f.x2, f.y2);
     ctx.save(); ctx.lineCap = 'round';

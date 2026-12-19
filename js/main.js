@@ -37,7 +37,7 @@ const Game = {
     const f = FLOORS[n - 1];
     G.floor = n;
     Codex.floor(n);
-    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0, G.player.bindBy = null, G.player.bindLockT = 0, G.player.tentBy = null, G.player.tentHoldUntil = 0, G.player.pullSafeUntil = 0); G.horrorBindAt = 0; G.horrorTok = []; G.horrorSlotAt = 0; G.horrorFrontA = null; G.horrorLastP = null; G.horrorRoleN = 0; G.armsFx = []; G.strikeFx = []; G.twinFx = []; G.tentFx = []; G.eyeFx = []; G.player && (G.player.redVisionUntil = 0); G.bindBusy = null; G.bindNextAt = 0; G.bpMarks = []; G.bpPools = []; G.bpFx = []; G.bpDim = 0; G.sj = null; G.sjFx = []; G.stFx = []; G.statueWeakShown = false; G.tgFx = []; G.tgWeakShown = false; G.altar = null; G.player && (G.player.clBrand = null, G.player.crBleed = null, G.player.crTalis = []); G.hitFrom = null; G.player && (G.player.bpSlow = false);
+    G.enemies = []; G.hazards = []; G.allies = []; G.drops = []; G.firePatches = []; G.decals = []; G.projectiles = []; G.effects = []; G.texts = []; G.traps = []; G.delayed = []; G.particles = []; G.petals = []; G.wolfLava = []; G.wolfVig = null; G.corpses = []; G.clouds = []; G.player && (G.player.poisonT = 0, G.player.rootT = 0, G.player.bindBy = null, G.player.bindLockT = 0, G.player.tentBy = null, G.player.tentHoldUntil = 0, G.player.pullSafeUntil = 0); G.horrorBindAt = 0; G.horrorTok = []; G.horrorSlotAt = 0; G.horrorFrontA = null; G.horrorLastP = null; G.horrorRoleN = 0; G.armsFx = []; G.strikeFx = []; G.twinFx = []; G.tentFx = []; G.eyeFx = []; G.player && (G.player.redVisionUntil = 0); G.bindBusy = null; G.bindNextAt = 0; G.bpMarks = []; G.bpPools = []; G.bpFx = []; G.bpDim = 0; G.sj = null; G.sjFx = []; G.stFx = []; G.statueWeakShown = false; G.tgFx = []; G.tgWeakShown = false; G.altar = null; G.player && (G.player.clBrand = null, G.player.crBleed = null, G.player.crTalis = []); G.hitFrom = null; G.player && (G.player.bpSlow = false); G.mf = null; G.player && (G.player.arSlow && (G.player.slowT = 0), G.player.arSlow = false);
     G.stairs = null; G.shopDone = false; G.rescue = null; G.sheds = []; G.inkPuffs = [];
     const p = G.player;
     p.lastUsed = false; Ach.watch();
@@ -244,6 +244,7 @@ const Game = {
       updateProjectiles(dt);
       updatePoison(dt);
       updateCaveFall(dt);                              // 동굴: 떨어지는 종유석
+      updateMoonFloor(dt);                             // 41~59층 신전: 보름달 게이지·달빛 기둥 (moonfloor.js)
       updateThroneTreasure(dt);
       Rescue.update(dt);                               // 봉인된 방: 마법진 연출                        // 알현실: 보물 더미 금화 폭탄
       updateArena(dt);                                 // 보스 전장 기믹 (5·10·15·25·30·35층)

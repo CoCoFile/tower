@@ -103,6 +103,12 @@ const SFX = {
       _noise(b, t, { dur: 0.05, vol: 0.28 * k, f: 2400, q: 1.5 });
       _noise(b, t + 0.05, { dur: 0.04, vol: 0.18 * k, f: 3200, q: 2 });
     },
+    howl: (b, t, k) => {                                // 늑대 울음: 길게 올라갔다 내려옴 (보름달 층 만월)
+      _tone(b, t, { type: 'sine', f: 330, f2: 620, dur: 0.7, vol: 0.09 * k, att: 0.15 });
+      _tone(b, t + 0.6, { type: 'sine', f: 620, f2: 400, dur: 1.4, vol: 0.08 * k, att: 0.05 });
+      _tone(b, t + 0.05, { type: 'triangle', f: 340, f2: 600, dur: 0.7, vol: 0.03 * k, att: 0.2 });
+      _tone(b, t + 0.65, { type: 'triangle', f: 610, f2: 380, dur: 1.4, vol: 0.025 * k, att: 0.05 });
+    },
     growl: (b, t, k) => {                               // 낮은 으르렁
       _tone(b, t, { type: 'sawtooth', f: 70, f2: 55, dur: 0.7, vol: 0.06 * k, att: 0.08, curve: 'lin' });
       _noise(b, t, { dur: 0.7, vol: 0.08 * k, f: 220, q: 4, att: 0.08 });

@@ -103,12 +103,12 @@ function tgWallLen(x, y, d) {
   if (d.y > 1e-4) t = Math.min(t, (CFG.MAP_H - M - y) / d.y); if (d.y < -1e-4) t = Math.min(t, (M - y) / d.y);
   return Math.max(0.5, t);
 }
-function tgStartCharge(e, wind, second) {
+function tgStartCharge(e, wind, second, to, cage) {        // to: 돌진 방향 (55층 철창 낙하: 철창 쪽), cage: 철창 장판 (경계에 부딪히면 벽 충돌)
   const C = tgK(e).charge, p = G.player;
   if (!second) e.tcd2.charge = C.cd;
-  e.lookA = Math.atan2(p.y - e.y, p.x - e.x); tgLook(e);
+  e.lookA = to ? Math.atan2(to.y, to.x) : Math.atan2(p.y - e.y, p.x - e.x); tgLook(e);
   const d = { x: e.look.x, y: e.look.y };
-  tgBegin(e, 'charge', wind, { d, ph: 'wind', len: tgWallLen(e.x, e.y, d), second, hitAt: G.time + wind });
+  tgBegin(e, 'charge', wind, { d, ph: 'wind', len: tgWallLen(e.x, e.y, d), second, hitAt: G.time + wind, cage: cage || null });
   tgPose(e, 'walk', 0);
   SFX.play('inhale', 1);
 }
@@ -123,6 +123,7 @@ function tgChargeTick(e, a, dt) {
     const ox = e.x, oy = e.y, step = C.speed * (e.tgP2 ? K.phase2.spdMul : 1) * dt;
     e.x += a.d.x * step; e.y += a.d.y * step;
     let wall = e.x < C.margin || e.y < C.margin || e.x > CFG.MAP_W - C.margin || e.y > CFG.MAP_H - C.margin;
+    if (!wall && a.cage && G.time < a.cage.trapUntil && e.x * a.cage.nx + e.y * a.cage.ny > a.cage.c - C.bodyR * 0.5) { wall = true; a.cage.hitAt = G.time; }   // 55층 철창에 쾅
     if (!wall && G.map) for (const o of G.map.obstacles) if (o.r > 0 && Math.hypot(o.x - e.x, o.y - e.y) < o.r + C.bodyR * 0.6) { wall = true; break; }   // 기둥도 벽 취급
     e.x = clamp(e.x, C.margin, CFG.MAP_W - C.margin); e.y = clamp(e.y, C.margin, CFG.MAP_H - C.margin);
     if (T >= a.ghostAt) { a.ghostAt = T + 0.07; G.tgFx.push({ ghost: true, x: ox, y: oy, face: e.face, f: Math.floor(T * SPRITE_ANIMS[e.kind].run.fps) % SPRITE_ANIMS[e.kind].run.frames, t0: T, dur: 0.22, kind: e.kind, p2: e.tgP2 }); }

@@ -51,6 +51,9 @@ const CFG = {
   ENEMY_ATK_MUL: 2.2,
   // 초반 완화 (2026-12-09, 강화 없이 시작하므로): [층, HP·방어 배율, 공격 배율] 사이는 직선으로 잇고 마지막 값 유지 (보스 첫 처치마다 받는 저주 상쇄 포인트 기준)
   EARLY_EASE: [[5, 0.5, 0.4], [10, 0.6, 0.5], [15, 0.6, 0.5], [20, 0.5, 0.45], [25, 0.55, 0.49], [30, 0.33, 0.33], [35, 0.26, 0.26], [40, 0.35, 0.35]],   // 2026-12-09 사용자: 고블린 킹 뒤로 세게 → 21층부터 ×1.3 (처음 ×1.6에서 낮춤)
+  // 41~59층 구역 기믹: 보름달 (moonfloor.js) — 게이지가 fill초(41층 60 → 59층 45)에 차면 만월: 남은 적 공격·이동 +25%. 달빛 기둥 안 늑대 몹 회복·공격↑, 플레이어가 서 있으면 게이지 느려짐
+  MOON_FLOOR: { from: 41, to: 59, fill: [60, 45], warnAt: 0.8, full: { atk: 0.25, spd: 0.25 },
+                pillar: { n: [1, 2], at2: 51, r: 1.2, spd: 0.6, heal: 0.03, atk: 0.15, slow: 0.6, fullHeal: 2 } },
   EASE_END: { from: 41, hp: 0.5, atk: 1.0 },   // 2026-12-19: 41층부터는 EARLY_EASE(40층 0.35·0.35를 계속 쓰던 것) 대신 이 값 — 공격 완화 없음, HP·방어 ×0.5. 1~40층은 그대로
   LATE_BOSS: { from: 21, hp: 1.4, atk: 1.2, atkTo: 40 },   // 21층부터 보스만 더 (HP ×1.4 · 공격 ×1.2). 공격 ×1.2는 40층까지만 (41층부터 공격 완화가 빠져서)
   FLOOR_EXP_SCALE: 0.1,  // 층마다 적 EXP +10%
@@ -668,6 +671,15 @@ const ARENA_CFG = {
              p2: { kind: 'fan', first: 4, cd: 11, volleys: 4, n: 9, spread: 1.25, gap: 0.35, speed: 9, mult: 0.45, text: '화살 부채!' } },
   moon:    { p1: { kind: 'safe', first: 12, cd: 20, warn: 3.2, zones: 2, r: 1.15, mult: 2.6, text: '달빛 아래로!' },
              p2: { kind: 'spiral', first: 5, cd: 13, cast: 3.0, arms: 4, every: 0.2, speed: 2.6, spin: 1.3, mult: 0.4, size: 5, color: '#ffb0e0', text: '꽃잎 소용돌이!' } },
+  // 45층 사슬의 의식장 (광전사): 불꽃 사슬 회전 / 사슬 감옥(레이드)
+  chain: { p1: { kind: 'sweep', first: 6, cd: 14, warn: 1.2, dur: 4, n: 2, w: 0.45, tick: 0.4, mult: 0.7, color: '#ff8a3d', text: '불꽃 사슬!' },
+           p2: { kind: 'cage', first: 11, cd: 18, r0: 4, r1: 0.8, dur: 2.5, gapW: 1.3, mult: 2.2, text: '사슬 감옥!' } },
+  // 50층 피의 제단 (피의 대사제): 피의 수로 / 피의 홍수(레이드)
+  blood: { p1: { kind: 'lanes', first: 5, cd: 13, warn: 1.6, bw: 1.5, run: 0.7, mult: 0.9, slow: 0.3, slowDur: 1.5, stag: 0.5, look: 'blood', text: '피의 수로!' },
+           p2: { kind: 'flood', first: 12, cd: 20, spread: 1.5, plates: 3, r: 1.0, sink: 2, dur: 5, tick: 0.5, mult: 0.45, text: '피의 홍수!' } },
+  // 55층 짐승의 우리 (엉겨 붙은 짐승): 우리 문 열림 / 철창 낙하(레이드)
+  cage:  { p1: { kind: 'lanes', first: 7, cd: 15, warn: 1.8, bw: 1.6, run: 0.8, mult: 1.0, kb: 0.8, look: 'wolves', text: '우리 문이 열린다!' },
+           p2: { kind: 'halfcage', first: 12, cd: 20, warn: 2.0, mult: 1.5, trap: 2, lift: 3, off: 2.2, text: '철창이 떨어진다!' } },
 };
 
 const FLOORS = [

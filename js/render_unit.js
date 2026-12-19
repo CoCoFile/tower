@@ -213,7 +213,8 @@ Object.assign(Render, {
         if (u.berserk && u.data && u.data.hero && !u.frozenT) { ctx.filter = 'brightness(0.8) saturate(1.15)'; }   // 광폭화: 몸이 어둡게 + 보랏빛 윤곽
       }
       if (u.data && u.data.bloodp && u.bpP2 && ctx.filter === 'none') ctx.filter = bloodpFilter(u);
-      if (u.data && u.data.crawler && ctx.filter === 'none') ctx.filter = crawlerFilter(u) || 'none';   // 컷 바뀔 때 붉은 번쩍
+      if (u.data && u.data.crawler && ctx.filter === 'none') ctx.filter = crawlerFilter(u) || 'none';
+      if (u.mfIn && ctx.filter === 'none') ctx.filter = 'drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 2px #f0f4ff)';   // 보름달 층: 달빛 기둥 안 늑대 몹 (하얀 테두리)   // 컷 바뀔 때 붉은 번쩍
       if (u.data && u.data.cultlead) ctx.globalAlpha *= cultLeadAlpha(u);   // 달그림자 이동: 점점 투명   // 피의 대사제 2페이즈: 붉은 틴트
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
       ctx.drawImage(img, sx, 0, sw, sh, -w / 2, -h + padPx * scale, w, h);
@@ -279,6 +280,11 @@ Object.assign(Render, {
     }
     if (!isP && u.buffT > 0 && u.team === 'enemy') isoEllipse(ctx, u.x, u.y, 0.5 * (info.size || 1), 'rgba(255,60,40,0.15)', '#ff5a3a', 2);   // 격노(전투 함성)
     if (!isP && u.slowT > 0) isoEllipse(ctx, u.x, u.y, 0.45, 'rgba(150,220,255,0.25)', '#9fe8ff', 2);   // 둔화
+    if (!isP && u.team === 'enemy' && moonFloorFull()) {                                             // 보름달 층 만월: 붉게 빛나는 눈
+      const ey = s.y - H * 0.78, fx = (u.face || 1) * H * 0.08;
+      ctx.save(); ctx.fillStyle = '#ff2a2a'; ctx.shadowColor = '#ff0000'; ctx.shadowBlur = 6; ctx.globalAlpha = 0.75 + 0.25 * Math.sin(G.time * 8);
+      ctx.fillRect(s.x + fx - 4, ey, 3, 2); ctx.fillRect(s.x + fx + 2, ey, 3, 2); ctx.restore();
+    }
     if (!isP && u.dotT > 0) { ctx.fillStyle = '#8ee07a'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('☠', s.x + 14, headY + 2); }
     if (!isP && u.burnStacks > 0) { ctx.fillStyle = '#ffb03d'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔥' + u.burnStacks, s.x - 16, headY + 2); }
     if (!isP && u.chill > 0) { ctx.fillStyle = '#bfe8ff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('❄' + u.chill, s.x + 18, headY + 2); }

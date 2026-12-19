@@ -116,6 +116,7 @@ const Render = {
     drawArmsTop(ctx);
     HeroSpirit.drawPop(ctx);
     MoonAltar.drawTop(ctx);
+    drawMoonFloorTop(ctx);                                        // 41~59층 보름달: 달빛 기둥·만월 테두리·화면 위 달 게이지
     drawStrikeTop(ctx);                                           // 강격: 가득 참 맥박·섬광·맥박 빛 줄기 (strike.js)                                             // 무구: 떠도는 무기·잔상·섬광 (arms.js)                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
     drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)
     for (const t of G.texts) this.drawText(t);
@@ -159,7 +160,8 @@ const Render = {
     d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, this.W, this.H);
     const throneRoom = G.map && G.map.layout === 'throne';
     const temple = G.map && G.map.theme === 'temple';
-    d.fillStyle = temple ? (G.map.clearing ? 'rgba(10,3,6,0.45)' : 'rgba(10,3,6,0.6)') : throneRoom || (G.map && G.map.arena) ? 'rgba(8,4,10,0.5)' : 'rgba(5,4,10,0.62)';   // 보스 전장은 덜 어둡게 (장판이 보이게) d.fillRect(0, 0, this.W, this.H);
+    d.fillStyle = temple ? (G.map.clearing ? 'rgba(10,3,6,0.45)' : 'rgba(10,3,6,0.5)') : throneRoom || (G.map && G.map.arena) ? 'rgba(8,4,10,0.5)' : 'rgba(5,4,10,0.62)';   // 보스 전장은 덜 어둡게 (장판이 보이게), 신전 일반 층은 동굴보다 조금 옅게
+    d.fillRect(0, 0, this.W, this.H);   // 2026-12-19: 이 줄이 위 주석 뒤에 붙어 있어서 동굴·신전 어둠이 안 그려지고 있었음
     d.globalCompositeOperation = 'destination-out';
     const hole = (x, y, r, a) => { const gr = d.createRadialGradient(x, y, r * 0.2, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = gr; d.beginPath(); d.arc(x, y, r, 0, Math.PI * 2); d.fill(); };
     const ps = ISO.toScreen(p.x, p.y); hole(ps.x, ps.y - 30, 290, 1);
@@ -181,12 +183,13 @@ const Render = {
     for (const m of p.minions || []) if (!m.dead) { const q = ISO.toScreen(m.x, m.y); hole(q.x, q.y - 20, 70, 0.5); }   // 망자는 은은히 빛남
     for (const e of G.effects) if (e.type === 'fireblast' || e.type === 'sunsword' || e.type === 'frostwave' || e.type === 'iceburst' || e.type === 'voltburst' || e.type === 'skybolt') { const q = ISO.toScreen(e.x, e.y); hole(q.x, q.y - 20, 160, 0.9); }
     if (G.stairs) { const q = ISO.toScreen(G.stairs.x, G.stairs.y); hole(q.x, q.y - 20, 110, 0.8); }
+    if (G.mf && G.mf.floor === G.floor) for (const pl of G.mf.pillars) { const q = ISO.toScreen(pl.x, pl.y); hole(q.x, q.y - 40, 175, 0.7 * G.mf.fade); }   // 보름달 층: 달빛 기둥
     if (G.rescue) { const R = G.rescue, q = ISO.toScreen(R.c.x, R.c.y), a = 0.85 * (1 - R.fade * 0.5); hole(q.x, q.y - 20, 330, a); hole(q.x, q.y - 40, 160, 0.9); }   // 봉인된 방: 마법진이 밝힘
     if (G.map.arena) {                                                   // 보스 전장: 공터·장치·장판이 보이게
       const cl = G.map.clearing; if (cl) { const q = ISO.toScreen(cl.x, cl.y); hole(q.x, q.y, 300, 0.75); }
       for (const o of G.map.obstacles) if (o.type === 'wardrum' || o.type === 'banner' || o.type === 'rockpillar') { const q = ISO.toScreen(o.x, o.y); hole(q.x, q.y - 30, 120, 0.6); }
       for (const h of G.hazards || []) if (h.shape === 'ring') { const q = ISO.toScreen(h.x, h.y); hole(q.x, q.y, Math.min(900, 40 + ringR(h) * 80), 0.5); }
-      for (const h of G.hazards || []) if (h.shape === 'lanes' || h.shape === 'beam') { hole(this.W / 2, this.H / 2, 900, 0.45); break; }
+      for (const h of G.hazards || []) if (h.shape === 'lanes' || h.shape === 'beam' || h.shape === 'sweep' || h.shape === 'flood' || h.shape === 'ccage' || h.shape === 'hcage') { hole(this.W / 2, this.H / 2, 900, 0.45); break; }
     }
     ctx.drawImage(this.darkCv, 0, 0);
   },
@@ -223,6 +226,7 @@ const Render = {
     drawArenaGround(ctx);                                         // 보스 전장 기믹 예고
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
     MoonAltar.drawGround(ctx);
+    drawMoonFloorGround(ctx);
     drawCrawlerGround(ctx);
     drawWolfGround(ctx);
     drawBloodpGround(ctx);

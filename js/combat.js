@@ -54,7 +54,7 @@ function applyHit(src, tgt, mult, opt) {
     if (tgt.crVuln > G.time) mult *= tgt.data.crawler.resist.vuln;
     if (tgt.crVuln2 > G.time) mult *= tgt.data.crawler.rite.breathMul;
   }
-  if (src && src.team === 'enemy') mult *= altarAtkMul(src);   // 만월: 교주·광신도 공격력 +30%
+  if (src && src.team === 'enemy') mult *= altarAtkMul(src) * moonFloorAtkMul(src);   // + 41~59층 보름달: 만월 +25%, 달빛 기둥 안 +15% (moonfloor.js)   // 만월: 교주·광신도 공격력 +30%
   if (tgt.tgWeakUntil > G.time && src && src.team !== 'enemy') mult *= tgt.data.tangled.weakMul;   // 엉겨 붙은 짐승 쓰러짐: 받는 피해 ×2
   if (tgt.vulnUntil > G.time && src && src.team === 'player') mult *= tgt.data.wolf.rush.vulnMul;   // 늑대인간 광전사 돌진 뒤 빈틈: 받는 피해 증가
   if (tgt.guardT > 0 && tgt.data && tgt.data.hero) { heroGuardBlock(tgt, src); return; }   // 용사 방패 가드: 피해 0
