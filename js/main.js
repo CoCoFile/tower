@@ -414,17 +414,25 @@ window.addEventListener('load', () => {
         if (same >= 2 || ++n > 9) reveal();
         else setTimeout(settle, 100);
       };
-      // 준비가 끝나도 대기 화면을 5초 더 보여 줌 (그동안도 계속 크기 맞춤) → 막 바뀌는 모습이 안 보이게
-      const HOLD = 5000;
+      // 그림(시트·장신구·기술 아이콘)이 전부 받아질 때까지 대기 화면 유지 (2026-12-20 사용자: 그림 다 떠야 로딩 된 걸로). 막대 = 받은 비율
+      //  그동안도 계속 크기 맞춤. 다 받으면 0.4초 뒤 닫음. 안전장치: 90초가 지나면 그냥 닫음
       const reveal = () => {
-        const bar = document.querySelector('#boot .bb i');
-        if (bar) { bar.style.transition = `width ${HOLD}ms linear`; bar.style.width = '100%'; }
-        const keep = setInterval(fitOverlays, 400);
-        setTimeout(() => {
-          clearInterval(keep); fitOverlays();
-          document.body.classList.remove('booting');
-          const bt = $('boot'); if (bt) { bt.classList.add('done'); setTimeout(() => bt.remove(), 500); }
-        }, HOLD);
+        const bar = document.querySelector('#boot .bb i'), sub = document.querySelector('#boot .bs'), t0 = performance.now();
+        if (bar) bar.style.transition = 'width 0.25s linear';
+        const keep = setInterval(() => {
+          fitOverlays();
+          const k = BOOT.total ? BOOT.done / BOOT.total : 0;
+          if (bar) bar.style.width = Math.round(k * 100) + '%';
+          if (sub) sub.textContent = BOOT.total ? `불러오는 중 ${BOOT.done} / ${BOOT.total}` : '불러오는 중';
+          if ((BOOT.total && BOOT.done >= BOOT.total) || performance.now() - t0 > 90000) {
+            clearInterval(keep);
+            setTimeout(() => {
+              fitOverlays();
+              document.body.classList.remove('booting');
+              const bt = $('boot'); if (bt) { bt.classList.add('done'); setTimeout(() => bt.remove(), 500); }
+            }, 400);
+          }
+        }, 200);
       };
       settle();
     });
@@ -436,7 +444,7 @@ window.addEventListener('load', () => {
   Cloud.init();
   // 장신구·장비·기술 아이콘 미리 받아 두기 (레벨업 카드가 뜰 때 그림이 늦게 나오지 않게)
   window.ICON_CACHE = [...new Set(Object.values(ACC_BY_ID).map(a => a.icon).filter(Boolean).concat(Object.keys(SKILL_ICON).map(skillIconSrc)))]
-    .map(src => { const im = new Image(); im.decoding = 'async'; im.src = vurl(src); return im; });
+    .map(src => { const im = new Image(); im.decoding = 'async'; BOOT.add(1); im.onload = im.onerror = () => BOOT.tick(); im.src = vurl(src); return im; });   // 받기 끝나면 로딩 막대에 셈
   $('codex-close').onclick = () => { SFX.play('click'); CodexUI.close(); };
   refreshSoundBtns();
   $('bgm-btn').onclick = () => { BGM.setOn(!BGM.on); refreshSoundBtns(); };

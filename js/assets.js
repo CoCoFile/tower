@@ -296,6 +296,8 @@ const SPRITE_H = {
 };
 
 const SPRITES = {};
+// 첫 화면 대기 (2026-12-20): 그림(시트·장신구·기술 아이콘)이 전부 받아질 때까지 로딩 화면 유지 — main.js reveal이 BOOT를 봄
+const BOOT = { total: 0, done: 0, add(n) { this.total += n; }, tick() { this.done++; } };
 function loadSprites(onDone) {
   const files = Object.assign({}, SPRITE_FILES);
   for (const [kind, anims] of Object.entries(SPRITE_ANIMS)) {
@@ -303,10 +305,11 @@ function loadSprites(onDone) {
   }
   const keys = Object.keys(files);
   let left = keys.length;
+  BOOT.add(keys.length);
   keys.forEach(k => {
     const img = new Image();
-    img.onload = () => { SPRITES[k] = img; if (--left === 0) onDone && onDone(); };
-    img.onerror = () => { if (--left === 0) onDone && onDone(); };
+    img.onload = () => { SPRITES[k] = img; BOOT.tick(); if (--left === 0) onDone && onDone(); };
+    img.onerror = () => { BOOT.tick(); if (--left === 0) onDone && onDone(); };   // 없는 그림은 건너뜀 (로딩이 멈추지 않게)
     img.src = vurl(files[k]);
   });
 }
