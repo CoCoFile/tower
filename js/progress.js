@@ -136,7 +136,7 @@ const Mastery = {
     const L = this.list();
     if (!L.length) return '<div class="mlock">얻어 본 장신구가 여기에 나옴</div>';
     // 하위 탭: 화기 / 냉기 / 뇌기 (옆 숫자 = 지금 숙련할 수 있는 개수), 안에서는 세트별로 묶고 레어도 높은 순
-    const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기'], ['craft', '⚔ 기예']];
+    const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기'], ['craft', '⚔ 기예']].concat(L.some(x => ACC_BY_ID[x.id].bond) ? [['bond', '🪢 결속']] : []);   // 결속은 얻어 본 뒤에
     if (!ELS.some(([k]) => k === this.el)) this.el = (ELS.find(([k]) => L.some(x => ACC_BY_ID[x.id].el === k)) || ELS[0])[0];
     const sub = `<div class="msub">${ELS.map(([k, nm]) => {
       const mine = L.filter(x => ACC_BY_ID[x.id].el === k), n = mine.filter(x => this.canBuy(x.id)).length;

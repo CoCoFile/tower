@@ -35,7 +35,7 @@ const Codex = {
 };
 
 // 도감에 실을 목록
-function codexItems() { return ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el)); }
+function codexItems() { return ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) || a.bond); }   // + 결속
 const CODEX_MOBS = [
   { kind: 'goblin', lore: '탑의 원래 주인인 고블린. 다른 종족들에게 탑을 빼앗긴 뒤로는 아래층을 지키는 문지기 노릇을 하고 있다.', short: '몽둥이 근접, 예고 후 내려침', desc: '몽둥이를 든 기본 고블린. 몽둥이를 0.5초 들어 올렸다가(발밑 빨간 원) 내려친다 → 막기·회피 타이밍 연습 상대' },
   { kind: 'goblin_archer', lore: '무리에서 눈이 좋은 고블린만 활을 받는다. 화살촉은 동굴 바닥에서 주운 돌과 뼈를 갈아 만든다. 정면으로 맞서기보다 멀찍이 떨어져 쏘는 것을 좋아해서, 가까이 다가가면 허둥지둥 뒤로 물러난다.', short: '거리 두고 활, 옆으로 피하기', desc: '3.5칸 거리를 유지하며 활을 쏜다. 시위를 당기는 동안 점선으로 겨누고, 화살은 직선이라 옆으로 비켜서면 피할 수 있다' },
@@ -85,7 +85,7 @@ function itemDetailHtml(id, d, extra) {
       html = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
           <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}${d.items[id] === 1 ? ' · 아직 못 얻음' : ''}</div>
           <div class="st">${statText(a.stat)}</div></div></div>${src}
-        <div class="accd-desc">${a.udesc || a.desc || ''}</div>${a.active ? '<div class="accd-src">T키(폰은 T칸)로 사용하는 액티브 장비</div>' : ''}
+        <div class="accd-desc">${a.udesc || a.desc || ''}</div>${a.bond ? bondDetailHtml(typeof G !== 'undefined' && G.player && G.state !== 'menu' ? G.player : null, a) : ''}${a.active ? '<div class="accd-src">T키(폰은 T칸)로 사용하는 액티브 장비</div>' : ''}
         ${extra || ''}
         ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과</div><div class="accd-tiers">${tiers}</div>` : ''}`;
   return html;
@@ -151,7 +151,7 @@ const CodexUI = {
       list.sort((a, b) => order[a.rarity] - order[b.rarity]);
       const head = setLine(g)
         ? `<div class="cx-group-h" style="color:${E.color}">${E.icon} ${E.name} <span class="s">${E.tiers.map((t, i) => `<i>${t.n}개</i> ${(SHORT_TIER[g] || [])[i] || ''}`).join(' · ')}</span><span class="l">${E.tiers.map(t => `<i>${t.n}개</i> ${t.desc}`).join('<br>')}</span></div>`
-        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>${E.allFire ? '모든 화염 세트 +1 (불꽃 칼날·점화·폭발·용암 장판)' : E.allIce ? '모든 냉기 세트 +1 (절대영도·서리 군주·빙정 갑주)' : E.allVolt ? '모든 뇌기 세트 +1 (과부하·연쇄 번개·질풍)' : '세트 효과 없음'}</span></div>`;
+        : `<div class="cx-group-h" style="color:${E.color}">${E.icon || ''} ${E.name} <span>${E.allFire ? '모든 화염 세트 +1 (불꽃 칼날·점화·폭발·용암 장판)' : E.allIce ? '모든 냉기 세트 +1 (절대영도·서리 군주·빙정 갑주)' : E.allVolt ? '모든 뇌기 세트 +1 (과부하·연쇄 번개·질풍)' : g === 'bond' ? '두 세트에 +1씩 (세트마다 결속 2개까지) · 기본 효과 + 두 세트 2단계 이상이면 연결 효과 · 55층 엉겨 붙은 짐승 처치 후 등장' : '세트 효과 없음'}</span></div>`;
       return head + `<div class="cx-grid">${list.map(a => this.itemCard(a, d.items[a.id])).join('')}</div>`;
     }).join('');
   },
@@ -159,7 +159,7 @@ const CodexUI = {
     const R = RARITY[a.rarity] || RARITY.common, P = pct != null ? pct + '% · ' : '';
     if (!st) return `<div class="cx-card locked"><div class="cx-q">?</div><div class="cx-name">???</div><div class="cx-sub" style="color:${R.color}">${P}${R.name}</div><div class="cx-desc">${isBoss ? '보스를 쓰러뜨리면 얻을 수 있다' : '레벨업 카드에서 만나면 기록된다'}</div></div>`;
     const icon = a.icon ? `<img class="cx-icon" src="${a.icon}" alt="">` : '';
-    return `<div class="cx-card ${st === 1 ? 'seen' : ''}" data-k="item:${a.id}" style="border-color:${R.color}">${icon}
+    return `<div class="cx-card ${st === 1 ? 'seen' : ''}${a.bond ? ' bond' : ''}" data-k="item:${a.id}" style="border-color:${R.color}">${icon}
       <div class="cx-name" style="color:${R.color}">${a.name}</div>
       <div class="cx-sub">${P}${R.name}${st === 1 ? ' · <em>아직 못 얻음</em>' : ''}</div>
       <div class="cx-stat">${statText(a.stat)}</div>

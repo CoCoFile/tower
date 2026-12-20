@@ -27,15 +27,17 @@ function armsMul(p, k) { return fxLv(p, ARMS.w[k].fx); }
 function armsPct(p, k, base) { const id = ARMS.w[k].id; let v = p ? fxLv(p, ARMS.w[k].fx) : 0; if (!v) v = p ? mastMul(p, ACC_BY_ID[id]) : 1; return Math.round(base * 100 * (v || 1)); }
 function armsFoe(e) { return e && !e.dead && !e.cultInv && !e.submerged && !e.hidden && !(e.spawnT > 0); }
 function armsTarget(p, except) {
+  const bt = bondArmsTarget(p, except); if (bt) return bt;                 // 불꽃 담금쇠 연결: 화상이 가장 많은 적 먼저
   let best = null, bd = ARMS.range;
   for (const e of G.enemies) { if (!armsFoe(e) || e === except) continue; const d = dist(p, e); if (d <= bd) { bd = d; best = e; } }
   return best;
 }
 // 한 대 맞히기 (물리, 치명 없음)
-function armsHit(p, e, mult) {
+function armsHit(p, e, mult, k) {
   if (!armsFoe(e)) return false;
   const was = e.dead;
-  applyHit(p, e, mult, { fx: true, arms: true, noCrit: true });
+  applyHit(p, e, mult * bondArmsMul(p, e), { fx: true, arms: true, noCrit: true });   // 불꽃 담금쇠 연결: 화상 5 이상 +20%
+  bondOnArmsHit(p, e, k);                                                  // 결속: 화상 2 · 한기 2 · 과부하 무구 낙뢰
   return !was && e.dead;
 }
 
@@ -89,6 +91,7 @@ function armsStrike(p, k, t, o) {
     p.armsGuard = { n: Math.min(ARMS.guard.max, g.n + 1), until: T + ARMS.guard.dur };
   }
   G.delayed.push({ t: ARMS_T.appear, fn: () => SFX.play('swing', 0.8) }); // 휘두르기 소리는 휘두름 시작에
+  bondArmoryEcho(p, k, armsMul(p, k) * W.mult);                            // 군주의 무기고 연결: 가장 가까운 망자도 같은 무구로
   G.delayed.push({ t: ARMS_T.appear + ARMS_T.swing * ARMS_T.hitAt[k], fn: () => {
     if (p.dead) return;
     if (armsFoe(t)) { fx.tx = t.x; fx.ty = t.y; }                          // 판정 순간의 대상 자리
@@ -120,7 +123,7 @@ function armsImpact(p, k, hits, mult, fx) {
   const W = ARMS.w[k], T = G.time, lv = armsMul(p, k), per = Math.max(2, Math.min(8, Math.floor(ARMS_FEEL.shards / hits.length)));
   for (const e of hits) {
     const dir = armsPassDir(fx, e);
-    if (armsHit(p, e, mult)) { G.armsFx.push({ pillar: true, x: e.x, y: e.y, t0: T, dur: 0.4 }); continue; }   // 처치: 푸른 빛이 위로 솟음
+    if (armsHit(p, e, mult, k)) { G.armsFx.push({ pillar: true, x: e.x, y: e.y, t0: T, dur: 0.4 }); continue; }   // 처치: 푸른 빛이 위로 솟음
     if (e.dead) continue;
     e.hitFlash = Math.max(e.hitFlash || 0, 0.08);
     if (!e.data.boss && !e.data.totem) { e.kbT = 0.08; e.kbVx = dir.x * ARMS_FEEL.push / 0.08; e.kbVy = dir.y * ARMS_FEEL.push / 0.08; }   // 0.2칸 (보스는 플래시만)
@@ -274,6 +277,16 @@ function armsTrail(ctx, pts, alpha, w, inner) {
 }
 const ARMS_LIFT = 22;   // 궤적·무기를 바닥에서 띄우는 높이(px). 궤적 반지름은 판정 범위와 같은 칸 수로 (쿼터뷰 납작)
 function drawArmsWeapon(ctx, f, k) {
+  if (f.ghost || bondArmsOver()) {                                         // 망자가 휘두르는 무구: 0.6배·푸르스름 반투명 / 번개 망령관 과부하: 보랏빛
+    ctx.save();
+    if (f.ghost) { ctx.globalAlpha = 0.55; ctx.filter = 'hue-rotate(10deg) saturate(0.6) brightness(1.3)'; }
+    else ctx.filter = 'drop-shadow(0 0 4px #b49cff) drop-shadow(0 0 2px #ffffff)';
+    drawArmsWeaponIn(ctx, f, k); ctx.restore(); return;
+  }
+  drawArmsWeaponIn(ctx, f, k);
+}
+function bondArmsOver() { const p = G.player; return !!(p && lichOver(p)); }
+function drawArmsWeaponIn(ctx, f, k) {
   const Tt = k * f.dur;
   if (f.tgt && armsFoe(f.tgt) && Tt < ARMS_T.appear + ARMS_T.swing * ARMS_T.hitAt[f.key] + 0.01) { f.tx = f.tgt.x; f.ty = f.tgt.y; }   // 판정 순간까지 대상을 따라감
   const A = ARMS_T.appear, S = ARMS_T.swing, Hd = ARMS_T.hold, V = ARMS_T.vanish;
@@ -318,7 +331,7 @@ function drawArmsWeapon(ctx, f, k) {
     ctx.restore();
   }
   if (vn > 0 && !f.dust) { f.dust = true; spawnParticles(tx, ty, { n: 6, color: ['#cfeaff', '#7fc4ff', '#ffffff'], speed: 0.6, up: 2.6, size: 2, life: 0.5 }); }   // 사라짐: 푸른 가루
-  armsSprite(ctx, f.key, x, y, tip, alpha, false);
+  armsSprite(ctx, f.key, x, y, tip, alpha, false, f.sc ? 140 * f.sc : 0);
 }
 // 맞은 적 몸 위 베기 자국(0.15초) · 처치 빛 기둥
 function drawArmsMark(ctx, f, k) {

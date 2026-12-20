@@ -505,6 +505,7 @@ function doDodge(p, dx, dy) {
   const dt_ = dodgeStat(p, 'type');
   p.dodgeType = dt_;
   if (dt_ === 'bolt') voltDashStart(p);                                  // 질풍: 번개 돌진
+  bondOnDodge(p);                                                        // 번개 발자국: 회피 후 2초
   if (dt_ === 'fortress') { p.dodgeSpeed = 0; }                         // 제자리 무적
   if (dt_ === 'dash') { p.dashGuardT = p.dodgeDur + 0.2; p.dashHit = new Set(); }
   if (dt_ === 'slash') {
@@ -531,7 +532,7 @@ function doTeleport(p, d) {
   const fx0 = p.x, fy0 = p.y;
   p.x += d.x * dodgeStat(p, 'dist'); p.y += d.y * dodgeStat(p, 'dist');
   clampToMap(p);
-  accOnDodge(p, fx0, fy0, true);
+  accOnDodge(p, fx0, fy0, true); bondOnDodge(p);
   addEffect({ type: 'ring', x: p.x, y: p.y, max: 0.35, color: '#8fb4ff', r: 0.9 });
   p.dodgeCd = dodgeStat(p, 'cd');
   p.invulnT = Math.max(p.invulnT, dodgeStat(p, 'iframe'));

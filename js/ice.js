@@ -9,7 +9,8 @@
 // ============================================================
 
 // 냉기 속성: 1당 내 냉기 피해 +1% (장신구 stat.iceAtk + 절대영도 4개 +20). 망자 피해에는 안 붙음
-function iceAtk(p) { const t = comboTier(p, 'zero'); return (p.iceAtk || 0) + (t >= 2 ? 10 : 0) + (t >= 3 ? 10 : 0); }   // 절대영도 4·6세트 +10씩 (2026-12-16)
+function iceAtkRaw(p) { const t = comboTier(p, 'zero'); return (p.iceAtk || 0) + (t >= 2 ? 10 : 0) + (t >= 3 ? 10 : 0); }
+function iceAtk(p) { return bondSyncAtk(p, 'ice', iceAtkRaw(p)); }   // 교차 결속: 속성 동조 (bond.js) —   // 절대영도 4·6세트 +10씩 (2026-12-16)
 function iceMul(p) { return 1 + iceAtk(p) / 100; }
 function chillMax(p) { return CHILL.max; }                                      // 2026-12-16: 빙결석의 최대 중첩 감소 없앰
 function shatterOn(p) { return comboTier(p, 'zero') >= 1 || hasFx(p, 'freezeStone'); }   // 절대영도 2세트 또는 빙결석
@@ -109,6 +110,7 @@ function shatter(p, e, depth) {
   const mult = CHILL.shatterMult * (zt >= 3 ? 1.1 : 1) * (big ? CHILL.bigMul : 1);   // 6세트 +10%
   const stored = zero ? (e.chillStore || 0) : 0;
   const x = e.x, y = e.y;
+  bondOnShatter(p);                                                        // 서리 핵 연결: 결정 +1 (3초에 1번)
   e.chillImm = G.time + (big ? CHILL.bigImm : CHILL.imm);
   addText(e, stored > 0 ? '절대영도!' : big ? '대붕괴!' : '깨짐!', '#d8f4ff', true, -48);
   iceBurstFx(x, y, R, stored > 0 || big ? 1 : 0.6);
@@ -198,7 +200,7 @@ function minionCap(p) {
   const t = comboTier(p, 'lord');
   return (t >= 2 ? 3 : t >= 1 ? 2 : 1) + fxCap(p, 'iceBanner', 1) + fxCap(p, 'frostCrown', 2);
 }
-function minionsCounted(p) { return (p.minions || []).filter(m => !m.dead && m.mtype !== 'knight'); }
+function minionsCounted(p) { return (p.minions || []).filter(m => !m.dead && m.mtype !== 'knight' && m.mtype !== 'coffin'); }   // 서리 기사·망령 얼음관 해골은 안 셈
 // 망자 능력치: 원래 적 × 배율(일반 50% · 해골 40% · 보스 30% · 서리 기사 100%) × (1 + 보정). 2026-12-16: 90% 상한 없앰
 //  HP 보너스(서리 묘비)는 예외: 레벨·숙련 배율을 완만하게(softLv) → 최대 레벨 + 최대 숙련에서 1.5배
 function minionStats(p, m) {
@@ -285,7 +287,7 @@ function minionDied(p, m) {
   if (comboTier(p, 'lord') >= 4) {                                          // 8세트: 망자 사망 시 냉기 폭발
     for (const e of G.enemies) if (!e.dead && dist(e, m) <= 1.5) applyHit(p, e, 0.8, { fx: true, ice: true, chill: 3 });
   }
-  if (hasFx(p, 'frostCrown') && !m.revived && m.mtype !== 'knight') p.minionGraves = (p.minionGraves || []).concat({ m, t: MINION.revive });
+  if (hasFx(p, 'frostCrown') && !m.revived && m.mtype !== 'knight' && m.mtype !== 'coffin') p.minionGraves = (p.minionGraves || []).concat({ m, t: MINION.revive });
 }
 // 서리 기사 (망자의 서리 왕관): 20초마다, 최대 1기, 망자 수에 안 셈. 보통 망자(원래 적의 50%)의 2배
 function spawnKnight(p) {
@@ -362,13 +364,12 @@ function minionRelease(p, m) {
 function updateMinions(p, dt) {
   const cap = minionCap(p);
   p.minions = (p.minions || []).filter(m => !m.dead);
-  if (!cap && p.minions.length) {                                // 세트가 꺼지면 망자도 흩어짐
-    for (const m of p.minions) { m.dead = true; addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#bfe8ff', r: 0.8 }); }
-    p.minions = []; p.minionGraves = [];
-    return;
+  if (!cap && p.minions.some(m => m.mtype !== 'coffin')) {      // 세트가 꺼지면 망자도 흩어짐 (망령 얼음관 해골은 제 시간까지)
+    for (const m of p.minions) if (m.mtype !== 'coffin') { m.dead = true; addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#bfe8ff', r: 0.8 }); }
+    p.minions = p.minions.filter(m => !m.dead); p.minionGraves = [];
   }
   while (minionsCounted(p).length > cap) { const w = weakestMinion(minionsCounted(p), true); w.dead = true; p.minions = p.minions.filter(m => m !== w); }
-  if (!cap) return;
+  if (!cap && !p.minions.length) return;
   for (const m of p.minions) minionStats(p, m);                  // 장신구가 바뀌면 능력치도 바로
   const fighting = G.enemies.some(e => !e.dead && !e.data.totem);
   if (fighting && (comboTier(p, 'lord') >= 1 || hasFx(p, 'tomb'))) {   // 얼음 해골: 서리 군주 2세트 또는 서리 묘비 (15초, 차가운 영혼 + 2세트면 -5초)
@@ -471,11 +472,12 @@ function crystalAbsorb(p, src, dmg) {
   if (p.crystHp < 0.5) p.crystHp = 0;
   const after = crystalCount(p);
   addText(p, '-' + Math.round(take), '#bfe6ff', false, -14);
-  if (src && src.team === 'enemy' && hasFx(p, 'thickIce')) p.thick = { e: src, t: G.time, cryst: true };   // 두꺼운 얼음: 결정이 막은 피격 → 반격 2배
+  if (src && src.team === 'enemy' && hasFx(p, 'thickIce')) p.thick = { e: src, t: G.time, cryst: true };
+  bondOnHurt(p, src);                                                      // 서리 핵: 결정이 막아도 공격한 적 한기   // 두꺼운 얼음: 결정이 막은 피격 → 반격 2배
   const t = comboTier(p, 'crystal');
   if (t >= 1 && src && src.team === 'enemy' && !src.dead && !(G.time < (src.reflNext || 0))) {
     src.reflNext = G.time + CRYSTAL.reflectCd;
-    const m = reflectMult(p, full), firm = hasFx(p, 'firmFrost') && before >= 2;
+    const m = reflectMult(p, full) * bondReflectMul(p), firm = hasFx(p, 'firmFrost') && before >= 2;   // 서리 망치추: 다음 반사 1번 2배
     const opt = { fx: true, ice: true, chill: firm ? 2 : 0, noCrit: !hasFx(p, 'frostGem') };   // 서리 결정석: 반사 치명 가능
     const spread = (t >= 4 ? 1 : 0) + (hasFx(p, 'sharpCryst') ? 0.5 * fxLv(p, 'sharpCryst') : 0);   // 8세트: 주변 1.5칸 그대로 · 날카로운 결정: 절반
     const splash = () => { if (spread) for (const o of G.enemies) if (!o.dead && o !== src && dist(o, src) <= CRYSTAL.spreadR) applyHit(p, o, m * spread, opt); };

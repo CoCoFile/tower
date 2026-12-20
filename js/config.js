@@ -840,6 +840,7 @@ const STORY_UNLOCKS = [
   { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '도약 2회 · 저주 상쇄 30',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 도약을 2번 이어서 쓸 수 있다' },
   { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장 · 저주 상쇄 35', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },
   { id: 'hero',    boss: 'lizard_hero',          icon: '⚔', img: 'assets/items/hero_spirit.png', name: '저주 상쇄 40 · 장신구 칸 20 · 장비 칸 4 · 용사의 기운', text: '용사가 실력을 인정했다. 남은 저주를 끊어 낼 힘이 생겼다. 용사의 기운으로 장신구 숙련을 더 쉽게 다룬다' },
+  { id: 'bond',    boss: 'wolf_tangled_boss',    icon: '🪢', name: '결속 장신구 · 저주 상쇄 55', text: '엉긴 살점 속에서 두 힘을 잇는 매듭을 찾았다. 결속 장신구가 나온다' },   // 45·50층 해금은 나중에 (번호 맞출 것)
 ];
 
 // 소모품 (판마다 사서 씀): 출발 준비 창 · 보스를 잡고 다음 구역으로 갈 때 상점
@@ -895,7 +896,8 @@ const ELEMENTS = {
   // 냉기: 세트(ICE_LINES)별. 세트 없는 공용 냉기템(혹한의 뿔피리)만 여기로 → 모든 냉기 세트 +1
   ice:    { name: '냉기', color: '#8fdcff', icon: '❄', tiers: [], allIce: true },
   volt:   { name: '뇌기', color: '#b49cff', icon: '⚡', tiers: [], allVolt: true },   // 뇌신의 북: 모든 뇌기 세트 +1
-  craft:  { name: '기예', color: '#a9c4d6', icon: '⚔', tiers: [] },   // 2026-12-17 속성이 아닌 분류: 세트(CRAFT_LINES) 무구 (나중에 암살·강격)
+  craft:  { name: '기예', color: '#a9c4d6', icon: '⚔', tiers: [] },
+  bond:   { name: '결속', color: '#d8464a', icon: '🪢', tiers: [] },   // 2026-12-20 결속 장신구 (세트 2개, bond.js)   // 2026-12-17 속성이 아닌 분류: 세트(CRAFT_LINES) 무구 (나중에 암살·강격)
   frost:  { name: '냉기(옛)', color: '#8fd8ff', icon: '❄',
     tiers: [ { n: 2, desc: '받는 피해 -10%' },
              { n: 4, desc: '평타에 냉기 속성: 2초간 30% 둔화' },
@@ -1091,6 +1093,34 @@ const ACCESSORIES = [
   { id: 'sprout_ring',  el: 'nature',  name: '새싹 반지',     stat: { hp: 25 } },
   { id: 'moss_charm',   el: 'nature',  name: '이끼 부적',     stat: { regen: 0.004 } },
   { id: 'flower_neck',  el: 'nature',  name: '꽃 목걸이',     stat: { lifesteal: 0.03 } },
+  // ----- 결속 (2026-12-20, bond.js): 세트 두 개에 +1씩 (세트마다 결속 최대 2개까지 셈). 55층 엉겨 붙은 짐승 처치 후 등장 (STORY_UNLOCKS 'bond')
+  //  desc = 기본 효과 (혼자 작동) · link = 연결 효과 (두 세트 모두 2단계 이상). cross = 교차 결속 (속성 동조, 한 번에 하나)
+  { id: 'bond_ember_knot',    el: 'bond', lines: ['blade', 'ignite'],  bond: true, rarity: 'epic', name: '불티 매듭',    stat: { fireAtk: 20 }, fx: 'bondEmber',
+    desc: '적중 시 화상 +1 추가 (0.5초에 1번)', link: '점화가 터지면 그 적 머리 위로 불꽃 검이 떨어짐 (ATK 100% 화기 + 주변 1.5칸 40% + 화상 2중첩, 4초에 1번). 태양검이 있으면 진짜 태양검' },
+  { id: 'bond_lava_wick',     el: 'bond', lines: ['lava', 'ignite'],   bond: true, rarity: 'epic', name: '용암 심지',    stat: { fireAtk: 20 }, fx: 'bondWick',
+    desc: '적을 처치하면 그 자리에 작은 용암 (반경 0.8칸, 2초, 0.5초에 1번)', link: '점화 폭발 자리에 용암 (반경 1칸, 3초, 결속 용암 최대 3개) + 용암 위에 있는 적은 점화 피해 +20%' },
+  { id: 'bond_frost_core',    el: 'bond', lines: ['zero', 'crystal'],  bond: true, rarity: 'epic', name: '서리 핵',      stat: { iceAtk: 20 },  fx: 'bondCore',
+    desc: '맞으면 공격한 적에게 한기 2중첩 (적마다 0.5초에 1번)', link: '깨짐이 일어나면 얼음 결정 1개를 채움 (3초에 1번)' },
+  { id: 'bond_wraith_coffin', el: 'bond', lines: ['lord', 'zero'],     bond: true, rarity: 'epic', name: '망령 얼음관',  stat: { iceAtk: 20 },  fx: 'bondCoffin',
+    desc: '한기가 최대인 적을 처치하면 그 자리에 얼음 해골이 5초 일어나 싸움 (망자 최대 수에 안 셈, 동시에 2)', link: '망자가 공격할 때마다 한기 2중첩 → 망자도 깨짐을 일으킴' },
+  { id: 'bond_storm_cell',    el: 'bond', lines: ['over', 'chain'],    bond: true, rarity: 'epic', name: '폭풍 축전기',  stat: { voltAtk: 20 }, fx: 'bondCell',
+    desc: '스킬 적중 시 25% 확률로 작은 연쇄 번개 (ATK 40%, 2번 튐, 스킬 한 번에 1번)', link: '과부하 중 연쇄 번개가 2번 더 튀고, 연쇄가 끝난 자리에 낙뢰 (ATK 60%)' },
+  { id: 'bond_bolt_trail',    el: 'bond', lines: ['gale', 'chain'],    bond: true, rarity: 'epic', name: '번개 발자국',  stat: { voltAtk: 20 }, fx: 'bondTrail',
+    desc: '회피 후 2초 안에 쓴 다음 스킬이 처음 맞힌 적에게 연쇄 번개 ATK 60% (4번 튐, 튈 때마다 -15%)', link: '번개 돌진에 맞은 첫 적에게서 연쇄 번개가 시작 (연쇄 번개 세트 위력, 돌진 한 번에 1번)' },
+  { id: 'bond_flame_temper',  el: 'bond', lines: ['arms', 'blade'],    bond: true, rarity: 'epic', name: '불꽃 담금쇠',  stat: { atk: 2, fireAtk: 10 }, fx: 'bondTemper',
+    desc: '무구가 공격할 때마다 맞은 적 화상 2중첩', link: '무구가 화상이 가장 많은 적을 먼저 노림 + 화상 5중첩 이상인 적에게 무구 피해 +20%' },
+  { id: 'bond_lord_armory',   el: 'bond', lines: ['arms', 'lord'],     bond: true, rarity: 'epic', name: '군주의 무기고', stat: { atk: 2, iceAtk: 10 }, fx: 'bondArmory',
+    desc: '무구 공격에 맞은 적 한기 2중첩', link: '무구가 휘두를 때 가장 가까운 망자 1명도 같은 무구로 함께 휘두름 (피해 50%, 망자의 대상에게)' },
+  { id: 'bond_frost_hammer',  el: 'bond', lines: ['strike', 'crystal'], bond: true, rarity: 'epic', name: '서리 망치추', stat: { atk: 2, iceAtk: 10 }, fx: 'bondHammer',
+    desc: '강격이 터지면 3초 동안 방어 +10', link: '강격이 터지면 얼음 결정 1개를 채움 (5초에 1번) + 다음 결정 반사 1번 피해 2배' },
+  { id: 'bond_thunder_anvil', el: 'bond', lines: ['strike', 'over'],   bond: true, rarity: 'epic', name: '천둥 모루',    stat: { atk: 2, voltAtk: 10 }, fx: 'bondAnvil',
+    desc: '강격이 터지면 과부하 대기 -2초 (과부하가 없으면 대신 강격 대상에게 낙뢰 ATK 50%)', link: '과부하 중 강격이 터지면 그 자리에 낙뢰 3번 (0.15초 간격, 각 ATK 60%, 주변 1칸)' },
+  { id: 'bond_steam_heart',   el: 'bond', lines: ['ignite', 'zero'],   bond: true, cross: ['fire', 'ice'],  rarity: 'epic', name: '증기 심장',   stat: { atk: 3 }, fx: 'bondSteam',
+    desc: '화기·냉기 동조 (낮은 쪽 속성치 = 높은 쪽). 화상과 한기가 둘 다 쌓인 적을 때리면 증기 폭발: 주변 1.8칸 (화상+한기 중첩) × ATK 8% + 2초 받는 피해 +15% (적마다 2초에 1번)' },
+  { id: 'bond_spark_flint',   el: 'bond', lines: ['blade', 'chain'],   bond: true, cross: ['fire', 'volt'], rarity: 'epic', name: '뇌화 부싯돌', stat: { atk: 3 }, fx: 'bondFlint',
+    desc: '화기·뇌기 동조. 연쇄 번개가 튈 때마다 화상 1중첩, 화상 4중첩 이상인 적에게 튀면 1번 더 튐 (최대 +3). 연쇄 번개 세트가 없으면 스킬 적중 시 20% 확률로 작은 연쇄 (ATK 40%, 2번)' },
+  { id: 'bond_volt_lich',     el: 'bond', lines: ['over', 'lord'],     bond: true, cross: ['volt', 'ice'],  rarity: 'epic', name: '번개 망령관', stat: { atk: 3 }, fx: 'bondLich',
+    desc: '뇌기·냉기 동조. 과부하 낙뢰가 가장 높은 속성치로 계산. 과부하 중 망자·무구도 과부하: 적을 맞히면 낙뢰 ATK 30% (소환물마다 1초에 1번, 과부하 한 번에 12번). 과부하가 없으면 10초마다 3초 짧은 과부하 (스킬 적중 낙뢰 ATK 40%)' },
 ];
 // 레벨업 장신구로 나오는 속성 (화염·냉기. 다른 속성 켜려면 추가)
 const ACTIVE_ELEMENTS = ['fire', 'ice', 'volt', 'craft'];   // craft = 기예 (속성 아님, 무구 세트)
@@ -1174,6 +1204,25 @@ const STRIKE = {
   wedge: { len: 3, w: 0.5, mult: 0.8 }, crush: { def: 30, dur: 5 }, boots: { def: 30, dur: 2 }, heart: 5,
   master: { chance: 0.3, mul: 2, r: 1.5, quakeR: 1.5 }, stop: 0.08, bigStop: 0.15, cracks: 3,
   elemBonus: 1.0,   // 속성 추가 피해: 화기·냉기·뇌기 속성치 중 가장 높은 값 1당 충격 피해(방어 적용 후)의 1% (strike.js strikeElem). 대지 진동엔 없음
+};
+// 결속 장신구 (2026-12-20, bond.js). 수치 한곳
+const BOND = {
+  maxPerSet: 2, needSet: 2,                      // 세트당 결속 최대 2개 셈 · 카드 등장 조건 (일반 장신구 2개)
+  ember:  { cd: 4, smallMul: 1.0, smallAoe: 0.4, burn: 2 },
+  wick:   { killR: 0.8, killDur: 2, igniteR: 1.0, igniteDur: 3, bonus: 0.2, max: 3, gap: 0.5, reIgnite: 1.5 },
+  core:   { chill: 2, cd: 3 },
+  coffin: { dur: 5, max: 2, chill: 2 },
+  cell:   { chance: 0.25, mult: 0.4, jumps: 2, plusJumps: 2, bolt: 0.6 },
+  trail:  { window: 2, mult: 0.6, jumps: 4 },
+  temper: { burn: 2, need: 5, bonus: 0.2 },
+  armory: { chill: 2, mult: 0.5, scale: 0.6 },
+  hammer: { def: 10, defDur: 3, cd: 5, reflectMul: 2 },
+  anvil:  { overCut: 2, soloBolt: 0.5, bolts: 3, gap: 0.15, mult: 0.6, r: 1 },
+  crystalShareCd: 3,                             // 서리 핵 + 서리 망치추 결정 채우기 공용 쿨
+  cross:  { atk: 3, weight: 0.5, one: true },    // 교차 결속: 속성 동조, 카드 비중 절반, 한 번에 하나
+  steam:  { r: 1.8, per: 0.08, vuln: 0.15, vulnDur: 2, cd: 2 },
+  flint:  { burn: 1, need: 4, plus: 1, maxPlus: 3, soloChance: 0.2 },
+  lich:   { minionMul: 0.5, perSec: 1, cap: 12, soloEvery: 10, soloDur: 3, soloMult: 0.4 },
 };
 // 세트 묶음 전부 (분류, 세트 목록). 세트를 나열하는 곳은 이걸 씀
 const SET_GROUPS = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES], ['craft', CRAFT_LINES]];

@@ -204,6 +204,7 @@ Object.assign(Render, {
       else if (isM) {                                     // 망자: 반투명 하늘색 얼음 + 흰 서리 테두리
         ctx.filter = 'grayscale(0.85) sepia(0.35) hue-rotate(165deg) saturate(2.4) brightness(1.4)';
         ctx.globalAlpha *= 0.6; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 9;   // 유체: 더 투명하게
+        if (bondSummonOver(u)) { ctx.shadowColor = '#b49cff'; ctx.shadowBlur = 14; if (Math.random() < 0.15) spawnParticles(u.x + rand(-0.25, 0.25), u.y + rand(-0.25, 0.25), { n: 1, color: ['#ffffff', '#d6c8ff'], speed: 0.6, up: 2, grav: 0, life: 0.3, z: 0.6, size: 2 }); }   // 번개 망령관: 과부하 망자 보랏빛 테두리 + 스파크
       }
       else {
         const gold = (u.kind === 'royal_guard' || u.kind === 'hob_guard' || u.kind === 'royal_shaman') ? 'sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.15) ' : '';   // 근위병: 금색 (빙결·한기 중에도 유지)

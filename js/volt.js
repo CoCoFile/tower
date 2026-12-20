@@ -7,9 +7,10 @@
 //  공용: 뇌신의 북 [G] 폭풍
 // ============================================================
 const VOLT_COLOR = '#b49cff';
-function voltAtk(p) { const t = comboTier(p, 'over'); return (p.voltAtk || 0) + (t >= 2 ? 10 : 0) + (t >= 3 ? 10 : 0); }   // 과부하 4·6세트 +10씩 (2026-12-16)
+function voltAtkRaw(p) { const t = comboTier(p, 'over'); return (p.voltAtk || 0) + (t >= 2 ? 10 : 0) + (t >= 3 ? 10 : 0); }
+function voltAtk(p) { return bondSyncAtk(p, 'volt', voltAtkRaw(p)); }   // 교차 결속: 속성 동조 (bond.js) —   // 과부하 4·6세트 +10씩 (2026-12-16)
 function voltMul(p) { return 1 + voltAtk(p) / 100; }
-function voltOn(p) { return elemCount(p, 'volt') > 0; }                       // 뇌기 장신구가 하나라도 (장신구 하나로도 작동)
+function voltOn(p) { return elemCount(p, 'volt') > 0 || bondVolt(p); }   // + 뇌기 세트가 들어간 결속 (bond.js)                       // 뇌기 장신구가 하나라도 (장신구 하나로도 작동)
 function galeOn(p) { return comboTier(p, 'gale') >= 1 || hasFx(p, 'boltBoots'); }   // 번개 장화: 세트 없이도 번개 돌진
 function overOn(p) { return comboTier(p, 'over') >= 1 || hasFx(p, 'capacitor'); }  // 축전기: 세트 없이도 과부하
 
@@ -68,7 +69,7 @@ function voltOnSkillHit(p, t) {
     G.delayed.push({ t: 0.05, fn: () => {
       if (t.dead) return;
       skyBoltFx(t.x, t.y, true); SFX.play('zap', 0.7);
-      applyHit(p, t, m, { fx: true, volt: true });
+      applyHit(p, t, m * bondLichK(p), { fx: true, volt: true });       // 번개 망령관: 최고 속성치 배율
       if (hasFx(p, 'rampage') && !t.dead) chainLightning(p, t, fxLv(p, 'rampage'), { noFirst: true });
     } });
   }
@@ -112,7 +113,8 @@ function chainLightning(p, t, scale, o) {
   o = o || {};
   const C = VOLT.chain, tier = comboTier(p, 'chain');
   scale = (scale || 1) * (1 + (tier >= 2 ? C.tierUp : 0) + (tier >= 3 ? C.tierUp : 0));   // 4·6세트 +10%씩
-  const jumps = o.jumps !== undefined ? o.jumps : C.jumps + (tier >= 3 ? 1 : 0);          // 6세트 +1번
+  const bm = bondChainMods(p);                                                            // 결속: 폭풍 축전기(과부하 중 +2·끝 낙뢰) · 뇌화 부싯돌(화상·+1번)
+  let jumps = (o.jumps !== undefined ? o.jumps : C.jumps + (tier >= 3 ? 1 : 0)) + (bm.cell ? BOND.cell.plusJumps : 0);          // 6세트 +1번
   const base = o.mult !== undefined ? o.mult : C.mult;
   const R = C.r + (o.rPlus || 0), sig = hasFx(p, 'thunderChain');
   const branches = hasFx(p, 'forkBolt') && !o.small ? 2 : 1;
@@ -120,6 +122,7 @@ function chainLightning(p, t, scale, o) {
   const dot = hasFx(p, 'residual') ? { dot: 0.1 * fxLv(p, 'residual'), dotDur: 2 } : {};
   const hitOne = (to, m) => {                                          // 맞히고, 폭풍의 핵: 이 연쇄로 죽으면 그 자리에서 새 연쇄 (절반, 한 번)
     applyHit(p, to, m, Object.assign({ fx: true, volt: true }, dot));
+    bondOnChainHit(p, bm, to);
     if (to.dead && hasFx(p, 'stormCore') && !st.storm) {
       st.storm = true;
       const nx = G.enemies.filter(e => !e.dead && !e.data.totem && dist(e, to) <= R).sort((a, b) => dist(a, to) - dist(b, to))[0];
@@ -141,6 +144,7 @@ function chainLightning(p, t, scale, o) {
       if (!cand.length) break;
       cand.sort((a, c) => (rod ? (c.data.boss ? 1 : 0) - (a.data.boss ? 1 : 0) : 0) || dist(a, cur) - dist(c, cur));   // 피뢰침: 보스 먼저
       const nx = b === 1 && i === 0 && cand.length > 1 ? cand[1] : cand[0];
+      jumps += bondChainExtra(bm, nx);                                   // 뇌화 부싯돌: 화상 4 이상인 적에게 튀면 1번 더 (연쇄 한 번에 최대 +3)
       const from = cur, to = nx, m = mult;
       G.delayed.push({ t: 0.07 * (i + 1), fn: () => {
         if (to.dead) return;
@@ -157,6 +161,7 @@ function chainLightning(p, t, scale, o) {
             voltBurstFx(end.x, end.y, 1.5, 0.5, true);
             for (const e of G.enemies) if (!e.dead && dist(e, end) <= 1.5) applyHit(p, e, C.endBurst * scale, { fx: true, volt: true });
           }
+          if (!b) bondChainEnd(p, bm, end);                             // 폭풍 축전기 연결: 끝 자리 낙뢰
           if (sig && !end.dead && !o.small) {                          // 천둥의 사슬: 마지막 적에 낙뢰
             skyBoltFx(end.x, end.y, true); G.shake = Math.max(G.shake || 0, 0.12);
             applyHit(p, end, 1.2 * fxLv(p, 'thunderChain'), { fx: true, volt: true });
@@ -209,6 +214,7 @@ function updateVoltDash(p) {
     spawnParticles(p.x, p.y, { n: 2, color: ['#ffffff', VOLT_COLOR], speed: 1.5, up: 1.5, life: 0.3 });
     for (const e of G.enemies) if (!e.dead && !p.boltHit.has(e) && dist(e, p) < 0.9) {
       p.boltHit.add(e);
+      bondOnDashHit(p, e);                                          // 번개 발자국 연결: 첫 적에서 연쇄 번개
       applyHit(p, e, 0.6 * (comboTier(p, 'gale') >= 3 ? 1.15 : 1), Object.assign({ fx: true, volt: true }, hasFx(p, 'breach') ? { stun: 0.5 * fxLv(p, 'breach') } : {}));   // 6세트 돌진 피해 +15%
       if (hasFx(p, 'boltStep')) {                                   // 번개 걸음: 맞은 적에게 낙뢰 3연속 (각 80%) → 마지막 낙뢰에서 근처 적에게 연쇄 1번
         const B = VOLT.boltStep;

@@ -683,3 +683,12 @@ body.touch #slot-dodge.unbind { animation: unbindFlash 0.2s infinite alternate; 
 .settle-spirit { margin: 6px 0; color: #ffe08a; }
 .settle-spirit small { color: #c9b070; }
 .unl-img { width: 28px; height: 28px; vertical-align: middle; }
+/* 결속 장신구 (2026-12-20): 붉은 실 무늬 테두리 · 연결 효과 금색/회색 */
+.pick-card.bond, .cx-card.bond { position: relative; }
+.pick-card.bond::after, .cx-card.bond::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; padding: 2px;
+  background: repeating-linear-gradient(45deg, #d8464a 0 7px, #6a1418 7px 10px, #f08a8a 10px 12px, #6a1418 12px 15px);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.af-row small.bc { color: #d8868a; margin-left: 4px; }
+.bond-sets { margin-top: 8px; font-size: 12px; color: #bbb; }
+.bond-link { margin-top: 6px; padding: 6px 8px; border: 1px dashed #6a3a3c; border-radius: 6px; font-size: 12px; color: #8a8a8a; line-height: 1.45; }
+.bond-link.on { color: #ffd23f; border-color: #8a6a2a; }

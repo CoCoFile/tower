@@ -121,6 +121,7 @@ function strikeHit(p, e, isSkill) {
     SFX.play(big ? 'quake' : 'rock', 1); if (big) SFX.play('boom', 0.8);                              // 대강격: 크고 낮게
     if (hasFx(p, 'strikeBoots')) p.strikeDefT = STRIKE.boots.dur;          // 버팀 장화
     if (hasFx(p, 'strikeWedge')) strikeWedge(p, e);                         // 균열의 쐐기
+    bondOnStrike(p, e);                                                     // 결속: 서리 망치추 · 천둥 모루
   }
   // 거인의 맥박: 강격으로 처치하면 게이지 +5 (강격 한 번에 1번)
   if (killed && hasFx(p, 'strikeHeart') && p.heartEv !== ev) {

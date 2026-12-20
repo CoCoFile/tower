@@ -20,7 +20,10 @@ const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip',
   // 기예 · 무구 (원본 art/items/arms/sheet.png 3×3, 자르기 tools/arms_icons.py)
   'arms_sword', 'arms_spear', 'arms_axe', 'arms_hammer',   // 12-17 개편 3: 방패·숫돌·표식·열쇠·백병의 주인 삭제 (아이콘 파일은 남겨 둠)
   // 기예 · 강격 (원본 art/items/strike/sheet.png 3×3, 자르기 tools/strike_icons.py)
-  'strike_wrist', 'strike_weight', 'strike_band', 'strike_gong', 'strike_wedge', 'strike_crusher', 'strike_boots', 'strike_heart', 'strike_master'];
+  'strike_wrist', 'strike_weight', 'strike_band', 'strike_gong', 'strike_wedge', 'strike_crusher', 'strike_boots', 'strike_heart', 'strike_master',
+  // 결속 (원본 art/items/bond/, 128×128 도트)
+  'bond_ember_knot', 'bond_lava_wick', 'bond_frost_core', 'bond_wraith_coffin', 'bond_storm_cell', 'bond_bolt_trail', 'bond_flame_temper', 'bond_lord_armory',
+  'bond_frost_hammer', 'bond_thunder_anvil', 'bond_steam_heart', 'bond_spark_flint', 'bond_volt_lich'];
 // 그림이 아직 없는 새 장신구는 비슷한 그림을 임시로 (assets/items/<id>.png가 생기면 이 줄에서 빼면 됨)
 const ACC_TEMP_ICON = { ash_mail: 'assets/items/flame_ward.png', heated_blade: 'assets/items/flame_edge.png' };
 for (const id of ACC_ICON_IDS) if (ACC_BY_ID[id] && !ACC_BY_ID[id].icon) ACC_BY_ID[id].icon = ACC_TEMP_ICON[id] || `assets/items/${id}.png`;
@@ -74,14 +77,27 @@ function groupOf(a) { return a.line || a.el; }
 function setLine(g) { return ALL_LINES[g] || null; }   // 화염·냉기·뇌기·기예 세트 전부 (config.js SET_GROUPS)
 function comboDef(g) { return setLine(g) || ELEMENTS[g]; }
 // '모든 ○○ 세트 +1' 장신구 (불사조 깃털 = 화염, 혹한의 뿔피리 = 냉기) → 그 속성 세트 목록
-function allLines(a) { return a.allFire ? FIRE_LINES : a.allIce ? ICE_LINES : a.allVolt ? VOLT_LINES : null; }
+//  결속 장신구(a.lines)도 같은 방식: 그 두 세트 목록 (세트 셈·카드 그림·교체 비교가 그대로 동작)
+function allLines(a) { return a.allFire ? FIRE_LINES : a.allIce ? ICE_LINES : a.allVolt ? VOLT_LINES : a.lines ? bondLines(a) : null; }
+function bondLines(a) { if (!a._lines) { a._lines = {}; for (const g of a.lines) a._lines[g] = ALL_LINES[g]; } return a._lines; }
 // 이 장신구가 세트 g의 개수에 들어가나
 function countsFor(a, g) { const L = allLines(a); return groupOf(a) === g || (!!L && !!L[g]); }
 // 이 장신구가 바꾸는 세트들
 function groupsOf(a) { const L = allLines(a); return L ? Object.keys(L) : [groupOf(a)]; }
 // 세트 개수에 더하는 수: 자기 세트 시그니처 2, 같은 세트 1, '모든 ○○ 세트 +1' 공용 1 (2026-12-16 시그 +2)
 function setWeight(a, g) { if (!a) return 0; if (groupOf(a) === g) return a.sig ? 2 : 1; const L = allLines(a); return L && L[g] ? 1 : 0; }
-function comboCount(p, g) { return [...new Set(p.accs || [])].filter(accOk).reduce((n, id) => n + setWeight(ACC_BY_ID[id], g), 0); }   // 종류만 셈 (레벨은 안 셈)
+// 종류만 셈 (레벨은 안 셈). 결속은 세트마다 먼저 얻은 BOND.maxPerSet(2)개까지만 셈 (3개째부터 그 세트엔 안 셈, 효과는 작동)
+function comboCount(p, g) {
+  let n = 0, b = 0;
+  for (const id of new Set(p.accs || [])) {
+    if (!accOk(id)) continue;
+    const a = ACC_BY_ID[id], w = setWeight(a, g); if (!w) continue;
+    if (a.bond) { if (b < BOND.maxPerSet) { b++; n += w; } } else n += w;
+  }
+  return n;
+}
+function bondCountIn(p, g) { let b = 0; for (const id of new Set(p.accs || [])) if (accOk(id) && ACC_BY_ID[id].bond && ACC_BY_ID[id].lines.includes(g)) b++; return Math.min(b, BOND.maxPerSet); }   // "결속 1/2"
+function normalCount(p, g) { return [...new Set(p.accs || [])].filter(id => accOk(id) && !ACC_BY_ID[id].bond).reduce((n, id) => n + setWeight(ACC_BY_ID[id], g), 0); }   // 결속 빼고 (결속 카드 등장 조건)
 function comboTier(p, g) { const n = comboCount(p, g); return comboDef(g).tiers.filter(t => n >= t.n).length; }
 
 function elemCount(p, el) {
@@ -193,22 +209,22 @@ function rollAccChoices(p) {
   const owned = p.accs || [];
   const rare = Story.on('gold');   // 시그니처·공용(불사조·뿔피리·북)은 20층 고블린 킹을 쓰러뜨린 다음 판부터
   const pool = ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) && owned.filter(x => x === a.id).length < accMaxLv(a)
-    && (rare || !(a.rarity === 'sig' || a.allFire || a.allIce || a.allVolt)));
-  const w = a => (RARITY[a.rarity] || RARITY.common).weight * (a.rarity && a.rarity !== 'common' ? 1 + (p.luck || 0) : 1);   // 행운 강화
+    && (rare || !(a.rarity === 'sig' || a.allFire || a.allIce || a.allVolt))).concat(bondPool(p));   // 결속: 55층 해금 후 + 두 세트 중 하나가 일반 장신구 2개 이상
+  const w = a => (RARITY[a.rarity] || RARITY.common).weight * (a.rarity && a.rarity !== 'common' ? 1 + (p.luck || 0) : 1) * (a.cross ? BOND.cross.weight : 1);   // 행운 강화 · 교차 결속 절반
   const pick = list => {
     let r = Math.random() * list.reduce((s, a) => s + w(a), 0);
     for (const a of list) { r -= w(a); if (r <= 0) return a; }
     return list[list.length - 1];
   };
   const out = [];
-  const groups = [...new Set(pool.map(groupOf))];
+  const groups = [...new Set(pool.map(groupOf))].filter(g => g !== 'bond');
   const counts = groups.map(g => [g, comboCount(p, g)]).filter(c => c[1] > 0).sort((a, b) => b[1] - a[1]);
   const tgt = G.accAuto ? autoSets().find(g => comboCount(p, g) < 8) : null;   // 오토 설정이 있으면 우선순위 높은 세트(8개 전)를 몰아줌
   if ((tgt || counts.length) && Math.random() < (p.focus || 0)) {   // 세트 집중 (소모품 집중의 부적 1~3개, 20/40/60%)
     // 2026-12-17: 등급을 먼저 굴림 — 풀 전체에서 등급 가중치(행운 포함)로 한 장 뽑아 그 등급을 정하고,
     //  주력 세트 안에서 그 등급 장신구만 골라 뽑음. 그 등급이 없으면 집중 실패 → 그 칸은 아래 일반 카드로
     const rar = pick(pool).rarity || 'common';
-    const fav = pool.filter(a => groupOf(a) === (tgt || counts[0][0]) && (a.rarity || 'common') === rar);
+    const fav = pool.filter(a => groupsOf(a).includes(tgt || counts[0][0]) && (a.rarity || 'common') === rar);   // 결속은 두 세트 모두의 카드
     if (fav.length) out.push(pick(fav));
   }
   while (out.length < (p.cardN || 3)) {
@@ -217,6 +233,14 @@ function rollAccChoices(p) {
     out.push(pick(left));
   }
   return out.sort(() => Math.random() - 0.5);
+}
+// 결속 카드 후보: 해금(Story 'bond') + 두 세트 중 하나라도 일반 장신구로 BOND.needSet개 이상 + 교차 결속은 하나만
+function bondPool(p) {
+  if (typeof Story === 'undefined' || !Story.on('bond')) return [];
+  const owned = p.accs || [], crossOwned = owned.some(id => accOk(id) && ACC_BY_ID[id].cross);
+  return ACCESSORIES.filter(a => a.bond && owned.filter(x => x === a.id).length < accMaxLv(a)
+    && a.lines.some(g => normalCount(p, g) >= BOND.needSet)
+    && !(a.cross && crossOwned && !owned.includes(a.id)));
 }
 // ---------------- 오토 장신구 설정 (2026-12-08): 노릴 세트 최대 3개 + 우선순위 ----------------
 // localStorage tower.autoSets = ['blade','ignite','lava'] (앞일수록 우선). 비어 있으면 예전 방식
@@ -364,7 +388,7 @@ function accOnSkill(p, t, slot) {
       G.delayed.push({ t: 0.08 * i, fn: () => { if (!t.dead) fireProjectile(p, { target: t, speed: 10, mult: staff.staff.mult, kind: 'bolt', color: '#7dff6a', size: 6 }); } });
     }
   }
-  iceOnSkill(p, t); voltOnSkill(p, t);
+  iceOnSkill(p, t); voltOnSkill(p, t); bondOnSkill(p);
   if (elemTier(p, 'thunder') >= 3) {
     const list = G.enemies.filter(e => !e.dead).sort(() => Math.random() - 0.5).slice(0, 3);
     list.forEach((e, i) => G.delayed.push({ t: 0.1 + i * 0.08, fn: () => {
@@ -403,6 +427,7 @@ function accOnHit(p, t, baseMult, crit) {
     if (o.length) { const e = o[Math.floor(Math.random() * o.length)]; addBurn(p, e, 2); addEffect({ type: 'bolt', x: t.x, y: t.y, x2: e.x, y2: e.y, max: 0.2, color: '#ffb03d', r: 0 }); }
   }
   iceOnHit(p, t); voltOnHit(p, t);
+  bondOnHit(p, t);                                                         // 결속: 불티 매듭 · 증기 심장
 }
 // 공격 행동 (평타 한 번, 스킬 한 번) — 태양검 카운트
 function accOnAction(p) {
@@ -422,6 +447,7 @@ function accOnSkillHit(p, t) {
   voltOnSkillHit(p, t);
   armsOnSkillHit(p);                                                       // 무구: 스킬 한 번에 쿨 -1초
   strikeOnSkillHit(p, t);                                                  // 강격: 게이지 +2 / 가득 찼으면 이 스킬에 맞은 적 전부 강격
+  bondOnSkillHit(p, t);                                                    // 결속: 폭풍 축전기 · 번개 발자국 · 뇌화 부싯돌 · 번개 망령관
   if (hasFx(p, 'flameSkill') && !t.dead) addBurn(p, t, 2 * fxLv(p, 'flameSkill'));
   if (hasFx(p, 'brand') && !t.dead) {                                      // 업화의 낙인
     if (!(t.brandT > 0)) addText(t, '낙인', '#ff4a2a', false, -36);
@@ -430,7 +456,7 @@ function accOnSkillHit(p, t) {
 }
 
 function accOnKill(p, victim, src) {
-  iceOnKill(p, victim, src); voltOnKill(p, victim);
+  iceOnKill(p, victim, src); voltOnKill(p, victim); bondOnKill(p, victim);
   const sk = uniqueItem(p, 'skull');
   if (sk && !p.dead) { p.skullStacks = Math.min(sk.skull.max, (p.skullT > 0 ? p.skullStacks || 0 : 0) + 1); p.skullT = sk.skull.dur; }
   const sp = fxLv(p, 'spread');
@@ -466,6 +492,7 @@ function condDef(p) {
   if (p.prisonT > 0) d += CRYSTAL.prisonDef;                               // 얼음 감옥 (방어 +100)
   d += armsGuardDef(p);                                                     // 무구 4세트: 공격마다 방어 +8 (최대 3중첩)
   if (p.strikeDefT > 0) d += STRIKE.boots.def * fxLv(p, 'strikeBoots');    // 버팀 장화: 강격 뒤 2초
+  d += bondDef(p);                                                          // 서리 망치추: 강격 뒤 3초 방어 +10
   return Math.round(d);
 }
 function updateCondDef(p, dt) {
@@ -477,6 +504,7 @@ function updateCondDef(p, dt) {
 
 // 매 프레임: 재생, 땅기둥, 얼음 폭발
 function updateAccessory(p, dt) {
+  updateBond(p, dt);                                                       // 결속 (bond.js)
   if (p.skillWin > 0) p.skillWin -= dt;
   updateCondDef(p, dt);
   updateFirePatches(p, dt);
@@ -729,7 +757,8 @@ function updateBurn(e, dt) {
 }
 // 화염 피해 배율 (열기 부적)
 // 화염 속성: 1당 모든 화염 피해 +1% (장신구 stat.fireAtk + 불꽃 칼날 4개 +20)
-function fireAtk(p) { const t = comboTier(p, 'blade'); return (p.fireAtk || 0) + (t >= 2 ? 10 : 0) + (t >= 3 ? 10 : 0); }   // 칼날 4·6세트 +10씩
+function fireAtkRaw(p) { const t = comboTier(p, 'blade'); return (p.fireAtk || 0) + (t >= 2 ? 10 : 0) + (t >= 3 ? 10 : 0); }   // 칼날 4·6세트 +10씩
+function fireAtk(p) { return bondSyncAtk(p, 'fire', fireAtkRaw(p)); }   // 교차 결속: 속성 동조 (bond.js)
 function fireMul(p) { return 1 + fireAtk(p) / 100; }
 // 달아오른 칼날: 그 적에게 주는 화기 피해 +5%/중첩 (최대 6)
 function heatMul(p, t) { return p && t && p.heatTgt === t && p.heatN > 0 && hasFx(p, 'heatBlade') ? 1 + 0.05 * p.heatN * fxLv(p, 'heatBlade') : 1; }
@@ -754,6 +783,8 @@ function igniteTarget(p, t, depth, power, chained) {
   const own = t.burnStacks || 0;
   const st = (power || 0) + own;
   if (!st) return;
+  if (igniteBlocked(t)) return;                                            // 점화 공통 쿨 1.5초 (같은 적, 자동·연쇄 포함) — 화상은 그대로 남음
+  igniteMark(t);
   t.burnStacks = 0;
   chained = chained || new Set();
   chained.add(t);
@@ -769,7 +800,8 @@ function igniteTarget(p, t, depth, power, chained) {
   addText(t, depth ? `연쇄! ×${depth + 1}` : `점화! ×${st}`, depth ? '#ff5a3d' : '#ffb03d', true, -44);
   blastFx(x, y, IR, st, depth);
   const hit = [];
-  for (const e of G.enemies) if (!e.dead && dist(e, { x, y }) <= IR) { applyHit(p, e, mult, { fx: true, fire: true, knockback: e === t ? 0 : 0.5 }); hit.push(e); }
+  for (const e of G.enemies) if (!e.dead && dist(e, { x, y }) <= IR) { applyHit(p, e, mult * bondWickMul(p, e), { fx: true, fire: true, knockback: e === t ? 0 : 0.5 }); hit.push(e); }   // 용암 심지: 용암 위 +20%
+  bondOnIgnite(p, t, x, y);                                                // 결속: 용암 심지 용암 · 불티 매듭 불꽃 검 (피해 계산 뒤)
   if (hasFx(p, 'fuse')) for (const e of hit) if (!e.dead && e !== t) addBurn(p, e, 3 * fxLv(p, 'fuse'));   // 연쇄 신관
   // 연쇄 횟수: 홍염 연쇄 2 + 배율(Lv1 = 3회, 소수는 확률) + 점화 8세트 1회 — 한 번 점화에 한 번만 굴림
   if (chained.maxD === undefined) { const ch = fxLv(p, 'chain'); chained.maxD = (ch ? rndN(2 + ch) : 0) + (comboTier(p, 'ignite') >= 4 ? 1 : 0); }
@@ -809,9 +841,9 @@ function addLava(x, y, r, dur, src) {
 function onLava(u) { return G.firePatches.some(f => dist(u, f) <= f.r); }
 
 // 태양검: 머리 위에 큰 불꽃 검이 생겼다가 주위를 한 바퀴 벰
-function sunSwordSlash(p, lv, power) {
+function sunSwordSlash(p, lv, power, at) {                                // at: 대상 지정 (불티 매듭)
   lv = lv || 1; power = power || 1;
-  const t = sunSwordTarget(p);
+  const t = at && !at.dead ? at : sunSwordTarget(p);
   if (!t) return;
   const R = 1.5 + 0.2 * (lv - 1), big = power >= 1;
   const fx = { type: 'sunsword', x: t.x, y: t.y, follow: t, max: 1.25, hitK: 0.3, big };
@@ -923,4 +955,5 @@ function accOnHurt(p, src) {
   strikeOnHurt(p);                                                         // 분노의 띠: 피격 시 강격 게이지
   if (hasFx(p, 'iceMail') && dist(src, p) <= 7 && !(G.time < (p.mailNext || 0))) { p.mailNext = G.time + 0.5; addChill(p, src, 3 * fxLv(p, 'iceMail')); }   // 서리 흉갑
   iceOnHurt(p, src);
+  bondOnHurt(p, src);                                                      // 서리 핵
 }

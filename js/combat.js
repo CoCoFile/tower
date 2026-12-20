@@ -55,7 +55,8 @@ function applyHit(src, tgt, mult, opt) {
     if (tgt.crVuln2 > G.time) mult *= tgt.data.crawler.rite.breathMul;
   }
   if (src && src.team === 'enemy') mult *= altarAtkMul(src) * moonFloorAtkMul(src);   // + 41~59층 보름달: 만월 +25%, 달빛 기둥 안 +15% (moonfloor.js)   // 만월: 교주·광신도 공격력 +30%
-  if (tgt.tgWeakUntil > G.time && src && src.team !== 'enemy') mult *= tgt.data.tangled.weakMul;   // 엉겨 붙은 짐승 쓰러짐: 받는 피해 ×2
+  if (tgt.tgWeakUntil > G.time && src && src.team !== 'enemy') mult *= tgt.data.tangled.weakMul;
+  if (tgt.steamVuln > G.time && src && src.team !== 'enemy' && !opt.flat) mult *= bondSteamMul(tgt);   // 증기 심장: 받는 피해 +15% 2초   // 엉겨 붙은 짐승 쓰러짐: 받는 피해 ×2
   if (tgt.vulnUntil > G.time && src && src.team === 'player') mult *= tgt.data.wolf.rush.vulnMul;   // 늑대인간 광전사 돌진 뒤 빈틈: 받는 피해 증가
   if (tgt.guardT > 0 && tgt.data && tgt.data.hero) { heroGuardBlock(tgt, src); return; }   // 용사 방패 가드: 피해 0
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
@@ -139,7 +140,8 @@ function applyHit(src, tgt, mult, opt) {
     if (ls > 0) src.hp = Math.min(src.maxHp, src.hp + dmg * ls);
   }
   if (tgt.team === 'player' && src && src.team === 'enemy') accOnHurt(tgt, src);
-  if (tgt.hp > 0 && opt.ice && !opt.noElemFx && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? (src && src.team === 'minion' ? fxLv(G.player, 'coldCrystal') : 0) : opt.chill);   // 망자 공격의 한기는 혼불 결정이 있을 때만 (2026-12-16)   // 내 냉기 적중은 한기 안 쌓음 (오라로), 망자는 1   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
+  if (src && src.team === 'minion' && tgt.team === 'enemy' && dmg > 0) bondSummonHit(G.player, src, tgt);   // 번개 망령관: 과부하 망자 낙뢰
+  if (tgt.hp > 0 && opt.ice && !opt.noElemFx && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? (src && src.team === 'minion' ? fxLv(G.player, 'coldCrystal') + bondMinionChill(G.player) : 0) : opt.chill);   // 망령 얼음관 연결: 망자 한기 +2   // 망자 공격의 한기는 혼불 결정이 있을 때만 (2026-12-16)   // 내 냉기 적중은 한기 안 쌓음 (오라로), 망자는 1   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
   if (tgt.hp > 0 && src && src.team === 'player' && tgt.team === 'enemy' && tgt.woundT > G.time) armsWoundHit(src, tgt, opt);   // 깊은 상처 (직접 공격만)
   if (tgt.hp <= 0) { tgt.hp = 0; onDeath(tgt, src); }
   else if (src && src.team === 'player' && !opt.fx) {

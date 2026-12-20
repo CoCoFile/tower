@@ -171,7 +171,7 @@ const HUD = {
     $('pick-skip').classList.toggle('hidden', !(slotsFull(p) && p.lv > 1));   // 칸이 꽉 찼으면 이번 장신구는 건너뛸 수 있음
     $('pick-list').innerHTML = G.pickChoices.map((a, i) => {
       const R = RARITY[a.rarity] || RARITY.common;
-      return `<div class="pick-card pick-row rar-${a.rarity || 'common'}" data-i="${i}" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${R.color}">
+      return `<div class="pick-card pick-row rar-${a.rarity || 'common'}${a.bond ? ' bond' : ''}" data-i="${i}" style="border-color:${R.color}; box-shadow: 0 0 ${a.rarity === 'sig' ? 18 : a.rarity === 'epic' ? 12 : a.rarity === 'rare' ? 6 : 0}px ${R.color}">
         ${document.body.classList.contains('touch') ? '' : `<span class="pick-key">${i + 1}</span>`}<div class="pr-art">${a.icon ? `<img class="pick-ic" src="${a.icon}" alt="">` : ''}${this.comboBadge(p, a)}</div>
         <div class="pr-body">
           <div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a)}</div>
@@ -215,7 +215,7 @@ const HUD = {
     $('accd-card').innerHTML = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
         <div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a, G.state === 'pick' && G.pickChoices && G.pickChoices.includes(a))}</div>${a.boss ? `<div class="rar" style="color:${R.color}">보스 장비</div>` : ''}
         <div class="st">${accStatText(a)}</div></div></div>
-      <div class="accd-desc">${a.udesc || a.desc || ''}${SHORT_FN[a.id] ? `<br><b style="color:#ff8a3d">지금: ${SHORT_FN[a.id](p)}</b>` : ''}</div>
+      <div class="accd-desc">${a.udesc || a.desc || ''}${SHORT_FN[a.id] ? `<br><b style="color:#ff8a3d">지금: ${SHORT_FN[a.id](p)}</b>` : ''}</div>${bondDetailHtml(p, a)}
       ${a.boss ? '' : `<div class="accd-lv">${accLvLine(p, a)}</div>`}
       ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과 · ${n}개</div><div class="accd-tiers">${tiers}</div>` : ''}`;
     G.detailOpen = true; G.detailAcc = a;
@@ -267,10 +267,12 @@ const HUD = {
   allFireBadge(p, d, A, it) {
     const LS = allLines(it), E = comboDef(it.el);
     const rows = Object.keys(LS).map(g => {
-      const L = LS[g], n = comboCount(p, g), m = n + d + (d < 0 && A ? setWeight(A, g) : 0);
+      const L = LS[g], n = comboCount(p, g), capped = it.bond && d > 0 && bondCountIn(p, g) >= BOND.maxPerSet;   // 결속: 그 세트에 이미 2개면 안 셈
+      const m = n + (capped ? 0 : d) + (d < 0 && A ? setWeight(A, g) : 0);
+      const bc = it.bond ? ` <small class="bc">결속 ${Math.min(BOND.maxPerSet, bondCountIn(p, g) + (d > 0 && !capped ? 1 : 0))}/${BOND.maxPerSet}${capped ? ' · 안 셈' : ''}</small>` : '';
       const t = L.tiers.findIndex(t => d > 0 ? (n < t.n && m >= t.n) : (n >= t.n && m < t.n));
       const tag = t < 0 ? '' : d > 0 ? ` <b class="up">▶ ${L.tiers[t].n}개 활성화</b>` : ` <b class="lose">▼ ${L.tiers[t].n}개 비활성화</b>`;
-      return `<div class="af-row"><span style="color:${L.color}">${L.icon} ${L.name}</span> ${n} → ${m}${tag}</div>`;
+      return `<div class="af-row"><span style="color:${L.color}">${L.icon} ${L.name}</span> ${n} → ${m}${tag}${bc}</div>`;
     }).join('');
     return `<div class="cb"><div class="cb-h" style="color:${E.color}"><span class="cb-ic">${E.icon}</span> ${E.name}</div>${rows}</div>`;
   },
@@ -532,12 +534,13 @@ const HUD = {
     const accKey = (p.accs || []).join();
     if (accKey !== this.accKey) {
       this.accKey = accKey;
-      const groups = [...new Set(accList(p).map(id => groupOf(ACC_BY_ID[id])))];
+      const groups = [...new Set(accList(p).flatMap(id => ACC_BY_ID[id].bond ? ACC_BY_ID[id].lines : [groupOf(ACC_BY_ID[id])]))];
       $('p-acc').innerHTML = groups.map(g => {
         const E = comboDef(g), n = comboCount(p, g);
         return `<span style="color:${E.color}" title="${E.tiers.map(t => t.n + '개: ' + t.desc).join('\n')}">${E.icon}${E.name} ${n} ${'★'.repeat(comboTier(p, g))}</span>`;
       }).join(' ') + `<div class="acc-list"><small>장신구 ${accList(p).length}/${slotsOf(p)}</small> ${accList(p).map(id => { const a = ACC_BY_ID[id];
-        return `<span title="${a.desc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}${accLv(p, id) > 1 ? `<sup>${accLv(p, id)}</sup>` : ''}</span>`; }).join(' · ')}</div>` +
+        const col = a.bond ? (bondLinkOn(p, a) || a.cross ? '#ffd23f' : '#8a8a8a') : (RARITY[a.rarity] || RARITY.common).color;   // 결속: 연결 켜짐 금색 · 꺼짐 회색
+        return `<span title="${a.desc || ''}${a.link ? '\n연결: ' + a.link : ''}" style="color:${col}">${a.bond ? '🪢' : ''}${a.name}${accLv(p, id) > 1 ? `<sup>${accLv(p, id)}</sup>` : ''}</span>`; }).join(' · ')}</div>` +
         (equipList(p).length ? `<div class="acc-list"><small>장비 ${equipList(p).length}/${META.EQUIP_SLOTS}</small> ${equipList(p).map(id => { const a = ACC_BY_ID[id];
         return `<span title="${a.udesc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>` : '');
     }
