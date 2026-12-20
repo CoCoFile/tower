@@ -76,9 +76,11 @@ function strikeHit(p, e, isSkill) {
   const hits = [e];
   if (big) for (const o of G.enemies) if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= STRIKE.master.r) hits.push(o);
   let killed = false;
+  const el = strikeElem(p);
   for (const u of hits) {
     if (u.dead) continue;
-    applyHit(p, u, mult, { fx: true, strike: true });
+    const ti = G.texts.length, dealt = applyHit(p, u, mult, { fx: true, strike: true });
+    if (el && dealt > 0 && !u.dead) strikeElemHit(p, u, el, dealt, ti);
     if (u.dead) { killed = true; continue; }
     const st = stun * (u.data.boss ? CFG.BOSS_STUN_MUL : 1);
     u.stunT = Math.max(u.stunT || 0, st); u.windupT = 0;
@@ -130,6 +132,27 @@ function strikeHit(p, e, isSkill) {
 // 강격 연출 수치 (12-17 강화)
 const STRIKE_FX = { ringR0: 20, ringR1: 110, ringW: 10, ringDur: 0.4, burst0: 30, burst1: 90, debris: 20, debrisSize: 5, debrisSpd: 4.5,
   shake: 0.4, stop: 0.1, stopBig: 0.18, dust: 7, dustBig: 12, cap: 30, capBig: 45, glow: 32 };
+// 강격 속성 추가 피해 (2026-12-20): 화기·냉기·뇌기 속성치 중 가장 높은 것 (같으면 화기 > 냉기 > 뇌기), 모두 0이면 없음
+//  추가 피해 = 그 강격 충격 피해(방어 적용 후 실제 값) × 속성치/100 × elemBonus. 방어·속성 배율 다시 안 곱함, 세트 부가 효과(화상·한기·전하·낙뢰 등) 없음
+const STRIKE_ELEM = { fire: { col: '#ff9a3d', bits: ['#ff9a3d', '#ffd08a', '#ff5a1a'] }, ice: { col: '#8fdcff', bits: ['#ffffff', '#bfe8ff', '#8fdcff'] }, volt: { col: '#b49cff', bits: ['#e8dcff', '#b49cff', '#ffffff'] } };
+function strikeElem(p) {
+  const v = [['fire', fireAtk(p)], ['ice', iceAtk(p)], ['volt', voltAtk(p)]];
+  let best = null; for (const [k, a] of v) if (a > 0 && (!best || a > best[1])) best = [k, a];
+  return best ? { k: best[0], v: best[1] } : null;
+}
+function strikeElemHit(p, u, el, dealt, ti) {
+  const st = G.texts.slice(ti).find(t => t.pop);                            // 충격 피해 숫자
+  const add = dealt * el.v / 100 * STRIKE.elemBonus;
+  if (add < 0.5) return;
+  const n0 = G.texts.length;
+  applyHit(p, u, 0, { fx: true, flat: add, [el.k]: true, noElemFx: true, strikeElem: true });
+  const t = G.texts.length > n0 ? G.texts[G.texts.length - 1] : null;
+  if (t && st) {                                                             // 충격 숫자 바로 옆에 속성 색 숫자
+    const sz = 16, w0 = st.str.length * (st.size || 21) * 0.56, w1 = t.str.length * sz * 0.56;
+    t.jx = st.jx + w0 / 2 + w1 / 2 + 5; t.dy = st.dy + 3; t.size = sz; t.pop = true; t.color = STRIKE_ELEM[el.k].col; t.big = false;
+  }
+  G.strikeFx.push({ elem: el.k, x: u.x, y: u.y, t0: G.time, dur: 0.3, seed: Math.random() * 9 });   // 속성 색 작은 섬광 + 조각
+}
 function strikeTrimCracks() { const c = G.strikeFx.filter(f => f.crack); while (c.length > STRIKE.cracks) { const o = c.shift(); G.strikeFx.splice(G.strikeFx.indexOf(o), 1); } }
 // 균열의 쐐기: 공격 방향 직선 3칸 땅 갈라짐 (ATK 80% 물리)
 function strikeWedge(p, e) {
@@ -285,6 +308,21 @@ function drawStrikeTop(ctx) {
       for (let i = 0; i < 9; i++) {
         const a = (i + f.seed) / 9 * Math.PI * 2, r0 = (150 - 70 * k) * f.sc, r1 = r0 - 45 * f.sc;
         ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.75); ctx.lineTo(s.x + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.75); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (f.elem) {                                                          // 강격 속성 추가 피해: 속성 색 작은 섬광 + 불꽃/서리/번개 조각
+      const s = ISO.toScreen(f.x, f.y), cy = s.y - 30, E = STRIKE_ELEM[f.elem];
+      ctx.save(); ctx.globalAlpha = 1 - k;
+      const g = ctx.createRadialGradient(s.x, cy, 0, s.x, cy, 34); g.addColorStop(0, '#ffffff'); g.addColorStop(0.4, E.col); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.arc(s.x, cy, 34 * (0.6 + 0.4 * k), 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 6; i++) {
+        const a = (i + f.seed) / 6 * Math.PI * 2, r = 12 + 40 * k, x = s.x + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.75 - (f.elem === 'fire' ? 14 * k : 0);
+        ctx.fillStyle = E.bits[i % 3]; ctx.strokeStyle = E.bits[i % 3]; ctx.lineWidth = 2;
+        if (f.elem === 'fire') { ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.quadraticCurveTo(x + 3, y, x, y + 3); ctx.quadraticCurveTo(x - 3, y, x, y - 6); ctx.fill(); }   // 불꽃 조각
+        else if (f.elem === 'ice') { ctx.beginPath(); ctx.moveTo(x, y - 5); ctx.lineTo(x + 2.5, y); ctx.lineTo(x, y + 5); ctx.lineTo(x - 2.5, y); ctx.closePath(); ctx.fill(); }   // 서리 조각
+        else { ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * 7, y - Math.sin(a) * 5); ctx.lineTo(x + 2, y - 2); ctx.lineTo(x - 2, y + 2); ctx.lineTo(x + Math.cos(a) * 7, y + Math.sin(a) * 5); ctx.stroke(); }   // 번개 조각
       }
       ctx.restore();
     }

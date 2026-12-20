@@ -60,7 +60,7 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.guardT > 0 && tgt.data && tgt.data.hero) { heroGuardBlock(tgt, src); return; }   // 용사 방패 가드: 피해 0
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
   if (tgt.data && tgt.data.statue) { const m = statueHitMod(src, tgt, mult, opt); if (m) { mult = m.mult; opt = m.opt; } }   // 먹힌 석상: 등 뒤 120°면 약점
-  let { dmg, crit } = calcDamage(src, tgt, mult, opt);
+  let { dmg, crit } = opt.flat ? { dmg: Math.max(1, Math.round(opt.flat)), crit: false } : calcDamage(src, tgt, mult, opt);   // flat: 정해진 피해 그대로 (강격 속성 추가 피해 — 방어·배율 다시 적용 안 함)
   if (crit && src && src.team === 'player' && tgt.team === 'enemy' && !opt.fx && src.accs) voltOnCrit(src, tgt);   // 고전압 코일
   // 검투사 연격: 적중마다 콤보
   if (src && src.team === 'player' && tgt.team === 'enemy' && archCount(src, 'w_glad')) {
@@ -101,7 +101,7 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.team === 'player' && tgt.ashHp > 0) { dmg = ashAbsorb(tgt, dmg); if (dmg <= 0) { tgt.hitFlash = 0.08; return 0; } }   // 재의 갑주 보호막
   // 빙정 갑주: 얼음 결정(임시 체력)이 먼저 받고 반사
   if (tgt.team === 'player' && tgt.crystHp > 0) { dmg = crystalAbsorb(tgt, src, dmg); if (dmg <= 0) { tgt.hitFlash = 0.08; return 0; } }
-  if (tgt.team === 'enemy' && tgt.chill > 0) storeChillDmg(tgt, dmg, opt);   // 절대영도: 한기 동안 받은 피해 저장
+  if (tgt.team === 'enemy' && tgt.chill > 0 && !opt.noElemFx) storeChillDmg(tgt, dmg, opt);   // 절대영도: 한기 동안 받은 피해 저장
   tgt.hp -= dmg;
   if (src && src.talExtra && src.team === 'player' && tgt.team === 'enemy' && !opt.fx && Math.random() < 0.15) G.delayed.push({ t: 0.08, fn: () => { if (!tgt.dead) applyHit(src, tgt, 0.5, { fx: true }); } });   // 특성(공격 10): 추가 피해
   if (G.run && dmg > 0) runDmg(src, tgt, dmg);
@@ -139,7 +139,7 @@ function applyHit(src, tgt, mult, opt) {
     if (ls > 0) src.hp = Math.min(src.maxHp, src.hp + dmg * ls);
   }
   if (tgt.team === 'player' && src && src.team === 'enemy') accOnHurt(tgt, src);
-  if (tgt.hp > 0 && opt.ice && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? (src && src.team === 'minion' ? fxLv(G.player, 'coldCrystal') : 0) : opt.chill);   // 망자 공격의 한기는 혼불 결정이 있을 때만 (2026-12-16)   // 내 냉기 적중은 한기 안 쌓음 (오라로), 망자는 1   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
+  if (tgt.hp > 0 && opt.ice && !opt.noElemFx && tgt.team === 'enemy') addChill(G.player, tgt, opt.chill === undefined ? (src && src.team === 'minion' ? fxLv(G.player, 'coldCrystal') : 0) : opt.chill);   // 망자 공격의 한기는 혼불 결정이 있을 때만 (2026-12-16)   // 내 냉기 적중은 한기 안 쌓음 (오라로), 망자는 1   // 냉기 적중 = 한기 1중첩 (따로 정하면 그만큼)
   if (tgt.hp > 0 && src && src.team === 'player' && tgt.team === 'enemy' && tgt.woundT > G.time) armsWoundHit(src, tgt, opt);   // 깊은 상처 (직접 공격만)
   if (tgt.hp <= 0) { tgt.hp = 0; onDeath(tgt, src); }
   else if (src && src.team === 'player' && !opt.fx) {

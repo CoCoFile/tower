@@ -1160,7 +1160,7 @@ const CRAFT_LINES = {
     tiers: [ { n: 2, desc: '공명: 무구 하나가 공격할 때마다 다른 모든 무구의 쿨 -1.5초' },
              { n: 4, desc: '무구가 공격할 때마다 2초간 방어 +8 (최대 3중첩, 지속 갱신)' } ] },
   strike: { name: '강격', color: '#ff8a3d', icon: '🔨',
-    tiers: [ { n: 2, desc: '강격 활성화 (장신구 없이도 게이지 사용) + 정식 강격: 충격 ATK 250% + 기절 0.5초 (평타 적중 게이지 +1, 스킬 적중 +2, 10이 되면 다음 공격이 강격)' },
+    tiers: [ { n: 2, desc: '강격 활성화 (장신구 없이도 게이지 사용) + 정식 강격: 충격 ATK 250% + 기절 0.5초 (평타 적중 게이지 +1, 스킬 적중 +2, 10이 되면 다음 공격이 강격). 가장 높은 속성치만큼 그 속성 추가 피해 (화기·냉기·뇌기 속성치 1당 충격 피해의 1%)' },
              { n: 4, desc: '강격 피해 +15%' },
              { n: 6, desc: '강격 피해 +15%, 강격 기절 +0.2초' },
              { n: 8, desc: '대지 진동: 강격이 맞은 적 주변 2칸으로 충격파 (강격 충격 피해의 60%). 보스는 0.3초 경직 (이동·공격 정지, 이미 시작한 예고 공격은 취소 안 함)' } ] },
@@ -1173,6 +1173,7 @@ const STRIKE = {
   quake: { r: 2, mul: 0.6, stag: 0.3 }, wrist: 0.2, weight: 1, band: 2, bandGap: 0.5, gong: { stun: 0.3, mul: 0.25 },
   wedge: { len: 3, w: 0.5, mult: 0.8 }, crush: { def: 30, dur: 5 }, boots: { def: 30, dur: 2 }, heart: 5,
   master: { chance: 0.3, mul: 2, r: 1.5, quakeR: 1.5 }, stop: 0.08, bigStop: 0.15, cracks: 3,
+  elemBonus: 1.0,   // 속성 추가 피해: 화기·냉기·뇌기 속성치 중 가장 높은 값 1당 충격 피해(방어 적용 후)의 1% (strike.js strikeElem). 대지 진동엔 없음
 };
 // 세트 묶음 전부 (분류, 세트 목록). 세트를 나열하는 곳은 이걸 씀
 const SET_GROUPS = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES], ['craft', CRAFT_LINES]];
