@@ -396,18 +396,21 @@ function talentLastStand(p) {
 
 // ---------------- 소모품 · 축복 ----------------
 const Shop = {
-  cart: {}, bless: null, blessN: 0,
+  cart: {}, blesses: [null, null], blessNs: [0, 0],   // 축복 칸 (45층 해금 'bless2' 뒤 2칸, 칸마다 따로 뽑기·비용)
   avail(start) { return CONSUMABLES.filter(c => (c.need || []).every(k => start ? Story.has(k) : Story.on(k)) && (start || !c.startOnly)); },
   blessOn() { return Story.has('gold'); },
+  blessSlots() { return Story.has('bless2') ? BLESS_SLOTS2 : 1; },
   needPrep() { return this.avail(true).length > 0 || this.blessOn() || Talent.on() || (Gear.on() && Gear.any()) || Mastery.owned().length > 0; },
   total() { return this.cartCost() + Talent.upkeep(); },
   cartCost() { return Object.entries(this.cart).reduce((s, [id, n]) => s + CONS_BY_ID[id].price * n, 0); },
-  drawBless() {
-    const m = Meta.load(), c = BLESS_COST(this.blessN);
+  drawBless(i) {
+    i = i || 0;
+    const m = Meta.load(), c = BLESS_COST(this.blessNs[i] || 0);
     if (m.gold - this.total() < c) return false;
-    m.gold -= c; Meta.save(); this.blessN++;
-    const pool = BLESSINGS.filter(b => !this.bless || b.id !== this.bless.id);
-    this.bless = pool[Math.floor(Math.random() * pool.length)];
+    m.gold -= c; Meta.save(); this.blessNs[i] = (this.blessNs[i] || 0) + 1;
+    const cur = this.blesses[i], other = this.blesses.filter((b, k) => k !== i && b);   // 다시 뽑기는 지금 것 제외 · 다른 칸 축복과 중복 불가
+    const pool = BLESSINGS.filter(b => (!cur || b.id !== cur.id) && !other.some(o => o.id === b.id));
+    this.blesses[i] = pool[Math.floor(Math.random() * pool.length)];
     return true;
   },
   // 출발할 때: 장바구니 결제 + 플레이어에 넣기
@@ -420,8 +423,10 @@ const Shop = {
     p.potions = n('potion'); p.maxPotions = n('potion') ? CONS_BY_ID.potion.max : 0;
     p.rerolls = n('reroll') ? 3 : 0; p.rerollRefill = !!n('reroll'); p.revives = n('revive'); p.focus = 0.2 * n('focus');
     if (n('startAcc')) p.pendingPicks = (p.pendingPicks || 0) + 1;
-    if (this.bless) { this.bless.apply(p); p.blessing = this.bless; addText(p, this.bless.name, '#ffe68a', true, -60); }
-    this.cart = {}; this.bless = null; this.blessN = 0;
+    const bl = this.blesses.slice(0, this.blessSlots()).filter(Boolean);   // 축복 (최대 2개) 모두 적용
+    bl.forEach((b, i) => { b.apply(p); addText(p, b.name, '#ffe68a', true, -60 - i * 22); });
+    p.blessings = bl; p.blessing = bl[0] || null;
+    this.cart = {}; this.blesses = [null, null]; this.blessNs = [0, 0];
   },
   // 판 중 상점: 바로 사서 넣음
   have(p, id) { return id === 'potion' ? p.potions || 0 : id === 'reroll' ? p.rerolls || 0 : id === 'revive' ? p.revives || 0 : id === 'focus' ? Math.round((p.focus || 0) / 0.2) : 0; },
@@ -550,10 +555,11 @@ const PrepUI = {
         + (list.length ? '' : '<div class="mlock">이 분류는 아직 숙련한 장신구 없음</div>')
         + groups.map(g => `<div class="mline">${g.k === 'fav' ? '★ 즐겨찾기' : LINES[g.k] ? `${LINES[g.k].icon || ''} ${LINES[g.k].name}` : '공용'}</div><div class="mpick">${g.ids.map(card).join('')}</div>`).join('') });
     }
-    const B = Shop.bless, bc = BLESS_COST(Shop.blessN);
-    if (Shop.blessOn()) T.push({ id: 'bless', name: '축복', badge: B ? B.icon : '', html: `<div class="psec">한 판에 하나</div>
-      <div class="pbless">${B ? `<span class="pic">${B.icon}</span><span class="pn"><b>${B.name}</b><small>${B.desc}</small></span>` : '<span class="pn"><small>축복 없음</small></span>'}
-        <button id="prep-bless" ${left >= bc ? '' : 'disabled'}>${B ? '다시 뽑기' : '축복 뽑기'} 💰 ${bc}</button></div>` });
+    const NB = Shop.blessSlots();
+    if (Shop.blessOn()) T.push({ id: 'bless', name: '축복', badge: Shop.blesses.slice(0, NB).filter(Boolean).map(b => b.icon).join(''), html: `<div class="psec">${NB > 1 ? `한 판에 ${NB}개 (같은 축복은 겹치지 않음)` : '한 판에 하나'}</div>`
+      + Array.from({ length: NB }, (_, i) => { const B = Shop.blesses[i], bc = BLESS_COST(Shop.blessNs[i] || 0);
+        return `<div class="pbless">${B ? `<span class="pic">${B.icon}</span><span class="pn"><b>${B.name}</b><small>${B.desc}</small></span>` : `<span class="pn"><small>${NB > 1 ? `${i + 1}번 칸 · ` : ''}축복 없음</small></span>`}
+        <button class="prep-bless" data-bi="${i}" ${left >= bc ? '' : 'disabled'}>${B ? '다시 뽑기' : '축복 뽑기'} 💰 ${bc}</button></div>`; }).join('') });
     if (!T.find(t => t.id === this.tab)) this.tab = T.length ? T[0].id : null;
     const tabs = $('prep-tabs');
     tabs.innerHTML = T.length > 1 ? T.map(t => `<button data-ptab="${t.id}" class="${t.id === this.tab ? 'on' : ''}">${t.name}${t.badge ? ` <small>${t.badge}</small>` : ''}</button>`).join('') : '';
@@ -579,7 +585,7 @@ const PrepUI = {
         if (ok) { SFX.play('pick'); re(); } else { SFX.play('click'); this.warn = c.dataset.w === 'eq' ? '보관함이 꽉 참' : '장착 칸이 꽉 참'; this.render(); }
       }, () => { this.warn = ''; SFX.play('click'); ItemDetail.gear(it, () => this.render()); });
     });
-    const bb = $('prep-bless'); if (bb) bb.onclick = () => { if (Shop.drawBless()) { SFX.play('loot'); re(); } };
+    body.querySelectorAll('.prep-bless').forEach(bb => bb.onclick = () => { if (Shop.drawBless(+bb.dataset.bi)) { SFX.play('loot'); re(); } });
     const cost = Shop.total();
     $('prep-go').textContent = cost ? `출발 (💰 ${cost})` : '출발';
     $('prep-warn').textContent = this.warn;

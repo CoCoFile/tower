@@ -114,6 +114,7 @@ const Meta = {
     return `<div class="settle">${res.parts.map(([n, c, v]) => `<span class="sn">${n}</span><span class="sc">${c}</span><b>+${v}</b>`).join('')}</div>
       <div class="settle-sum">💰 골드 <b>+${res.sum}</b> <small>보유 ${this.load().gold}</small></div>`
       + HeroSpirit.settleLine(res.spirit)
+      + (G.player && (G.player.blessings || []).length ? `<div class="settle-sum">✨ 축복 <b>${G.player.blessings.map(b => `${b.icon} ${b.name}`).join(' · ')}</b></div>` : '')
       + (res.unl && res.unl.length ? `<div class="settle-unl"><div class="su-h">🔓 해금</div>${res.unl.map(u => `<div class="su-r"><span>${unlIcon(u)}</span><b>${u.name}</b></div>`).join('')}</div>` : '');
   },
 };
@@ -224,6 +225,7 @@ const EquipUI = {
       ['👟', '이동 속도', Math.round(p.spd / (CLASSES[p.cls].spd || p.spd) * 100) + '%'],
     ];
     const extra = [
+      [(p.blessings || []).length > 0, '축복', (p.blessings || []).map(b => `${b.icon} ${b.name}`).join(' · ')],   // 45층 해금 뒤 최대 2개
       [fireAtk(p) > 0, '화기 속성', fireAtk(p)],
       [iceAtk(p) > 0, '냉기 속성', iceAtk(p)],
       [voltAtk(p) > 0, '뇌기 속성', voltAtk(p)],

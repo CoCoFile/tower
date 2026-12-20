@@ -840,8 +840,10 @@ const STORY_UNLOCKS = [
   { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '도약 2회 · 저주 상쇄 30',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 도약을 2번 이어서 쓸 수 있다' },
   { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장 · 저주 상쇄 35', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },
   { id: 'hero',    boss: 'lizard_hero',          icon: '⚔', img: 'assets/items/hero_spirit.png', name: '저주 상쇄 40 · 장신구 칸 20 · 장비 칸 4 · 용사의 기운', text: '용사가 실력을 인정했다. 남은 저주를 끊어 낼 힘이 생겼다. 용사의 기운으로 장신구 숙련을 더 쉽게 다룬다' },
+  { id: 'bless2',  boss: 'wolf_berserker_boss',  icon: '✨', name: '축복 2개 · 저주 상쇄 45', text: '사슬을 끊은 광전사의 분노를 다루게 되었다. 한 판에 축복을 두 개 고를 수 있다' },
   { id: 'bloodcult', boss: 'wolf_blood_priestess', icon: '🩸', name: '혈교 장신구 · 저주 상쇄 50', text: '대사제의 피의 제단에서 교단의 비술을 엿보았다. 흡혈·사교 장신구가 나온다' },   // 45·60층 해금은 나중에 (번호 맞출 것)
-  { id: 'bond',    boss: 'wolf_tangled_boss',    icon: '🪢', name: '결속 장신구 · 저주 상쇄 55', text: '엉긴 살점 속에서 두 힘을 잇는 매듭을 찾았다. 결속 장신구가 나온다' },   // 45·50층 해금은 나중에 (번호 맞출 것)
+  { id: 'bond',    boss: 'wolf_tangled_boss',    icon: '🪢', name: '결속 장신구 · 저주 상쇄 55', text: '엉긴 살점 속에서 두 힘을 잇는 매듭을 찾았다. 결속 장신구가 나온다' },
+  { id: 'altar60', boss: 'wolf_crawler_boss',    icon: '🌙', name: '저주 상쇄 60', text: '달의 제단이 무너지고 교단의 저주가 걷혔다' },   // 박수무당 개 구출(DogRescue)은 따로   // 45·50층 해금은 나중에 (번호 맞출 것)
 ];
 
 // 소모품 (판마다 사서 씀): 출발 준비 창 · 보스를 잡고 다음 구역으로 갈 때 상점
@@ -857,7 +859,8 @@ const CONSUMABLES = [
 // 보스 장비: 장착 칸(판 밖에서도 유지) · 보관함 8칸, 사용 횟수 = 장착한 채 출발할 때 1씩 (0이면 부서짐)
 const GEAR_USES = { epic: 5, sig: 3 };
 const GEAR_BOX = 8;
-const BLESS_COST = n => 60 + 30 * n;
+const BLESS_COST = n => 60 + 30 * n;   // 축복 칸마다 따로 셈 (45층 해금 뒤 칸 BLESS_SLOTS2개)
+const BLESS_SLOTS2 = 2;
 const BLESSINGS = [
   { id: 'fire',  icon: '🔥', name: '화기의 축복',   desc: '화기 속성 +25',     apply: p => { p.fireAtk = (p.fireAtk || 0) + 25; } },
   { id: 'ice',   icon: '❄', name: '냉기의 축복',   desc: '냉기 속성 +25',     apply: p => { p.iceAtk = (p.iceAtk || 0) + 25; } },
