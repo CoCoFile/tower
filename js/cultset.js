@@ -519,12 +519,10 @@ function updateCult(p, dt) {
     }
   }
 }
-// 층 이동 (main.js 층 시작): 변신 풀고 엉긴 짐승 흩어짐
+// 층 이동 (main.js 층 시작): 변신은 그대로 유지 (남은 시간 이어짐), 살점 고치·부화체·엉긴 짐승도 다른 소환물처럼 따라옴 (minionsToFloor). 바닥 예고만 지움
+//  2026-12-20 사용자: 변신 층 이동해도 유지 · 살점 고치가 층 이동
 function cultFloorReset(p) {
   if (!p) return;
-  if (p.cultForm) { const F = p.cultForm; F.chained = true; cultEnd(p); }
-  if (cultMerged(p)) cultSplit(p);
-  p.minions = (p.minions || []).filter(m => !(m.mtype === 'cult' && (m.cocoon || m.lifeT !== undefined)));
   G.cultFx = [];
 }
 
