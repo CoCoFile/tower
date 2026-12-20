@@ -3,6 +3,24 @@
 //  긴 설명(desc·udesc·pdesc·tiers.desc)은 '자세히 보기'를 누르면 보임
 // ============================================================
 const SHORT = {
+  // ----- 혈교: 흡혈 (대가는 카드에 붉은 줄로 따로) -----
+  blood_vein_needle: '흡혈 10%', blood_oath: '스킬 피해 +40% · 해방 피해 +30%', blood_fangs: '공격력 +25%',
+  blood_madness_band: '잃은 HP만큼 공속·혈기 증가', blood_brazier: '처치 시 HP 6% 회복', blood_moon_cloak: '이동 +20% · 치명 +15% · 치명 흡혈 2배',
+  blood_vein_contract: '레벨업 카드 +1장', blood_chalice: '흡혈 15% · 혈기 최대 +20%', blood_wolfgod_heart: '흡혈 세트 +2 · 죽음 대신 8초 불사',
+  // ----- 혈교: 사교 -----
+  cult_madness_pelt: '의식 게이지 30% 빠르게', cult_fang_necklace: '변신 중 공속 +20%', cult_bloody_mask: '변신 시 포효 · 흡수당 HP 회복',
+  cult_beast_claw: '변신 중 평타 출혈', cult_moon_tattoo: '변신 지속 +3초', cult_frenzy_chain: '변신 중 처치 시 지속 +1초',
+  cult_torn_vestment: '변신 끝 폭발 · 토한 소환물 강화', cult_wolfgod_tooth: '변신 기술 쿨 2배 빠르게', cult_crescent_staff: '사교 세트 +2 · 변신 형태 한 단계 위',
+  cult_zealot_horn: '광신도 소환', cult_splitjaw_leash: '갈라진 늑대 2마리 소환', cult_cocoon_seed: '주기적 고치 → 괴생명체 부화',
+  cult_chain_hook: '사슬꾼 소환 · 끌어와 묶기', cult_eye_priest_eye: '눈알 사제 소환 · 소환물 치유·강화', cult_twinhead_chain: '쌍두 변이체 소환 · 3연타',
+  cult_statue_fragment: '석상 소환 · 적 도발', cult_horror_altar: '괴생명체 소환 · 촉수 묶기', cult_bell: '사교 세트 +2 · 주기적 소환물 광폭',
+  cult_flesh_crown: '사교 세트 +2 · 소환물이 엉긴 짐승으로',
+  // ----- 결속 -----
+  bond_ember_knot: '적중 시 화상 +1', bond_lava_wick: '처치 자리에 작은 용암', bond_frost_core: '피격 시 공격자 한기 2',
+  bond_wraith_coffin: '한기 최대 적 처치 시 얼음 해골', bond_storm_cell: '스킬 적중 시 확률로 작은 연쇄', bond_bolt_trail: '회피 후 스킬에 연쇄 번개',
+  bond_flame_temper: '무구 공격에 화상 2', bond_lord_armory: '무구 공격에 한기 2', bond_frost_hammer: '강격 후 방어 +10',
+  bond_thunder_anvil: '강격 시 과부하 -2초', bond_steam_heart: '화기·냉기 동조 · 증기 폭발', bond_spark_flint: '화기·뇌기 동조 · 연쇄에 화상',
+  bond_volt_lich: '뇌기·냉기 동조 · 소환물 과부하',
   // ----- 장신구: 불꽃 칼날 -----
   flame_sheath: '평타 3번째마다 불꽃 베기', flame_edge: '공격 시 화기 추가 피해', heat_charm: '모든 화기 피해 강화',
   scorch_grip: '화상 적에게 치명 +12% · 치명 시 화상', ember_spray: '화상 전이 · 처치 시 화상 옮김', blaze_will: '주변 화상 적 수만큼 공속·이속',
@@ -67,6 +85,8 @@ const SHORT_TIER = {
   strike:  ['강격 활성화 · 충격 250% + 기절', '강격 피해 +15%', '강격 피해 +15% · 기절 +0.2초', '대지 진동 · 보스 경직'],
   arms:    ['공명 (다른 무구 쿨 -1.5초)', '공격마다 방어 +8 (최대 3중첩)'],
   crystal: ['얼음 결정 2개 · 반사', '반사 피해 +10%', '결정 최대 3 · 반사 +10%', '깨질 때 파편 · 반사 확산'],
+  vamp:    ['흡혈 8% · 혈기 저장 (대가: 회복 -30%)', '혈기 해방 (대가: 받는 피해 +5%)', '해방 후 공속·흡혈 강화 (대가: HP 감소)', '피의 광란 · 세트 대가 해제'],
+  cult:    ['변신 · 소환물 흡수 · 길', '광전사 형태 · 길 효과', '대사제 형태 · 길 효과', '교주 형태 · 길 효과'],
 };
 // 지금 레벨 값을 보여 주는 짧은 설명 (강격 게이지 추가량)
 const SHORT_FN = {

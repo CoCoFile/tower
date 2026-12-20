@@ -292,7 +292,7 @@ function bondSummonOver(u) { const p = G.player; return !!(p && u.team === 'mini
 
 // ---------------- 표시 ----------------
 // 카드 짧은 설명: "결속: A · B" + 기본 효과 (short.js SHORT)
-for (const id of BOND_IDS) { const a = ACC_BY_ID[id]; SHORT[id] = `결속: ${a.lines.map(g => ALL_LINES[g].name).join(' · ')} — ${a.desc}`; }
+// (2026-12-20) 짧은 설명은 short.js SHORT에 다른 장신구처럼 한 줄로 — 결속 세트 이름은 카드 그림(세트 줄)에 나옴
 // 자세히 보기: 연결 효과 (켜져 있으면 금색, 아니면 회색) + 세트별 "결속 n/2"
 function bondDetailHtml(p, a) {
   if (!a || !a.bond) return '';
