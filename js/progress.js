@@ -136,15 +136,15 @@ const Mastery = {
     const L = this.list();
     if (!L.length) return '<div class="mlock">얻어 본 장신구가 여기에 나옴</div>';
     // 하위 탭: 화기 / 냉기 / 뇌기 (옆 숫자 = 지금 숙련할 수 있는 개수), 안에서는 세트별로 묶고 레어도 높은 순
-    const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기'], ['craft', '⚔ 기예'], ['blood', '🩸 혈교']].concat(L.some(x => ACC_BY_ID[x.id].bond) ? [['bond', '🪢 결속']] : []);   // 결속은 얻어 본 뒤에
-    if (!ELS.some(([k]) => k === this.el)) this.el = (ELS.find(([k]) => L.some(x => ACC_BY_ID[x.id].el === k)) || ELS[0])[0];
+    const ELS = MAST_TABS.filter(([k]) => k !== 'bond' || L.some(x => ACC_BY_ID[x.id].bond));   // 결속은 얻어 본 뒤에
+    if (!ELS.some(([k]) => k === this.el)) this.el = (ELS.find(([k]) => L.some(x => mastTab(x.id) === k)) || ELS[0])[0];
     const sub = `<div class="msub">${ELS.map(([k, nm]) => {
-      const mine = L.filter(x => ACC_BY_ID[x.id].el === k), n = mine.filter(x => this.canBuy(x.id)).length;
+      const mine = L.filter(x => mastTab(x.id) === k), n = mine.filter(x => this.canBuy(x.id)).length;
       return `<button data-mel="${k}" class="${this.el === k ? 'on' : ''}">${nm} <span class="msub-c">${mine.length}</span>${n ? ` <span class="mtab-n">${n}</span>` : ''}</button>`;
     }).join('')}</div>`;
     const LINES = ALL_LINES, RO = { sig: 0, epic: 1, rare: 2, common: 3 };
     const order = Object.keys(LINES);
-    const mine = L.filter(x => ACC_BY_ID[x.id].el === this.el).sort((x, y) => {
+    const mine = L.filter(x => mastTab(x.id) === this.el).sort((x, y) => {
       const a = ACC_BY_ID[x.id], b = ACC_BY_ID[y.id];
       const la = a.line ? order.indexOf(a.line) : 99, lb = b.line ? order.indexOf(b.line) : 99;
       return la - lb || (RO[a.rarity] ?? 4) - (RO[b.rarity] ?? 4);
@@ -437,6 +437,9 @@ const Shop = {
   },
 };
 
+// 숙련 하위 탭 (2026-12-20): 화기·냉기·뇌기·기예·흡혈·사교·결속 — 혈교는 세트별로 나눔
+const MAST_TABS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기'], ['craft', '⚔ 기예'], ['vamp', '🩸 흡혈'], ['cult', '🐺 사교'], ['bond', '🪢 결속']];
+function mastTab(id) { const a = ACC_BY_ID[id]; return a.el === 'blood' ? a.line : a.el; }
 // 출발 준비 창 (직업 고른 뒤): 보스 장비 장착 · 저주 상쇄 · 소모품 · 축복 → 출발
 // 왼쪽 클릭 = 원래 동작, 오른쪽 클릭(폰은 꾹 누르기) = 자세히
 function bindPress(el, onClick, onDetail) {
@@ -528,10 +531,10 @@ const PrepUI = {
     if (MO.length) {
       const sel = Mastery.pick();
       // 속성 하위 탭(화기·냉기·뇌기) + 세트별 묶음 (2026-12-10 사용자: "카테고리별로 나누고")
-      const ELS = [['fire', '🔥 화기'], ['ice', '❄ 냉기'], ['volt', '⚡ 뇌기'], ['craft', '⚔ 기예']].filter(([k]) => MO.some(id => ACC_BY_ID[id].el === k));
-      if (!ELS.some(([k]) => k === this.mel)) this.mel = (sel && ELS.find(([k]) => ACC_BY_ID[sel].el === k) || ELS[0])[0];
+      const ELS = MAST_TABS.filter(([k]) => k !== 'bond' || MO.some(id => mastTab(id) === k));   // 기예·흡혈·사교는 비어 있어도 탭은 보임
+      if (!ELS.some(([k]) => k === this.mel)) this.mel = (sel && ELS.find(([k]) => mastTab(sel) === k) || ELS.find(([k]) => MO.some(id => mastTab(id) === k)) || ELS[0])[0];
       const LINES = ALL_LINES, order = Object.keys(LINES), RO = { sig: 0, epic: 1, rare: 2, common: 3 };
-      const list = MO.filter(id => ACC_BY_ID[id].el === this.mel).sort((x, y) => {
+      const list = MO.filter(id => mastTab(id) === this.mel).sort((x, y) => {
         const fa = Fav.mast(x) ? 0 : 1, fb = Fav.mast(y) ? 0 : 1, a = ACC_BY_ID[x], b = ACC_BY_ID[y];
         return fa - fb || (a.line ? order.indexOf(a.line) : 99) - (b.line ? order.indexOf(b.line) : 99) || (RO[a.rarity] ?? 4) - (RO[b.rarity] ?? 4);
       });
@@ -543,7 +546,8 @@ const PrepUI = {
       };
       const selTxt = sel ? `<b style="color:${(RARITY[ACC_BY_ID[sel].rarity] || RARITY.common).color}">${ACC_BY_ID[sel].name}</b>` : '없음';
       T.push({ id: 'mast', name: '숙련', badge: sel ? '1' : '', html: `<div class="psec">1개 들고 출발 · 선택 ${selTxt} <small>${document.body.classList.contains('touch') ? '꾹 누르면' : '우클릭'} 자세히</small></div>`
-        + (ELS.length > 1 ? `<div class="msub">${ELS.map(([k, nm]) => `<button data-pmel="${k}" class="${this.mel === k ? 'on' : ''}">${nm} <span class="msub-c">${MO.filter(id => ACC_BY_ID[id].el === k).length}</span>${sel && ACC_BY_ID[sel].el === k ? ' <span class="mtab-n">✔</span>' : ''}</button>`).join('')}</div>` : '')
+        + (ELS.length > 1 ? `<div class="msub">${ELS.map(([k, nm]) => `<button data-pmel="${k}" class="${this.mel === k ? 'on' : ''}">${nm} <span class="msub-c">${MO.filter(id => mastTab(id) === k).length}</span>${sel && mastTab(sel) === k ? ' <span class="mtab-n">✔</span>' : ''}</button>`).join('')}</div>` : '')
+        + (list.length ? '' : '<div class="mlock">이 분류는 아직 숙련한 장신구 없음</div>')
         + groups.map(g => `<div class="mline">${g.k === 'fav' ? '★ 즐겨찾기' : LINES[g.k] ? `${LINES[g.k].icon || ''} ${LINES[g.k].name}` : '공용'}</div><div class="mpick">${g.ids.map(card).join('')}</div>`).join('') });
     }
     const B = Shop.bless, bc = BLESS_COST(Shop.blessN);
