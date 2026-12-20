@@ -580,10 +580,11 @@ const Render = {
     const ctx = this.ctx, s = ISO.toScreen(t.x, t.y), k = t.t / t.max;
     ctx.save();
     ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
-    ctx.font = `bold ${t.size || (t.big ? 20 : 14)}px sans-serif`;
+    const sc = t.strike && t.t < 0.1 ? 1.3 - 0.3 * (t.t / 0.1) : 1;   // 강격 숫자: 처음 0.1초 1.3배 → 원래 크기 ("쾅")
+    ctx.font = `${t.strike ? '900' : 'bold'} ${Math.round((t.size || (t.big ? 20 : 14)) * sc)}px sans-serif`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    const y = s.y - 70 + t.dy - k * 30 - (t.pop ? Math.sin(Math.min(1, k * 5) * Math.PI) * 16 : 0);   // pop: 강격 피해 숫자 살짝 튀어 오름
+    ctx.lineWidth = t.strike ? 5 : 3; ctx.strokeStyle = t.strike ? '#000' : 'rgba(0,0,0,0.8)'; ctx.lineJoin = 'round';   // 강격: 검은 외곽선 두껍게
+    const y = s.y - 70 + t.dy - k * (t.strike ? 16 : 30) - (t.pop ? Math.sin(Math.min(1, k * 5) * Math.PI) * 16 : 0);   // 강격은 천천히 떠오름 · pop: 살짝 튀어 오름
     ctx.strokeText(t.str, s.x + t.jx, y);
     ctx.fillStyle = t.color; ctx.fillText(t.str, s.x + t.jx, y);
     ctx.restore();

@@ -2,7 +2,7 @@
 // strike.js — 기예 분류 · 강격 세트 (2026-12-17)
 //  강격 게이지(정수, 최대 10): 평타 적중 +1 · 스킬 적중 +2(스킬 한 번에 1번) · 무게추·분노의 띠로 더 참
 //  가득 차면 다음 공격(평타든 스킬이든)이 강격 → 그 공격에 맞은 적마다 충격 피해(물리) + 기절, 게이지 0
-//  강격 장신구 1개 이상 = 약한 강격(ATK 200%, 0.3초) / 2세트 = 정식 강격(250%, 0.5초, 대체). 보스 기절 절반
+//  강격 장신구 1개 이상 = 약한 강격(ATK 600%, 0.3초) / 2세트 = 정식 강격(1000%, 0.5초, 대체, 2026-12-20 상향). 보스 기절 절반
 //  이펙트는 불꽃 말고 충격: 흙먼지·돌 조각·금·충격파 고리·히트스톱. 주황은 포인트로만
 //  수치 config.js STRIKE · CRAFT_LINES.strike
 //  p.strikeG 게이지, p.strikeReady 가득 참, p.strikeCast 강격이 된 스킬(castId), e.strikeCast 그 스킬에 이미 강격 맞음
@@ -80,7 +80,8 @@ function strikeHit(p, e, isSkill) {
   for (const u of hits) {
     if (u.dead) continue;
     const ti = G.texts.length, dealt = applyHit(p, u, mult, { fx: true, strike: true });
-    if (el && dealt > 0 && !u.dead) strikeElemHit(p, u, el, dealt, ti);
+    const add = el && dealt > 0 && !u.dead ? strikeElemHit(p, u, el, dealt) : 0;
+    strikeNumber(u, ti, dealt, add, el, big);                                // 충격 + 속성 추가 피해를 큰 숫자 하나로
     if (u.dead) { killed = true; continue; }
     const st = stun * (u.data.boss ? CFG.BOSS_STUN_MUL : 1);
     u.stunT = Math.max(u.stunT || 0, st); u.windupT = 0;
@@ -112,7 +113,7 @@ function strikeHit(p, e, isSkill) {
     G.strikeFx.push({ dust: true, x: e.x, y: e.y, t0: T, dur: 0.6, sc, puffs });                  // 흙먼지 구름
     G.strikeFx.push({ crack: true, x: e.x, y: e.y, t0: T, dur: big ? 1.0 : 0.6, small: !big, glow: big, seed: Math.random() * 99 }); strikeTrimCracks();   // 바닥 움푹 자국 + 방사형 금
     G.strikeScreen = { t0: T, dur: 0.1, a: big ? 0.28 : 0.16 };                                       // 화면 가장자리 주황 번쩍임
-    addText(e, big ? '대강격!' : '강격!', '#ff8a3d', big, big ? -66 : -58);
+    // '강격!' 글자는 피해 숫자 위에 작게 (strikeNumber)
     p.strikeFlashT = T + 0.08;                                                                        // 내 몸 주황 번쩍
     const d0 = norm(e.x - p.x, e.y - p.y);
     G.strikeFx.push({ slash: true, x: p.x, y: p.y, d: d0.l ? d0 : { x: 1, y: 0 }, t0: T, dur: 0.18 });   // 두꺼운 주황 잔상
@@ -141,18 +142,27 @@ function strikeElem(p) {
   let best = null; for (const [k, a] of v) if (a > 0 && (!best || a > best[1])) best = [k, a];
   return best ? { k: best[0], v: best[1] } : null;
 }
-function strikeElemHit(p, u, el, dealt, ti) {
-  const st = G.texts.slice(ti).find(t => t.pop);                            // 충격 피해 숫자
+function strikeElemHit(p, u, el, dealt) {                                  // 속성 추가 피해 (숫자는 strikeNumber가 충격과 합쳐 하나로) → 실제 들어간 양
   const add = dealt * el.v / 100 * STRIKE.elemBonus;
-  if (add < 0.5) return;
+  if (add < 0.5) return 0;
   const n0 = G.texts.length;
-  applyHit(p, u, 0, { fx: true, flat: add, [el.k]: true, noElemFx: true, strikeElem: true });
-  const t = G.texts.length > n0 ? G.texts[G.texts.length - 1] : null;
-  if (t && st) {                                                             // 충격 숫자 바로 옆에 속성 색 숫자
-    const sz = 16, w0 = st.str.length * (st.size || 21) * 0.56, w1 = t.str.length * sz * 0.56;
-    t.jx = st.jx + w0 / 2 + w1 / 2 + 5; t.dy = st.dy + 3; t.size = sz; t.pop = true; t.color = STRIKE_ELEM[el.k].col; t.big = false;
-  }
+  const d = applyHit(p, u, 0, { fx: true, flat: add, [el.k]: true, noElemFx: true, strikeElem: true }) || 0;
+  if (G.texts.length > n0) G.texts.splice(n0, G.texts.length - n0);        // 따로 뜨는 숫자는 지움
   G.strikeFx.push({ elem: el.k, x: u.x, y: u.y, t0: G.time, dur: 0.3, seed: Math.random() * 9 });   // 속성 색 작은 섬광 + 조각
+  return d;
+}
+// 강격 숫자 (2026-12-20): 충격 + 속성 추가 피해를 큰 숫자 하나로. 속성 색 진하게 (없으면 강격 주황), 일반 숫자 약 1.8배, 외곽선 두껍게,
+//  처음 0.1초 1.3배 → 원래 크기 ("쾅"), 천천히 떠오름 (render.js drawText t.strike). 위에 작게 "강격!" 같은 색
+const STRIKE_NUM_COL = { fire: '#ff5a1a', ice: '#2fb8ff', volt: '#9a5cff' };
+function strikeNumber(u, ti, dealt, add, el, big) {
+  const st = G.texts.slice(ti).find(t => t.strikeNum);
+  if (!st) return;
+  const crit = st.str.endsWith('!');
+  st.str = String(Math.round((dealt || 0) + (add || 0))) + (crit ? '!' : '');
+  st.color = add > 0 && el ? STRIKE_NUM_COL[el.k] : '#ff8a3d';
+  addText(u, big ? '대강격!' : '강격!', st.color, false, st.dy - (crit ? 34 : 30));
+  const lb = G.texts[G.texts.length - 1];
+  lb.jx = st.jx; lb.size = big ? 15 : 13; lb.strike = true; lb.max = st.max; lb.lbl = true;
 }
 function strikeTrimCracks() { const c = G.strikeFx.filter(f => f.crack); while (c.length > STRIKE.cracks) { const o = c.shift(); G.strikeFx.splice(G.strikeFx.indexOf(o), 1); } }
 // 균열의 쐐기: 공격 방향 직선 3칸 땅 갈라짐 (ATK 80% 물리)
