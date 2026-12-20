@@ -248,7 +248,8 @@ function autoControl(p, dt) {
   }
   // 스킬
   // 스킬 (Q → E 순서로 준비된 것 사용)
-  for (let slot = 0; slot < p.skills.length && t; slot++) {
+  const oathSave = hasFx(p, 'vOath') && p.hp < p.maxHp * 0.25 && !(hasFx(p, 'vHeart') && !(p.heartCd > 0)) && !p.cultForm;   // 피의 서약: HP 25% 아래면 스킬 아낌 (심장 쿨이 돌아 있으면 예외)
+  for (let slot = 0; slot < p.skills.length && t && !oathSave; slot++) {
     if (!skillReady(p, slot)) continue;
     const sk = playerSkill(p, slot);
     let st = t;

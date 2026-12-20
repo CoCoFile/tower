@@ -176,7 +176,7 @@ const HUD = {
         <div class="pr-body">
           <div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a)}</div>
           <div class="st">${accStatText(a)}</div>
-          <div class="fx">${shortOf(a.id, a.desc)}</div>
+          <div class="fx">${a.tag ? `<span class="ctag ${a.tag}">${a.tag === 'trans' ? '변신' : '소환'}</span> ` : ''}${shortOf(a.id, a.desc)}</div>${costHtml(a)}
         </div>
         <button class="pr-more" data-i="${i}">자세히</button></div>`;
     }).join('');
@@ -215,7 +215,7 @@ const HUD = {
     $('accd-card').innerHTML = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
         <div class="nm" style="color:${R.color}">${a.name}${accLvUp(p, a, G.state === 'pick' && G.pickChoices && G.pickChoices.includes(a))}</div>${a.boss ? `<div class="rar" style="color:${R.color}">보스 장비</div>` : ''}
         <div class="st">${accStatText(a)}</div></div></div>
-      <div class="accd-desc">${a.udesc || a.desc || ''}${SHORT_FN[a.id] ? `<br><b style="color:#ff8a3d">지금: ${SHORT_FN[a.id](p)}</b>` : ''}</div>${bondDetailHtml(p, a)}
+      <div class="accd-desc">${a.udesc || a.desc || ''}${SHORT_FN[a.id] ? `<br><b style="color:#ff8a3d">지금: ${SHORT_FN[a.id](p)}</b>` : ''}</div>${costHtml(a)}${a.line === 'cult' ? `<div class="bond-sets">${a.tag === 'trans' ? '[변신]' : '[소환]'} ${cultPathLine(p) || ''}</div>` : ''}${bondDetailHtml(p, a)}
       ${a.boss ? '' : `<div class="accd-lv">${accLvLine(p, a)}</div>`}
       ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과 · ${n}개</div><div class="accd-tiers">${tiers}</div>` : ''}`;
     G.detailOpen = true; G.detailAcc = a;
@@ -455,7 +455,11 @@ const HUD = {
       $('p-hp').style.width = (p.hp / tot * 100) + '%';
       const se = $('p-shield'); se.style.left = (p.hp / tot * 100) + '%'; se.style.width = (sh / tot * 100) + '%'; }
     ArmsHUD.update(p);                                                     // 무구 쿨 (arms.js)
-    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${Math.round(p.maxHp)}` + (p.ashHp >= 1 ? `  🔥+${Math.round(p.ashHp)}` : '') + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '') + (p.overT > 0 ? '  ⚡과부하' : overOn(p) && p.overWait > 0 ? `  ⚡${Math.ceil(p.overWait)}` : '') + (hasFx(p, 'conductor') ? `  ⚡도체 ${(p.condN || 0) % 3}/3` : '');
+    $('p-hp-t').textContent = `${Math.ceil(p.hp)} / ${Math.round(p.maxHp)}` + (p.ashHp >= 1 ? `  🔥+${Math.round(p.ashHp)}` : '') + (p.crystHp > 0 ? `  💎${crystalCount(p)} (+${Math.ceil(p.crystHp)})` : '') + ((p.minions || []).length ? `  ☠${p.minions.filter(m => !m.dead).length}` : '') + (p.overT > 0 ? '  ⚡과부하' : overOn(p) && p.overWait > 0 ? `  ⚡${Math.ceil(p.overWait)}` : '') + (hasFx(p, 'conductor') ? `  ⚡도체 ${(p.condN || 0) % 3}/3` : '') + (hasFx(p, 'vHeart') ? (p.heartT > 0 ? `  🫀${Math.ceil(p.heartT)}초` : p.heartCd > 0 ? `  🫀${Math.ceil(p.heartCd)}` : '  🫀') : '');   // 늑대신의 심장: 발동 중 남은 시간 · 쿨
+    { const on = vampOn(p) || hasFx(p, 'vHeart'); this.show('p-vamp-bar', on);   // 혈기 게이지 (HP 바 아래 얇은 붉은 줄, 가득이면 깜빡)
+      if (on) { const mx = vampGaugeMax(p), k = mx > 0 ? (p.vampG || 0) / mx : 0; $('p-vamp').style.width = (k * 100) + '%'; $('p-vamp-bar').classList.toggle('full', k >= 0.99); } }
+    { const rb = cultHudBar(p); this.show('p-rit-bar', !!rb);               // 사교 의식 게이지 · 변신 남은 시간
+      if (rb) { $('p-rit').style.width = (rb.k * 100) + '%'; $('p-rit-t').textContent = rb.txt; $('p-rit-bar').classList.toggle('on', rb.on); } }
     this.show('p-mp-bar', !!p.maxMp);
     if (p.maxMp) {
       $('p-mp').style.width = (p.mp / p.maxMp * 100) + '%';
@@ -535,12 +539,13 @@ const HUD = {
     if (accKey !== this.accKey) {
       this.accKey = accKey;
       const groups = [...new Set(accList(p).flatMap(id => ACC_BY_ID[id].bond ? ACC_BY_ID[id].lines : [groupOf(ACC_BY_ID[id])]))];
+      const cpl = cultPathLine(p);
       $('p-acc').innerHTML = groups.map(g => {
         const E = comboDef(g), n = comboCount(p, g);
         return `<span style="color:${E.color}" title="${E.tiers.map(t => t.n + '개: ' + t.desc).join('\n')}">${E.icon}${E.name} ${n} ${'★'.repeat(comboTier(p, g))}</span>`;
-      }).join(' ') + `<div class="acc-list"><small>장신구 ${accList(p).length}/${slotsOf(p)}</small> ${accList(p).map(id => { const a = ACC_BY_ID[id];
+      }).join(' ') + (cpl ? ` <span style="color:#ff8a8a">${cpl}</span>` : '') + `<div class="acc-list"><small>장신구 ${accList(p).length}/${slotsOf(p)}</small> ${accList(p).map(id => { const a = ACC_BY_ID[id];
         const col = a.bond ? (bondLinkOn(p, a) || a.cross ? '#ffd23f' : '#8a8a8a') : (RARITY[a.rarity] || RARITY.common).color;   // 결속: 연결 켜짐 금색 · 꺼짐 회색
-        return `<span title="${a.desc || ''}${a.link ? '\n연결: ' + a.link : ''}" style="color:${col}">${a.bond ? '🪢' : ''}${a.name}${accLv(p, id) > 1 ? `<sup>${accLv(p, id)}</sup>` : ''}</span>`; }).join(' · ')}</div>` +
+        return `<span title="${a.desc || ''}${a.link ? '\n연결: ' + a.link : ''}${a.cost ? '\n대가: ' + a.cost : ''}" style="color:${col}">${a.bond ? '🪢' : ''}${a.name}${accLv(p, id) > 1 ? `<sup>${accLv(p, id)}</sup>` : ''}</span>`; }).join(' · ')}</div>` +
         (equipList(p).length ? `<div class="acc-list"><small>장비 ${equipList(p).length}/${META.EQUIP_SLOTS}</small> ${equipList(p).map(id => { const a = ACC_BY_ID[id];
         return `<span title="${a.udesc || ''}" style="color:${(RARITY[a.rarity] || RARITY.common).color}">${a.name}</span>`; }).join(' · ')}</div>` : '');
     }

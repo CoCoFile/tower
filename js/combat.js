@@ -41,7 +41,7 @@ function applyHit(src, tgt, mult, opt) {
   if (src && src.team === 'player' && tgt.team === 'enemy') {
     if (opt.overAll) mult *= 1 + VOLT.overAll;
     mult *= playerDmgMul(src, tgt) * (opt.fire ? fireMul(src) * heatMul(src, tgt) * (tgt.brandT > 0 ? 1.3 : 1) : 1) * (opt.ice ? iceMul(src) : 1) * (opt.volt ? voltMul(src) * (tgt.data.boss && hasFx(src, 'lightningRod') ? 1 + 0.15 * fxLv(src, 'lightningRod') : 1) : 1);   // 달아오른 칼날 · 피뢰침(보스 뇌기 +15%)
-    const vc = voltCritBonus(src); if (vc) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + vc });   // 고전압 코일
+    const vc = voltCritBonus(src) + vampCritBonus(src); if (vc) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + vc });   // 고전압 코일 · 달밤의 망토 치명 +15%
     if (tgt.burnStacks > 0 && hasFx(src, 'scorchCrit')) opt = Object.assign({}, opt, { critBonus: (opt.critBonus || 0) + 0.12 * fxLv(src, 'scorchCrit') });   // 그을린 손잡이
   }
   if (tgt.team === 'player') mult *= playerTakenMul(tgt, src);
@@ -62,6 +62,7 @@ function applyHit(src, tgt, mult, opt) {
   if (src && src.team === 'enemy' && src.buffT > 0) mult *= 1 + (src.buffAtk || 0);   // 전투 함성(격노)
   if (tgt.data && tgt.data.statue) { const m = statueHitMod(src, tgt, mult, opt); if (m) { mult = m.mult; opt = m.opt; } }   // 먹힌 석상: 등 뒤 120°면 약점
   let { dmg, crit } = opt.flat ? { dmg: Math.max(1, Math.round(opt.flat)), crit: false } : calcDamage(src, tgt, mult, opt);   // flat: 정해진 피해 그대로 (강격 속성 추가 피해 — 방어·배율 다시 적용 안 함)
+  if (src && src.team === 'player' && tgt.team === 'enemy' && src.accs) { const c = vampDmgCut(src, crit, opt); if (c < 1) dmg = Math.max(1, Math.round(dmg * c)); }   // 달밤의 망토 대가: 치명 아닌 직접 공격 -25%
   if (crit && src && src.team === 'player' && tgt.team === 'enemy' && !opt.fx && src.accs) voltOnCrit(src, tgt);   // 고전압 코일
   // 검투사 연격: 적중마다 콤보
   if (src && src.team === 'player' && tgt.team === 'enemy' && archCount(src, 'w_glad')) {
@@ -104,6 +105,8 @@ function applyHit(src, tgt, mult, opt) {
   if (tgt.team === 'player' && tgt.crystHp > 0) { dmg = crystalAbsorb(tgt, src, dmg); if (dmg <= 0) { tgt.hitFlash = 0.08; return 0; } }
   if (tgt.team === 'enemy' && tgt.chill > 0 && !opt.noElemFx) storeChillDmg(tgt, dmg, opt);   // 절대영도: 한기 동안 받은 피해 저장
   tgt.hp -= dmg;
+  if (tgt.team === 'player' && tgt.hp < 1 && heartHold(tgt)) tgt.hp = 1;   // 늑대신의 심장: 8초 동안 HP 1 아래로 안 내려감
+  if (src && src.team === 'player' && tgt.team === 'enemy' && src.accs) { vampOnDamage(src, tgt, dmg, crit, opt); if (src.cultForm) src.cultForm.dmg += dmg; }   // 흡혈 · 변신 중 준 피해 (찢어진 신복)
   if (src && src.talExtra && src.team === 'player' && tgt.team === 'enemy' && !opt.fx && Math.random() < 0.15) G.delayed.push({ t: 0.08, fn: () => { if (!tgt.dead) applyHit(src, tgt, 0.5, { fx: true }); } });   // 특성(공격 10): 추가 피해
   if (G.run && dmg > 0) runDmg(src, tgt, dmg);
   tgt.hitFlash = 0.12;
@@ -167,7 +170,7 @@ function onDeath(u, src) {
     if (!(u.immTxt > G.time)) { addText(u, '불굴', '#ffd23f', true, -70); u.immTxt = G.time + 1.2; }
     return;
   }
-  if (u.team === 'player' && (talentLastStand(u) || tryPhoenix(u) || tryMetaRevive(u))) return;
+  if (u.team === 'player' && (tryWolfHeart(u) || talentLastStand(u) || tryPhoenix(u) || tryMetaRevive(u))) return;   // 늑대신의 심장이 부활 깃털보다 먼저
   if (u.team === 'enemy' && u.data.cultist && cultTrySacrifice(u)) return;
   if (u.team === 'enemy' && u.data.cultlead && leadTrySuicide(u)) return;   // 60층 교주: 죽지 않고 자결 연출 → 땅을 기는 늑대 (cultlead.js)   // 늑대인간 광신도: 죽지 않고 번제 의식 → 괴생명체 (cult.js)
   u.dead = true;

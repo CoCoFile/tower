@@ -121,6 +121,7 @@ const Meta = {
 // 부활 강화: 한 판에 한 번
 function tryMetaRevive(p) {
   if (!(p.revives > 0)) return false;
+  if (vampNoRevive(p)) return false;                                     // 피의 성배: 부활 깃털 사용 불가
   p.revives--;
   if (G.run) G.run.revUsed = true;   // 용사의 기운: 부활 없이 조건
   p.hp = Math.round(p.maxHp * META.REVIVE_HP); p.dead = false; p.invulnT = Math.max(p.invulnT, 2);
@@ -200,7 +201,7 @@ const MetaUI = {
 function usePotion(p) {
   if (!p || p.dead || !(p.potions > 0) || p.hp >= p.maxHp) return false;
   p.potions--;
-  const h = Math.round(p.maxHp * 0.4);
+  const h = Math.round(p.maxHp * 0.4 * healMul(p, 'potion'));         // 흡혈 2세트·혈관 바늘·광기의 띠·변신: 물약 회복 깎임
   p.hp = Math.min(p.maxHp, p.hp + h);
   addText(p, '+' + h, '#7dffb0', true, -40);
   spawnParticles(p.x, p.y, { n: 14, color: ['#7dffb0', '#c9ffdd'], speed: 1.5, up: 4, size: 3, life: 0.7 });
@@ -286,7 +287,9 @@ const AutoSetUI = {
     $('autoset-body').innerHTML = `<div class="as-help">우선 세트 최대 ${AUTO_SETS_MAX}개 · 누른 순서 = 우선순위</div>
       ${rows}
       <div class="as-sel">${sel.length ? sel.map((g, i) => `<span style="color:${setLine(g).color}">${i + 1}순위 ${setLine(g).icon} ${setLine(g).name}</span>`).join(' · ') : '<span class="as-none">선택 없음 · 자동</span>'}</div>
+      <label class="as-noblood"><input type="checkbox" id="as-noblood"${autoNoBlood() ? ' checked' : ''}> 🩸 혈교 장신구 고르지 않기 (오토)</label>
       `;
+    const nb = $('as-noblood'); if (nb) nb.onchange = () => { try { localStorage.setItem('tower.autoNoBlood', nb.checked ? '1' : '0'); } catch (e) {} SFX.play('click'); };
     $('autoset-body').querySelectorAll('.as-set').forEach(b => b.onclick = () => {
       SFX.play('click');
       const g = b.dataset.g, cur = autoSets(), i = cur.indexOf(g);

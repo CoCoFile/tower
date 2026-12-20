@@ -178,7 +178,7 @@ function iceOnKill(p, v, src) {
   if (src && src.team === 'minion' && !src.dead && hasFx(p, 'soulHarvest')) {   // 영혼 수확
     const sk = fxLv(p, 'soulHarvest');
     src.hp = Math.min(src.maxHp, src.hp + src.maxHp * 0.2 * sk);
-    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02 * sk);
+    if (!p.dead) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.02 * sk * healMul(p, 'other'));
     spawnParticles(v.x, v.y, { n: 5, color: ['#9fdcff', '#ffffff'], speed: 0.6, up: 2, grav: 0, life: 0.6, toward: src });
   }
   if (!v.data.boss && !v.data.kingAI) {
@@ -200,10 +200,11 @@ function minionCap(p) {
   const t = comboTier(p, 'lord');
   return (t >= 2 ? 3 : t >= 1 ? 2 : 1) + fxCap(p, 'iceBanner', 1) + fxCap(p, 'frostCrown', 2);
 }
-function minionsCounted(p) { return (p.minions || []).filter(m => !m.dead && m.mtype !== 'knight' && m.mtype !== 'coffin'); }   // 서리 기사·망령 얼음관 해골은 안 셈
+function minionsCounted(p) { return (p.minions || []).filter(m => !m.dead && m.mtype !== 'knight' && m.mtype !== 'coffin' && m.mtype !== 'cult'); }   // 서리 기사·망령 얼음관 해골은 안 셈
 // 망자 능력치: 원래 적 × 배율(일반 50% · 해골 40% · 보스 30% · 서리 기사 100%) × (1 + 보정). 2026-12-16: 90% 상한 없앰
 //  HP 보너스(서리 묘비)는 예외: 레벨·숙련 배율을 완만하게(softLv) → 최대 레벨 + 최대 숙련에서 1.5배
 function minionStats(p, m) {
+  if (m.mtype === 'cult') { cultMinionStats(p, m); return; }               // 사교 소환물: 플레이어 기준 (cultset.js)
   const up = comboTier(p, 'lord') >= 3 ? 0.25 : 0;                          // 6세트: HP·공격력 +25%
   const hpK = m.ratio * (1 + up + 0.3 * softLv(fxLv(p, 'tomb')));
   const atkK = m.ratio * (1 + up + 0.3 * fxLv(p, 'deadChain')) * (1 + 0.15 * fxLv(p, 'coldCrystal'));   // 망자의 사슬 · 혼불 결정
@@ -280,6 +281,7 @@ function spawnSkeleton(p) {
 }
 // 망자 사망: 냉기 폭발(6개) + 서리 왕관(10초 뒤 한 번 더)
 function minionDied(p, m) {
+  if (m.mtype === 'cult') { if (p && !p.dead) cultMinionDied(p, m); addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#b01e2e', r: 0.8 }); return; }   // 사교 소환물
   iceBurstFx(m.x, m.y, comboTier(p, 'lord') >= 4 ? 1.5 : 0.9, 0.35, true);
   if (m.mtype === 'knight' && SPRITES.frost_knight_death) addEffect({ type: 'sheet', x: m.x, y: m.y, max: 0.8, kind: 'frost_knight', anim: 'death', face: m.face });
   if (m.mtype === 'knight') spawnParticles(m.x, m.y, { n: 24, color: ['#ffffff', '#cfefff', '#7ab8ff', '#3a6a9a'], speed: 3, up: 4, size: 4, life: 0.8 });   // 서리 기사: 얼음 조각으로 부서짐
@@ -342,6 +344,7 @@ function updateMinion(p, m, i, dt) {
 }
 function moveMinion(m, x, y, dt, stop) { moveToward(m, x, y, dt, stop); resolveObstacles(m); }
 function minionRelease(p, m) {
+  if (m.mtype === 'cult') { cultMinionRelease(p, m); return; }            // 사교 소환물: 근접 (냉기 아님)
   const t = m.tgt;
   startAttackAnim(m); m.swingT = 0.18;
   if (!t || t.dead) return;
@@ -364,8 +367,8 @@ function minionRelease(p, m) {
 function updateMinions(p, dt) {
   const cap = minionCap(p);
   p.minions = (p.minions || []).filter(m => !m.dead);
-  if (!cap && p.minions.some(m => m.mtype !== 'coffin')) {      // 세트가 꺼지면 망자도 흩어짐 (망령 얼음관 해골은 제 시간까지)
-    for (const m of p.minions) if (m.mtype !== 'coffin') { m.dead = true; addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#bfe8ff', r: 0.8 }); }
+  if (!cap && p.minions.some(m => m.mtype !== 'coffin' && m.mtype !== 'cult')) {      // 세트가 꺼지면 망자도 흩어짐 (망령 얼음관 해골은 제 시간까지)
+    for (const m of p.minions) if (m.mtype !== 'coffin' && m.mtype !== 'cult') { m.dead = true; addEffect({ type: 'puff', x: m.x, y: m.y, max: 0.5, color: '#bfe8ff', r: 0.8 }); }
     p.minions = p.minions.filter(m => !m.dead); p.minionGraves = [];
   }
   while (minionsCounted(p).length > cap) { const w = weakestMinion(minionsCounted(p), true); w.dead = true; p.minions = p.minions.filter(m => m !== w); }
@@ -396,7 +399,7 @@ function updateMinions(p, dt) {
       addText(m, '다시 일어남', '#9fdcff', false, -36);
     }
   }
-  p.minions.forEach((m, i) => { if (!m.dead) updateMinion(p, m, i, dt); });
+  p.minions.forEach((m, i) => { if (!m.dead && !(m.mtype === 'cult' && cultMinionPre(p, m, dt)) && !m.dead) updateMinion(p, m, i, dt); });   // 사교 소환물 특수 행동
   for (const m of p.minions) {                                   // 서로·플레이어와 겹치지 않게
     for (const o of p.minions.concat(p)) {
       if (o === m) continue;
@@ -420,7 +423,8 @@ function minionsToFloor(p) {
 // 적이 노릴 대상: 플레이어 또는 더 가까운 망자
 function enemyFoe(e, dt) {
   const p = G.player, ms = p.minions;
-  if (!ms || !ms.length || e.data.boss) return p;                 // 보스는 망자를 무시 (망자는 유체 — 보스가 망자에게 묶여 패턴을 못 쓰던 문제)
+  if (!ms || !ms.length || e.data.boss) return p;
+  const tt = cultTaunt(e); if (tt) return tt;                               // 석상의 조각: 주변 3칸 적이 석상을 먼저                 // 보스는 망자를 무시 (망자는 유체 — 보스가 망자에게 묶여 패턴을 못 쓰던 문제)
   e.foeT = (e.foeT || 0) - dt;
   if (!e.foe || e.foe.dead || e.foeT <= 0) {
     e.foeT = 0.6;

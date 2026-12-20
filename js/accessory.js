@@ -23,7 +23,9 @@ const ACC_ICON_IDS = ['flame_sheath', 'flame_edge', 'heat_charm', 'scorch_grip',
   'strike_wrist', 'strike_weight', 'strike_band', 'strike_gong', 'strike_wedge', 'strike_crusher', 'strike_boots', 'strike_heart', 'strike_master',
   // 결속 (원본 art/items/bond/, 128×128 도트)
   'bond_ember_knot', 'bond_lava_wick', 'bond_frost_core', 'bond_wraith_coffin', 'bond_storm_cell', 'bond_bolt_trail', 'bond_flame_temper', 'bond_lord_armory',
-  'bond_frost_hammer', 'bond_thunder_anvil', 'bond_steam_heart', 'bond_spark_flint', 'bond_volt_lich'];
+  'bond_frost_hammer', 'bond_thunder_anvil', 'bond_steam_heart', 'bond_spark_flint', 'bond_volt_lich',
+  // 혈교 · 흡혈 (원본 art/items/blood/) · 사교 (원본 art/items/cult/)
+  'blood_vein_needle', 'blood_oath', 'blood_fangs', 'blood_madness_band', 'blood_brazier', 'blood_moon_cloak', 'blood_vein_contract', 'blood_chalice', 'blood_wolfgod_heart', 'cult_madness_pelt', 'cult_fang_necklace', 'cult_bloody_mask', 'cult_beast_claw', 'cult_moon_tattoo', 'cult_frenzy_chain', 'cult_torn_vestment', 'cult_wolfgod_tooth', 'cult_crescent_staff', 'cult_zealot_horn', 'cult_splitjaw_leash', 'cult_cocoon_seed', 'cult_chain_hook', 'cult_eye_priest_eye', 'cult_twinhead_chain', 'cult_statue_fragment', 'cult_horror_altar', 'cult_bell', 'cult_flesh_crown'];
 // 그림이 아직 없는 새 장신구는 비슷한 그림을 임시로 (assets/items/<id>.png가 생기면 이 줄에서 빼면 됨)
 const ACC_TEMP_ICON = { ash_mail: 'assets/items/flame_ward.png', heated_blade: 'assets/items/flame_edge.png' };
 for (const id of ACC_ICON_IDS) if (ACC_BY_ID[id] && !ACC_BY_ID[id].icon) ACC_BY_ID[id].icon = ACC_TEMP_ICON[id] || `assets/items/${id}.png`;
@@ -208,7 +210,8 @@ function autoSwapOut(p, newId) {
 function rollAccChoices(p) {
   const owned = p.accs || [];
   const rare = Story.on('gold');   // 시그니처·공용(불사조·뿔피리·북)은 20층 고블린 킹을 쓰러뜨린 다음 판부터
-  const pool = ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) && owned.filter(x => x === a.id).length < accMaxLv(a)
+  const blood = Story.on('bloodcult');   // 혈교(흡혈·사교)는 50층 피의 대사제를 쓰러뜨린 다음 판부터
+  const pool = ACCESSORIES.filter(a => ACTIVE_ELEMENTS.includes(a.el) && (a.el !== 'blood' || blood) && owned.filter(x => x === a.id).length < accMaxLv(a)
     && (rare || !(a.rarity === 'sig' || a.allFire || a.allIce || a.allVolt))).concat(bondPool(p));   // 결속: 55층 해금 후 + 두 세트 중 하나가 일반 장신구 2개 이상
   const w = a => (RARITY[a.rarity] || RARITY.common).weight * (a.rarity && a.rarity !== 'common' ? 1 + (p.luck || 0) : 1) * (a.cross ? BOND.cross.weight : 1);   // 행운 강화 · 교차 결속 절반
   const pick = list => {
@@ -227,7 +230,7 @@ function rollAccChoices(p) {
     const fav = pool.filter(a => groupsOf(a).includes(tgt || counts[0][0]) && (a.rarity || 'common') === rar);   // 결속은 두 세트 모두의 카드
     if (fav.length) out.push(pick(fav));
   }
-  while (out.length < (p.cardN || 3)) {
+  while (out.length < (p.cardN || 3) + vampCards(p)) {   // 핏줄 계약서 +1
     const left = pool.filter(a => !out.includes(a));
     if (!left.length) break;
     out.push(pick(left));
@@ -252,7 +255,9 @@ function accPrio(a) { const ps = groupsOf(a).map(setPrio).filter(i => i >= 0); r
 function accNeeded(a) { return accPrio(a) >= 0; }
 const RARITY_RANK = { common: 0, rare: 1, epic: 2, sig: 3 };
 // 고르기: 노리는 세트 카드 → (없으면) 다시 뽑기 → (그것도 없으면) 레어도 높은 것. 반환 'reroll' / 'skip' / 장신구
+function autoNoBlood() { try { return localStorage.getItem('tower.autoNoBlood') === '1'; } catch (e) { return false; } }   // 오토: 혈교 장신구 고르지 않기
 function autoPickAcc(p, choices) {
+  if (autoNoBlood()) { const ok = choices.filter(a => a.el !== 'blood'); if (!ok.length) return (p.rerolls || 0) > 0 ? 'reroll' : 'skip'; choices = ok; }
   if (!autoSets().length) return autoPickOld(p, choices);
   const full = slotsFull(p), canTake = a => accLv(p, a.id) > 0 || !full || autoSwapOut(p, a.id) !== null;
   const want = choices.filter(a => accNeeded(a) && canTake(a));
@@ -310,13 +315,14 @@ function accDmgMul(p, tgt) {
   if (tgt && hasFx(p, 'lavaSlow') && onLava(tgt)) m *= 1 + 0.1 * fxLv(p, 'lavaSlow');                // 끓는 피
   if (hasFx(p, 'lavaStand') && onLava(p)) m *= 1 + 0.2 * fxLv(p, 'lavaStand');   // 용암 심장석
   m *= voltDmgMul(p, tgt);
+  m *= vampDmgMul(p) * cultDmgMul(p);                                      // 굶주린 송곳니 · 사교 변신 (흡수·화신)
   if (tgt && comboTier(p, 'zero') >= 4 && ((tgt.chill || 0) >= chillMax(p) || tgt.frozenT > 0)) m *= 1.2;   // 절대영도 8세트: 서리 균열
   return m;
 }
 function accTakenMul(p, src) {
   const r = p.robeT > 0 && uniqueItem(p, 'robe');
   const lc = uniqueItem(p, 'loincloth');
-  return (lc ? 1 - lc.loincloth.reduce : 1) * (elemTier(p, 'frost') >= 1 ? 0.9 : 1) * (r ? 1 - r.robe.reduce : 1);   // 장신구의 % 감소는 2026-12-16부터 방어로 (condDef)
+  return (lc ? 1 - lc.loincloth.reduce : 1) * (elemTier(p, 'frost') >= 1 ? 0.9 : 1) * (r ? 1 - r.robe.reduce : 1) * vampTakenMul(p) * cultTakenMul(p);   // 흡혈 대가 · 송곳니 · 변신   // 장신구의 % 감소는 2026-12-16부터 방어로 (condDef)
 }
 // 토템 근처 공격력 (부적)
 function accTotemAtk(p) {
@@ -325,7 +331,7 @@ function accTotemAtk(p) {
 }
 function accAtkSpdMul(p) {
   const f = p.fangT > 0 && uniqueItem(p, 'fang');
-  return (elemTier(p, 'thunder') >= 1 ? 1.12 : 1) * (f ? 1 + f.fang.atkSpd : 1) * (1 + 0.06 * blazeN(p) * fxLv(p, 'blazeBuff')) * voltAtkSpdMul(p);
+  return (elemTier(p, 'thunder') >= 1 ? 1.12 : 1) * (f ? 1 + f.fang.atkSpd : 1) * (1 + 0.06 * blazeN(p) * fxLv(p, 'blazeBuff')) * voltAtkSpdMul(p) * vampAtkSpdMul(p) * cultAtkSpdMul(p);
 }
 function accLifesteal(p) { return (p.lifesteal || 0) + (elemTier(p, 'nature') >= 3 ? 0.05 : 0); }
 
@@ -388,7 +394,7 @@ function accOnSkill(p, t, slot) {
       G.delayed.push({ t: 0.08 * i, fn: () => { if (!t.dead) fireProjectile(p, { target: t, speed: 10, mult: staff.staff.mult, kind: 'bolt', color: '#7dff6a', size: 6 }); } });
     }
   }
-  iceOnSkill(p, t); voltOnSkill(p, t); bondOnSkill(p);
+  iceOnSkill(p, t); voltOnSkill(p, t); bondOnSkill(p); vampOnSkill(p);   // 흡혈: 피의 서약 대가 · 혈기 해방 준비
   if (elemTier(p, 'thunder') >= 3) {
     const list = G.enemies.filter(e => !e.dead).sort(() => Math.random() - 0.5).slice(0, 3);
     list.forEach((e, i) => G.delayed.push({ t: 0.1 + i * 0.08, fn: () => {
@@ -428,6 +434,7 @@ function accOnHit(p, t, baseMult, crit) {
   }
   iceOnHit(p, t); voltOnHit(p, t);
   bondOnHit(p, t);                                                         // 결속: 불티 매듭 · 증기 심장
+  cultOnHit(p, t);                                                         // 사교: 의식 게이지 +1
 }
 // 공격 행동 (평타 한 번, 스킬 한 번) — 태양검 카운트
 function accOnAction(p) {
@@ -447,6 +454,7 @@ function accOnSkillHit(p, t) {
   voltOnSkillHit(p, t);
   armsOnSkillHit(p);                                                       // 무구: 스킬 한 번에 쿨 -1초
   strikeOnSkillHit(p, t);                                                  // 강격: 게이지 +2 / 가득 찼으면 이 스킬에 맞은 적 전부 강격
+  vampOnSkillHit(p, t);                                                    // 흡혈: 혈기 해방
   bondOnSkillHit(p, t);                                                    // 결속: 폭풍 축전기 · 번개 발자국 · 뇌화 부싯돌 · 번개 망령관
   if (hasFx(p, 'flameSkill') && !t.dead) addBurn(p, t, 2 * fxLv(p, 'flameSkill'));
   if (hasFx(p, 'brand') && !t.dead) {                                      // 업화의 낙인
@@ -456,7 +464,7 @@ function accOnSkillHit(p, t) {
 }
 
 function accOnKill(p, victim, src) {
-  iceOnKill(p, victim, src); voltOnKill(p, victim); bondOnKill(p, victim);
+  iceOnKill(p, victim, src); voltOnKill(p, victim); bondOnKill(p, victim); vampOnKill(p, victim); cultOnKill(p, victim, src);
   const sk = uniqueItem(p, 'skull');
   if (sk && !p.dead) { p.skullStacks = Math.min(sk.skull.max, (p.skullT > 0 ? p.skullStacks || 0 : 0) + 1); p.skullT = sk.skull.dur; }
   const sp = fxLv(p, 'spread');
@@ -476,7 +484,7 @@ function accOnKill(p, victim, src) {
   const f = uniqueItem(p, 'fang');
   if (f && !p.dead) { if (!(p.fangT > 0)) addText(p, '사냥 본능!', '#e8d8b0', false, -44); p.fangT = f.fang.dur; }
   if (elemTier(p, 'nature') >= 3 && !p.dead) {
-    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.06);
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.06 * healMul(p, 'other'));
     spawnParticles(p.x, p.y, { n: 6, color: '#7ad67a', speed: 1, up: 2.5, grav: 2 });
   }
 }
@@ -505,12 +513,13 @@ function updateCondDef(p, dt) {
 // 매 프레임: 재생, 땅기둥, 얼음 폭발
 function updateAccessory(p, dt) {
   updateBond(p, dt);                                                       // 결속 (bond.js)
+  updateVamp(p, dt); updateCult(p, dt);                                    // 혈교: 흡혈 (vamp.js) · 사교 (cultset.js)
   if (p.skillWin > 0) p.skillWin -= dt;
   updateCondDef(p, dt);
   updateFirePatches(p, dt);
   updateIce(p, dt); updateVolt(p, dt); updateArms(p, dt); updateStrike(p, dt);
   if (!p.accs || !p.accs.length || p.dead) return;
-  if (hasFx(p, 'lavaHeal') && onLava(p)) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.015 * fxLv(p, 'lavaHeal') * dt);   // 마그마 갑옷
+  if (hasFx(p, 'lavaHeal') && onLava(p)) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.015 * fxLv(p, 'lavaHeal') * dt * healMul(p, 'other'));   // 마그마 갑옷
   // 용암 장화: 회피 중 지나간 자리에 불길
   if (p.dodgeT > 0 && hasFx(p, 'lavaTrail')) {
     p.lavaDropT = (p.lavaDropT || 0) - dt;
@@ -590,7 +599,7 @@ function updateAccessory(p, dt) {
     }
   }
   const regen = (p.regen || 0) + (elemTier(p, 'nature') >= 2 ? 0.01 : 0);
-  if (regen) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * regen * dt);
+  if (regen) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * regen * dt * healMul(p, 'regen'));   // 흡혈 2세트·광기의 띠·변신: 회복 깎임
   if (elemTier(p, 'earth') >= 3) {
     p.pillarT = (p.pillarT || 0) - dt;
     const alive = G.enemies.filter(e => !e.dead);
@@ -793,7 +802,7 @@ function igniteTarget(p, t, depth, power, chained) {
     p.recycleNext = G.time + 1;
     const rk = fxLv(p, 'recycle');
     for (const sk of p.skills) sk.cd = Math.max(0, sk.cd - 1 * rk);
-    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01 * rk);
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.01 * rk * healMul(p, 'other'));
   }
   const it = comboTier(p, 'ignite');
   const x = t.x, y = t.y, mult = (1 + (it >= 2 ? 0.1 : 0) + (it >= 3 ? 0.1 : 0)) * BURN.igniteMult * st * Math.pow(fxLv(p, 'chain') ? 0.85 : 0.65, depth);   // 점화 4·6세트 +10%씩

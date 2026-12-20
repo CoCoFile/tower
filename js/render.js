@@ -116,6 +116,7 @@ const Render = {
     drawArmsTop(ctx);
     HeroSpirit.drawPop(ctx);
     MoonAltar.drawTop(ctx);
+    drawVampTop(ctx);                                             // 혈기 해방 피의 창 · 몸의 붉은 기운
     drawMoonFloorTop(ctx);                                        // 41~59층 보름달: 달빛 기둥·만월 테두리·화면 위 달 게이지
     drawStrikeTop(ctx);                                           // 강격: 가득 참 맥박·섬광·맥박 빛 줄기 (strike.js)                                             // 무구: 떠도는 무기·잔상·섬광 (arms.js)                                             // 괴생명체 촉수 (묶기·찌르기)                                             // 늑대인간 광전사: 사슬·포효 비네트
     drawDancerTop(ctx);                                           // 뱀 무희 꽃잎 회오리·꽃잎 입자 (유닛 위)
@@ -227,6 +228,7 @@ const Render = {
     drawHeroGround(ctx);                                          // 40층 용사: 검은 불길·필사기 예고
     MoonAltar.drawGround(ctx);
     drawMoonFloorGround(ctx);
+    drawCultGround(ctx);                                          // 사교 형태 기술 예고 (웅덩이·사슬 원·낙인)
     drawCrawlerGround(ctx);
     drawWolfGround(ctx);
     drawBloodpGround(ctx);

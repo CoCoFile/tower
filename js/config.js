@@ -840,6 +840,7 @@ const STORY_UNLOCKS = [
   { id: 'dodge2',  boss: 'lizard_hunter_boss',   icon: '🌀', name: '도약 2회 · 저주 상쇄 30',   text: '사냥꾼의 화살 사이를 빠져나가는 법을 익혔다. 도약을 2번 이어서 쓸 수 있다' },
   { id: 'slots12', boss: 'lizard_druid_boss',    icon: '🐍', name: '장신구 칸 12 · 카드 4장 · 저주 상쇄 35', text: '뱀의 영웅을 풀어 주었다. 되찾은 힘으로 장신구를 더 많이 다룬다' },
   { id: 'hero',    boss: 'lizard_hero',          icon: '⚔', img: 'assets/items/hero_spirit.png', name: '저주 상쇄 40 · 장신구 칸 20 · 장비 칸 4 · 용사의 기운', text: '용사가 실력을 인정했다. 남은 저주를 끊어 낼 힘이 생겼다. 용사의 기운으로 장신구 숙련을 더 쉽게 다룬다' },
+  { id: 'bloodcult', boss: 'wolf_blood_priestess', icon: '🩸', name: '혈교 장신구 · 저주 상쇄 50', text: '대사제의 피의 제단에서 교단의 비술을 엿보았다. 흡혈·사교 장신구가 나온다' },   // 45·60층 해금은 나중에 (번호 맞출 것)
   { id: 'bond',    boss: 'wolf_tangled_boss',    icon: '🪢', name: '결속 장신구 · 저주 상쇄 55', text: '엉긴 살점 속에서 두 힘을 잇는 매듭을 찾았다. 결속 장신구가 나온다' },   // 45·50층 해금은 나중에 (번호 맞출 것)
 ];
 
@@ -897,7 +898,8 @@ const ELEMENTS = {
   ice:    { name: '냉기', color: '#8fdcff', icon: '❄', tiers: [], allIce: true },
   volt:   { name: '뇌기', color: '#b49cff', icon: '⚡', tiers: [], allVolt: true },   // 뇌신의 북: 모든 뇌기 세트 +1
   craft:  { name: '기예', color: '#a9c4d6', icon: '⚔', tiers: [] },
-  bond:   { name: '결속', color: '#d8464a', icon: '🪢', tiers: [] },   // 2026-12-20 결속 장신구 (세트 2개, bond.js)   // 2026-12-17 속성이 아닌 분류: 세트(CRAFT_LINES) 무구 (나중에 암살·강격)
+  bond:   { name: '결속', color: '#d8464a', icon: '🪢', tiers: [] },
+  blood:  { name: '혈교', color: '#b01e2e', icon: '🩸', tiers: [] },   // 2026-12-20 흡혈·사교 (vamp.js · cultset.js), 속성치 없음   // 2026-12-20 결속 장신구 (세트 2개, bond.js)   // 2026-12-17 속성이 아닌 분류: 세트(CRAFT_LINES) 무구 (나중에 암살·강격)
   frost:  { name: '냉기(옛)', color: '#8fd8ff', icon: '❄',
     tiers: [ { n: 2, desc: '받는 피해 -10%' },
              { n: 4, desc: '평타에 냉기 속성: 2초간 30% 둔화' },
@@ -1093,6 +1095,37 @@ const ACCESSORIES = [
   { id: 'sprout_ring',  el: 'nature',  name: '새싹 반지',     stat: { hp: 25 } },
   { id: 'moss_charm',   el: 'nature',  name: '이끼 부적',     stat: { regen: 0.004 } },
   { id: 'flower_neck',  el: 'nature',  name: '꽃 목걸이',     stat: { lifesteal: 0.03 } },
+  // ----- 혈교 · 흡혈 (2026-12-20, vamp.js): cost = 대가 (붉은 글씨, 배율 없음). 50층 피의 대사제 처치 후 등장 (Story 'bloodcult')
+  { id: 'blood_vein_needle',   el: 'blood', line: 'vamp', rarity: 'common', name: '혈관 바늘',    stat: { atk: 1 }, fx: 'vNeedle',   desc: '흡혈 10%', cost: '물약 회복 -50%' },
+  { id: 'blood_oath',          el: 'blood', line: 'vamp', rarity: 'common', name: '피의 서약',    stat: { atk: 2 }, fx: 'vOath',     desc: '스킬 피해 +40%, 혈기 해방 피해 +30%', cost: '스킬을 쓸 때마다 최대 HP 4% 깎임 (HP 1 아래로는 안 내려감)' },
+  { id: 'blood_fangs',         el: 'blood', line: 'vamp', rarity: 'rare',   name: '굶주린 송곳니', stat: {},        fx: 'vFangs',    desc: '공격력 +25%', cost: '받는 피해 +20%' },
+  { id: 'blood_madness_band',  el: 'blood', line: 'vamp', rarity: 'rare',   name: '광기의 띠',    stat: { def: 2 }, fx: 'vMadness',  desc: '잃은 HP 비율만큼 공격 속도 최대 +50% · 혈기 차는 속도 최대 +50%', cost: '흡혈 외 회복 -40%' },
+  { id: 'blood_brazier',       el: 'blood', line: 'vamp', rarity: 'rare',   name: '번제의 화로',  stat: { hp: 20 }, fx: 'vBrazier',  desc: '적 처치 시 HP 6% 회복 (이 회복도 혈기로 저장)', cost: '싸우는 중 1초마다 최대 HP 1% 감소 (세트 6단계 대가와 따로)' },
+  { id: 'blood_moon_cloak',    el: 'blood', line: 'vamp', rarity: 'epic',   name: '달밤의 망토',  stat: {}, fx: 'vCloak', desc: '이동 +20%, 치명 +15%, 치명타 흡혈 2배', cost: '치명타가 아닌 직접 공격(평타·스킬·강격) 피해 -25%' },
+  { id: 'blood_vein_contract', el: 'blood', line: 'vamp', rarity: 'epic',   name: '핏줄 계약서',  stat: { atk: 3 }, fx: 'vContract', desc: '레벨업 카드가 한 장 더 나옴', cost: '최대 HP -25%' },
+  { id: 'blood_chalice',       el: 'blood', line: 'vamp', rarity: 'epic',   name: '피의 성배',    stat: {},        fx: 'vChalice',  desc: '흡혈 15%, 혈기 게이지 최대치 +20%', cost: '부활 깃털 사용 불가' },
+  { id: 'blood_wolfgod_heart', el: 'blood', line: 'vamp', rarity: 'sig', sig: true, name: '늑대신의 심장', stat: {}, fx: 'vHeart',
+    desc: '흡혈 세트 +2. HP가 0이 되는 순간 (쿨 150초) 8초 동안 죽지 않음 + 흡혈 효율 100%·흡혈 +100%. 끝나는 순간 모은 혈기를 전부 해방 (가장 가까운 적). 끝났을 때 HP가 바닥이면 그때 쓰러짐', cost: '최대 HP -15%' },
+  // ----- 혈교 · 사교 (cultset.js): tag trans = 변신, summon = 소환. 세트 단계는 사교 전체 개수, 길은 변신·소환 개수 비교
+  { id: 'cult_madness_pelt',    el: 'blood', line: 'cult', tag: 'trans', rarity: 'common', name: '광기의 털가죽', stat: { hp: 20 }, fx: 'cPelt',   desc: '의식 게이지가 30% 빨리 참' },
+  { id: 'cult_fang_necklace',   el: 'blood', line: 'cult', tag: 'trans', rarity: 'common', name: '송곳니 목걸이', stat: { atk: 1 },  fx: 'cFang',   desc: '변신 중 공격 속도 +20%' },
+  { id: 'cult_bloody_mask',     el: 'blood', line: 'cult', tag: 'trans', rarity: 'common', name: '피 묻은 가면',  stat: { def: 2 },  fx: 'cMask',   desc: '변신하는 순간 포효 (주변 2칸 밀어냄) + 흡수한 소환물 하나당 HP 5% 회복' },
+  { id: 'cult_beast_claw',      el: 'blood', line: 'cult', tag: 'trans', rarity: 'rare',   name: '짐승의 발톱',   stat: { atk: 2 },  fx: 'cClaw',   desc: '변신 중 평타가 출혈 (3초, 0.5초마다 ATK 8%, 최대 5중첩)' },
+  { id: 'cult_moon_tattoo',     el: 'blood', line: 'cult', tag: 'trans', rarity: 'rare',   name: '달빛 문신',     stat: {},          fx: 'cTattoo', desc: '변신 지속 +3초' },
+  { id: 'cult_frenzy_chain',    el: 'blood', line: 'cult', tag: 'trans', rarity: 'rare',   name: '광폭의 사슬',   stat: { atk: 1 },  fx: 'cFrenzy', desc: '변신 중 적 처치 시 지속 +1초 (최대 +5초)' },
+  { id: 'cult_torn_vestment',   el: 'blood', line: 'cult', tag: 'trans', rarity: 'epic',   name: '찢어진 신복',   stat: { def: 3 },  fx: 'cVest',   desc: '변신이 끝날 때 주변 2.5칸 폭발 (변신 중 준 피해의 20%) + 토해 낸 소환물 처음 3초 피해 +50%' },
+  { id: 'cult_wolfgod_tooth',   el: 'blood', line: 'cult', tag: 'trans', rarity: 'epic',   name: '늑대신의 이빨', stat: { atk: 2 },  fx: 'cTooth',  desc: '변신 중 형태 기술(Q·E) 쿨이 2배 빨리 돎' },
+  { id: 'cult_crescent_staff',  el: 'blood', line: 'cult', tag: 'trans', rarity: 'sig', sig: true, name: '교주의 반달 지팡이', stat: { atk: 3 }, fx: 'cStaff', desc: '사교 세트 +2 (변신 +1로 셈). 변신 형태가 한 단계 위로 (8단계는 강화 교주: 사슬 주술 원 5개 · 달빛 낙인 3개)' },
+  { id: 'cult_zealot_horn',     el: 'blood', line: 'cult', tag: 'summon', rarity: 'common', name: '광신도의 호각',   stat: {}, fx: 'sZealot',  desc: '늑대인간 광신도 1 소환 (HP 25% · 공격 30%, 재소환 8초). 흡수될 때 다음 의식 게이지가 20% 찬 채로 시작' },
+  { id: 'cult_splitjaw_leash',  el: 'blood', line: 'cult', tag: 'summon', rarity: 'common', name: '갈라진 늑대 목줄', stat: {}, fx: 'sSplit',   desc: '갈라진 늑대 2 소환 (HP 12% · 공격 20%, 재소환 10초). 6초마다 둘이 동시에 덮침' },
+  { id: 'cult_cocoon_seed',     el: 'blood', line: 'cult', tag: 'summon', rarity: 'common', name: '살점 고치 씨앗',   stat: {}, fx: 'sCocoon',  desc: '20초마다 적 근처에 살점 고치 → 8초 뒤 부화, 괴생명체가 10초 싸움 (HP 40% · 공격 50%, 최대 수에 안 셈)' },
+  { id: 'cult_chain_hook',      el: 'blood', line: 'cult', tag: 'summon', rarity: 'rare',   name: '사슬꾼의 갈고리', stat: {}, fx: 'sHook',    desc: '살점 사슬꾼 1 소환 (HP 20% · 공격 25%, 재소환 10초). 7초마다 멀리 있는 적을 끌어와 0.6초 묶음 (보스는 묶음만 0.3초)' },
+  { id: 'cult_eye_priest_eye',  el: 'blood', line: 'cult', tag: 'summon', rarity: 'rare',   name: '눈알 사제의 눈',   stat: {}, fx: 'sEye',     desc: '눈알 사제 1 소환 (HP 15% · 공격 10%, 재소환 12초). 3초마다 가장 다친 소환물 HP 15% 회복, 주변 소환물 공격 +15%' },
+  { id: 'cult_twinhead_chain',  el: 'blood', line: 'cult', tag: 'summon', rarity: 'rare',   name: '쌍두 변이체의 사슬', stat: {}, fx: 'sTwin',  desc: '쌍두 변이체 1 소환 (HP 35% · 공격 40%, 재소환 12초). 곡도 3연타 (3타째 밀어냄)' },
+  { id: 'cult_statue_fragment', el: 'blood', line: 'cult', tag: 'summon', rarity: 'epic',   name: '석상의 조각',     stat: {}, fx: 'sStatue',  desc: '먹힌 석상 1 소환 (HP 60% · 공격 30%, 재소환 15초). 주변 3칸 적이 석상을 먼저 노림. 흡수되면 변신 중 받는 피해 -15%' },
+  { id: 'cult_horror_altar',    el: 'blood', line: 'cult', tag: 'summon', rarity: 'epic',   name: '괴생명체의 제단', stat: {}, fx: 'sHorror',  desc: '괴생명체 1 소환 (HP 50% · 공격 60%, 재소환 25초). 5초마다 촉수로 묶음 (0.5초). 흡수되면 변신 피해 +10% 추가' },
+  { id: 'cult_bell',            el: 'blood', line: 'cult', tag: 'summon', rarity: 'sig', sig: true, name: '교단의 종', stat: {}, fx: 'sBell', desc: '사교 세트 +2 (소환 +1로 셈). 20초마다 종: 모든 소환물 6초 광폭 (공격·이동 +40%) + 그동안 죽은 소환물은 즉시 다시 일어남' },
+  { id: 'cult_flesh_crown',     el: 'blood', line: 'cult', tag: 'summon', rarity: 'sig', sig: true, name: '엉긴 살점의 왕관', stat: {}, fx: 'sCrown', desc: '사교 세트 +2 (소환 +1로 셈). 소환물이 3마리 이상이면 25초마다 하나로 엉겨 작은 엉겨 붙은 짐승 (HP = 합, 돌진·물기)이 15초 싸운 뒤 흩어짐 (HP 비율 유지)' },
   // ----- 결속 (2026-12-20, bond.js): 세트 두 개에 +1씩 (세트마다 결속 최대 2개까지 셈). 55층 엉겨 붙은 짐승 처치 후 등장 (STORY_UNLOCKS 'bond')
   //  desc = 기본 효과 (혼자 작동) · link = 연결 효과 (두 세트 모두 2단계 이상). cross = 교차 결속 (속성 동조, 한 번에 하나)
   { id: 'bond_ember_knot',    el: 'bond', lines: ['blade', 'ignite'],  bond: true, rarity: 'epic', name: '불티 매듭',    stat: { fireAtk: 20 }, fx: 'bondEmber',
@@ -1123,7 +1156,7 @@ const ACCESSORIES = [
     desc: '뇌기·냉기 동조. 과부하 낙뢰가 가장 높은 속성치로 계산. 과부하 중 망자·무구도 과부하: 적을 맞히면 낙뢰 ATK 30% (소환물마다 1초에 1번, 과부하 한 번에 12번). 과부하가 없으면 10초마다 3초 짧은 과부하 (스킬 적중 낙뢰 ATK 40%)' },
 ];
 // 레벨업 장신구로 나오는 속성 (화염·냉기. 다른 속성 켜려면 추가)
-const ACTIVE_ELEMENTS = ['fire', 'ice', 'volt', 'craft'];   // craft = 기예 (속성 아님, 무구 세트)
+const ACTIVE_ELEMENTS = ['fire', 'ice', 'volt', 'craft', 'blood'];   // blood = 혈교 (흡혈·사교, 2026-12-20, 50층 해금 Story 'bloodcult')   // craft = 기예 (속성 아님, 무구 세트)
 // 화상 공통 수치
 // 레어도: 등장 가중치(낮을수록 드묾)와 표시
 const RARITY = {
@@ -1225,8 +1258,66 @@ const BOND = {
   lich:   { minionMul: 0.5, perSec: 1, cap: 12, soloEvery: 10, soloDur: 3, soloMult: 0.4 },
 };
 // 세트 묶음 전부 (분류, 세트 목록). 세트를 나열하는 곳은 이걸 씀
-const SET_GROUPS = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES], ['craft', CRAFT_LINES]];
-const ALL_LINES = Object.assign({}, FIRE_LINES, ICE_LINES, VOLT_LINES, CRAFT_LINES);
+// 혈교 세트 (2026-12-20): 흡혈 (대가형, 혈기 게이지, vamp.js) · 사교 (변신 + 소환, cultset.js). 대가는 레벨·숙련 배율 없음
+const BLOOD_LINES = {
+  vamp: { name: '흡혈', color: '#d0303e', icon: '🩸',
+    tiers: [ { n: 2, desc: '흡혈 8% (효율 = 30% + 잃은 HP 비율만큼, 빈사일수록 100%) + 흡혈량을 혈기로 저장 (최대 HP 60%까지). 대가: 물약·자연 회복 -30%' },
+             { n: 4, desc: '혈기 해방: 혈기가 가득 찬 채 스킬을 쓰면 첫 적중에 모은 혈기 × 300% (대상 + 주변 1.5칸), 혈기 0. 대가: 받는 피해 +5%' },
+             { n: 6, desc: '혈기 강화: 해방 후 6초 공격 속도 +25%·흡혈 효율 100%. 대가: 싸우는 중 1초마다 최대 HP 1% 감소 (HP 1 아래로는 안 내려감)' },
+             { n: 8, desc: '피의 광란: 해방 범위 +1칸, 해방 후 혈기 30% 남음, HP 50% 이하면 공격 속도 +30% + 세트 대가(2·4·6단계) 전부 해제' } ] },
+  cult: { name: '사교', color: '#a0303a', icon: '🐺',
+    tiers: [ { n: 2, desc: '변신: 의식 게이지(적중 +1·처치 +5·소환물 처치 +3)가 가득 차면 늑대인간 광신도로 10초 변신. 소환물은 변신할 때 흡수(하나당 피해 +10%·지속 +1초) → 끝나면 다시 토해 냄. 길: 화신(변신 지속 +2초) · 교단의 주인(소환물 +1) · 의식의 중심(소환물 처치 게이지 +6)' },
+             { n: 4, desc: '형태: 늑대인간 광전사. 화신: 변신 중 피해 +20% · 교단의 주인: 소환물 HP·공격 +25% · 의식의 중심: 변신할 때 소환물 6초 광폭 후 흡수' },
+             { n: 6, desc: '형태: 피의 대사제. 화신: 변신 중 받는 피해 -20% + 끝날 때 폭발(2.5칸 ATK 200%) · 교단의 주인: 소환물이 죽을 때 피의 폭발(1.5칸 ATK 120%) · 의식의 중심: 변신 지속 +2초, 소환물 +1' },
+             { n: 8, desc: '형태: 교주. 화신: 끝나면 한 번 더 이어서 변신(지속 절반) · 교단의 주인: 소환물 +2, 소환물 공격이 출혈을 쌓음 · 의식의 중심: 변신 동안 소환물이 그 형태 보스의 작은 분신으로' } ] },
+};
+const SET_GROUPS = [['fire', FIRE_LINES], ['ice', ICE_LINES], ['volt', VOLT_LINES], ['craft', CRAFT_LINES], ['blood', BLOOD_LINES]];
+const ALL_LINES = Object.assign({}, FIRE_LINES, ICE_LINES, VOLT_LINES, CRAFT_LINES, BLOOD_LINES);
+// 흡혈 (vamp.js). 대가 수치는 배율 없음
+const VAMP = {
+  base: 0.08, effMin: 0.3,                      // 효율 = effMin + (1-effMin) × 잃은 HP 비율
+  gaugeMax: 0.6, decay: 0.1,                     // 혈기 최대 = 최대 HP × 0.6, 적 없을 때 초당 10%
+  burst: { mult: 3.0, r: 1.5, r8: 2.5, keep8: 0.3 },
+  rage: { dur: 6, atkSpd: 0.25 }, frenzy: { hp: 0.5, atkSpd: 0.3 },
+  cost: { heal2: 0.3, dmg4: 0.05, drain6: 0.01 },
+  heart: { cd: 150, dur: 8 },
+  needle: { ls: 0.10, potion: 0.5 }, oath: { skill: 0.4, burst: 0.3, hp: 0.04 }, fangs: { atk: 0.25, taken: 0.2 },
+  madness: { atkSpd: 0.5, gauge: 0.5, heal: 0.4 }, brazier: { heal: 0.06, drain: 0.01 }, cloak: { critLs: 2, nonCrit: 0.25 },
+  contract: { hp: 0.25 }, chalice: { ls: 0.15, gauge: 0.2 }, heartCost: 0.15, heartLs: 1.0,
+};
+// 사교 (cultset.js): 변신 + 소환
+const CULT = {
+  gauge: 100, gain: { hit: 1, kill: 5, minionKill: 3 }, manual: false, dur: 10,
+  absorb: { dmg: 0.10, sec: 1 }, hpPerMinion: 0.04,
+  path: { margin: 2,
+    avatar: { dur2: 2, dmg4: 0.2, cut6: 0.2, blast6: { r: 2.5, mult: 2.0 }, chainDurMul8: 0.5 },
+    lord:   { max2: 1, stat4: 0.25, deathBlast6: { r: 1.5, mult: 1.2 }, max8: 2, bleed8: { dur: 3, tick: 0.5, mult: 0.06, max: 5 } },
+    ritual: { killGain2: 6, frenzy4: { dur: 6, buff: 0.4 }, dur6: 2, max6: 1, cloneScale8: 0.7 } },
+  forms: { 2: { kind: 'wolf_cultist', scale: 1.4 }, 4: { kind: 'wolf_berserker_boss', scale: 1.4 },
+           6: { kind: 'wolf_blood_priestess', scale: 1.4 }, 8: { kind: 'wolf_cult_leader_boss', scale: 1.4 } },
+  // 형태 기술 (플레이어 ATK 배율). basic: 평타, q/e: 기술 (cd초, range칸)
+  skill: {
+    2: { basic: { mult: 1.0, range: 1.3, spd: 1.4 }, q: { name: '3연속 할퀴기', cd: 4, range: 1.8, mult: 0.7, n: 3 }, e: { name: '돌진 할퀴기', cd: 6, range: 4, mult: 1.4 } },
+    4: { basic: { mult: 1.1, range: 1.7, arc: 120 }, q: { name: '불꽃 베기', cd: 6, range: 2.7, mult: 2.2, arc: 120 }, e: { name: '사슬 채찍', cd: 8, range: 7, mult: 1.3, w: 0.6 } },
+    6: { basic: { mult: 1.1, range: 1.9, arc: 140 }, q: { name: '낫 휘두르기', cd: 6, range: 2.8, mult: 2.4, arc: 160, ls: 0.1 }, e: { name: '피의 웅덩이', cd: 9, range: 5, mult: 1.6, n: 3, r: 1.0, pool: 3, poolMult: 0.25 } },
+    8: { basic: { mult: 1.2, range: 1.8 }, q: { name: '사슬 주술', cd: 7, range: 6, mult: 1.6, n: 3, n2: 5, r: 1.0, delay: 0.6, bind: 0.6 }, e: { name: '달빛 낙인', cd: 8, range: 6, mult: 3.0, n: 1, n2: 3, delay: 2, r: 1.8 }, blink: 3 },
+  },
+  pelt: 0.3, fang: 0.2, mask: { push: 2, heal: 0.05 }, claw: { dur: 3, tick: 0.5, mult: 0.08, max: 5 }, tattoo: 3, frenzyChain: { per: 1, max: 5 },
+  vestment: { r: 2.5, pct: 0.2, buff: 0.5, buffDur: 3 }, tooth: 2,
+  // 소환물: hp·atk = 플레이어 최대 HP·ATK 비율, n 마리, cd 재소환
+  summon: {
+    cult_zealot_horn:     { kind: 'wolf_cultist',   n: 1, hp: 0.25, atk: 0.30, cd: 8,  absorbGauge: 0.2 },
+    cult_splitjaw_leash:  { kind: 'wolf_splitjaw',  n: 2, hp: 0.12, atk: 0.20, cd: 10, pounce: 6, pounceMult: 1.6 },
+    cult_chain_hook:      { kind: 'wolf_tentacler', n: 1, hp: 0.20, atk: 0.25, cd: 10, pull: 7, bind: 0.6, bossBind: 0.3, range: 6 },
+    cult_eye_priest_eye:  { kind: 'wolf_eyepriest', n: 1, hp: 0.15, atk: 0.10, cd: 12, heal: 0.15, every: 3, aura: 0.15, auraR: 3 },
+    cult_twinhead_chain:  { kind: 'wolf_twinhead',  n: 1, hp: 0.35, atk: 0.40, cd: 12 },
+    cult_statue_fragment: { kind: 'wolf_statue',    n: 1, hp: 0.60, atk: 0.30, cd: 15, taunt: 3, absorbCut: 0.15 },
+    cult_horror_altar:    { kind: 'wolf_horror',    n: 1, hp: 0.50, atk: 0.60, cd: 25, bind: 0.5, every: 5, absorbDmg: 0.1 },
+  },
+  cocoon: { every: 20, hatch: 8, life: 10, hp: 0.40, atk: 0.50 },
+  bell: { every: 20, dur: 6, buff: 0.4 },
+  crown: { need: 3, every: 25, dur: 15, scale: 0.5 },
+};
 // 무구 (arms.js, 2026-12-17 개편 3): 무기마다 cd초, 5칸(range) 안 가장 가까운 적을 대상 주변 무작위 방향 θ에서 덮침
 //  피해는 물리(ATK, 방어 적용, 속성 보너스 없음). 레벨·숙련은 피해(한 방·출혈·깊은 상처)에만, 둔화·기절·경직·지속·쿨은 고정
 //  평타 적중 -basicCut초, 스킬 적중 -skillCut초(스킬 한 번에 1번). 공명(2세트) -resonance초, 4세트 guard

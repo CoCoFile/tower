@@ -69,7 +69,7 @@ function useSupport(p) {
 
 // 스킬 슬롯: p.skills = [{ id, lv, cd }, ...]  (0 = Q, 1 = E)
 function playerSkill(p, slot) { return SKILLS[p.skills[slot || 0].id]; }
-function skillLvMul(p, slot) { return (1 + SKILL_LV.dmg * (p.skills[slot || 0].lv - 1)) * (1 + (p.skillDmg || 0)); }
+function skillLvMul(p, slot) { return (1 + SKILL_LV.dmg * (p.skills[slot || 0].lv - 1)) * (1 + (p.skillDmg || 0)) * (p.accs ? vampSkillMul(p) : 1); }   // 피의 서약 +40%
 function skillCdOf(p, slot) {
   return SKILLS[p.skills[slot || 0].id].cd * (1 - SKILL_LV.cd * (p.skills[slot || 0].lv - 1)) * (1 - 0.05 * archCount(p, 'w_basic')) * (1 - (p.cdRed || 0));
 }
@@ -86,7 +86,7 @@ function moveToward(u, tx, ty, dt, stopDist) {
   if (u.team === 'player' && u.rootT > 0) return false;   // 덩굴에 묶임
   const d = norm(tx - u.x, ty - u.y);
   if (d.l <= (stopDist || 0.05)) return true;
-  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.team === 'player' ? voltSpdMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' ? blazeSpdMul(u) : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * poolMul(u) * (u.team === 'enemy' ? eyeSpdMul(u) * altarSpdMul(u) * moonSpdMul(u) : 1) * dt;
+  const sp = u.spd * (u.chill > 0 ? chillMul(u) : 1) * (u.team === 'player' ? voltSpdMul(u) * vampSpdMul(u) : 1) * (u.buffT > 0 ? 1 + (u.buffSpd || 0) : 1) * (u.fangT > 0 ? 1.1 : 1) * (u.team === 'player' ? blazeSpdMul(u) : 1) * (u.blocking ? CFG.BLOCK.moveMul : 1) * (u.stealthT > 0 ? stealthStat(u, 'moveMul') : 1) * (u.slowT > 0 ? u.slowMul : 1) * poolMul(u) * (u.team === 'enemy' ? eyeSpdMul(u) * altarSpdMul(u) * moonSpdMul(u) : 1) * dt;
   const step = Math.min(sp, d.l - (stopDist || 0));
   const m = steerAround(u, d.x, d.y);                 // 앞에 장애물이 있으면 옆으로 비켜 감
   u.x += m.x * step; u.y += m.y * step;
@@ -213,6 +213,7 @@ function tryBasicAttack(p, t) {
   startAttackAnim(p);
   accOnAction(p);
   const sb = consumeStealth(p, false);
+  if (p.cultForm) { cultFormBasic(p, t); return true; }                  // 사교 변신: 형태 평타
   if (c.attackType === 'melee') {
     const rp = p.riposteT > 0 && dodgeStat(p, 'riposte');
     if (rp) {                                                            // 구르기 반격: 강한 평타 + 스킬 쿨 감소
@@ -265,6 +266,7 @@ function tryCastSkill(p, t, slot) {
   const lvm = skillLvMul(p, slot);
   const M = sk.mult * lvm * consumeStealth(p, true);   // 레벨 보너스 × 은신 보너스
   const aim = norm(t.x - p.x, t.y - p.y);
+  if (sk.cultForm) { cultFormCast(p, sk, t, M, aim, slot); return true; }   // 사교 변신: 형태 기술
   switch (sk.id) {
     // ---------- 뱀 무희 ----------
     case 'gust': case 'petal': dancerCast(p, sk, t, M, aim); break;
@@ -476,6 +478,7 @@ function dodgeStatBase(p, key) {
 
 function doDodge(p, dx, dy) {
   if (p.stunT > 0) return false;
+  if (p.cultForm && cultBlink(p, dx, dy)) return true;                    // 교주 형태: 달그림자 이동
   if (p.bindLockT > G.time) { if (!(p.bindTxtT > G.time)) { addText(p, '촉수가 조여 온다!', '#d05a8a', false, -50); p.bindTxtT = G.time + 0.5; } return false; }   // 괴생명체 촉수: 묶인 직후엔 못 구름 (cult.js)
   if (p.skillLockT > 0 || p.castT > 0) { if (!(p.dodgeCd > 0)) p.queuedDodge = { x: dx, y: dy, t: 0.4 }; return false; }   // 스킬 모션은 안 끊음 → 끝나면 바로 구름
   if (p.dodgeCd > 0) return false;
@@ -642,7 +645,7 @@ function manualAct(p, dt) {
   if (md) {
     p.moveTarget = null; p.target = null; p.pendingSkill = null;
     const slow = p.atkAnimT > 0 ? CFG.MOVE_ATK_SLOW : 1;
-    const sp = p.spd * (p.blocking ? CFG.BLOCK.moveMul : 1) * poolMul(p) * slow * dt;
+    const sp = p.spd * (p.blocking ? CFG.BLOCK.moveMul : 1) * poolMul(p) * slow * vampSpdMul(p) * dt;   // 달밤의 망토 이동 +20%
     if (!(p.rootT > 0)) { p.x += md.x * sp; p.y += md.y * sp; }   // 묶이면 제자리 (공격은 됨)
     clampToMap(p);
     if (!p.blocking && !(p.castT > 0) && !(p.skillLockT > 0)) {

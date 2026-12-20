@@ -49,6 +49,7 @@ const Game = {
     });
     for (const st of p.skills) st.cd = 0;
     Object.assign(p, { decoyT: 0, decoy: null, petalT: 0, mukT: 0, supportCd: 0, buffT: 0, markT: 0, combo: 0, comboT: 0, dashGuardT: 0, riposteT: 0, fangT: 0, robeT: 0, robeCd: 0, hornUsed: false, hornT: 0, skullT: 0, skullStacks: 0, prisonT: 0 });
+    cultFloorReset(p);                                 // 사교: 변신 풀고 엉긴 짐승 흩어짐 (고치·부화체 정리)
     minionsToFloor(p);                                 // 서리 군주: 망자는 다음 층에도 따라옴 (HP 30% 회복)
     G.snapshot = snapshotPlayer(p);
 

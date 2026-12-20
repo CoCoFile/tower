@@ -47,7 +47,7 @@ Object.assign(Render, {
     if (u.vanished || (u.data && u.data.spore)) return;   // 눈알 포자는 eyepriest.js가 그림                                                                            // 난필: 사라진 동안                          // 은신: 눈빛만
     const isP = u.team === 'player', isM = u.team === 'minion';
     const info = isP ? CLASSES[u.cls] : u.data;
-    const size = isP ? 1 : info.size;
+    const size = (isP ? 1 : info.size) * (u.drawScale || (u.drawH ? 1.4 : 1));
 
     // 그림자
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -58,7 +58,7 @@ Object.assign(Render, {
     if (u.stealthT > 0) ctx.globalAlpha = 0.3;
     const hasAtkAnim = SPRITE_ANIMS[u.kind] && SPRITE_ANIMS[u.kind].attack && SPRITES[u.kind + '_attack'];
     const lunge = u.swingT > 0 && !hasAtkAnim ? 4 * u.face : 0;
-    const H = SPRITE_H[u.kind] || 64;
+    const H = u.drawH || (SPRITE_H[u.kind] || 64) * (u.drawScale || 1);   // 사교 변신 (플레이어 키 1.4배) · 소환물 0.7배
 
     // 이동 여부 판정(직전 프레임 위치와 비교)
     const moved = u.lx !== undefined && Math.hypot(u.x - u.lx, u.y - u.ly) > 0.0005;
@@ -201,6 +201,10 @@ Object.assign(Render, {
       else if (u.axeSlowT > G.time) ctx.filter = 'brightness(0.72) saturate(0.7)';   // 도끼 둔화: 살짝 어두운 틴트
       else if (isP && u.strikeFlashT > G.time) ctx.filter = 'sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.5)';   // 강격 치는 순간 주황 번쩍 (0.08초)
       else if (isP && u.overT > 0) { ctx.filter = 'brightness(1.9) saturate(0.3)'; ctx.shadowColor = '#d6c8ff'; ctx.shadowBlur = 18; }   // 과부하: 몸이 하얗게 빛남
+      else if (isM && u.mtype === 'cult') {               // 사교 소환물: 원래 색 + 붉은 테두리 (광폭이면 더 붉게)
+        ctx.filter = (u.frenzyUntil > G.time || (G.player && G.player.bellUntil > G.time)) ? 'drop-shadow(0 0 3px #ff2a3a) saturate(1.3)' : 'drop-shadow(0 0 2px #b01e2e)';
+        if (bondSummonOver(u)) ctx.filter += ' drop-shadow(0 0 4px #b49cff)';
+      }
       else if (isM) {                                     // 망자: 반투명 하늘색 얼음 + 흰 서리 테두리
         ctx.filter = 'grayscale(0.85) sepia(0.35) hue-rotate(165deg) saturate(2.4) brightness(1.4)';
         ctx.globalAlpha *= 0.6; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 9;   // 유체: 더 투명하게
@@ -215,6 +219,7 @@ Object.assign(Render, {
       }
       if (u.data && u.data.bloodp && u.bpP2 && ctx.filter === 'none') ctx.filter = bloodpFilter(u);
       if (u.data && u.data.crawler && ctx.filter === 'none') ctx.filter = crawlerFilter(u) || 'none';
+      if (u.cultForm) ctx.filter = 'drop-shadow(0 0 2px #ff2a3a) drop-shadow(0 0 3px #b01e2e)';   // 사교 변신: 몸에 붉은 테두리
       if (u.mfIn && ctx.filter === 'none') ctx.filter = 'drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 2px #f0f4ff)';   // 보름달 층: 달빛 기둥 안 늑대 몹 (하얀 테두리)   // 컷 바뀔 때 붉은 번쩍
       if (u.data && u.data.cultlead) ctx.globalAlpha *= cultLeadAlpha(u);   // 달그림자 이동: 점점 투명   // 피의 대사제 2페이즈: 붉은 틴트
       ctx.imageSmoothingEnabled = !SPRITE_PIXEL[u.kind];
@@ -240,7 +245,7 @@ Object.assign(Render, {
     if (u.data && u.data.hero) { drawHeroAura(ctx, u, s, H, true); drawHeroGuard(ctx, u, s, H); }   // 용사 광폭화: 몸 앞 검은 불꽃 · 가드 방패막
     if (isP && u.overT > 0) drawOverloadArcs(ctx, s, H);
     if (isP && u.rootT > 0) drawRootVines(ctx, s, H, u.rootT);                       // 덩굴 묶임                             // 과부하: 몸 주위 번개
-    if (isM) isoEllipse(ctx, u.x, u.y, 0.42 * (info.size || 1), 'rgba(143,220,255,0.18)', 'rgba(191,232,255,0.8)', 2);   // 망자 발밑 냉기
+    if (isM) isoEllipse(ctx, u.x, u.y, 0.42 * (info.size || 1) * (u.drawScale || 1), u.mtype === 'cult' ? 'rgba(176,30,46,0.18)' : 'rgba(143,220,255,0.18)', u.mtype === 'cult' ? 'rgba(255,90,100,0.7)' : 'rgba(191,232,255,0.8)', 2);   // 망자 발밑 냉기 · 사교 소환물 붉게
     if (u.shielded) {                                     // 고블린 킹 보호막 (근위병이 살아 있는 동안)
       ctx.save(); ctx.globalAlpha = 0.22 + 0.08 * Math.sin(G.time * 4);
       ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 3;

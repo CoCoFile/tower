@@ -85,7 +85,7 @@ function itemDetailHtml(id, d, extra) {
       html = `<div class="accd-top">${a.icon ? `<img src="${a.icon}" alt="">` : ''}<div>
           <div class="nm" style="color:${R.color}">${a.name}</div><div class="rar" style="color:${R.color}">${R.name}${a.boss ? ' · 보스 장비' : ''}${d.items[id] === 1 ? ' · 아직 못 얻음' : ''}</div>
           <div class="st">${statText(a.stat)}</div></div></div>${src}
-        <div class="accd-desc">${a.udesc || a.desc || ''}</div>${a.bond ? bondDetailHtml(typeof G !== 'undefined' && G.player && G.state !== 'menu' ? G.player : null, a) : ''}${a.active ? '<div class="accd-src">T키(폰은 T칸)로 사용하는 액티브 장비</div>' : ''}
+        <div class="accd-desc">${a.udesc || a.desc || ''}</div>${costHtml(a)}${a.tag ? `<div class="bond-sets">${a.tag === 'trans' ? '[변신]' : '[소환]'}</div>` : ''}${a.bond ? bondDetailHtml(typeof G !== 'undefined' && G.player && G.state !== 'menu' ? G.player : null, a) : ''}${a.active ? '<div class="accd-src">T키(폰은 T칸)로 사용하는 액티브 장비</div>' : ''}
         ${extra || ''}
         ${tiers ? `<div class="accd-h" style="color:${E.color}">${E.icon} ${E.name} 세트 효과</div><div class="accd-tiers">${tiers}</div>` : ''}`;
   return html;
@@ -163,7 +163,7 @@ const CodexUI = {
       <div class="cx-name" style="color:${R.color}">${a.name}</div>
       <div class="cx-sub">${P}${R.name}${st === 1 ? ' · <em>아직 못 얻음</em>' : ''}</div>
       <div class="cx-stat">${statText(a.stat)}</div>
-      <div class="cx-desc"><span class="s">${shortOf(a.id, a.udesc || a.desc)}</span><span class="l">${a.udesc || a.desc || ''}</span></div></div>`;
+      <div class="cx-desc">${a.tag ? `<span class="ctag ${a.tag}">${a.tag === 'trans' ? '변신' : '소환'}</span> ` : ''}<span class="s">${shortOf(a.id, a.udesc || a.desc)}</span><span class="l">${a.udesc || a.desc || ''}</span></div>${a.cost ? `<div class="acc-cost">대가: ${a.cost}</div>` : ''}</div>`;
   },
   // 보스 드랍: 보스별로
   body_boss(d) {

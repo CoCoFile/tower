@@ -70,6 +70,10 @@ const SFX = {
     // 베기 휘두름: 짧은 바람 소리
     swing: (b, t) => { _noise(b, t, { dur: 0.12, vol: 0.10, f: 2600, f2: 900, q: 1.2 }); },
     // 적중: 퍽 (저음 쿵 + 짧은 타격 노이즈)
+    heartbeat: (b, t, k) => {                           // 심장 박동: 두 번 쿵쿵 (늑대신의 심장 · 혈기 가득)
+      _tone(b, t, { type: 'sine', f: 70, f2: 40, dur: 0.12, vol: 0.22 * k, att: 0.005 });
+      _tone(b, t + 0.18, { type: 'sine', f: 62, f2: 36, dur: 0.14, vol: 0.17 * k, att: 0.005 });
+    },
     bell: (b, t, k) => {                                // 깨진 방울 (땅을 기는 늑대)
       _tone(b, t, { type: 'triangle', f: 1760, f2: 1640, dur: 0.35, vol: 0.09 * k });
       _tone(b, t, { type: 'square', f: 2350, f2: 2200, dur: 0.18, vol: 0.03 * k });
