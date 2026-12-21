@@ -1235,7 +1235,7 @@ const CRAFT_LINES = {
 //  강격 장신구 1개 이상 = 약한 강격(weak), 강격 2세트 = 정식(full, 대체). 충격 = 물리(ATK, 방어 적용, 속성 보너스 없음), 보스 기절 절반
 //  레벨·숙련: 피해 %·방어 +는 배율, 무게추·분노의 띠 게이지는 배율 후 반올림, 기절 시간·파쇄 -30·맥박 +5·대강격 30%는 고정
 const STRIKE = {
-  max: 10, basic: 1, skill: 2, weak: { mult: 6.0, stun: 0.3 }, full: { mult: 10.0, stun: 0.5 }, tierUp: 0.25,   // 2026-12-20 대폭 상향 (4~6초에 한 방, 적 하나 → 한 방을 크게)
+  max: 10, basic: 1, skill: 2, weak: { mult: 2.0, stun: 0.3 }, full: { mult: 6.0, stun: 0.5 }, tierUp: 0.25,   // 2026-12-20 대폭 상향 (4~6초에 한 방, 적 하나 → 한 방을 크게)
   stun6: 0.2,
   quake: { r: 2, mul: 0.6, stag: 0.3 }, wrist: 0.2, weight: 1, band: 2, bandGap: 0.5, gong: { stun: 0.3, mul: 0.25 },
   wedge: { len: 3, w: 0.5, mult: 0.8 }, crush: { def: 30, dur: 5 }, boots: { def: 30, dur: 2 }, heart: 5,
